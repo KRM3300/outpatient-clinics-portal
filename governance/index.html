@@ -83,7 +83,7 @@
     </footer>
 
     <script src="../assets/supabase-2.57.0.js"></script>
-    <script src="../assets/auth-otp.js?v=4"></script>
+    <script src="../assets/auth-otp.js?v=5"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -95,6 +95,7 @@
         const days = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
         const ACTIONS = { perm_grant: "منح صلاحية", perm_revoke: "سحب صلاحية", member_register: "تسجيل حساب", member_change: "تعديل حساب", backup_download: "تنزيل نسخة احتياطية" };
         const FIELDS = { status: "الحالة", role: "الدور", job: "الوظيفة", opd: "تابع للعيادات" };
+        const JOBN = { doctor: "طبيب", phc_doctor: "طبيب مركز صحي", nurse: "تمريض", reception: "موظف عيادات", carelink: "كير لينك", tech_supervisor: "مشرف فني", pharmacy: "صيدلية", radiology: "أشعة", lab: "مختبر", physio: "علاج طبيعي", scheduler: "موظف مواعيد", pe_agent: "تجربة المريض", ops: "تنسيق العمليات", supervisor: "مشرف", other: "أخرى" };
         const STATUS = { pending: "بانتظار الاعتماد", approved: "معتمد", rejected: "مرفوض", suspended: "موقوف" };
         let tab = "audit";
 
@@ -181,7 +182,7 @@
           const nomfa = (data || []).filter((r) => !r.mfa).length;
           v.append(node("p", (data || []).length + " حساب معتمد · " + stale + " لم يدخل من 60 يوماً أو أكثر · " + ((data || []).length - nomfa) + " مفعّل التحقق الثنائي", "muted"));
           v.append(table(["الاسم", "البريد", "الوظيفة", "تابع للعيادات", "آخر دخول", "عدد الصلاحيات", "التحقق الثنائي"],
-            (data || []).map((r) => [r.full_name || "—", r.email, r.job_title || "—", r.outpatient_staff ? "نعم" : "لا", r.last_sign_in ? fmt(r.last_sign_in) + " (" + days(r.last_sign_in) + " يوم)" : "لم يدخل", r.perms, r.mfa ? "مفعّل" : "—"]),
+            (data || []).map((r) => [r.full_name || "—", r.email, JOBN[r.job_title] || r.job_title || "—", r.outpatient_staff ? "نعم" : "لا", r.last_sign_in ? fmt(r.last_sign_in) + " (" + days(r.last_sign_in) + " يوم)" : "لم يدخل", r.perms, r.mfa ? "مفعّل" : "—"]),
             (td, r, j) => { if (j === 4 && (r[4] === "لم يدخل" || / \((\d+) يوم\)/.test(r[4]) && Number(r[4].match(/\((\d+)/)[1]) >= 60)) td.className = "red"; if (j === 6 && r[6] === "مفعّل") td.className = "green"; }));
         }
 

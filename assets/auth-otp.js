@@ -116,8 +116,10 @@
 
   /* لوحة التفعيل والإدارة (تُعرض في الصفحة الرئيسية لحساب المستخدم) */
   async function mfaPanel(client, root) {
-    root.replaceChildren();
+    const tok = (root.__tok = (root.__tok || 0) + 1);
     const f = await client.auth.mfa.listFactors();
+    if (root.__tok !== tok) return; // استدعاء أحدث بدأ بعد هذا
+    root.replaceChildren();
     const factors = ((f.data && f.data.totp) || []).filter((x) => x.status === "verified");
     const h = document.createElement("h3");
     h.textContent = T("التحقق الثنائي", "Two-step verification");
