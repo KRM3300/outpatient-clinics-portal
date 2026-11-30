@@ -32,7 +32,7 @@ const OPS = {
 const OPS_HEAD = {
   SURG: ['رقم الطلب', 'طابع زمني', 'نوع الطلب', 'الاسم', 'رقم الملف / الهوية', 'رقم الجوال', 'التخصص', 'الطبيب المعالج',
          'السبب', 'ملاحظات المراجع', 'حالة الطلب', 'ملاحظة التنسيق', 'اسم الموظف', 'تاريخ تغيير الحالة', 'المصدر'],
-  PROG: ['رقم الطلب', 'طابع زمني', 'البرنامج', 'الاسم', 'رقم الهوية', 'رقم الجوال', 'رقم الملف', 'العمر', 'الجنس',
+  PROG: ['رقم الطلب', 'طابع زمني', 'البرنامج', 'الاسم', 'رقم الهوية', 'رقم الجوال', 'تاريخ الميلاد', 'رقم الملف', 'العمر', 'الجنس',
          'حالة الطلب', 'ملاحظة التنسيق', 'اسم الموظف', 'تاريخ تغيير الحالة', 'المصدر'],
   MSG: ['رقم الطلب', 'تاريخ الدخول', 'الخدمة', 'الاسم', 'رقم الجوال', 'نص الرسالة', 'حالة الرسالة', 'اسم الموظف', 'وقت الإرسال']
 };
@@ -150,22 +150,35 @@ function submitProgramBooking(d) {
   const name = opsClean_(d.name, 120);
   const nid = opsDigits_(d.nid);
   const mobile = opsMobile_(d.mobile);
+  const dob = opsClean_(String(d.dob == null ? '' : d.dob).replace(/[٠-٩]/g, ch => String('٠١٢٣٤٥٦٧٨٩'.indexOf(ch))), 20);
   if (OPS.PROGRAMS.indexOf(program) === -1) throw new Error('اختر البرنامج');
   if (name.split(' ').length < 3) throw new Error('اكتب الاسم ثلاثياً على الأقل');
   if (!/^[12]\d{9}$/.test(nid)) throw new Error('رقم الهوية غير صحيح');
   if (!/^05\d{8}$/.test(mobile)) throw new Error('رقم الجوال غير صحيح');
+  if (!/\d{4}/.test(dob)) throw new Error('تاريخ الميلاد غير صحيح');
   const lock = LockService.getScriptLock();
   lock.waitLock(25000);
   try {
-    const ref = opsAppend_(opsSheet_(OPS.SHEET_PROG), 'B', {
+    const sh = opsSheet_(OPS.SHEET_PROG);
+    opsEnsureCol_(sh, 'تاريخ الميلاد');
+    const ref = opsAppend_(sh, 'B', {
       'طابع زمني': new Date(), 'البرنامج': program, 'الاسم': name, 'رقم الهوية': "'" + nid, 'رقم الجوال': "'" + mobile,
-      'المصدر': OPS.SRC_PATIENT
+      'تاريخ الميلاد': "'" + dob, 'المصدر': OPS.SRC_PATIENT
     });
     opsDropCache_();
     return { ref: ref };
   } finally {
     lock.releaseLock();
   }
+}
+
+/* يضيف عموداً في آخر التبويب إن لم يكن موجوداً (للتبويبات المنشأة قبل إضافته) */
+function opsEnsureCol_(sh, name) {
+  const h = getHeaders_(sh);
+  if (opsCol_(h, name)) return;
+  const c = h.length + 1;
+  sh.getRange(1, c).setValue(name).setFontWeight('bold').setBackground('#0f3a57').setFontColor('#ffffff');
+  sh.getRange(2, c, Math.max(1, sh.getMaxRows() - 1), 1).setNumberFormat('@');
 }
 
 /* ================= الملاحظات الجاهزة ================= */
@@ -215,7 +228,7 @@ function opsRows_(service, all) {
     ref: c('رقم الطلب'), ts: c('طابع زمني'), kind: c('نوع الطلب'), program: c('البرنامج'), name: c('الاسم'),
     nid: c('رقم الهوية'), fileNo: service === 'prog' ? c('رقم الملف') : c('رقم الملف / الهوية'), mobile: c('رقم الجوال'),
     specialty: c('التخصص'), doctor: c('الطبيب المعالج'), reason: c('السبب'), notes: c('ملاحظات المراجع'),
-    age: c('العمر'), gender: c('الجنس'), status: c('حالة الطلب'), note: c('ملاحظة التنسيق'), employee: c('اسم الموظف'),
+    age: c('العمر'), gender: c('الجنس'), dob: c('تاريخ الميلاد'), status: c('حالة الطلب'), note: c('ملاحظة التنسيق'), employee: c('اسم الموظف'),
     changed: c('تاريخ تغيير الحالة'), source: c('المصدر')
   };
   const out = [];
@@ -228,7 +241,7 @@ function opsRows_(service, all) {
       detail: service === 'prog' ? opsClean_(g('program'), 80) : opsClean_(g('kind'), 40),
       name: opsClean_(g('name'), 120), nid: opsDigits_(g('nid')), fileNo: opsDigits_(g('fileNo')), mobile: opsMobile_(g('mobile')),
       specialty: opsClean_(g('specialty'), 80), doctor: opsClean_(g('doctor'), 120), reason: opsClean_(g('reason'), 300),
-      notes: opsClean_(g('notes'), 500), age: opsClean_(g('age'), 10), gender: opsClean_(g('gender'), 10),
+      notes: opsClean_(g('notes'), 500), dob: opsClean_(g('dob'), 20), age: opsClean_(g('age'), 10), gender: opsClean_(g('gender'), 10),
       status: status, note: note, employee: opsClean_(g('employee'), 80), changed: opsIso_(g('changed')),
       source: opsClean_(g('source'), 40), final: opsIsFinal_(status, note)
     });
@@ -467,6 +480,7 @@ function opsStats_(req) {
 /* تشغيل من المحرر مرة واحدة: ينشئ التبويبات الثلاثة (إن لم تكن موجودة) */
 function setupOps() {
   [OPS.SHEET_SURG, OPS.SHEET_PROG, OPS.SHEET_MSG].forEach(opsSheet_);
+  opsEnsureCol_(opsSheet_(OPS.SHEET_PROG), 'تاريخ الميلاد');
   return 'ok';
 }
 
@@ -534,13 +548,15 @@ function opsSelfTest() {
     err('prog bad program', () => submitProgramBooking({ program: 'برنامج آخر', name: 'اختبار اختبار اختبار', nid: '1000000000', mobile: '0500000000' }));
     err('prog two names', () => submitProgramBooking({ program: OPS.PROGRAMS[1], name: 'اختبار اختبار', nid: '1000000000', mobile: '0500000000' }));
     const s = submitOpsRequest({ kind: OPS.KINDS[1], name: 'اختبار تنسيق العمليات تجربة', fileNo: '١٢٣٤٥٦', mobile: '0500000000', specialty: 'العيون', doctor: 'د. اختبار', reason: 'سفر', notes: 'اختبار' });
-    const p = submitProgramBooking({ program: OPS.PROGRAMS[2], name: 'اختبار حجز البرامج تجربة', nid: '1000000000', mobile: '0500000001' });
+    const p = submitProgramBooking({ program: OPS.PROGRAMS[2], name: 'اختبار حجز البرامج تجربة', nid: '1000000000', mobile: '0500000001', dob: '١٤١٠/٠٥/١٢' });
+    err('prog no dob', () => submitProgramBooking({ program: OPS.PROGRAMS[2], name: 'اختبار حجز البرامج تجربة', nid: '1000000000', mobile: '0500000001', dob: '' }));
     ok('refs ' + s.ref + ' ' + p.ref, /^S\d+$/.test(s.ref) && /^B\d+$/.test(p.ref));
     let L = opsList_();
     const rs = L.surg.filter(r => r.ref === s.ref)[0], rp = L.prog.filter(r => r.ref === p.ref)[0];
     ok('list has both', !!rs && !!rp);
     ok('digits+mobile kept', rs && rs.fileNo === '123456' && rs.mobile === '0500000000' && rp.nid === '1000000000');
     ok('kind/program', rs && rs.detail === OPS.KINDS[1] && rp.detail === OPS.PROGRAMS[2]);
+    ok('dob saved ' + (rp && rp.dob), rp && rp.dob === '1410/05/12');
     ok('notes default', L.notes.prog['تم'].length === 2 && L.notes.general['لم يتم'].length === 2);
     err('update no note', () => opsUpdate_({ service: 'surg', row: rs.row, ref: rs.ref, status: 'تم', note: '', actor: 'موظف اختبار' }));
     err('update wrong ref', () => opsUpdate_({ service: 'surg', row: rs.row, ref: 'S1', status: 'تم', note: 'x', actor: 'موظف اختبار' }));

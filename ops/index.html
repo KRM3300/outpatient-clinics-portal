@@ -402,7 +402,7 @@
           head.append(node("span", pend ? (r.status ? "لم يتم بدون ملاحظة" : "معلق") + " · " + Math.round(h) + " ساعة" : r.status, "badge " + (pend ? (h > RED_H ? "danger" : h >= GREEN_H ? "warn" : "wait") : r.status === "تم" ? "" : "warn")));
           it.append(head);
           if (r.service === "prog") {
-            it.append(meta([["رقم الطلب", r.ref], ["التاريخ", fmt(r.ts)], ["البرنامج", r.detail], ["الهوية", r.nid], ["الجوال", r.mobile], ["الملف", r.fileNo], ["العمر", r.age], ["الجنس", r.gender]]));
+            it.append(meta([["رقم الطلب", r.ref], ["التاريخ", fmt(r.ts)], ["البرنامج", r.detail], ["الهوية", r.nid], ["الميلاد", r.dob], ["الجوال", r.mobile], ["الملف", r.fileNo], ["العمر", r.age], ["الجنس", r.gender]]));
           } else {
             it.append(meta([["رقم الطلب", r.ref], ["التاريخ", fmt(r.ts)], ["الطلب", r.detail], ["الملف/الهوية", r.fileNo], ["الجوال", r.mobile], ["التخصص", r.specialty], ["الطبيب", r.doctor]]));
             it.append(meta([["السبب", r.reason], ["ملاحظات المراجع", r.notes]]));
