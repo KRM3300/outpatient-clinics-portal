@@ -125,6 +125,14 @@
           <h3>التقارير التي رفعها كل موظف</h3>
           <div class="tw"><table class="recs" id="nc-table"></table></div>
         </section>
+
+        <section class="card">
+          <h2>تنسيق العمليات</h2>
+          <div class="tiles" id="ops-tiles"></div>
+          <h3>إنتاجية موظفي تنسيق العمليات</h3>
+          <div class="tw"><table class="recs" id="ops-table"></table></div>
+          <p class="muted" id="ops-note">الطلبات المعالجة حسب تاريخ الإجراء، والرسائل حسب تاريخ دخولها لسجل رسائل العمليات.</p>
+        </section>
       </div>
     </main>
 
@@ -252,6 +260,7 @@
           if (cur.error || prev.error) return err(cur.error || prev.error);
           msg("");
           draw(cur.data || {}, cmp ? prev.data || {} : null);
+          drawOps(my);
         }
 
         const byName = (list) => new Map((list || []).map((r) => [r.name, r]));
@@ -351,6 +360,40 @@
             ["الموظف", "عدد التقارير"],
             (c.nc || []).map((r) => [r.name, [node("span", String(r.total)), pn && delta(r.total, pn.get(r.name)?.total || 0)]]),
           );
+        }
+
+        /* تنسيق العمليات: من شيت الخدمات عبر دالة opscoord (الأرقام فقط + أسماء الموظفين) */
+        async function opsStats(from, to) {
+          const { data: res, error } = await api.functions.invoke("opscoord", { body: { action: "opsStats", from, to } });
+          if (error || !res || !res.ok) throw new Error((res && res.error) || "تعذر تحميل تنسيق العمليات");
+          return res.data;
+        }
+        async function drawOps(my) {
+          const n = span(st.from, st.to), cmp = st.cmp === "prev";
+          try {
+            const [c, p] = await Promise.all([opsStats(st.from, st.to), cmp ? opsStats(add(st.from, -n), add(st.from, -1)) : Promise.resolve(null)]);
+            if (my !== seq) return;
+            const T = c.total, P = p ? p.total : null;
+            tiles($("ops-tiles"), [
+              ["الطلبات الواردة", T.total, P ? "السابقة: " + P.total : ""],
+              ["تم", T.done, P ? "السابقة: " + P.done : ""],
+              ["لم يتم", T.notDone, ""],
+              ["المعلقة", T.pending, ""],
+              ["نسبة الإغلاق", T.rate === null ? "—" : T.rate + "%", ""],
+              ["متوسط زمن الإغلاق", hrs(T.avgCloseHours), ""],
+            ]);
+            const pe = p ? new Map((p.employees || []).map((r) => [r[0], r])) : null;
+            table(
+              $("ops-table"),
+              ["الموظف", "طلبات معالجة", "تم", "لم يتم", "رسائل مرسلة", "لا يوجد واتساب", "الإجمالي", "متوسط الإغلاق"],
+              (c.employees || []).map((r) => [r[0], [node("span", String(r[1])), pe && delta(r[1], pe.get(r[0])?.[1] || 0)], r[2], r[3], r[4], r[5], r[6], hrs(r[7])]),
+            );
+          } catch (e) {
+            if (my !== seq) return;
+            $("ops-tiles").replaceChildren();
+            $("ops-table").replaceChildren();
+            $("ops-note").textContent = "تعذر تحميل تنسيق العمليات: " + e.message;
+          }
         }
 
         load();
