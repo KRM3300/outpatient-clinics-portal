@@ -36,6 +36,8 @@ th{background:#eaf3f5;color:#134455}td a{color:#126a83}td small{display:block;co
 .tag.paused{background:#f2f1e5;color:#826a2b}.tag.unknown{background:#e9eef0;color:#536b74}
 .alert{color:#b1222d;font-weight:700;padding:10px 12px;background:#fff0f1;border-right:4px solid #ba2c37;border-radius:7px;margin:12px 0}
 .log{padding:13px 5px;border-bottom:1px solid #e3e9eb}.log:last-child{border:0}
+.map h3{font-size:1.02rem;margin:20px 0 8px;color:#0b4357}.map p,.map li{font-size:.9rem;line-height:1.75}.map ul{margin:6px 0;padding-inline-start:20px}
+.map table{min-width:640px;margin:6px 0 4px}.map code{background:#eef4f6;padding:1px 5px;border-radius:5px;font-size:.82rem;direction:ltr;unicode-bidi:isolate}
 footer{padding:25px 18px;text-align:center;border-top:1px solid #dce7eb;font-size:.85rem;color:#47636d}
 @media(max-width:650px){main{padding:10px}.panel{padding:14px}header{padding:18px}}
 </style>
@@ -69,6 +71,11 @@ footer{padding:25px 18px;text-align:center;border-top:1px solid #dce7eb;font-siz
 <tbody id="sources"></tbody>
 </table></div>
 <p id="statusMessage" role="status"></p>
+</section>
+<section class="panel" id="map">
+<h2>خريطة المنصة</h2>
+<p class="muted">من يشوف كل صفحة، ومصدر بياناتها، وطريقة تحديثها. تتحدث مع كل تعديل على المنصة.</p>
+<div id="mapBody" class="map"><p class="muted">جارٍ التحميل...</p></div>
 </section>
 <section class="panel">
 <h2>سجل التعديلات</h2>
@@ -143,6 +150,31 @@ async function latest(table,filter){
  const {data,error}=await query;
  if(error)return null;return data?.[0]?.created_at||null;
 }
+async function loadMap(){
+ const box=$("mapBody");
+ try{
+  const r=await fetch("../docs/PORTAL-MAP.md",{cache:"no-store"});
+  if(!r.ok)throw new Error(r.status);
+  const lines=(await r.text()).split("\n");
+  box.replaceChildren();
+  const inline=(el,text)=>{for(const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)){if(!part)continue;
+   if(part.startsWith("**"))el.append(node("strong",part.slice(2,-2)));else if(part.startsWith("`"))el.append(node("code",part.slice(1,-1)));else el.append(document.createTextNode(part));}return el;};
+  let list=null,table=null;
+  for(const raw of lines){const line=raw.trim();
+   if(!line.startsWith("|"))table=null;
+   if(!line.startsWith("- "))list=null;
+   if(!line||line.startsWith("# "))continue;
+   if(line.startsWith("## ")){box.append(node("h3",line.slice(3)));continue;}
+   if(line.startsWith("|")){const cells=line.slice(1,-1).split("|").map(c=>c.trim());
+    if(cells.every(c=>/^-+$/.test(c)))continue;
+    if(!table){const w=node("div","","table-wrap");table=node("table");w.append(table);box.append(w);
+     const tr=node("tr");cells.forEach(c=>tr.append(inline(node("th"),c)));table.append(tr);continue;}
+    const tr=node("tr");cells.forEach(c=>tr.append(inline(node("td"),c)));table.append(tr);continue;}
+   if(line.startsWith("- ")){if(!list){list=node("ul");box.append(list);}list.append(inline(node("li"),line.slice(2)));continue;}
+   box.append(inline(node("p"),line));
+  }
+ }catch(e){box.replaceChildren(node("p","تعذر تحميل الخريطة.","muted"));}
+}
 async function load(){
  $("statusMessage").textContent="";
  layout();
@@ -194,7 +226,7 @@ async function check(){
  const {data,error}=await api.rpc("opd_kpi_is_admin");
  active=!error&&data===true;
  if(!active){$("denied").classList.remove("hidden");return;}
- $("admin").classList.remove("hidden");await load();
+ $("admin").classList.remove("hidden");loadMap();await load();
 }
 $("sendOtp").onclick=async()=>{
  const email=$("email").value.trim();if(!email)return $("authMsg").textContent="أدخل البريد.";
