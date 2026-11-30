@@ -429,6 +429,7 @@
                 <option value="physio">علاج طبيعي</option>
                 <option value="scheduler">موظف مواعيد</option>
                 <option value="pe_agent">موظف تجربة المريض</option>
+                <option value="ops">تنسيق العمليات</option>
                 <option value="supervisor">مشرف</option>
                 <option value="other">أخرى</option>
               </select></label
@@ -470,6 +471,7 @@
                     <option value="physio">علاج طبيعي</option>
                     <option value="scheduler">موظف مواعيد</option>
                     <option value="pe_agent">موظف تجربة المريض</option>
+                    <option value="ops">تنسيق العمليات</option>
                     <option value="supervisor">مشرف</option>
                     <option value="other">أخرى</option>
                   </select>
@@ -497,6 +499,7 @@
                 <option value="physio">علاج طبيعي</option>
                 <option value="scheduler">موظف مواعيد</option>
                 <option value="pe_agent">موظف تجربة المريض</option>
+                <option value="ops">تنسيق العمليات</option>
                 <option value="supervisor">مشرف</option>
                 <option value="other">أخرى</option>
               </select>
@@ -837,6 +840,7 @@
             physio: "علاج طبيعي",
             scheduler: "موظف مواعيد",
             pe_agent: "موظف تجربة المريض",
+            ops: "تنسيق العمليات",
             supervisor: "مشرف",
             other: "أخرى",
           },
@@ -1354,6 +1358,7 @@
           reception: FRONT,
           carelink: FRONT,
           pe_agent: ["pe_submit", "nc_submit"],
+          ops: ["ops_handle", "nc_submit"],
           nurse: ["nc_submit"],
           tech_supervisor: ["nc_submit"],
           pharmacy: ["nc_submit"],
