@@ -1,4 +1,8 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" /><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>معاينة إدارة المعتمدين | العيادات الخارجية</title>
 <link rel="stylesheet" href="../assets/portal.css?v=5">
 <style>
@@ -30,8 +34,8 @@ button.alt{background:#e8f2f4;color:#174c56}.tools{display:flex;flex-wrap:wrap;a
 <div class="tools"><label>الحالة <select id="filter"><option value="approved">المعتمدون</option><option value="pending">طلبات جديدة</option><option value="other">مرفوضون/موقوفون</option><option value="all">الكل</option></select></label>
 <label>بحث بالاسم أو الرقم الوظيفي <input id="search" type="search"></label><button id="refresh" class="alt">تحديث</button></div>
 <p id="summary" class="muted"></p><div id="groups"></div><p id="msg" role="status"></p></section>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
-    <script src="../assets/auth-otp.js?v=1"></script>
+</main><script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=4"></script>
 <script>
 (function(){
 "use strict";

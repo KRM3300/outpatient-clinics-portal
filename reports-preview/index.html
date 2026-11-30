@@ -1,4 +1,8 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="ar" dir="rtl"><head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" /><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>معاينة تحميل مؤشرات العيادات الخارجية</title>
 <link rel="stylesheet" href="../assets/portal.css?v=5">
 <style>
@@ -28,8 +32,8 @@ section h3{color:#0a6171}.badge{font-size:.81rem;background:#e3f1f2;padding:5px 
 <div class="flex" style="margin-top:14px"><button id="load">عرض المؤشرات</button><button id="pdf" class="outline">تحميل PDF</button><button id="xlsx" class="outline">تحميل Excel</button></div>
 <p class="muted">كل ملف يحتوي أرقامًا مجمّعة فقط، مع ترويسة العيادات الخارجية واسم المُعد. تختلف البيانات المعروضة بحسب الصلاحية.</p>
 <p id="msg" role="status"></p><div id="content"></div></section>
-</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
-    <script src="../assets/auth-otp.js?v=1"></script>
+</main><script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=4"></script>
 <script src="../assets/opd-aggregate-export.js"></script>
 <script>
 (function(){

@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>التقويم | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+      .cal .dh { font-size: 13px; color: var(--ink-soft); text-align: center; padding: 4px 0; }
+      .cal .d { min-height: 96px; border: 1px solid var(--line); border-radius: 8px; padding: 4px; font-size: 12.5px; background: var(--surface); overflow: hidden; }
+      .cal .d.out { background: var(--surface-alt); color: var(--ink-soft); }
+      .cal .d.today { border-color: var(--action); box-shadow: inset 0 0 0 1px var(--action); }
+      .cal .n { font-weight: 600; font-size: 13px; }
+      .ev { display: block; border-radius: 5px; padding: 1px 5px; margin-top: 3px; line-height: 1.5; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .ev.leave { background: #fff4e5; color: #7a4a00; }
+      .ev.task { background: #e8f3fa; color: #0f3a57; }
+      .ev.task.late { background: #fde8e6; color: #b3261e; }
+      .ev.event { background: #eaf6ee; color: #1e6b3a; }
+      .ev.closure { background: #f1e8fa; color: #5b2a86; }
+      .legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; font-size: 13px; }
+      .daylist .day { border-bottom: 1px solid var(--line); padding: 8px 0; }
+      .daylist .day h3 { margin: 0 0 4px; font-size: 15px; }
+      @media (max-width: 640px) { .cal { display: none; } }
+      @media (min-width: 641px) { .daylist { display: none; } }
+</style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>التقويم الموحد</h1>
+          <p>إجازات الفريق، ومواعيد المهام، والاجتماعات واللجان وإغلاق العيادات</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لحساب معتمد في المنصة. سجّل من الصفحة الرئيسية وانتظر اعتماد المدير.</p></section>
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
+          <div class="bar" style="margin-top:12px">
+            <button id="prev" class="alt" type="button">الشهر السابق</button>
+            <strong id="title"></strong>
+            <button id="next" class="alt" type="button">الشهر التالي</button>
+            <button id="now" class="alt" type="button">هذا الشهر</button>
+            <button id="ics" class="alt" type="button">تصدير لتقويم الجوال</button>
+          </div>
+          <div class="legend"><span class="ev leave">إجازة موظف</span><span class="ev task">مهمة مستحقة</span><span class="ev event">اجتماع / لجنة / تدريب</span><span class="ev closure">إغلاق عيادة</span></div>
+        </div>
+        <section class="card">
+          <div class="cal" id="cal"></div>
+          <div class="daylist" id="list"></div>
+        </section>
+        <section class="card hidden" id="addCard">
+          <h2>إضافة حدث</h2>
+          <form id="evForm">
+            <div class="grid">
+              <label>العنوان<input id="evTitle" maxlength="160" required /></label>
+              <label>النوع<select id="evKind"><option value="meeting">اجتماع</option><option value="committee">لجنة</option><option value="training">تدريب</option><option value="closure">إغلاق عيادة</option><option value="other">أخرى</option></select></label>
+              <label>من<input id="evFrom" type="date" dir="ltr" required /></label>
+              <label>إلى<input id="evTo" type="date" dir="ltr" required /></label>
+              <label>الوقت (اختياري)<input id="evTime" type="time" dir="ltr" /></label>
+              <label>ملاحظة<input id="evNote" maxlength="500" /></label>
+            </div>
+            <button type="submit">إضافة</button>
+          </form>
+          <div id="evList" style="margin-top:12px"></div>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=4"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, today, addDays, fmtDate, DAYS, start } = OPDKit;
+        const KIND = { meeting: "اجتماع", committee: "لجنة", training: "تدريب", closure: "إغلاق عيادة", other: "حدث" };
+        let me = null, manage = false, month = today().slice(0, 7), data = { leaves: [], tasks: [], events: [] }, nameOf = new Map();
+        const MONTHS = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+        const first = () => month + "-01";
+        const last = () => { const d = new Date(first() + "T12:00:00"); d.setMonth(d.getMonth() + 1); d.setDate(0); return d.toLocaleDateString("en-CA"); };
+        const shift = (n) => { const d = new Date(first() + "T12:00:00"); d.setMonth(d.getMonth() + n); month = d.toLocaleDateString("en-CA").slice(0, 7); load(); };
+
+        async function load() {
+          $("title").textContent = MONTHS[Number(month.slice(5)) - 1] + " " + month.slice(0, 4);
+          const a = first(), b = last();
+          const [lv, ts, ev] = await Promise.all([
+            api.rpc("opd_calendar_leaves", { p_from: a, p_to: b }),
+            api.from("opd_tasks").select("id,title,due,status,assignee").gte("due", a).lte("due", b).neq("status", "done"),
+            api.from("opd_events").select("*").lte("start_date", b).gte("end_date", a).order("start_date"),
+          ]);
+          if (lv.error || ts.error || ev.error) msg((lv.error || ts.error || ev.error).message);
+          data = { leaves: lv.data || [], tasks: (ts.data || []).filter((t) => manage || t.assignee === me), events: ev.data || [] };
+          draw(); drawEvents();
+        }
+        function itemsOn(day) {
+          const out = [];
+          for (const e of data.events) if (day >= e.start_date && day <= e.end_date) out.push(["event" + (e.kind === "closure" ? " closure" : ""), (e.start_time ? e.start_time.slice(0, 5) + " " : "") + KIND[e.kind] + ": " + e.title]);
+          for (const t of data.tasks) if (t.due === day) out.push(["task" + (day < today() ? " late" : ""), "مهمة: " + t.title + (t.assignee !== me ? " — " + (nameOf.get(t.assignee) || "") : "")]);
+          for (const l of data.leaves) if (day >= l.start_date && day <= l.end_date) out.push(["leave", "إجازة: " + l.name]);
+          return out;
+        }
+        function draw() {
+          const cal = $("cal"); cal.replaceChildren();
+          for (const d of DAYS) cal.append(node("div", d, "dh"));
+          const start = new Date(first() + "T12:00:00"); start.setDate(start.getDate() - start.getDay());
+          for (let i = 0; i < 42; i++) {
+            const day = addDays(start.toLocaleDateString("en-CA"), i);
+            if (i >= 35 && day.slice(0, 7) !== month) break;
+            const c = node("div", null, "d" + (day.slice(0, 7) !== month ? " out" : "") + (day === today() ? " today" : ""));
+            c.append(node("div", String(Number(day.slice(8))), "n"));
+            for (const [cls, txt] of itemsOn(day)) { const e = node("span", txt, "ev " + cls); e.title = txt; c.append(e); }
+            cal.append(c);
+          }
+          const list = $("list"); list.replaceChildren();
+          for (let day = first(); day <= last(); day = addDays(day, 1)) {
+            const it = itemsOn(day);
+            if (!it.length && day !== today()) continue;
+            const d = node("div", null, "day");
+            d.append(node("h3", DAYS[new Date(day + "T12:00:00").getDay()] + " " + fmtDate(day) + (day === today() ? " — اليوم" : "")));
+            if (!it.length) d.append(node("p", "لا شيء", "muted"));
+            for (const [cls, txt] of it) d.append(node("span", txt, "ev " + cls));
+            list.append(d);
+          }
+          if (!list.children.length) list.append(node("p", "لا توجد أحداث هذا الشهر.", "muted"));
+        }
+        function drawEvents() {
+          if (!manage) return;
+          const box = $("evList"); box.replaceChildren();
+          for (const e of data.events) {
+            const row = node("div", null, "bar");
+            row.append(node("span", fmtDate(e.start_date) + (e.end_date !== e.start_date ? " - " + fmtDate(e.end_date) : "") + " · " + KIND[e.kind] + ": " + e.title));
+            const del = node("button", "حذف", "alt"); del.type = "button";
+            del.onclick = async () => { if (!confirm("حذف الحدث؟")) return; const r = await api.from("opd_events").delete().eq("id", e.id); if (r.error) return msg(r.error.message); load(); };
+            row.append(del); box.append(row);
+          }
+        }
+        $("evForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const v = { title: $("evTitle").value.trim(), kind: $("evKind").value, start_date: $("evFrom").value, end_date: $("evTo").value || $("evFrom").value, start_time: $("evTime").value || null, note: $("evNote").value.trim() || null };
+          if (v.end_date < v.start_date) return msg("تاريخ النهاية قبل البداية.");
+          const r = await api.from("opd_events").insert(v);
+          if (r.error) return msg(r.error.message);
+          $("evForm").reset(); msg("أُضيف الحدث."); load();
+        };
+        $("evFrom").onchange = () => { if (!$("evTo").value) $("evTo").value = $("evFrom").value; };
+        $("prev").onclick = () => shift(-1); $("next").onclick = () => shift(1); $("now").onclick = () => { month = today().slice(0, 7); load(); };
+        $("ics").onclick = () => {
+          const esc = (s) => String(s).replace(/[\\,;]/g, (c) => "\\" + c).replace(/\n/g, " ");
+          const d8 = (s) => s.replace(/-/g, "");
+          const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//OPD Al Rass//AR", "CALSCALE:GREGORIAN"];
+          const add = (uid, s, e, title) => lines.push("BEGIN:VEVENT", "UID:" + uid + "@opd-alrass", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", "DTSTART;VALUE=DATE:" + d8(s), "DTEND;VALUE=DATE:" + d8(addDays(e, 1)), "SUMMARY:" + esc(title), "END:VEVENT");
+          for (const e of data.events) add(e.id, e.start_date, e.end_date, KIND[e.kind] + ": " + e.title);
+          for (const t of data.tasks.filter((x) => x.assignee === me)) add(t.id, t.due, t.due, "مهمة: " + t.title);
+          lines.push("END:VCALENDAR");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([lines.join("\r\n")], { type: "text/calendar" }));
+          a.download = "opd-calendar-" + month + ".ics"; document.body.append(a); a.click(); a.remove();
+          msg("نُزّل ملف التقويم (الأحداث ومهامك). افتحه على الجوال لإضافته للتقويم.");
+        };
+
+        start({ onReady: async (user) => {
+          me = user.id;
+          manage = (await api.rpc("opd_has_perm", { p: "tasks_manage" })).data === true;
+          hide("addCard", manage);
+          const names = await OPDKit.memberNames(); nameOf = new Map(names.map((x) => [x.user_id, x.full_name]));
+          await load();
+        } });
+      })();
+    </script>
+  </body>
+</html>

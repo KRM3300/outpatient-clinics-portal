@@ -1,7 +1,11 @@
 <!doctype html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="ar" dir="rtl"><head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" /><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>طلبات الحجز الموحّدة | العيادات الخارجية</title>
-<link rel="stylesheet" href="../assets/portal.css?v=6">
+<link rel="stylesheet" href="../assets/portal.css?v=5">
 <style>
 /* ألوان المنصة الموحّدة من portal.css — بدون ألوان خاصة بهذه الصفحة */
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-lg);padding:19px;margin:14px 0}
@@ -21,8 +25,8 @@ textarea{min-height:76px}.hint{font-size:.85rem;color:var(--ink-soft)}.error{col
 .save-msg{margin:6px 0 0;font-size:.9rem}
 @media(max-width:600px){.panel{padding:12px}}
 </style>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.min.js"></script>
-    <script src="../assets/auth-otp.js?v=3"></script>
+<script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=4"></script>
 <script src="../assets/clinics.js?v=3"></script>
 </head><body>
 <header class="site-header">

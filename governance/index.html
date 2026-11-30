@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>الحوكمة والأمان | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 13.5px; }
+      .tw { overflow-x: auto; }
+      table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+      table.t th { text-align: right; color: var(--ink-soft); font-weight: 500; border-bottom: 1px solid var(--line-strong); padding: 7px 6px; white-space: nowrap; }
+      table.t td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
+      td.red { color: var(--danger); font-weight: 600; }
+      td.green { color: var(--ok-ink); }
+      .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0 10px; }
+      .bar input, .bar select { width: auto; min-width: 160px; margin: 0; }
+      ol.own li { margin-bottom: 6px; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>الحوكمة والأمان</h1>
+          <p>سجل التدقيق، ومراجعة الحسابات والصلاحيات، والنسخة الاحتياطية</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+
+      <section id="login" class="card hidden">
+        <h2>تسجيل الدخول</h2>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" autocomplete="email" dir="ltr" />
+        <button id="send" type="button">إرسال رمز الدخول</button>
+        <div id="verifyBox" class="hidden">
+          <label for="code" style="margin-top: 16px">رمز التحقق</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr" />
+          <button id="verify" type="button">تحقق</button>
+        </div>
+      </section>
+
+      <section id="noaccess" class="card hidden">
+        <h2>للمدير فقط</h2>
+        <p>هذه الصفحة لمدير النظام. إذا كنت المدير وفعّلت التحقق الثنائي، سجّل دخولك من جديد وأدخل رقم التطبيق.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <strong id="identity"></strong>
+            <button id="logout" class="alt" type="button">تسجيل الخروج</button>
+          </div>
+          <nav class="tabs" id="tabs" aria-label="أقسام الحوكمة"></nav>
+        </div>
+        <section id="view" class="card"></section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=4"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const hide = (id, show) => $(id).classList.toggle("hidden", !show);
+        const node = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+        const fmt = (iso) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
+        const days = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
+        const ACTIONS = { perm_grant: "منح صلاحية", perm_revoke: "سحب صلاحية", member_register: "تسجيل حساب", member_change: "تعديل حساب", backup_download: "تنزيل نسخة احتياطية" };
+        const FIELDS = { status: "الحالة", role: "الدور", job: "الوظيفة", opd: "تابع للعيادات" };
+        const STATUS = { pending: "بانتظار الاعتماد", approved: "معتمد", rejected: "مرفوض", suspended: "موقوف" };
+        let tab = "audit";
+
+        $("send").onclick = async () => {
+          const email = $("email").value.trim();
+          if (!email) return;
+          const { error } = await api.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) return msg(error.message);
+          hide("verifyBox", true); $("code").focus(); msg("تم إرسال رمز التحقق إلى بريدك الإلكتروني.");
+        };
+        $("verify").onclick = async () => {
+          const { error } = await api.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+          if (error) return msg(error.message);
+          msg(""); await start();
+        };
+        $("logout").onclick = async () => { await api.auth.signOut({ scope: "local" }); location.reload(); };
+
+        function table(head, rows, cellFn) {
+          const w = node("div", null, "tw"), t = node("table", null, "t"), tr = node("tr");
+          head.forEach((h) => tr.append(node("th", h)));
+          const thead = node("thead"); thead.append(tr);
+          const tb = node("tbody");
+          rows.forEach((r) => { const row = node("tr"); r.forEach((c, j) => { const td = node("td"); if (c instanceof Node) td.append(c); else td.textContent = c ?? ""; if (cellFn) cellFn(td, r, j); row.append(td); }); tb.append(row); });
+          t.append(thead, tb); w.append(t); return w;
+        }
+
+        async function start() {
+          const { data: { user } } = await api.auth.getUser();
+          hide("login", !user);
+          if (!user) return;
+          const ok = await api.rpc("opd_kpi_is_admin");
+          if (ok.data !== true) { hide("noaccess", true); return; }
+          hide("noaccess", false); hide("app", true);
+          $("identity").textContent = user.email;
+          drawTabs(); draw();
+        }
+        function drawTabs() {
+          const nav = $("tabs"); nav.replaceChildren();
+          for (const [k, l] of [["audit", "سجل التدقيق"], ["accounts", "مراجعة الحسابات"], ["backup", "النسخة الاحتياطية"], ["owner", "الملكية والاستمرارية"]]) {
+            const b = node("button", l, "alt"); b.type = "button";
+            if (k === tab) b.setAttribute("aria-current", "page");
+            b.onclick = () => { tab = k; drawTabs(); draw(); };
+            nav.append(b);
+          }
+        }
+        function draw() {
+          const v = $("view"); v.replaceChildren();
+          if (tab === "audit") return drawAudit(v);
+          if (tab === "accounts") return drawAccounts(v);
+          if (tab === "backup") return drawBackup(v);
+          return drawOwner(v);
+        }
+
+        async function drawAudit(v) {
+          v.append(node("h2", "سجل التدقيق"), node("p", "كل منح أو سحب صلاحية، وتسجيل حساب، واعتماد أو إيقاف أو تغيير دور أو وظيفة، وتنزيل نسخة احتياطية. يُسجَّل تلقائياً من قاعدة البيانات ولا يُعدَّل.", "muted"));
+          const bar = node("div", null, "bar"), q = node("input"); q.type = "search"; q.placeholder = "بحث بالاسم أو الصلاحية";
+          bar.append(q); v.append(bar);
+          const out = node("div"); v.append(out);
+          msg("جاري التحميل…");
+          const { data, error } = await api.rpc("opd_audit_list", { p_limit: 1000 });
+          msg(error ? error.message : "");
+          if (error) return;
+          const detail = (r) => {
+            const d = r.detail || {};
+            if (d.perm) return d.perm;
+            if (r.action === "backup_download") return (d.tables || 0) + " جدول";
+            return Object.keys(d).map((k) => Array.isArray(d[k]) ? (FIELDS[k] || k) + ": " + (STATUS[d[k][0]] || String(d[k][0] == null ? "—" : d[k][0])) + " ← " + (STATUS[d[k][1]] || String(d[k][1] == null ? "—" : d[k][1])) : (FIELDS[k] || k) + ": " + (STATUS[d[k]] || d[k])).join("، ");
+          };
+          const paint = () => {
+            const term = q.value.trim();
+            const rows = (data || []).map((r) => [fmt(r.at), ACTIONS[r.action] || r.action, r.actor_name, r.target_name, detail(r)]).filter((r) => !term || r.join(" ").includes(term));
+            out.replaceChildren(rows.length ? table(["الوقت", "الإجراء", "المنفّذ", "الحساب", "التفاصيل"], rows) : node("p", "لا توجد سجلات بعد. السجل بدأ من 1 ديسمبر 2026.", "muted"));
+          };
+          q.oninput = paint; paint();
+        }
+
+        async function drawAccounts(v) {
+          v.append(node("h2", "مراجعة الحسابات والصلاحيات"), node("p", "راجعها كل ثلاثة أشهر: الحساب اللي ما دخل من 60 يوماً أو أكثر بالأحمر، أوقفه أو اسحب صلاحياته من لوحة المدير في الصفحة الرئيسية.", "muted"));
+          msg("جاري التحميل…");
+          const { data, error } = await api.rpc("opd_account_review");
+          msg(error ? error.message : "");
+          if (error) return;
+          const stale = (data || []).filter((r) => r.last_sign_in == null || days(r.last_sign_in) >= 60).length;
+          const nomfa = (data || []).filter((r) => !r.mfa).length;
+          v.append(node("p", (data || []).length + " حساب معتمد · " + stale + " لم يدخل من 60 يوماً أو أكثر · " + ((data || []).length - nomfa) + " مفعّل التحقق الثنائي", "muted"));
+          v.append(table(["الاسم", "البريد", "الوظيفة", "تابع للعيادات", "آخر دخول", "عدد الصلاحيات", "التحقق الثنائي"],
+            (data || []).map((r) => [r.full_name || "—", r.email, r.job_title || "—", r.outpatient_staff ? "نعم" : "لا", r.last_sign_in ? fmt(r.last_sign_in) + " (" + days(r.last_sign_in) + " يوم)" : "لم يدخل", r.perms, r.mfa ? "مفعّل" : "—"]),
+            (td, r, j) => { if (j === 4 && (r[4] === "لم يدخل" || / \((\d+) يوم\)/.test(r[4]) && Number(r[4].match(/\((\d+)/)[1]) >= 60)) td.className = "red"; if (j === 6 && r[6] === "مفعّل") td.className = "green"; }));
+        }
+
+        function drawBackup(v) {
+          v.append(node("h2", "النسخة الاحتياطية"));
+          v.append(node("p", "تنزّل نسخة كاملة من جداول المنصة في ملف واحد (JSON)، بدون جداول المفاتيح السرية. احفظها أسبوعياً في مجلد خاص على جهاز العمل أو Drive المستشفى. كل تنزيل يُسجَّل في سجل التدقيق.", "muted"));
+          v.append(node("p", "الملف فيه بيانات موظفين وأرقام تواصل: لا ترسله بالواتساب ولا تحفظه على جهاز مشترك.", "muted"));
+          const b = node("button", "تنزيل نسخة احتياطية الآن"); b.type = "button";
+          v.append(b);
+          b.onclick = async () => {
+            b.disabled = true; msg("جاري تجهيز النسخة…");
+            const { data, error } = await api.rpc("opd_admin_backup");
+            b.disabled = false;
+            if (error) return msg(error.message);
+            const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = "opd-portal-backup-" + new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" }) + ".json";
+            document.body.append(a); a.click(); a.remove();
+            msg("تم تنزيل النسخة (" + Object.keys(data.tables || {}).length + " جدولاً).");
+          };
+          v.append(node("p", "ملاحظة: طلبات المرضى (الخدمات الإلكترونية وتنسيق العمليات) محفوظة في شيت Google، ونسختها من Google نفسه (ملف ← تنزيل).", "muted"));
+        }
+
+        function drawOwner(v) {
+          v.append(node("h2", "الملكية والاستمرارية"));
+          v.append(node("p", "مكونات المنصة ومن يملكها. لا تُكتب هنا كلمات مرور أو مفاتيح.", "muted"));
+          const rows = [
+            ["واجهة المنصة (الصفحات)", "GitHub: مستودع outpatient-clinics-portal (حساب KRM3300)", "خالد رميح الرميح"],
+            ["قاعدة البيانات والحسابات", "Supabase: مشروع outpatient-clinics-portal", "خالد رميح الرميح"],
+            ["الدوال الوسيطة (eservices، opscoord)", "Supabase Edge Functions في نفس المشروع", "خالد رميح الرميح"],
+            ["صفحة المرضى وطلباتهم", "Apps Script وشيت OPD Services Responses على حساب العيادات (Gmail)", "خالد رميح الرميح"],
+            ["الدليل الذكي للموظفين", "GitHub: مستودع opd-smart-guide", "خالد رميح الرميح"],
+          ];
+          v.append(table(["المكوّن", "مكانه", "المالك"], rows));
+          v.append(node("h3", "عند غياب المالك أو تسليم النظام"));
+          const ol = node("ol", null, "own");
+          ["حساب مدير نائب معتمد في المنصة، بتحقق ثنائي مفعّل.", "إضافة النائب كعضو في مشروع Supabase وفي المستودعين على GitHub.", "مشاركة شيت OPD Services Responses ومشروع Apps Script مع حساب النائب كمحرر.", "تنزيل نسخة احتياطية أسبوعياً من هذه الصفحة وحفظها في مكان متفق عليه.", "حفظ رموز الاسترداد للتحقق الثنائي (Supabase وGitHub وGoogle) في مكان آمن غير الجوال."].forEach((t) => ol.append(node("li", t)));
+          v.append(ol);
+        }
+
+        api.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.reload(); });
+        start();
+      })();
+    </script>
+  </body>
+</html>

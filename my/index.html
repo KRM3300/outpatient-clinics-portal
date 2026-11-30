@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>صفحتي | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style></style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>صفحتي</h1>
+          <p>مهامك والمعلق عندك وقوائم اليوم في مكان واحد</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لحساب معتمد في المنصة. سجّل من الصفحة الرئيسية وانتظر اعتماد المدير.</p></section>
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
+          <p id="hello" class="muted" style="margin:6px 0 0"></p>
+        </div>
+        <section class="card">
+          <h2>اليوم</h2>
+          <div class="stat" id="mine"></div>
+        </section>
+        <section class="card" id="svcCard">
+          <h2>المعلق في خدماتي</h2>
+          <p class="muted">تتحدث كل 3 دقائق والصفحة مفتوحة.</p>
+          <div class="stat" id="svc"></div>
+        </section>
+        <section class="card hidden" id="adminCard">
+          <h2>بانتظار المدير</h2>
+          <div class="stat" id="adm"></div>
+        </section>
+        <section class="card">
+          <h2>مهامي القادمة</h2>
+          <div id="next"></div>
+        </section>
+        <section class="card">
+          <h2>الإشعارات والتطبيق</h2>
+          <p class="muted" id="notifState">فعّل الإشعارات يوصلك تنبيه على الجهاز إذا زاد المعلق عندك أو وصلتك مهمة، والصفحة مفتوحة في المتصفح أو التطبيق.</p>
+          <div class="bar"><button id="notifBtn" type="button">تفعيل الإشعارات</button><button id="installBtn" type="button" class="alt hidden">تثبيت المنصة على الجهاز</button></div>
+          <p class="muted">على الآيفون: من سفاري اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».</p>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=4"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, today, fmtDate, start, memberNames } = OPDKit;
+        let installEvt = null;
+        window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; hide("installBtn", true); });
+        $("installBtn").onclick = async () => { if (!installEvt) return; installEvt.prompt(); installEvt = null; hide("installBtn", false); };
+        if ("serviceWorker" in navigator) navigator.serviceWorker.register("../sw.js", { scope: "../" }).catch(() => {});
+
+        const tile = (root, label, value, href, cls) => {
+          const e = node(href ? "a" : "div", null, cls || "");
+          if (href) e.href = href;
+          e.append(node("b", String(value)), node("span", label));
+          root.append(e);
+          return e;
+        };
+        async function fn(name, body) {
+          const { data, error } = await api.functions.invoke(name, { body });
+          if (error || !data || !data.ok) throw new Error((data && data.error) || "تعذر التحميل");
+          return data.data;
+        }
+        let totals = {};
+        function notifyIfMore(key, label, n, url) {
+          const prevKey = "opd_my_" + key;
+          let prev = null;
+          try { prev = localStorage.getItem(prevKey); localStorage.setItem(prevKey, String(n)); } catch (e) {}
+          if (prev !== null && n > Number(prev) && Notification && Notification.permission === "granted") {
+            navigator.serviceWorker.getRegistration("../").then((reg) => {
+              const opt = { body: label + ": " + n, icon: "../assets/app-icon-192.png", dir: "rtl", lang: "ar", tag: key, data: { url } };
+              if (reg) reg.showNotification("منصة العيادات الخارجية", opt); else new Notification("منصة العيادات الخارجية", opt);
+            });
+          }
+        }
+
+        async function load(first) {
+          const { data: s, error } = await api.rpc("opd_my_summary");
+          if (error) return msg(error.message);
+          $("hello").textContent = "مرحباً " + (s.name || "") + " — " + fmtDate(today());
+          const mine = $("mine"); mine.replaceChildren();
+          tile(mine, "مهامي المفتوحة", s.tasks_open, "../tasks/");
+          tile(mine, "مهام متأخرة", s.tasks_overdue, "../tasks/", s.tasks_overdue ? "red" : "green");
+          tile(mine, "مستحقة اليوم", s.tasks_due_today, "../tasks/");
+          tile(mine, "قوائم التحقق اليوم", s.checklists_done + " / " + s.checklists, "../checklists/", s.checklists && s.checklists_done < s.checklists ? "red" : "green");
+          tile(mine, "أحداث اليوم", s.events_today, "../calendar/");
+          notifyIfMore("tasks", "مهامي المفتوحة", s.tasks_open, "../tasks/");
+          if (s.admin) {
+            hide("adminCard", true);
+            const adm = $("adm"); adm.replaceChildren();
+            tile(adm, "طلبات صلاحيات", s.perm_requests, "../", s.perm_requests ? "red" : "");
+            tile(adm, "حسابات بانتظار الاعتماد", s.members_pending, "../", s.members_pending ? "red" : "");
+            tile(adm, "إجازات بانتظار الاعتماد", s.leaves_pending, "../staff/", s.leaves_pending ? "red" : "");
+            notifyIfMore("admin", "بانتظار المدير", (s.perm_requests || 0) + (s.members_pending || 0) + (s.leaves_pending || 0), "../my/");
+          }
+          const perms = new Set(s.perms || []);
+          const svc = $("svc");
+          if (first) svc.replaceChildren();
+          const jobs = [];
+          if (s.admin || perms.has("ops_handle") || perms.has("ops_supervisor")) jobs.push(["ops", "تنسيق العمليات", "../ops/", async () => {
+            const d = await fn("opscoord", { action: "opsList" });
+            return d.surg.concat(d.prog).filter((r) => !r.final).length + d.messages.filter((m) => m.status !== "تم").length;
+          }]);
+          if (s.admin || perms.has("eservices")) jobs.push(["es", "الخدمات الإلكترونية", "../eservices/", async () => {
+            const d = await fn("eservices", { action: "list" });
+            let n = 0;
+            for (const k of Object.keys(d.services || {})) n += (d.services[k] || []).filter((r) => r.status === "" || (r.status === "لم يتم" && !String(r.staffNote || "").trim() && /تجديد|تعديل/.test(k))).length;
+            return n + (d.messages || []).filter((m) => m.status !== "تم").length;
+          }]);
+          if (s.admin || perms.has("appt_booking_handle") || perms.has("appt_fu_handle") || perms.has("appt_er_handle")) jobs.push(["appt", "طلبات الحجز", "../appointment-requests-v2/", null]);
+          if (s.admin || perms.has("pe_handle") || perms.has("pe_supervisor")) jobs.push(["pe", "تجربة المريض", "../patient-experience/", null]);
+          hide("svcCard", jobs.length > 0);
+          for (const [key, label, href, count] of jobs) {
+            let el = svc.querySelector('[data-k="' + key + '"]');
+            if (!el) { el = tile(svc, label, count ? "…" : "فتح", href); el.dataset.k = key; }
+            if (!count) continue;
+            count().then((n) => { el.querySelector("b").textContent = String(n); el.className = n ? "red" : "green"; notifyIfMore(key, label + " — معلق", n, href); })
+              .catch(() => { el.querySelector("b").textContent = "—"; });
+          }
+          const names = await memberNames();
+          const nm = new Map(names.map((x) => [x.user_id, x.full_name]));
+          const { data: tasks } = await api.from("opd_tasks").select("id,title,due,priority,status,created_by").eq("assignee", (await api.auth.getUser()).data.user.id).neq("status", "done").order("due", { ascending: true, nullsFirst: false }).limit(6);
+          const next = $("next"); next.replaceChildren();
+          if (!tasks || !tasks.length) next.append(node("p", "ما عندك مهام مفتوحة.", "muted"));
+          else for (const t of tasks) {
+            const row = node("div", null, "item");
+            const a = node("a", t.title); a.href = "../tasks/#" + t.id;
+            row.append(a, node("div", (t.due ? "الاستحقاق " + fmtDate(t.due) + " · " : "") + "من " + (nm.get(t.created_by) || "—"), "muted"));
+            if (t.due && t.due < today()) row.append(node("span", "متأخرة", "pill late"));
+            next.append(row);
+          }
+        }
+
+        const nb = $("notifBtn");
+        const paintNotif = () => {
+          if (!("Notification" in window)) { nb.disabled = true; $("notifState").textContent = "هذا المتصفح لا يدعم الإشعارات. على الآيفون ثبّت المنصة على الشاشة الرئيسية أولاً."; return; }
+          if (Notification.permission === "granted") { nb.textContent = "الإشعارات مفعّلة"; nb.disabled = true; }
+          if (Notification.permission === "denied") { nb.textContent = "الإشعارات مرفوضة من إعدادات المتصفح"; nb.disabled = true; }
+        };
+        nb.onclick = async () => { await Notification.requestPermission(); paintNotif(); };
+        paintNotif();
+
+        start({ onReady: async () => { await load(true); setInterval(() => { if (document.visibilityState === "visible") load(false); }, 180000); } });
+      })();
+    </script>
+  </body>
+</html>

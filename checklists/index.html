@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>قوائم التحقق | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .cl { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
+      .cl h3 { margin: 0 0 6px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .cl label.it { display: flex; gap: 10px; align-items: flex-start; font-weight: 400; padding: 8px 0; border-bottom: 1px solid var(--line); margin: 0; }
+      .cl label.it input { width: 22px; height: 22px; margin: 2px 0 0; flex: 0 0 auto; }
+      .cl.done { background: #f2f8f4; }
+      td.red { color: var(--danger); font-weight: 600; }
+      td.green { color: var(--ok-ink); }
+</style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>قوائم التحقق اليومية</h1>
+          <p>بنود يومية لكل وظيفة، ومتابعة إنجازها للمشرف</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لحساب معتمد في المنصة. سجّل من الصفحة الرئيسية وانتظر اعتماد المدير.</p></section>
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
+          <nav class="tabs" id="tabs" aria-label="أقسام قوائم التحقق"></nav>
+        </div>
+        <section class="card" id="view"></section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=4"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, today, addDays, fmtDate, start, table } = OPDKit;
+        const JOBS = { "": "كل الوظائف", reception: "موظف عيادات (خدمة المراجعين)", carelink: "كير لينك", nurse: "تمريض", supervisor: "مشرف", tech_supervisor: "مشرف فني", scheduler: "موظف مواعيد", pe_agent: "موظف تجربة المريض", ops: "تنسيق العمليات", doctor: "طبيب", pharmacy: "صيدلية", radiology: "أشعة", lab: "مختبر", physio: "علاج طبيعي", other: "أخرى" };
+        let me = null, myJob = null, manage = false, tab = "today";
+
+        function drawTabs() {
+          const nav = $("tabs"); nav.replaceChildren();
+          const list = [["today", "قوائمي اليوم"]].concat(manage ? [["report", "متابعة الإنجاز"], ["templates", "إدارة القوائم"]] : []);
+          for (const [k, l] of list) { const b = node("button", l, "alt"); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { tab = k; drawTabs(); draw(); }; nav.append(b); }
+        }
+        function draw() { const v = $("view"); v.replaceChildren(); if (tab === "today") return drawToday(v); if (tab === "report") return drawReport(v); return drawTemplates(v); }
+
+        async function drawToday(v) {
+          v.append(node("h2", "قوائم اليوم — " + fmtDate(today())));
+          const { data: tpls, error } = await api.from("opd_checklist_templates").select("*").eq("active", true).order("sort").order("name");
+          if (error) return msg(error.message);
+          const mine = (tpls || []).filter((t) => !t.job_title || t.job_title === myJob);
+          const { data: runs } = await api.from("opd_checklist_runs").select("*").eq("user_id", me).eq("run_date", today());
+          const runOf = new Map((runs || []).map((r) => [r.template_id, r]));
+          if (!mine.length) return v.append(node("p", "ما فيه قوائم تحقق لوظيفتك. المشرف يضيفها من «إدارة القوائم».", "muted"));
+          for (const t of mine) {
+            const run = runOf.get(t.id);
+            const checked = new Set((run && run.checked) || []);
+            const box = node("div", null, "cl" + (run && run.completed_at ? " done" : ""));
+            const h = node("h3"); const cnt = node("span", checked.size + " / " + t.items.length, "pill"); h.append(node("span", t.name), cnt); box.append(h);
+            const save = async () => {
+              const arr = [...checked].sort((a, b) => a - b);
+              const done = arr.length === t.items.length;
+              const row = { template_id: t.id, user_id: me, run_date: today(), checked: arr, total: t.items.length, note: note.value.trim() || null, completed_at: done ? new Date().toISOString() : null, updated_at: new Date().toISOString() };
+              const r = await api.from("opd_checklist_runs").upsert(row, { onConflict: "template_id,user_id,run_date" });
+              if (r.error) return msg(r.error.message);
+              cnt.textContent = arr.length + " / " + t.items.length;
+              box.classList.toggle("done", done);
+              msg(done ? "اكتملت القائمة: " + t.name : "");
+            };
+            t.items.forEach((txt, i) => {
+              const l = node("label", null, "it"); const c = node("input"); c.type = "checkbox"; c.checked = checked.has(i);
+              c.onchange = () => { if (c.checked) checked.add(i); else checked.delete(i); save(); };
+              l.append(c, node("span", txt)); box.append(l);
+            });
+            const note = node("input"); note.placeholder = "ملاحظة (اختياري) — مثل سبب عدم إنجاز بند"; note.maxLength = 500; note.style.marginTop = "8px"; note.value = (run && run.note) || "";
+            note.onchange = save;
+            box.append(note);
+            v.append(box);
+          }
+        }
+
+        async function drawReport(v) {
+          v.append(node("h2", "متابعة إنجاز القوائم"));
+          const bar = node("div", null, "bar"); const f = node("input"), t = node("input"); f.type = t.type = "date"; f.dir = t.dir = "ltr";
+          f.value = addDays(today(), -6); t.value = today();
+          const lf = node("label", "من "), lt = node("label", "إلى "); lf.append(f); lt.append(t);
+          const b = node("button", "عرض"); b.type = "button"; bar.append(lf, lt, b); v.append(bar);
+          const out = node("div"); v.append(out);
+          const go = async () => {
+            const { data, error } = await api.rpc("opd_checklist_report", { p_from: f.value, p_to: t.value });
+            if (error) return msg(error.message);
+            const rows = data || [];
+            const full = rows.filter((r) => r.completed).length;
+            out.replaceChildren(node("p", rows.length ? "قوائم مفتوحة: " + rows.length + " · مكتملة: " + full + " (" + Math.round(full / rows.length * 100) + "%)" : "لا توجد قوائم مسجلة في الفترة.", "muted"));
+            if (rows.length) out.append(table(["التاريخ", "القائمة", "الموظف", "المنجز", "الحالة", "ملاحظة"], rows.map((r) => [fmtDate(r.run_date), r.template, r.staff, r.done + " / " + r.total, r.completed ? "مكتملة" : "غير مكتملة", r.note || ""]),
+              (td, r, j) => { if (j === 4) td.className = r[4] === "مكتملة" ? "green" : "red"; }));
+            out.append(node("p", "من ما فتح القائمة أبداً لا يظهر هنا؛ قارن بجدول الشفتات.", "muted"));
+          };
+          b.onclick = go; go();
+        }
+
+        async function drawTemplates(v) {
+          v.append(node("h2", "إدارة القوائم"), node("p", "كل سطر بند مستقل. القائمة تظهر لأصحاب الوظيفة المختارة (أو للجميع).", "muted"));
+          const { data, error } = await api.from("opd_checklist_templates").select("*").order("sort").order("name");
+          if (error) return msg(error.message);
+          const form = (t) => {
+            const f = node("form", null, "cl");
+            const name = node("input"); name.value = t ? t.name : ""; name.placeholder = "اسم القائمة"; name.maxLength = 120;
+            const job = node("select"); for (const k in JOBS) job.append(new Option(JOBS[k], k)); job.value = t ? t.job_title || "" : "";
+            const items = node("textarea"); items.rows = 5; items.value = t ? t.items.join("\n") : ""; items.placeholder = "بند في كل سطر";
+            const act = node("label"); const cb = node("input"); cb.type = "checkbox"; cb.checked = t ? t.active : true; cb.style.width = "auto"; act.append(cb, document.createTextNode(" مفعّلة"));
+            const save = node("button", t ? "حفظ" : "إضافة القائمة"); save.type = "submit";
+            [["الاسم", name], ["الوظيفة", job], ["البنود", items]].forEach(([l, el]) => { const x = node("label", l); x.append(el); f.append(x); });
+            f.append(act, save);
+            if (t) { const del = node("button", "حذف", "alt"); del.type = "button"; del.onclick = async () => { if (!confirm("حذف القائمة وسجلاتها؟")) return; const r = await api.from("opd_checklist_templates").delete().eq("id", t.id); if (r.error) return msg(r.error.message); draw(); }; f.append(del); }
+            f.onsubmit = async (e) => {
+              e.preventDefault();
+              const list = items.value.split("\n").map((x) => x.trim()).filter(Boolean);
+              if (name.value.trim().length < 3 || !list.length) return msg("اكتب اسم القائمة وبنداً واحداً على الأقل.");
+              const row = { name: name.value.trim(), job_title: job.value || null, items: list, active: cb.checked, updated_at: new Date().toISOString() };
+              const r = t ? await api.from("opd_checklist_templates").update(row).eq("id", t.id) : await api.from("opd_checklist_templates").insert(row);
+              if (r.error) return msg(r.error.message);
+              msg("حُفظت القائمة."); draw();
+            };
+            return f;
+          };
+          v.append(node("h3", "قائمة جديدة"), form(null));
+          for (const t of data || []) { const d = node("details"); d.append(node("summary", t.name + " — " + (JOBS[t.job_title || ""] || t.job_title) + (t.active ? "" : " (موقوفة)")), form(t)); v.append(d); }
+        }
+
+        start({ onReady: async (user) => {
+          me = user.id;
+          const { data: s } = await api.rpc("opd_my_summary");
+          myJob = s && s.job; manage = !!(s && s.manage);
+          drawTabs(); draw();
+        } });
+      })();
+    </script>
+  </body>
+</html>

@@ -580,6 +580,23 @@ input[type="checkbox"].invalid {
   .page {
     padding-block: 16px 36px;
   }
+  /* شريط الأقسام: سطر واحد يتمرر أفقياً بدل أربعة أسطر */
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    scroll-snap-type: x proximity;
+  }
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+  .tabs button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -587,3 +604,24 @@ input[type="checkbox"].invalid {
     transition: none !important;
   }
 }
+
+/* ===== الصفحات الجديدة: صفحتي، المهام، قوائم التحقق، التقويم (2026-12-01) ===== */
+.kit .muted { color: var(--ink-soft); font-size: 13.5px; }
+.kit .tw { overflow-x: auto; }
+.kit table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.kit table.t th { text-align: right; color: var(--ink-soft); font-weight: 500; border-bottom: 1px solid var(--line-strong); padding: 7px 6px; white-space: nowrap; }
+.kit table.t td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; font-variant-numeric: tabular-nums; }
+.kit .bar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 6px 0 12px; }
+.kit .bar > * { margin: 0; width: auto; }
+.kit .bar select, .kit .bar input { min-width: 150px; }
+.kit .stat { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.kit .stat a, .kit .stat div { display: block; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; text-decoration: none; color: inherit; background: var(--surface); }
+.kit .stat a:hover { border-color: var(--action); }
+.kit .stat b { display: block; font-size: 26px; font-variant-numeric: tabular-nums; }
+.kit .stat span { color: var(--ink-soft); font-size: 13.5px; }
+.kit .stat .red b { color: var(--danger); }
+.kit .stat .green b { color: var(--ok-ink); }
+.kit .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12.5px; background: var(--surface-alt); border: 1px solid var(--line); }
+.kit .pill.high { background: #fde8e6; color: var(--danger); border-color: #f3c1bc; }
+.kit .pill.low { color: var(--ink-soft); }
+.kit .pill.late { background: #fde8e6; color: var(--danger); border-color: #f3c1bc; }

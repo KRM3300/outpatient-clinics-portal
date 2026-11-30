@@ -1,33 +1,243 @@
 /* دخول المنصة برمز البريد: تنظيف الرمز والبريد ورسائل خطأ واضحة بالعربي (2026-11-18)
    - يحوّل الأرقام العربية (٠-٩) ويحذف المسافات من الرمز.
    - يترجم: «طلب رمز قبل انتهاء الدقيقة» و«رمز قديم أو غير صحيح».
-   يُحمَّل بعد مكتبة Supabase، ويغلّف createClient تلقائياً لكل الصفحات. */
+   يُحمَّل بعد مكتبة Supabase، ويغلّف createClient تلقائياً لكل الصفحات.
+   (2026-12-01) إضافات:
+   - التحقق الثنائي: من فعّله يُطلب منه رقم التطبيق بعد رمز البريد، في أي صفحة.
+   - خروج تلقائي بعد 30 دقيقة بدون استخدام (لأجهزة الاستقبال المشتركة)، مع تنبيه قبله بدقيقتين. */
 (function () {
   if (!window.supabase || window.supabase.__opdOtp) return;
   const AR = "٠١٢٣٤٥٦٧٨٩", FA = "۰۱۲۳۴۵۶۷۸۹";
   const digits = (s) => String(s || "").replace(/[٠-٩]/g, (d) => AR.indexOf(d)).replace(/[۰-۹]/g, (d) => FA.indexOf(d)).replace(/\D/g, "");
   const email = (s) => String(s || "").trim().toLowerCase();
+  const english = () => document.documentElement.lang === "en";
+  const T = (ar, en) => (english() ? en : ar);
+  const TOKEN_KEY = "sb-omugonzzrulsdpnycact-auth-token";
+  const clients = [];
+
   function localizeError(e) {
     if (!e) return e;
     const m = String(e.message || "");
     const wait = m.match(/after (\d+) second/i);
-    const english = document.documentElement.lang === "en";
     let t = m;
     if (wait || /rate limit|over_email_send_rate_limit|too many/i.test(m) || e.status === 429) {
-      t = english
+      t = english()
         ? "A code was sent recently. Enter that code or wait " + (wait ? wait[1] + " seconds" : "a minute") + " before requesting another."
         : "أُرسل لك رمز قبل قليل. اكتب الرمز اللي وصلك في خانة رمز التحقق" + (wait ? "، أو انتظر " + wait[1] + " ثانية إذا تبي رمزاً جديداً." : "، أو انتظر دقيقة إذا تبي رمزاً جديداً.");
     } else if (/expired|invalid/i.test(m) && /token|otp|code/i.test(m)) {
-      t = english ? "This code is invalid or has expired. Enter the latest code you received." : "الرمز غير صحيح أو قديم. اكتب آخر رمز وصلك فقط؛ كل رمز جديد يلغي اللي قبله.";
+      t = T("الرمز غير صحيح أو قديم. اكتب آخر رمز وصلك فقط؛ كل رمز جديد يلغي اللي قبله.", "This code is invalid or has expired. Enter the latest code you received.");
     } else if (/email/i.test(m) && /invalid/i.test(m)) {
-      t = english ? "Enter a valid email address." : "البريد الإلكتروني غير صحيح.";
+      t = T("البريد الإلكتروني غير صحيح.", "Enter a valid email address.");
     }
     try { e.message = t; return e; } catch (x) { const n = new Error(t); n.status = e.status; return n; }
   }
+
+  /* ===== نافذة بسيطة ===== */
+  function modal(title, build) {
+    const back = document.createElement("div");
+    back.setAttribute("role", "dialog");
+    back.setAttribute("aria-modal", "true");
+    back.style.cssText = "position:fixed;inset:0;background:rgba(15,58,87,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:16px";
+    const box = document.createElement("div");
+    box.dir = english() ? "ltr" : "rtl";
+    box.style.cssText = "background:#fff;color:#1f2a27;border-radius:12px;max-width:420px;width:100%;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25);font:inherit;line-height:1.7";
+    const h = document.createElement("h2");
+    h.textContent = title;
+    h.style.cssText = "margin:0 0 10px;font-size:18px";
+    box.append(h);
+    back.append(box);
+    document.body.append(back);
+    build(box, () => back.remove());
+    return back;
+  }
+  function field(box, placeholder) {
+    const i = document.createElement("input");
+    i.inputMode = "numeric";
+    i.autocomplete = "one-time-code";
+    i.maxLength = 8;
+    i.dir = "ltr";
+    i.placeholder = placeholder;
+    i.style.cssText = "width:100%;box-sizing:border-box;font-size:22px;letter-spacing:.3em;text-align:center;padding:10px;border:1px solid #9aa8b3;border-radius:8px;margin:8px 0";
+    box.append(i);
+    return i;
+  }
+  function btn(box, text, primary) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = text;
+    b.style.cssText = "min-height:42px;padding:8px 16px;border-radius:8px;margin:4px;font:inherit;cursor:pointer;" +
+      (primary ? "background:#0f3a57;color:#fff;border:0" : "background:#fff;color:#0f3a57;border:1px solid #0f3a57");
+    box.append(b);
+    return b;
+  }
+  function note(box, text, color) {
+    const p = document.createElement("p");
+    p.textContent = text;
+    p.style.cssText = "margin:6px 0;font-size:14px;color:" + (color || "#4a5a66");
+    box.append(p);
+    return p;
+  }
+
+  /* ===== التحقق الثنائي: طلب الرقم بعد الدخول ===== */
+  let asking = false;
+  async function checkMfa(client) {
+    if (asking || !client || !client.auth || !client.auth.mfa) return;
+    try {
+      const { data } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (!data || data.currentLevel !== "aal1" || data.nextLevel !== "aal2") return;
+      const f = await client.auth.mfa.listFactors();
+      const factor = ((f.data && f.data.totp) || []).find((x) => x.status === "verified");
+      if (!factor) return;
+      asking = true;
+      modal(T("التحقق الثنائي", "Two-step verification"), (box, close) => {
+        note(box, T("اكتب الرقم المكوّن من 6 خانات من تطبيق التحقق في جوالك.", "Enter the 6-digit code from your authenticator app."));
+        const i = field(box, "000000");
+        const msg = note(box, "", "#b3261e");
+        const ok = btn(box, T("تحقق", "Verify"), true);
+        const out = btn(box, T("تسجيل الخروج", "Sign out"));
+        const go = async () => {
+          const code = digits(i.value);
+          if (code.length !== 6) { msg.textContent = T("الرقم 6 خانات.", "The code has 6 digits."); return; }
+          ok.disabled = true;
+          const r = await client.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
+          ok.disabled = false;
+          if (r.error) { msg.textContent = T("الرقم غير صحيح أو انتهى وقته، اكتب الرقم الحالي من التطبيق.", "Incorrect or expired code. Enter the current code."); i.select(); return; }
+          close();
+          asking = false;
+          location.reload();
+        };
+        ok.onclick = go;
+        i.onkeydown = (e) => { if (e.key === "Enter") go(); };
+        out.onclick = async () => { await client.auth.signOut({ scope: "local" }); location.reload(); };
+        setTimeout(() => i.focus(), 50);
+      });
+    } catch (e) { asking = false; }
+  }
+
+  /* لوحة التفعيل والإدارة (تُعرض في الصفحة الرئيسية لحساب المستخدم) */
+  async function mfaPanel(client, root) {
+    root.replaceChildren();
+    const f = await client.auth.mfa.listFactors();
+    const factors = ((f.data && f.data.totp) || []).filter((x) => x.status === "verified");
+    const h = document.createElement("h3");
+    h.textContent = T("التحقق الثنائي", "Two-step verification");
+    h.style.margin = "0 0 6px";
+    root.append(h);
+    if (factors.length) {
+      note(root, T("مفعّل على " + factors.length + " جهاز. كل دخول جديد يطلب رقم التطبيق بعد رمز البريد.", "Enabled on " + factors.length + " device(s)."), "#1e6b3a");
+      for (const x of factors) {
+        const row = document.createElement("div");
+        row.style.cssText = "display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+        const s = document.createElement("span");
+        s.textContent = x.friendly_name || T("جهاز", "Device");
+        row.append(s);
+        root.append(row);
+        const rm = btn(row, T("إزالة", "Remove"));
+        rm.onclick = async () => {
+          if (factors.length === 1 && !confirmBox()) return;
+          const r = await client.auth.mfa.unenroll({ factorId: x.id });
+          if (r.error) alertMsg(root, r.error.message); else mfaPanel(client, root);
+        };
+      }
+    } else {
+      note(root, T("غير مفعّل. ننصح بتفعيله لحساب المدير، وتسجيل جهازين حتى لو ضاع واحد.", "Not enabled. Recommended for administrators; register two devices."));
+    }
+    const add = btn(root, factors.length ? T("إضافة جهاز ثانٍ", "Add another device") : T("تفعيل التحقق الثنائي", "Enable"), true);
+    add.onclick = async () => {
+      const name = (factors.length ? T("جهاز ", "Device ") + (factors.length + 1) : T("الجوال", "Phone")) + " " + new Date().toISOString().slice(0, 10);
+      // إزالة أي تسجيل سابق لم يكتمل
+      for (const x of ((f.data && f.data.totp) || []).filter((y) => y.status !== "verified")) await client.auth.mfa.unenroll({ factorId: x.id });
+      const r = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: name });
+      if (r.error) return alertMsg(root, r.error.message);
+      modal(T("ربط تطبيق التحقق", "Link your authenticator app"), (box, close) => {
+        note(box, T("1) افتح Google Authenticator أو Microsoft Authenticator وامسح الرمز.", "1) Scan this code with Google or Microsoft Authenticator."));
+        const img = document.createElement("img");
+        img.src = r.data.totp.qr_code;
+        img.alt = "QR";
+        img.style.cssText = "display:block;width:200px;height:200px;margin:6px auto;background:#fff";
+        box.append(img);
+        note(box, T("أو اكتب هذا المفتاح يدوياً:", "Or enter this key manually:"));
+        const k = document.createElement("code");
+        k.textContent = r.data.totp.secret;
+        k.dir = "ltr";
+        k.style.cssText = "display:block;word-break:break-all;background:#f3f6f8;padding:6px;border-radius:6px;font-size:13px";
+        box.append(k);
+        note(box, T("2) اكتب الرقم اللي يظهر في التطبيق:", "2) Enter the code shown in the app:"));
+        const i = field(box, "000000");
+        const msg = note(box, "", "#b3261e");
+        const ok = btn(box, T("تأكيد التفعيل", "Confirm"), true);
+        const cancel = btn(box, T("إلغاء", "Cancel"));
+        ok.onclick = async () => {
+          const code = digits(i.value);
+          if (code.length !== 6) { msg.textContent = T("الرقم 6 خانات.", "The code has 6 digits."); return; }
+          ok.disabled = true;
+          const v = await client.auth.mfa.challengeAndVerify({ factorId: r.data.id, code });
+          ok.disabled = false;
+          if (v.error) { msg.textContent = T("الرقم غير صحيح، اكتب الرقم الحالي.", "Incorrect code."); return; }
+          close();
+          mfaPanel(client, root);
+        };
+        cancel.onclick = async () => { await client.auth.mfa.unenroll({ factorId: r.data.id }); close(); };
+        setTimeout(() => i.focus(), 50);
+      });
+    };
+  }
+  function confirmBox() {
+    return window.confirm(T("بإزالة آخر جهاز يتوقف التحقق الثنائي لحسابك. متأكد؟", "Removing the last device turns off two-step verification. Continue?"));
+  }
+  function alertMsg(root, t) { note(root, t, "#b3261e"); }
+
+  /* ===== الخروج التلقائي بعد عدم الاستخدام ===== */
+  const IDLE_MS = 30 * 60 * 1000, WARN_MS = 2 * 60 * 1000, LAST = "opd_last_active";
+  const now = () => Date.now();
+  const getLast = () => { try { return Number(localStorage.getItem(LAST)) || 0; } catch (e) { return 0; } };
+  const setLast = () => { try { localStorage.setItem(LAST, String(now())); } catch (e) {} };
+  const hasSession = () => { try { return !!localStorage.getItem(TOKEN_KEY); } catch (e) { return false; } };
+  let lastWrite = 0, banner = null;
+  function activity() {
+    if (now() - lastWrite > 15000) { lastWrite = now(); setLast(); }
+    if (banner) { banner.remove(); banner = null; }
+  }
+  ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach((ev) => window.addEventListener(ev, activity, { passive: true }));
+  async function signOutAll() {
+    for (const c of clients) { try { await c.auth.signOut({ scope: "local" }); } catch (e) {} }
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    try { sessionStorage.setItem("opd_idle_out", "1"); } catch (e) {}
+    location.reload();
+  }
+  function tick() {
+    if (!hasSession()) return;
+    let last = getLast();
+    if (!last) { setLast(); return; }
+    const idle = now() - last;
+    if (idle >= IDLE_MS) { signOutAll(); return; }
+    if (idle >= IDLE_MS - WARN_MS && !banner) {
+      banner = document.createElement("div");
+      banner.setAttribute("role", "alert");
+      banner.textContent = T("سيتم تسجيل خروجك بعد دقيقتين لعدم الاستخدام. حرّك الفأرة أو المس الشاشة للبقاء.", "You will be signed out in 2 minutes due to inactivity. Move the mouse or tap to stay.");
+      banner.style.cssText = "position:fixed;left:12px;right:12px;bottom:12px;z-index:100001;background:#fff4e5;color:#7a4a00;border:1px solid #e69138;border-radius:10px;padding:12px 14px;font-weight:600;text-align:center";
+      document.body.append(banner);
+    }
+  }
+  setInterval(tick, 20000);
+  window.addEventListener("load", () => {
+    tick();
+    try {
+      if (sessionStorage.getItem("opd_idle_out")) {
+        sessionStorage.removeItem("opd_idle_out");
+        modal(T("تم تسجيل الخروج", "Signed out"), (box, close) => {
+          note(box, T("سُجّل خروجك تلقائياً بعد 30 دقيقة بدون استخدام لحماية البيانات. سجّل دخولك من جديد.", "You were signed out after 30 minutes of inactivity. Please sign in again."));
+          btn(box, T("حسناً", "OK"), true).onclick = close;
+        });
+      }
+    } catch (e) {}
+  });
+
   function wrap(client) {
     const a = client && client.auth;
     if (!a || a.__opdOtp) return client;
     a.__opdOtp = true;
+    clients.push(client);
     const send = a.signInWithOtp.bind(a), verify = a.verifyOtp.bind(a);
     a.signInWithOtp = async (p) => {
       const r = await send(p && p.email ? Object.assign({}, p, { email: email(p.email) }) : p);
@@ -38,12 +248,15 @@
       const q = p && p.token ? Object.assign({}, p, { token: digits(p.token), email: p.email ? email(p.email) : p.email }) : p;
       const r = await verify(q);
       if (r && r.error) r.error = localizeError(r.error);
+      else { setLast(); setTimeout(() => checkMfa(client), 300); }
       return r;
     };
+    // جلسة محفوظة من قبل وتحتاج الرقم الثاني
+    setTimeout(() => { if (hasSession()) checkMfa(client); }, 1200);
     return client;
   }
   const create = window.supabase.createClient.bind(window.supabase);
   window.supabase.createClient = (...args) => wrap(create(...args));
   window.supabase.__opdOtp = true;
-  window.OPDAuth = { code: digits, wrap };
+  window.OPDAuth = { code: digits, wrap, mfaPanel, checkMfa };
 })();

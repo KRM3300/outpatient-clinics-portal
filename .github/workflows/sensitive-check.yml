@@ -1,0 +1,24 @@
+# فحص كل رفع: يمنع دخول أرقام جوالات أو هويات للمستودع العام.
+# إذا فشل: احذف الأرقام من الملف وارفع من جديد. الرقم المقصود (اختبار أو معرّف تبويب) يُضاف لـ .github/sensitive-allowlist.txt
+name: sensitive-data-check
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan for phone and ID numbers
+        run: |
+          grep -v '^#' .github/sensitive-allowlist.txt | sed '/^$/d' > /tmp/allow.txt
+          grep -rnoE '(^|[^0-9A-Za-z])(05[0-9]{8}|9665[0-9]{8}|[12][0-9]{9})([^0-9A-Za-z]|$)' \
+            --include='*.html' --include='*.js' --include='*.sql' --include='*.gs' --include='*.ts' --include='*.md' \
+            --include='*.json' --include='*.csv' --include='*.tsv' --include='*.txt' . \
+            | grep -v '^./.github/' | grep -v '^./assets/supabase-' > /tmp/hits.txt || true
+          found=0
+          while IFS= read -r line; do
+            num=$(echo "$line" | grep -oE '(05[0-9]{8}|9665[0-9]{8}|[12][0-9]{9})' | head -1)
+            if ! grep -qx "$num" /tmp/allow.txt; then echo "::error::رقم يشبه جوال أو هوية: ${line%%:*}"; found=1; fi
+          done < /tmp/hits.txt
+          exit $found

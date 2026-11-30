@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>المهام | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      .col { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
+      .col.over { outline: 2px dashed var(--action); }
+      .col h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; }
+      .tcard { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; cursor: grab; }
+      .tcard:focus-visible { outline: 3px solid var(--action); }
+      .tcard h4 { margin: 0 0 4px; font-size: 15px; line-height: 1.5; }
+      .tcard .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12.5px; color: var(--ink-soft); }
+      .tcard .acts { display: flex; gap: 6px; margin-top: 8px; }
+      .tcard .acts select { margin: 0; min-height: 36px; font-size: 13.5px; }
+      .tcard .acts button { min-height: 36px; padding: 4px 10px; font-size: 13.5px; }
+      dialog { border: 0; border-radius: 14px; padding: 0; width: min(560px, 94vw); max-height: 90vh; }
+      dialog::backdrop { background: rgba(15, 58, 87, 0.5); }
+      dialog .in { padding: 18px; overflow: auto; max-height: 86vh; }
+      .cm { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
+      @media (max-width: 900px) { .board { grid-template-columns: 1fr 1fr; } }
+      @media (max-width: 560px) { .board { grid-template-columns: 1fr; } }
+</style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>المهام</h1>
+          <p>تكليف المهام ومتابعتها: جديدة، قيد التنفيذ، بانتظار، منجزة</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لحساب معتمد في المنصة. سجّل من الصفحة الرئيسية وانتظر اعتماد المدير.</p></section>
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
+          <div class="bar" style="margin-top:12px">
+            <select id="scope" aria-label="عرض"><option value="mine">مهامي</option><option value="created">كلّفت بها غيري</option><option value="all" class="mg">كل المهام</option></select>
+            <select id="who" aria-label="الموظف" class="hidden"><option value="">كل الموظفين</option></select>
+            <input id="q" type="search" placeholder="بحث في العنوان" aria-label="بحث" />
+            <button id="newBtn" type="button">مهمة جديدة</button>
+          </div>
+        </div>
+        <section class="card">
+          <div class="board" id="board"></div>
+          <p class="muted" style="margin-top:10px">اسحب البطاقة بين الأعمدة على الكمبيوتر، أو غيّر الحالة من القائمة في البطاقة. المنجزة تظهر آخر 14 يوماً.</p>
+        </section>
+        <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=4"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, today, fmtDate, fmt, start, memberNames } = OPDKit;
+        const COLS = [["new", "جديدة"], ["doing", "قيد التنفيذ"], ["waiting", "بانتظار"], ["done", "منجزة"]];
+        const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
+        const SRC = { other: "عامة", nc: "عدم التزام", pe: "تجربة المريض", audit: "تدقيق", meeting: "اجتماع", capa: "إجراء تصحيحي" };
+        const REC = { "": "لا تتكرر", daily: "يومياً", weekly: "أسبوعياً", monthly: "شهرياً" };
+        let me = null, manage = false, names = [], nameOf = new Map(), tasks = [];
+
+        async function load() {
+          const since = new Date(Date.now() - 14 * 864e5).toISOString();
+          const { data, error } = await api.from("opd_tasks").select("*").or("status.neq.done,done_at.gte." + since).order("due", { ascending: true, nullsFirst: false }).limit(1000);
+          if (error) return msg(error.message);
+          tasks = data || [];
+          draw();
+          const h = location.hash.slice(1);
+          if (h) { const t = tasks.find((x) => x.id === h); if (t) openTask(t); history.replaceState(null, "", location.pathname); }
+        }
+        function visible() {
+          const sc = $("scope").value, w = $("who").value, q = $("q").value.trim();
+          return tasks.filter((t) => (sc === "mine" ? t.assignee === me : sc === "created" ? t.created_by === me && t.assignee !== me : true)
+            && (!w || t.assignee === w) && (!q || t.title.includes(q)));
+        }
+        function draw() {
+          const b = $("board"); b.replaceChildren();
+          const list = visible();
+          for (const [k, label] of COLS) {
+            const col = node("div", null, "col"); col.dataset.s = k;
+            const items = list.filter((t) => t.status === k);
+            const h = node("h3"); h.append(node("span", label), node("span", String(items.length), "pill")); col.append(h);
+            col.ondragover = (e) => { e.preventDefault(); col.classList.add("over"); };
+            col.ondragleave = () => col.classList.remove("over");
+            col.ondrop = (e) => { e.preventDefault(); col.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"); const t = tasks.find((x) => x.id === id); if (t && t.status !== k) move(t, k); };
+            for (const t of items) col.append(card(t));
+            if (!items.length) col.append(node("p", "—", "muted"));
+            b.append(col);
+          }
+        }
+        function card(t) {
+          const c = node("div", null, "tcard"); c.draggable = true; c.tabIndex = 0;
+          c.ondragstart = (e) => e.dataTransfer.setData("text/plain", t.id);
+          c.append(node("h4", t.title));
+          const m = node("div", null, "meta");
+          m.append(node("span", nameOf.get(t.assignee) || "—"));
+          if (t.due) m.append(node("span", fmtDate(t.due), "pill" + (t.status !== "done" && t.due < today() ? " late" : "")));
+          if (t.priority !== "normal") m.append(node("span", PRI[t.priority], "pill " + t.priority));
+          if (t.source !== "other") m.append(node("span", SRC[t.source] + (t.source_ref ? " " + t.source_ref : ""), "pill"));
+          if (t.recurrence) m.append(node("span", REC[t.recurrence], "pill"));
+          c.append(m);
+          const acts = node("div", null, "acts");
+          const sel = node("select"); sel.setAttribute("aria-label", "الحالة");
+          for (const [k, l] of COLS) sel.append(new Option(l, k));
+          sel.value = t.status; sel.onchange = () => move(t, sel.value);
+          const open = node("button", "تفاصيل", "alt"); open.type = "button"; open.onclick = () => openTask(t);
+          acts.append(sel, open); c.append(acts);
+          c.onkeydown = (e) => { if (e.key === "Enter") openTask(t); };
+          return c;
+        }
+        async function move(t, s) {
+          const { error } = await api.from("opd_tasks").update({ status: s }).eq("id", t.id);
+          if (error) return msg(error.message);
+          msg(s === "done" && t.recurrence ? "أُنجزت، وأُنشئت المهمة التالية تلقائياً." : "");
+          await load();
+        }
+
+        function field(form, label, el) { const l = node("label", label); l.append(el); form.append(l); return el; }
+        function editor(t) {
+          const f = node("form");
+          const title = field(f, "العنوان", node("input")); title.required = true; title.maxLength = 200; title.value = t ? t.title : "";
+          const det = field(f, "التفاصيل", node("textarea")); det.maxLength = 2000; det.rows = 3; det.value = t ? t.details || "" : "";
+          const who = field(f, "المكلَّف", node("select"));
+          if (manage || (t && t.created_by === me)) for (const n of names) who.append(new Option(n.full_name, n.user_id)); else who.append(new Option(nameOf.get(me) || "أنا", me));
+          who.value = t ? t.assignee : me;
+          const due = field(f, "تاريخ الاستحقاق", node("input")); due.type = "date"; due.dir = "ltr"; due.value = t ? t.due || "" : "";
+          const pri = field(f, "الأولوية", node("select")); for (const k of ["normal", "high", "low"]) pri.append(new Option(PRI[k], k)); pri.value = t ? t.priority : "normal";
+          const src = field(f, "المصدر", node("select")); for (const k in SRC) src.append(new Option(SRC[k], k)); src.value = t ? t.source : "other";
+          const ref = field(f, "رقم المرجع (اختياري)", node("input")); ref.maxLength = 120; ref.value = t ? t.source_ref || "" : ""; ref.placeholder = "مثل رقم البلاغ أو المحضر";
+          const rec = field(f, "التكرار", node("select")); for (const k in REC) rec.append(new Option(REC[k], k)); rec.value = t ? t.recurrence || "" : "";
+          const save = node("button", t ? "حفظ التعديل" : "إضافة المهمة"); save.type = "submit";
+          const cancel = node("button", "إغلاق", "alt"); cancel.type = "button"; cancel.onclick = () => $("dlg").close();
+          const row = node("div", null, "bar"); row.append(save, cancel); f.append(row);
+          f.onsubmit = async (e) => {
+            e.preventDefault();
+            const v = { title: title.value.trim(), details: det.value.trim() || null, assignee: who.value, due: due.value || null, priority: pri.value, source: src.value, source_ref: ref.value.trim() || null, recurrence: rec.value || null };
+            if (v.title.length < 3) return msg("اكتب عنواناً من 3 أحرف على الأقل.");
+            if (v.recurrence && !v.due) return msg("المهمة المتكررة تحتاج تاريخ استحقاق.");
+            save.disabled = true;
+            const r = t ? await api.from("opd_tasks").update(v).eq("id", t.id) : await api.from("opd_tasks").insert(v);
+            save.disabled = false;
+            if (r.error) return msg(r.error.message);
+            $("dlg").close(); msg(t ? "حُفظ التعديل." : "أُضيفت المهمة."); await load();
+          };
+          return f;
+        }
+        async function openTask(t) {
+          const box = $("dlgIn"); box.replaceChildren();
+          box.append(node("h2", t.title));
+          box.append(node("p", "المكلَّف: " + (nameOf.get(t.assignee) || "—") + " · أنشأها: " + (nameOf.get(t.created_by) || "—") + " · " + fmt(t.created_at), "muted"));
+          if (t.details) box.append(node("p", t.details));
+          if (t.done_at) box.append(node("p", "أُنجزت: " + fmt(t.done_at), "muted"));
+          const canEdit = manage || t.created_by === me;
+          if (canEdit) {
+            const d = node("details"); d.append(node("summary", "تعديل المهمة"), editor(t)); box.append(d);
+            const del = node("button", "حذف المهمة", "alt"); del.type = "button";
+            del.onclick = async () => { if (!confirm("حذف المهمة نهائياً؟")) return; const r = await api.from("opd_tasks").delete().eq("id", t.id); if (r.error) return msg(r.error.message); $("dlg").close(); await load(); };
+            box.append(del);
+          }
+          box.append(node("h3", "التعليقات"));
+          const list = node("div"); box.append(list);
+          const { data: cms } = await api.from("opd_task_comments").select("body,author,created_at").eq("task_id", t.id).order("created_at");
+          for (const c of cms || []) { const e = node("div", null, "cm"); e.append(node("b", (nameOf.get(c.author) || "—") + " "), node("span", fmt(c.created_at), "muted"), node("div", c.body)); list.append(e); }
+          if (!(cms || []).length) list.append(node("p", "لا توجد تعليقات.", "muted"));
+          const ta = node("textarea"); ta.rows = 2; ta.maxLength = 1000; ta.placeholder = "اكتب تعليقاً أو تحديثاً";
+          const send = node("button", "إضافة تعليق"); send.type = "button";
+          send.onclick = async () => { const body = ta.value.trim(); if (!body) return; const r = await api.from("opd_task_comments").insert({ task_id: t.id, body }); if (r.error) return msg(r.error.message); openTask(t); };
+          const close = node("button", "إغلاق", "alt"); close.type = "button"; close.onclick = () => $("dlg").close();
+          const row = node("div", null, "bar"); row.append(send, close);
+          box.append(ta, row);
+          if (!$("dlg").open) $("dlg").showModal();
+        }
+
+        start({ onReady: async (user) => {
+          me = user.id;
+          manage = (await api.rpc("opd_has_perm", { p: "tasks_manage" })).data === true;
+          names = await memberNames(); nameOf = new Map(names.map((x) => [x.user_id, x.full_name]));
+          if (!manage) $("scope").querySelector(".mg").remove();
+          else { hide("who", true); for (const n of names) $("who").append(new Option(n.full_name, n.user_id)); }
+          try { const sv = localStorage.getItem("opd_tasks_scope"); if (sv && [...$("scope").options].some((o) => o.value === sv)) $("scope").value = sv; } catch (e) {}
+          $("scope").onchange = () => { try { localStorage.setItem("opd_tasks_scope", $("scope").value); } catch (e) {} draw(); };
+          $("who").onchange = draw; $("q").oninput = draw;
+          $("newBtn").onclick = () => { const box = $("dlgIn"); box.replaceChildren(node("h2", "مهمة جديدة"), editor(null)); $("dlg").showModal(); };
+          await load();
+        } });
+      })();
+    </script>
+  </body>
+</html>
