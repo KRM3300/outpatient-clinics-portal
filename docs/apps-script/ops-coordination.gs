@@ -587,3 +587,18 @@ function opsSelfTest() {
   console.log(txt);
   return txt;
 }
+
+/* حذف طلبات الاختبار فقط (الاسم يبدأ بـ «اختبار») من التبويبات الثلاثة — يُشغَّل قبل نقل الطلبات القديمة */
+function opsClearTests() {
+  const out = [];
+  [OPS.SHEET_MSG, OPS.SHEET_SURG, OPS.SHEET_PROG].forEach(n => {
+    const sh = opsSheet_(n), h = getHeaders_(sh), c = opsCol_(h, 'الاسم');
+    for (let r = sh.getLastRow(); r >= 2; r--) {
+      if (String(sh.getRange(r, c).getValue()).indexOf('اختبار') === 0) { sh.deleteRow(r); out.push(n + ' ' + r); }
+    }
+  });
+  opsDropCache_();
+  CacheService.getScriptCache().removeAll(['ops_stats__']);
+  console.log(out.join(' | ') || 'none');
+  return out.length;
+}
