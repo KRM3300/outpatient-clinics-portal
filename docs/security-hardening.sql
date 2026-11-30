@@ -1,7 +1,7 @@
 -- تقوية الأمان — المرحلة الأولى (1 ديسمبر 2026)
 -- 1) دوال الفريق (الأسماء، الأسبوع، الشهر) كانت تُقرأ بدون تسجيل دخول: صارت لحساب معتمد فقط.
 --    الطريقة: الدالة الأصلية تُحفظ باسم *_core (مقفلة)، والاسم الأصلي يصير غلافاً يتحقق ثم يستدعيها.
-do $$
+do $do$
 declare r record; res text; args text; call_args text;
 begin
   for r in select p.oid, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
@@ -26,7 +26,7 @@ begin
     execute format('revoke all on function public.%I(%s) from public, anon', r.proname, pg_get_function_identity_arguments(r.oid));
     execute format('grant execute on function public.%I(%s) to authenticated', r.proname, pg_get_function_identity_arguments(r.oid));
   end loop;
-end $$;
+end $do$;
 
 -- 2) صلاحيات زائدة (TRUNCATE / TRIGGER / REFERENCES) لا تحتاجها الواجهة
 revoke truncate, trigger, references on all tables in schema public from anon, authenticated;
