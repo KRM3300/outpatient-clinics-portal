@@ -219,7 +219,7 @@
           ];
           v.append(table(["المكوّن", "مكانه", "المالك"], rows));
           const mp = node("p", "طريقة عمل كل صفحة وصلاحياتها ومصادر بياناتها: ", "muted");
-          const ml = node("a", "خريطة المنصة"); ml.href = "../data-sources/#map"; mp.append(ml); v.append(mp);
+          const ml = node("a", "خريطة المنصة"); ml.href = "../map/"; mp.append(ml); v.append(mp);
           v.append(node("h3", "عند غياب المالك أو تسليم النظام"));
           const ol = node("ol", null, "own");
           ["حساب مدير نائب معتمد في المنصة، بتحقق ثنائي مفعّل.", "إضافة النائب كعضو في مشروع Supabase وفي المستودعين على GitHub.", "مشاركة شيت OPD Services Responses ومشروع Apps Script مع حساب النائب كمحرر.", "تنزيل نسخة احتياطية أسبوعياً من هذه الصفحة وحفظها في مكان متفق عليه.", "حفظ رموز الاسترداد للتحقق الثنائي (Supabase وGitHub وGoogle) في مكان آمن غير الجوال."].forEach((t) => ol.append(node("li", t)));
@@ -230,5 +230,6 @@
         start();
       })();
     </script>
+      <script src="../assets/nav-back.js?v=1"></script>
   </body>
 </html>

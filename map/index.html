@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>خريطة المنصة | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .map h3 { margin: 18px 0 8px; font-size: 16px; }
+      .map p, .map li { line-height: 1.8; }
+      .map ul { margin: 6px 0 10px; padding-inline-start: 20px; }
+      .map code { background: var(--surface-alt, #f3f7f9); border: 1px solid var(--line); padding: 0 5px; border-radius: 5px; font-size: 12.5px; direction: ltr; unicode-bidi: isolate; }
+      .map .tw { margin: 6px 0 12px; }
+      .map table.t { min-width: 560px; }
+      .muted { color: var(--ink-soft); font-size: 13.5px; }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>خريطة المنصة</h1>
+          <p>الصلاحيات ومن يشوف كل صفحة، ومصادر البيانات وطريقة تحديثها</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>للمدير فقط</h2><p>هذه الصفحة لمدير النظام.</p></section>
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
+          <nav class="tabs" id="tabs" aria-label="أقسام الخريطة"></nav>
+        </div>
+        <section class="card map" id="view"></section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=5"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script src="../assets/nav-back.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, start } = OPDKit;
+        let sections = [], intro = [], cur = 0;
+
+        function inline(el, text) {
+          for (const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)) {
+            if (!part) continue;
+            if (part.startsWith("**")) el.append(node("strong", part.slice(2, -2)));
+            else if (part.startsWith("`")) el.append(node("code", part.slice(1, -1)));
+            else el.append(document.createTextNode(part));
+          }
+          return el;
+        }
+
+        function render(root, lines) {
+          let list = null, table = null;
+          for (const raw of lines) {
+            const line = raw.trim();
+            if (!line.startsWith("|")) table = null;
+            if (!line.startsWith("- ")) list = null;
+            if (!line) continue;
+            if (line.startsWith("### ")) { root.append(node("h3", line.slice(4))); continue; }
+            if (line.startsWith("|")) {
+              const cells = line.slice(1, -1).split("|").map((c) => c.trim());
+              if (cells.every((c) => /^-+$/.test(c))) continue;
+              if (!table) {
+                const w = node("div", null, "tw"); table = node("table", null, "t"); w.append(table); root.append(w);
+                const tr = node("tr"); cells.forEach((c) => tr.append(inline(node("th"), c))); table.append(tr); continue;
+              }
+              const tr = node("tr"); cells.forEach((c) => tr.append(inline(node("td"), c))); table.append(tr); continue;
+            }
+            if (line.startsWith("- ")) { if (!list) { list = node("ul"); root.append(list); } list.append(inline(node("li"), line.slice(2))); continue; }
+            root.append(inline(node("p"), line));
+          }
+        }
+
+        function draw() {
+          const tabs = $("tabs"); tabs.replaceChildren();
+          sections.forEach((s, i) => {
+            const b = node("button", s.title.replace(/^\d+\.\s*/, ""));
+            b.type = "button"; if (i === cur) b.setAttribute("aria-current", "page");
+            b.onclick = () => { cur = i; try { sessionStorage.setItem("opd_map_tab", String(i)); } catch (e) {} draw(); };
+            tabs.append(b);
+          });
+          const v = $("view"); v.replaceChildren();
+          const s = sections[cur]; if (!s) return;
+          v.append(node("h2", s.title.replace(/^\d+\.\s*/, "")));
+          if (cur === 0) render(v, intro);
+          render(v, s.lines);
+        }
+
+        start({
+          onReady: async () => {
+            const adm = await api.rpc("opd_kpi_is_admin");
+            if (adm.data !== true) { hide("app", false); hide("noaccess", true); return; }
+            try {
+              const r = await fetch("../docs/PORTAL-MAP.md", { cache: "no-store" });
+              if (!r.ok) throw new Error(r.status);
+              let target = intro;
+              for (const line of (await r.text()).split("\n")) {
+                if (line.startsWith("# ")) continue;
+                if (line.startsWith("## ")) { const s = { title: line.slice(3).trim(), lines: [] }; sections.push(s); target = s.lines; continue; }
+                target.push(line);
+              }
+              try { const t = +sessionStorage.getItem("opd_map_tab"); if (t >= 0 && t < sections.length) cur = t; } catch (e) {}
+              draw();
+            } catch (e) { msg("تعذر تحميل الخريطة. حدّث الصفحة."); }
+          },
+        });
+      })();
+    </script>
+  </body>
+</html>

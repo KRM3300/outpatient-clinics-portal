@@ -10,22 +10,13 @@
 <meta name="theme-color" content="#0f3a57">
 <title>مصادر البيانات | العيادات الخارجية</title>
 <link rel="icon" href="../assets/favicon.png">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../assets/portal.css?v=5">
 <style>
-:root{font-family:"IBM Plex Sans Arabic",Tahoma,Arial,sans-serif}
-body{margin:0;background:var(--bg,#f4f7fa);color:var(--ink,#12343e)}
-header{background:#0b4357;color:white;padding:22px max(18px,calc((100% - 1250px)/2))}
-header h1{font-size:1.5rem;margin:0 0 6px}header p{margin:0;color:#d6e6eb;font-size:.9rem}
-main{max-width:1250px;margin:0 auto;padding:18px}
-nav{display:flex;gap:16px;margin:0 0 17px;flex-wrap:wrap}
-nav a{color:#0f6776;text-decoration:none;font-weight:650}
-.panel{background:var(--surface,#fff);border:1px solid var(--line,#d9e4e8);border-radius:15px;padding:21px;margin-bottom:15px}
+.ds .panel{background:var(--surface,#fff);border:1px solid var(--line,#d9e4e8);border-radius:15px;padding:21px;margin-bottom:15px}
 .panel h2{font-size:1.13rem;margin:0 0 12px}.muted{color:var(--ink-soft,#60777c);font-size:.86rem}
 .hidden{display:none!important}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(215px,1fr));gap:11px}
-label{display:grid;gap:5px;font-size:.87rem;font-weight:600}
-input{font:inherit;padding:10px;border:1px solid #b4cbd0;border-radius:8px;width:100%;box-sizing:border-box}
-button{font:inherit;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;background:#0b6075;color:#fff}
-button.alt{background:#e7f0f3;color:#15495a}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px;align-items:center}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px;align-items:center}
 .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;min-width:1100px}
 tr.group td{background:var(--surface-alt,#f7fafc);font-weight:700;color:var(--header,#0f3a57);font-size:.92rem}
 td.tip{color:var(--ok-ink,#17663f);font-size:.85rem;min-width:200px}
@@ -36,19 +27,24 @@ th{background:#eaf3f5;color:#134455}td a{color:#126a83}td small{display:block;co
 .tag.paused{background:#f2f1e5;color:#826a2b}.tag.unknown{background:#e9eef0;color:#536b74}
 .alert{color:#b1222d;font-weight:700;padding:10px 12px;background:#fff0f1;border-right:4px solid #ba2c37;border-radius:7px;margin:12px 0}
 .log{padding:13px 5px;border-bottom:1px solid #e3e9eb}.log:last-child{border:0}
-.map h3{font-size:1.02rem;margin:20px 0 8px;color:#0b4357}.map p,.map li{font-size:.9rem;line-height:1.75}.map ul{margin:6px 0;padding-inline-start:20px}
-.map table{min-width:640px;margin:6px 0 4px}.map code{background:#eef4f6;padding:1px 5px;border-radius:5px;font-size:.82rem;direction:ltr;unicode-bidi:isolate}
-footer{padding:25px 18px;text-align:center;border-top:1px solid #dce7eb;font-size:.85rem;color:#47636d}
-@media(max-width:650px){main{padding:10px}.panel{padding:14px}header{padding:18px}}
+@media(max-width:650px){.panel{padding:14px}}
 </style>
 </head>
 <body>
-<header>
-<h1>مصادر البيانات ومتابعة المزامنة</h1>
-<p>العيادات الخارجية — لوحة مدير النظام | Data Sources & Sync Health</p>
+<header class="site-header">
+  <div class="wrap">
+    <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+    <div class="site-titles">
+      <span class="crumb">منصة العيادات الخارجية</span>
+      <h1>مصادر البيانات</h1>
+      <p>جرد المصادر وطريقة تحديث كل واحد وحالة المزامنة</p>
+    </div>
+    <div class="site-actions">
+      <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+    </div>
+  </div>
 </header>
-<main>
-<nav><a href="../">الرئيسية</a><a href="../kpis/">الأداء والمؤشرات</a><a href="../appointment-requests-v2/">طلبات الحجز</a></nav>
+<main class="page wrap ds">
 <section class="panel" id="auth">
 <h2>الدخول المعتمد</h2>
 <p class="muted">هذه الصفحة للمدير فقط. لا تعرض بيانات المرضى ولا أسرار المزامنة.</p>
@@ -74,8 +70,8 @@ footer{padding:25px 18px;text-align:center;border-top:1px solid #dce7eb;font-siz
 </section>
 <section class="panel" id="map">
 <h2>خريطة المنصة</h2>
-<p class="muted">من يشوف كل صفحة، ومصدر بياناتها، وطريقة تحديثها. تتحدث مع كل تعديل على المنصة.</p>
-<div id="mapBody" class="map"><p class="muted">جارٍ التحميل...</p></div>
+<p class="muted">الصلاحيات ومن يشوف كل صفحة، ومصادر البيانات وطريقة تحديثها.</p>
+<a class="btn-link" href="../map/">فتح الخريطة</a>
 </section>
 <section class="panel">
 <h2>سجل التعديلات</h2>
@@ -91,7 +87,13 @@ footer{padding:25px 18px;text-align:center;border-top:1px solid #dce7eb;font-siz
 </section>
 </div>
 </main>
-<footer>Prepared by Khalid Rumayh Alrumayh, Information Systems Specialist</footer>
+<footer class="site-footer">
+  <div class="credit" dir="ltr">
+    <span>Prepared by</span>
+    <strong>Khalid Rumayh Alrumayh</strong>
+    <span>Information Systems Specialist</span>
+  </div>
+</footer>
 <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=5"></script>
 <script>
@@ -150,31 +152,6 @@ async function latest(table,filter){
  const {data,error}=await query;
  if(error)return null;return data?.[0]?.created_at||null;
 }
-async function loadMap(){
- const box=$("mapBody");
- try{
-  const r=await fetch("../docs/PORTAL-MAP.md",{cache:"no-store"});
-  if(!r.ok)throw new Error(r.status);
-  const lines=(await r.text()).split("\n");
-  box.replaceChildren();
-  const inline=(el,text)=>{for(const part of text.split(/(\*\*[^*]+\*\*|`[^`]+`)/)){if(!part)continue;
-   if(part.startsWith("**"))el.append(node("strong",part.slice(2,-2)));else if(part.startsWith("`"))el.append(node("code",part.slice(1,-1)));else el.append(document.createTextNode(part));}return el;};
-  let list=null,table=null;
-  for(const raw of lines){const line=raw.trim();
-   if(!line.startsWith("|"))table=null;
-   if(!line.startsWith("- "))list=null;
-   if(!line||line.startsWith("# "))continue;
-   if(line.startsWith("## ")){box.append(node("h3",line.slice(3)));continue;}
-   if(line.startsWith("|")){const cells=line.slice(1,-1).split("|").map(c=>c.trim());
-    if(cells.every(c=>/^-+$/.test(c)))continue;
-    if(!table){const w=node("div","","table-wrap");table=node("table");w.append(table);box.append(w);
-     const tr=node("tr");cells.forEach(c=>tr.append(inline(node("th"),c)));table.append(tr);continue;}
-    const tr=node("tr");cells.forEach(c=>tr.append(inline(node("td"),c)));table.append(tr);continue;}
-   if(line.startsWith("- ")){if(!list){list=node("ul");box.append(list);}list.append(inline(node("li"),line.slice(2)));continue;}
-   box.append(inline(node("p"),line));
-  }
- }catch(e){box.replaceChildren(node("p","تعذر تحميل الخريطة.","muted"));}
-}
 async function load(){
  $("statusMessage").textContent="";
  layout();
@@ -226,7 +203,7 @@ async function check(){
  const {data,error}=await api.rpc("opd_kpi_is_admin");
  active=!error&&data===true;
  if(!active){$("denied").classList.remove("hidden");return;}
- $("admin").classList.remove("hidden");loadMap();await load();
+ $("admin").classList.remove("hidden");await load();
 }
 $("sendOtp").onclick=async()=>{
  const email=$("email").value.trim();if(!email)return $("authMsg").textContent="أدخل البريد.";
@@ -242,5 +219,6 @@ $("logout").onclick=logout;$("logoutDenied").onclick=logout;$("reload").onclick=
 check();
 })();
 </script>
-</body>
+    <script src="../assets/nav-back.js?v=1"></script>
+  </body>
 </html>
