@@ -700,8 +700,8 @@
 
           sv.onclick = async () => {
             const converted = !!conv?.active();
-            if (converted && conv.error()) return msg(conv.error());
-            if (!converted && nt.error()) return msg(nt.error());
+            if (converted && conv.error()) return warn(conv.error());
+            if (!converted && nt.error()) return warn(nt.error());
             const finalStatus = converted ? "لم يتم" : st.value;
             const finalNote = converted ? conv.value() : nt.value();
             // تنبيه واضح داخل بطاقة الطلب نفسها (لا يُحفظ طلب بدون حالة، ولا «لم يتم» بدون ملاحظة)
