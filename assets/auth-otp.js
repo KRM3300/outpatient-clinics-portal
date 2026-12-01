@@ -189,7 +189,17 @@
   }
   function alertMsg(root, t) { note(root, t, "#b3261e"); }
 
-  /* ===== الخروج التلقائي بعد عدم الاستخدام ===== */
+  /* ===== الخروج التلقائي بعد عدم الاستخدام (الكمبيوتر فقط) =====
+     الجوال والآيباد والمنصة المثبتة كتطبيق تبقى داخلة لين يطلع المستخدم بنفسه. */
+  const ON_PHONE = (() => {
+    try {
+      const ua = navigator.userAgent || "";
+      if (/Android|iPhone|iPad|iPod|Mobile/i.test(ua)) return true;
+      if (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return true;
+      if (window.matchMedia("(display-mode: standalone)").matches || navigator.standalone) return true;
+      return window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
+    } catch (e) { return false; }
+  })();
   const IDLE_MS = 30 * 60 * 1000, WARN_MS = 2 * 60 * 1000, LAST = "opd_last_active";
   const now = () => Date.now();
   const getLast = () => { try { return Number(localStorage.getItem(LAST)) || 0; } catch (e) { return 0; } };
@@ -200,7 +210,7 @@
     if (now() - lastWrite > 15000) { lastWrite = now(); setLast(); }
     if (banner) { banner.remove(); banner = null; }
   }
-  ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach((ev) => window.addEventListener(ev, activity, { passive: true }));
+  if (!ON_PHONE) ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach((ev) => window.addEventListener(ev, activity, { passive: true }));
   async function signOutAll() {
     for (const c of clients) { try { await c.auth.signOut({ scope: "local" }); } catch (e) {} }
     try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
@@ -221,9 +231,9 @@
       document.body.append(banner);
     }
   }
-  setInterval(tick, 20000);
+  if (!ON_PHONE) setInterval(tick, 20000);
   window.addEventListener("load", () => {
-    tick();
+    if (!ON_PHONE) tick();
     try {
       if (sessionStorage.getItem("opd_idle_out")) {
         sessionStorage.removeItem("opd_idle_out");
