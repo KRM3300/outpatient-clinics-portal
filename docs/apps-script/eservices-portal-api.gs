@@ -30,7 +30,12 @@ function doPost(e) {
       return out({ ok: true, data: data });
     }
     if (req.action === 'editNote') return out({ ok: true, data: portalEditNote_(req) });
-    if (req.action === 'update') return out({ ok: true, data: portalUpdate_(req) });
+    if (req.action === 'update') {
+      console.log('portal update: ' + JSON.stringify({ sheet: req.sheet, row: req.row, raw: req.raw, status: req.status, note: String(req.staffNote || '').slice(0, 80) }));
+      const r = portalUpdate_(req);
+      console.log('portal update saved row ' + req.row);
+      return out({ ok: true, data: r });
+    }
     if (req.action === 'msg') return out({ ok: true, data: portalMsg_(req) });
     if (req.action === 'search') return out({ ok: true, data: portalSearch_(req) });
     if (req.action === 'stats') return out({ ok: true, data: portalStats_(req) });
@@ -298,9 +303,14 @@ function portalUpdate_(req) {
     const sC = getHeaderCol_(h, 'حالة الطلب');
     const eC = getHeaderCol_(h, 'اسم الموظف');
     const nC = getHeaderCol_(h, 'ملاحظات موظف الاستقبال');
-    if (eC) sh.getRange(row, eC).setValue(employee);
+    // خلية الملاحظة عليها قائمة منسدلة ترفض أي نص خارجها؛ الموعد (تحويل «يوجد موعد قائم») يُسمح به في هذه الخلية فقط
+    if (nC && writeNote && convertOk) {
+      const cell = sh.getRange(row, nC), rule = cell.getDataValidation();
+      if (rule && !rule.getAllowInvalid()) cell.setDataValidation(rule.copy().setAllowInvalid(true).build());
+    }
     if (nC && writeNote) sh.getRange(row, nC).setValue(note);
     if (sC) sh.getRange(row, sC).setValue(status);
+    if (eC) sh.getRange(row, eC).setValue(employee);
     SpreadsheetApp.flush();
     portalRunEdit_(sh.getRange(row, sC || 1), status);
   } finally {
