@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>خدمة الواتساب | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .wa-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+      .wa-item { display: flex; align-items: center; gap: 12px; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--surface); text-decoration: none; color: inherit; min-height: 56px; }
+      .wa-item:hover, .wa-item:focus-visible { border-color: #1f9d55; }
+      .wa-item svg { width: 30px; height: 30px; flex: 0 0 auto; }
+      .wa-item b { display: block; font-weight: 600; }
+      .wa-item small { display: block; color: var(--ink-soft); font-size: 12.5px; margin-top: 2px; }
+      .wa-item .num { margin-inline-start: auto; color: var(--ink-soft); font-size: 13px; direction: ltr; font-variant-numeric: tabular-nums; }
+      .rules { margin: 0 0 14px; padding-inline-start: 20px; line-height: 1.8; }
+      .adm table.t input { margin: 0; min-width: 0; width: 100%; padding: 7px 8px; }
+      .adm table.t td { vertical-align: middle; }
+      .adm .w-sort { width: 64px; }
+      .adm .w-phone { width: 140px; direction: ltr; text-align: left; }
+      .adm .act { display: flex; gap: 6px; flex-wrap: nowrap; }
+      .adm .act button { margin: 0; padding: 7px 12px; }
+      .adm tr.off td { opacity: .55; }
+      .adm .add { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+      .adm .add label { margin: 0; }
+      .adm .add input { margin: 4px 0 0; }
+      @media (max-width: 640px) { .wa-item .num { display: none; } }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>خدمة الواتساب</h1>
+          <p>أرقام واتساب أقسام المستشفى للتواصل مع المراجعين</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section class="card">
+        <h2>تواصل مع الأقسام</h2>
+        <ul class="rules">
+          <li>اكتب استفسارك في رسالة واحدة لضمان سرعة الرد.</li>
+          <li>أجب على المعلومات المطلوبة في الرد الآلي.</li>
+          <li>يرد الموظف في أقرب وقت، وخلال 48 ساعة كحد أقصى.</li>
+        </ul>
+        <div id="list" class="wa-grid"><p class="muted">جارٍ التحميل...</p></div>
+      </section>
+
+      <section id="admin" class="card adm hidden">
+        <div class="toolbar"><h2 style="margin:0">إدارة الأقسام والأرقام</h2><strong id="identity"></strong></div>
+        <p class="muted">التعديل يظهر مباشرة هنا وفي صفحة المريض. اكتب الرقم بأي صيغة: 05xxxxxxxx أو 016xxxxxxx أو مع 966. «الترتيب» رقم أصغر يطلع أول.</p>
+        <div class="tw"><table class="t" id="rows"></table></div>
+        <h3 style="margin:18px 0 8px">إضافة قسم</h3>
+        <div class="add">
+          <label>اسم القسم<input id="n-name" /></label>
+          <label>الاسم بالإنجليزي (لصفحة المريض)<input id="n-en" dir="ltr" /></label>
+          <label>رقم الواتساب<input id="n-phone" inputmode="tel" dir="ltr" /></label>
+          <label>ملاحظة (اختياري)<input id="n-note" placeholder="مثل: من الأحد إلى الخميس" /></label>
+          <button id="n-add" type="button">إضافة القسم</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=5"></script>
+    <script src="../assets/nav-back.js?v=1"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = window.supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const node = (t, text, cls) => { const e = document.createElement(t); if (text !== undefined && text !== null) e.textContent = text; if (cls) e.className = cls; return e; };
+        const msg = (t) => { $("message").textContent = t || ""; };
+        const local = (p) => (p && p.startsWith("966") ? "0" + p.slice(3) : p || "");
+        const WA = '<svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#25d366"/><path fill="#fff" d="M16 7.2a8.7 8.7 0 0 0-7.5 13.1L7.3 24.8l4.6-1.2A8.7 8.7 0 1 0 16 7.2zm0 15.9a7.2 7.2 0 0 1-3.7-1l-.3-.2-2.7.7.7-2.6-.2-.3A7.2 7.2 0 1 1 16 23.1zm4-5.4c-.2-.1-1.3-.6-1.5-.7s-.3-.1-.5.1l-.7.9c-.1.1-.3.2-.5.1a5.9 5.9 0 0 1-2.9-2.6c-.2-.4.2-.4.6-1.2a.4.4 0 0 0 0-.4l-.7-1.6c-.2-.4-.4-.4-.5-.4h-.4a.8.8 0 0 0-.6.3 2.4 2.4 0 0 0-.8 1.8 4.3 4.3 0 0 0 .9 2.2 9.6 9.6 0 0 0 3.7 3.3c1.4.6 1.9.6 2.6.5a2.2 2.2 0 0 0 1.4-1 1.8 1.8 0 0 0 .1-1c0-.1-.2-.2-.4-.3z"/></svg>';
+
+        async function loadList() {
+          const { data, error } = await api.rpc("opd_wa_list");
+          const box = $("list"); box.replaceChildren();
+          if (error) { box.append(node("p", "تعذر تحميل الأرقام. حدّث الصفحة.", "muted")); return; }
+          if (!data.length) { box.append(node("p", "لا توجد أقسام مضافة.", "muted")); return; }
+          for (const s of data) {
+            const a = node("a", null, "wa-item");
+            a.href = "https://wa.me/" + s.phone; a.target = "_blank"; a.rel = "noopener noreferrer";
+            a.insertAdjacentHTML("afterbegin", WA);
+            const t = node("span"); t.append(node("b", s.name)); if (s.note) t.append(node("small", s.note));
+            a.append(t, node("span", local(s.phone), "num"));
+            box.append(a);
+          }
+        }
+
+        function input(v, cls, attrs) { const i = node("input"); i.value = v == null ? "" : v; if (cls) i.className = cls; Object.assign(i, attrs || {}); return i; }
+
+        async function loadAdmin() {
+          const { data, error } = await api.rpc("opd_wa_admin_list");
+          if (error) return msg(error.message);
+          const t = $("rows"); t.replaceChildren();
+          const h = node("tr"); ["الترتيب", "القسم", "بالإنجليزي", "رقم الواتساب", "ملاحظة", "ظاهر", ""].forEach((x) => h.append(node("th", x))); t.append(h);
+          for (const s of data) {
+            const tr = node("tr", null, s.active ? "" : "off");
+            const f = { sort: input(s.sort, "w-sort", { type: "number" }), name: input(s.name), name_en: input(s.name_en, null, { dir: "ltr" }), phone: input(local(s.phone), "w-phone", { inputMode: "tel" }), note: input(s.note) };
+            const on = node("input"); on.type = "checkbox"; on.checked = s.active; on.style.width = "20px"; on.setAttribute("aria-label", "ظاهر");
+            const save = node("button", "حفظ"); save.type = "button";
+            const del = node("button", "حذف", "alt"); del.type = "button";
+            save.onclick = async () => {
+              save.disabled = true;
+              const { error } = await api.rpc("opd_wa_save", { p: { id: s.id, sort: +f.sort.value || 0, name: f.name.value, name_en: f.name_en.value, phone: f.phone.value, note: f.note.value, active: on.checked } });
+              save.disabled = false;
+              if (error) return msg(error.message);
+              msg("تم حفظ «" + f.name.value.trim() + "».");
+              await Promise.all([loadAdmin(), loadList()]);
+            };
+            del.onclick = async () => {
+              if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "تأكيد الحذف"; setTimeout(() => { del.dataset.sure = ""; del.textContent = "حذف"; }, 4000); return; }
+              const { error } = await api.rpc("opd_wa_delete", { p_id: s.id });
+              if (error) return msg(error.message);
+              msg("تم حذف «" + s.name + "».");
+              await Promise.all([loadAdmin(), loadList()]);
+            };
+            const act = node("div", null, "act"); act.append(save, del);
+            [f.sort, f.name, f.name_en, f.phone, f.note, on, act].forEach((c) => { const td = node("td"); td.append(c); tr.append(td); });
+            t.append(tr);
+          }
+        }
+
+        $("n-add").onclick = async () => {
+          const b = $("n-add"); b.disabled = true;
+          const { error } = await api.rpc("opd_wa_save", { p: { name: $("n-name").value, name_en: $("n-en").value, phone: $("n-phone").value, note: $("n-note").value } });
+          b.disabled = false;
+          if (error) return msg(error.message);
+          msg("تمت إضافة «" + $("n-name").value.trim() + "».");
+          ["n-name", "n-en", "n-phone", "n-note"].forEach((i) => ($(i).value = ""));
+          await Promise.all([loadAdmin(), loadList()]);
+        };
+
+        (async () => {
+          await loadList();
+          const { data: { session } } = await api.auth.getSession();
+          if (!session) return;
+          const adm = await api.rpc("opd_kpi_is_admin");
+          if (adm.data !== true) return;
+          $("identity").textContent = session.user.email;
+          $("admin").classList.remove("hidden");
+          await loadAdmin();
+        })();
+      })();
+    </script>
+  </body>
+</html>

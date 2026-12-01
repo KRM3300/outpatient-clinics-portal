@@ -23,7 +23,7 @@ begin
   if d like '00966%' then d := substr(d, 3); end if;
   if d like '0%' then d := '966' || substr(d, 2);
   elsif d !~ '^966' then d := '966' || d; end if;
-  if d !~ '^966[1-9][0-9]{7,8}$' then raise exception 'رقم غير صحيح. اكتبه مثل 0501234567 أو 0163331234'; end if;
+  if d !~ '^966[1-9][0-9]{7,8}$' then raise exception 'رقم غير صحيح. اكتبه بصيغة 05xxxxxxxx أو 016xxxxxxx'; end if;
   return d;
 end $fn$;
 
