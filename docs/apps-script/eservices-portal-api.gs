@@ -282,7 +282,9 @@ function portalUpdate_(req) {
     // الملاحظة من القائمة فقط (نفس قائمة الشيت)، والاستعلام يقبل أيضاً صيغة الموعد الموحدة
     const options = sh ? portalNoteOptions_(sh) : [];
     const isInquiry = name === OPD.SHEET_INQUIRY;
-    const apptOk = isInquiry && (note === PORTAL_NO_APPT || portalApptOk_(note));
+    // تجديد/تعديل الموعد: «يوجد موعد قائم» يرسل الموعد بالصيغة الموحدة مع «لم يتم» فيُقبل ويذهب لسجل الرسائل كرد استعلام
+    const convertOk = (name === OPD.SHEET_RENEW || name === OPD.SHEET_MODIFY) && status === 'لم يتم' && portalApptOk_(note);
+    const apptOk = (isInquiry && (note === PORTAL_NO_APPT || portalApptOk_(note))) || convertOk;
     const writeNote = options.length > 0 || isInquiry;
     const noteCol = sh ? findColTrim_(getHeaders_(sh), 'ملاحظات موظف الاستقبال') : 0;
     const current = noteCol && row <= sh.getLastRow() ? portalClean_(sh.getRange(row, noteCol).getValue(), 500) : '';

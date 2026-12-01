@@ -718,7 +718,7 @@
                 ? "تم تحويل النتيجة إلى استعلام عن موعد، وأُضيفت تفاصيل الموعد لسجل الرسائل."
                 : (toMsg ? "تم الحفظ، وانتقل الطلب لسجل الرسائل." : "تم الحفظ."));
               await refresh(false); draw();
-            } catch (e) { msg(e.message); sv.disabled = false; }
+            } catch (e) { warn("لم يُحفظ الطلب: " + (e.message || "تعذر الحفظ، حاول مرة أخرى.")); sv.disabled = false; }
           };
 
           act.append(st, nt.el, sv);
