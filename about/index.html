@@ -45,6 +45,9 @@
       .area:focus { border-color: var(--brand, #0b4f3f); }
       .row-act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
       .row-act button { margin: 0; }
+      .pill.vis-public { background: #e3f2ec; color: #0b4f3f; }
+      .pill.vis-admin { background: #eceff1; color: #546e7a; }
+      #staffNote { text-align: center; margin: 4px 0 8px; }
     </style>
   </head>
   <body class="kit">
@@ -64,8 +67,6 @@
 
     <main class="page wrap">
       <div id="message" class="status-msg" role="status" aria-live="polite"></div>
-      <section id="login" class="card hidden"></section>
-      <section id="noaccess" class="card hidden"><h2>الحساب غير معتمد</h2><p>تظهر الصفحة بعد اعتماد حسابك في المنصة.</p></section>
       <div id="app" class="hidden">
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><span id="adminBar"></span></div>
@@ -73,6 +74,9 @@
         </div>
         <div id="sections"></div>
       </div>
+      <section id="noaccess" class="card hidden"><h2>الحساب غير معتمد</h2><p>باقي الأقسام تظهر بعد اعتماد حسابك في المنصة.</p></section>
+      <p id="staffNote" class="muted hidden">لموظفي العيادات: سجّل دخولك لعرض باقي الأقسام.</p>
+      <section id="login" class="card hidden"></section>
     </main>
 
     <footer class="site-footer">
@@ -90,7 +94,8 @@
     <script>
       (() => {
         const { api, $, node, msg, start } = OPDKit;
-        let isAdmin = false, data = [];
+        let isAdmin = false, data = [], staff = false;
+        const VIS = { public: "الجميع", all: "موظفو العيادات", admin: "مخفي" };
 
         /* عرض آمن: وسوم وخصائص محددة فقط */
         const TAGS = new Set(["H2","H3","H4","P","UL","OL","LI","TABLE","THEAD","TBODY","TR","TD","TH","B","STRONG","I","EM","U","BR","A","IMG","SPAN","DIV","FONT"]);
@@ -130,7 +135,7 @@
             const a = node("a", s.title); a.href = "#s" + i; nav.append(a);
             const c = node("section", null, "card sec"); c.id = "s" + i;
             const h = node("div", null, "sec-head"); h.append(node("h2", s.title));
-            if (s.visibility === "admin") h.append(node("span", "لك فقط", "pill"));
+            if (isAdmin) h.append(node("span", VIS[s.visibility] || VIS.all, "pill vis-" + (s.visibility || "all")));
             if (isAdmin) { const e = node("button", "تعديل", "alt"); e.type = "button"; e.onclick = () => openEditor(c, s); h.append(e); }
             c.append(h);
             if (s.kind === "link") {
@@ -163,7 +168,7 @@
           const lab = (t, el) => { const l = node("label", t); l.append(el); return l; };
           const title = node("input"); title.value = s.title || "";
           const kind = node("select"); [["content", "محتوى داخل المنصة"], ["link", "رابط لمصدر خارجي"]].forEach(([v, t]) => { const o = node("option", t); o.value = v; kind.append(o); }); kind.value = s.kind || "content";
-          const vis = node("select"); [["all", "كل الموظفين المعتمدين"], ["admin", "أنا فقط"]].forEach(([v, t]) => { const o = node("option", t); o.value = v; vis.append(o); }); vis.value = s.visibility || "all";
+          const vis = node("select"); Object.entries(VIS).forEach(([v, t]) => { const o = node("option", t); o.value = v; vis.append(o); }); vis.value = s.visibility || "all";
           const sort = node("input"); sort.type = "number"; sort.value = s.sort == null ? "" : s.sort; sort.placeholder = "الأصغر يظهر أول";
           const url = node("input"); url.dir = "ltr"; url.placeholder = "https://"; url.value = s.url || "";
           const urlLab = lab("الرابط", url);
@@ -214,12 +219,24 @@
           draw();
         }
 
-        start({
-          onReady: async () => {
-            const a = await api.rpc("opd_kpi_is_admin"); isAdmin = a.data === true;
-            await load();
-          },
-        });
+        (async () => {
+          await start({
+            onReady: async () => {
+              staff = true;
+              const a = await api.rpc("opd_kpi_is_admin"); isAdmin = a.data === true;
+              await load();
+            },
+          });
+          if (staff) return;
+          /* بدون دخول أو حساب غير معتمد: أقسام «الجميع» فقط */
+          const r = await api.rpc("opd_about_public");
+          if (r.error) return msg(r.error.message);
+          data = r.data || [];
+          OPDKit.hide("app", data.length > 0);
+          OPDKit.hide("staffNote", !$("login").classList.contains("hidden"));
+          $("identity").textContent = "";
+          draw();
+        })();
       })();
     </script>
   </body>
