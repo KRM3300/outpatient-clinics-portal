@@ -1,4 +1,4 @@
-// دالة Supabase الوسيطة «medreports»: صفحة «التقارير الطبية» ← سكربت شيت OPD Services Responses (Reports.gs)
+// دالة Supabase الوسيطة «medreports»: صفحة «التقارير الطبية» ← سكربت شيت OPD Services Responses (قسم التقارير في OpsCoord.gs)
 // نفس ربط «eservices» (رابط السكربت والمفتاح السري في opd_eservices_link).
 // - reports_audio: السمعيات · reports_optic: البصريات · المدير: الكل
 // - الموظف يرى ما أصدره فقط؛ المدير يرى كل التقارير. بيانات المرضى تبقى في شيت التقارير ولا تُخزَّن في Supabase.
