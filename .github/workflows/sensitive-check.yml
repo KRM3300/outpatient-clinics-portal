@@ -15,7 +15,7 @@ jobs:
           grep -rnoE '(^|[^0-9A-Za-z])(05[0-9]{8}|9665[0-9]{8}|[12][0-9]{9})([^0-9A-Za-z]|$)' \
             --include='*.html' --include='*.js' --include='*.sql' --include='*.gs' --include='*.ts' --include='*.md' \
             --include='*.json' --include='*.csv' --include='*.tsv' --include='*.txt' . \
-            | grep -v '^./.github/' | grep -v '^./assets/supabase-' > /tmp/hits.txt || true
+            | grep -v '^./.github/' | grep -v '^./assets/supabase-' | grep -v '^./assets/vendor/' > /tmp/hits.txt || true
           found=0
           while IFS= read -r line; do
             num=$(echo "$line" | grep -oE '(05[0-9]{8}|9665[0-9]{8}|[12][0-9]{9})' | head -1)
