@@ -110,7 +110,7 @@
   function audioForm(box) {
     box.append(node("h2", "تقرير السمعيات (Audiogram)"));
     box.append(fs("بيانات المريض",
-      field("lang", "لغة التقرير", { options: ["English", "عربي"], value: "English" }), field("date", "التاريخ", { type: "date", value: today() }), field("pt_name", "اسم المريض *"), field("pt_number", "رقم الملف", { ltr: true }),
+      field("date", "التاريخ", { type: "date", value: today() }), field("pt_name", "اسم المريض *"), field("pt_number", "رقم الملف", { ltr: true }),
       field("sex", "الجنس", { options: ["Male", "Female"] }), field("age", "العمر", { num: true }), field("nationality", "الجنسية"),
       field("referral_source", "جهة التحويل"), field("tested_by", "الفاحص"), field("audiometer", "جهاز القياس", { ltr: true })));
 
@@ -177,7 +177,7 @@
   function opticForm(box) {
     box.append(node("h2", "تقرير البصريات (نتيجة قياس النظر)"));
     box.append(fs("بيانات المريض",
-      field("lang", "لغة التقرير", { options: ["English", "عربي"], value: "English" }), field("date", "التاريخ", { type: "date", value: today() }), field("pt_name", "اسم المريض *"), field("pt_number", "رقم الملف", { ltr: true }),
+      field("date", "التاريخ", { type: "date", value: today() }), field("pt_name", "اسم المريض *"), field("pt_number", "رقم الملف", { ltr: true }),
       field("sex", "الجنس", { options: ["Male", "Female"] }), field("age", "العمر", { num: true }), field("referral_source", "جهة التحويل"),
       field("tested_by", "الفاحص")));
     const va = node("div", null, "fs"); va.append(node("h3", "حدة الإبصار (VA)"));
@@ -203,61 +203,48 @@
     };
   }
 
-  /* ===== ورقة التقرير (إنجليزي أو عربي حسب اختيار الموظف) ===== */
-  const AR_VAL = { Male: "ذكر", Female: "أنثى", Left: "يسار", Right: "يمين", Midline: "الوسط", Good: "جيد", Moderate: "متوسط", Poor: "ضعيف",
-    Acceptable: "مقبولة", Questionable: "مشكوك فيها", Spectacles: "نظارة", "Contact lenses": "عدسات لاصقة", "Spectacles + Contact lenses": "نظارة وعدسات لاصقة",
-    "Refer to ophthalmologist": "تحويل لطبيب العيون", "No correction needed": "لا يحتاج تصحيح", "Single vision": "أحادية البؤرة", Bifocal: "ثنائية البؤرة",
-    Progressive: "متعددة البؤر", "Constant wear": "دائم", "Distance only": "للبعيد فقط", "Reading only": "للقراءة فقط" };
+  /* ===== ورقة التقرير ===== */
+  const kv = (pairs) => "<table>" + pairs.map((row) => "<tr>" + row.map(([k, v]) => '<td class="k">' + k + '</td><td class="v">' + esc(v) + "</td>").join("") + "</tr>").join("") + "</table>";
   function sheetHtml(rep) {
-    const d = rep.data || {}, audio = rep.kind === "audio", ar = d.lang === "عربي";
-    const T = (en, a) => (ar ? a : en);
-    const V = (v) => (ar && AR_VAL[v]) || v || "";
-    const R = T("R", "يمين"), L = T("L", "يسار");
-    const kv = (pairs) => "<table>" + pairs.map((row) => "<tr>" + row.map(([k, v]) => '<td class="k">' + k + '</td><td class="v">' + esc(v) + "</td>").join("") + "</tr>").join("") + "</table>";
-    const join = (...x) => x.filter(Boolean).join(" · ");
-    let s = '<div class="sheet' + (ar ? " ar" : "") + '"><div class="hd"><img src="../assets/logo.webp" alt=""><div class="t"><b>تجمع القصيم الصحي · مستشفى الرس العام · العيادات الخارجية</b><span>Qassim Health Cluster · Al Rass General Hospital · Outpatient Clinics</span></div></div>';
-    s += '<div class="ttl"><h2>' + (audio ? T("Audiology Report — Audiogram", "تقرير قياس السمع") : T("Optometry Report — Refraction Result", "تقرير نتيجة قياس النظر")) + '</h2><span class="ref">' + T("Report No. ", "رقم التقرير: ") + '<span dir="ltr">' + esc(rep.ref) + "</span></span></div>";
-    s += kv([
-      [[T("Patient Name", "اسم المريض"), d.pt_name], [T("File No.", "رقم الملف"), d.pt_number], [T("Date", "التاريخ"), d.date]],
-      [[T("Sex", "الجنس"), V(d.sex)], [T("Age", "العمر"), d.age], audio ? [T("Nationality", "الجنسية"), d.nationality] : [T("Referral Source", "جهة التحويل"), d.referral_source]],
-      audio ? [[T("Referral Source", "جهة التحويل"), d.referral_source], [T("Tested By", "الفاحص"), d.tested_by], [T("Audiometer", "جهاز القياس"), d.audiometer]] : [[T("Examined By", "الفاحص"), d.tested_by], ["", ""], ["", ""]],
-    ]);
+    const d = rep.data || {}, audio = rep.kind === "audio";
+    let s = '<div class="sheet"><div class="hd"><img src="../assets/logo.webp" alt=""><div class="t"><b>تجمع القصيم الصحي · مستشفى الرس العام · العيادات الخارجية</b><span>Qassim Health Cluster · Al Rass General Hospital · Outpatient Clinics</span></div></div>';
+    s += '<div class="ttl"><h2>' + (audio ? "Audiology Report — Audiogram" : "Optometry Report — Refraction Result") + '</h2><span class="ref">Report No. ' + esc(rep.ref) + "</span></div>";
+    s += '<div class="ltr">' + kv([
+      [["Patient Name", d.pt_name], ["File No.", d.pt_number], ["Date", d.date]],
+      [["Sex", d.sex], ["Age", d.age], [audio ? "Nationality" : "Referral Source", audio ? d.nationality : d.referral_source]],
+      audio ? [["Referral Source", d.referral_source], ["Tested By", d.tested_by], ["Audiometer", d.audiometer]] : [["Examined By", d.tested_by], ["", ""], ["", ""]],
+    ]) + "</div>";
     if (audio) {
       s += '<div class="two">' + audiogram(d, "R") + audiogram(d, "L") + "</div>";
-      s += '<div class="lg">' + T("Right: O air, △ air masked, &lt; bone, [ bone masked — Left: X air, □ air masked, &gt; bone, ] bone masked — arrow = no response",
-        "يمين: O هوائي، △ هوائي مع حجب، &lt; عظمي، [ عظمي مع حجب — يسار: X هوائي، □ هوائي مع حجب، &gt; عظمي، ] عظمي مع حجب — السهم = لا استجابة") + "</div>";
-      const rowsT = [["R_AC", T("Right AC", "يمين — هوائي")], ["R_BC", T("Right BC", "يمين — عظمي")], ["L_AC", T("Left AC", "يسار — هوائي")], ["L_BC", T("Left BC", "يسار — عظمي")]];
-      s += "<h4>" + T("Thresholds (dB HL)", "عتبات السمع (dB HL)") + '</h4><table class="clin"><tr><th></th>' + FREQS.map((f) => "<th>" + f + "</th>").join("") + "</tr>" +
-        rowsT.map(([k, lab]) => '<tr><td class="k">' + lab + (d[k + "_m"] === "1" ? T(" (masked)", " (مع حجب)") : "") + "</td>" + FREQS.map((f) => "<td>" + esc(d[k + "_" + f]) + "</td>").join("") + "</tr>").join("") + "</table>";
+      s += '<div class="ltr" style="font-size:10.5px;color:#45524e">Right: O air, △ air masked, &lt; bone, [ bone masked — Left: X air, □ air masked, &gt; bone, ] bone masked — arrow = no response</div>';
+      s += "<h4>Thresholds (dB HL)</h4><table><tr><th></th>" + FREQS.map((f) => "<th>" + f + "</th>").join("") + "</tr>" +
+        [["R_AC", "Right AC"], ["R_BC", "Right BC"], ["L_AC", "Left AC"], ["L_BC", "Left BC"]].map(([k, lab]) => '<tr><td class="k">' + lab + (d[k + "_m"] === "1" ? " (masked)" : "") + "</td>" + FREQS.map((f) => "<td>" + esc(d[k + "_" + f]) + "</td>").join("") + "</tr>").join("") + "</table>";
       if (FREQS.some((f, i) => d["mask_air_" + i] || d["mask_bone_" + i]))
-        s += "<h4>" + T("Effective Masking Level in Non-Test Ear (dB)", "مستوى الحجب في الأذن غير المفحوصة (dB)") + '</h4><table class="clin"><tr><th></th>' + FREQS.map((f) => "<th>" + f + "</th>").join("") + "</tr>" +
-          [["mask_air_", T("Air", "هوائي")], ["mask_bone_", T("Bone", "عظمي")]].map(([k, lab]) => '<tr><td class="k">' + lab + "</td>" + FREQS.map((f, i) => "<td>" + esc(d[k + i]) + "</td>").join("") + "</tr>").join("") + "</table>";
-      s += kv([
-        [[T("PTA Right", "متوسط السمع يمين"), d.pta_right ? d.pta_right + " dBHL" : ""], [T("PTA Left", "متوسط السمع يسار"), d.pta_left ? d.pta_left + " dBHL" : ""], [T("2nd / 3rd Freq.", "التردد الثاني / الثالث"), [d.pta_2nd_freq, d.pta_3rd_freq].filter(Boolean).join(" / ")]],
-        [["Weber", join(V(d.weber), d.weber_hz ? d.weber_hz + " Hz" : "")], ["Rinne", join(d.rinne_l ? L + " " + d.rinne_l : "", d.rinne_r ? R + " " + d.rinne_r : "", d.rinne_hz ? d.rinne_hz + " Hz" : "")], ["MCL / UCL", [d.mcl_value, d.ucl_value].filter(Boolean).join(" / ")]],
-        [["SRT", join(d.srt_left ? L + " " + d.srt_left : "", d.srt_right ? R + " " + d.srt_right : "", d.srt_sf ? "SF " + d.srt_sf : "")], [T("Speech Discrimination", "تمييز الكلام"), join(d.disc_left_pct ? L + " " + d.disc_left_pct + "%" : "", d.disc_right_pct ? R + " " + d.disc_right_pct + "%" : "", d.disc_sl ? "SL " + d.disc_sl : "")], [T("List Used", "القائمة المستخدمة"), d.disc_list_used]],
-        [[T("Masking Type", "نوع الحجب"), d.type_of_masking], [T("Calibration", "المعايرة"), d.calibration], [T("Consistency / Validity", "ثبات الاستجابة / الموثوقية"), [V(d.response_consistency), V(d.validity)].filter(Boolean).join(" / ")]],
-      ]);
-      s += "<h4>" + T("Recommendation / Notes", "التوصية والملاحظات") + '</h4><div class="nt">' + esc(d.recommendation) + "</div>";
+        s += "<h4>Effective Masking Level in Non-Test Ear (dB)</h4><table><tr><th></th>" + FREQS.map((f) => "<th>" + f + "</th>").join("") + "</tr>" +
+          [["mask_air_", "Air"], ["mask_bone_", "Bone"]].map(([k, lab]) => '<tr><td class="k">' + lab + "</td>" + FREQS.map((f, i) => "<td>" + esc(d[k + i]) + "</td>").join("") + "</tr>").join("") + "</table>";
+      s += '<div class="ltr">' + kv([
+        [["PTA Right", d.pta_right ? d.pta_right + " dBHL" : ""], ["PTA Left", d.pta_left ? d.pta_left + " dBHL" : ""], ["2nd / 3rd Freq.", [d.pta_2nd_freq, d.pta_3rd_freq].filter(Boolean).join(" / ")]],
+        [["Weber", [d.weber, d.weber_hz ? d.weber_hz + " Hz" : ""].filter(Boolean).join(" · ")], ["Rinne", [d.rinne_l ? "L " + d.rinne_l : "", d.rinne_r ? "R " + d.rinne_r : "", d.rinne_hz ? d.rinne_hz + " Hz" : ""].filter(Boolean).join(" · ")], ["MCL / UCL", [d.mcl_value, d.ucl_value].filter(Boolean).join(" / ")]],
+        [["SRT", [d.srt_left ? "L " + d.srt_left : "", d.srt_right ? "R " + d.srt_right : "", d.srt_sf ? "SF " + d.srt_sf : ""].filter(Boolean).join(" · ")], ["Speech Discrimination", [d.disc_left_pct ? "L " + d.disc_left_pct + "%" : "", d.disc_right_pct ? "R " + d.disc_right_pct + "%" : "", d.disc_sl ? "SL " + d.disc_sl : ""].filter(Boolean).join(" · ")], ["List Used", d.disc_list_used]],
+        [["Masking Type", d.type_of_masking], ["Calibration", d.calibration], ["Consistency / Validity", [d.response_consistency, d.validity].filter(Boolean).join(" / ")]],
+      ]) + "</div>";
+      s += "<h4>Recommendation / Notes</h4><div class=\"nt\">" + esc(d.recommendation) + "</div>";
     } else {
-      const eyes = [["R", T("Right (OD)", "اليمنى (OD)")], ["L", T("Left (OS)", "اليسرى (OS)")]];
-      s += "<h4>" + T("Visual Acuity", "حدة الإبصار") + '</h4><table class="clin"><tr><th></th>' +
-        [T("Unaided Distance", "بدون نظارة — بعيد"), T("Unaided Near", "بدون نظارة — قريب"), T("Aided Distance", "بالنظارة — بعيد"), T("Aided Near", "بالنظارة — قريب"), T("Pinhole", "الثقب")].map((h) => "<th>" + h + "</th>").join("") + "</tr>" +
+      const eyes = [["R", "Right (OD)"], ["L", "Left (OS)"]];
+      s += "<h4>Visual Acuity</h4><table><tr><th></th><th>Unaided Distance</th><th>Unaided Near</th><th>Aided Distance</th><th>Aided Near</th><th>Pinhole</th></tr>" +
         eyes.map(([e, lab]) => '<tr><td class="k">' + lab + "</td>" + ["sc_d", "sc_n", "cc_d", "cc_n", "ph"].map((c) => "<td>" + esc(d["va_" + c + "_" + e]) + "</td>").join("") + "</tr>").join("") + "</table>";
-      const rx = (p, va) => '<table class="clin"><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th>' + (va ? "<th>VA</th>" : "") + "</tr>" +
+      const rx = (p, va) => "<table><tr><th></th><th>SPH</th><th>CYL</th><th>AXIS</th><th>ADD</th>" + (va ? "<th>VA</th>" : "") + "</tr>" +
         eyes.map(([e, lab]) => '<tr><td class="k">' + lab + "</td>" + ["sph", "cyl", "axis", "add"].concat(va ? ["va"] : []).map((c) => "<td>" + esc(d[p + e + "_" + c]) + "</td>").join("") + "</tr>").join("") + "</table>";
-      if (["R", "L"].some((e) => ["sph", "cyl", "axis", "add"].some((c) => d["cur_" + e + "_" + c]))) s += "<h4>" + T("Current Spectacles", "النظارة الحالية") + "</h4>" + rx("cur_", false);
-      s += "<h4>" + T("Final Refraction (Prescription)", "قياس النظر النهائي (الوصفة)") + "</h4>" + rx("rx_", true);
-      s += kv([
-        [[T("PD Distance", "المسافة بين الحدقتين — بعيد"), d.pd_dist ? d.pd_dist + " mm" : ""], [T("PD Near", "المسافة بين الحدقتين — قريب"), d.pd_near ? d.pd_near + " mm" : ""], [T("IOP R / L", "ضغط العين يمين / يسار"), [d.iop_r, d.iop_l].some(Boolean) ? (d.iop_r || "—") + " / " + (d.iop_l || "—") + " mmHg" : ""]],
-        [[T("Recommendation", "التوصية"), V(d.recommendation)], [T("Lens Type", "نوع العدسة"), V(d.lens_type)], [T("Usage", "الاستخدام"), V(d.usage)]],
-        [[T("Next Visit", "الموعد القادم"), d.next_visit], ["", ""], ["", ""]],
-      ]);
-      s += "<h4>" + T("Notes", "ملاحظات") + '</h4><div class="nt">' + esc(d.notes) + "</div>";
+      if (["R", "L"].some((e) => ["sph", "cyl", "axis", "add"].some((c) => d["cur_" + e + "_" + c]))) s += "<h4>Current Spectacles</h4>" + rx("cur_", false);
+      s += "<h4>Final Refraction (Prescription)</h4>" + rx("rx_", true);
+      s += '<div class="ltr">' + kv([
+        [["PD Distance", d.pd_dist ? d.pd_dist + " mm" : ""], ["PD Near", d.pd_near ? d.pd_near + " mm" : ""], ["IOP R / L", [d.iop_r, d.iop_l].some(Boolean) ? (d.iop_r || "—") + " / " + (d.iop_l || "—") + " mmHg" : ""]],
+        [["Recommendation", d.recommendation], ["Lens Type", d.lens_type], ["Usage", d.usage]],
+        [["Next Visit", d.next_visit], ["", ""], ["", ""]],
+      ]) + "</div>";
+      s += "<h4>Notes</h4><div class=\"nt\">" + esc(d.notes) + "</div>";
     }
-    s += '<div class="ft">' + (ar
-      ? '<span>أصدره: ' + esc(rep.by) + " · التوقيع: ____________</span><span>" + esc(rep.at) + "</span>"
-      : "<span>Issued by: " + esc(rep.by) + " · Signature: ____________</span><span>" + esc(rep.at) + "</span>") + "</div></div>";
+    s += '<div class="ft"><span>Issued by: ' + esc(rep.by) + " · Signature: ____________</span><span class=\"ar\">أصدره: " + esc(rep.by) + " · " + esc(rep.at) + "</span></div></div>";
     return s;
   }
 
