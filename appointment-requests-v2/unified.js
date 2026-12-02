@@ -382,6 +382,19 @@
     };
     wrap.append(st,note,other,save);container.append(wrap,msg);
   }
+  /* حالة ربط نموذج المستشفيات التابعة: آخر طلب وصل + آخر فحص تلقائي (أحمر إذا تجاوز يومين) */
+  let syncInfoAt=0;
+  async function loadSyncInfo(){
+    const si=$("syncInfo");if(!si||Date.now()-syncInfoAt<60000)return;syncInfoAt=Date.now();
+    const r=await api.rpc("opd_booking_sync_status");
+    if(r.error||!r.data){si.textContent="";return;}
+    const f=v=>v?new Date(v).toLocaleString("en-GB",{timeZone:"Asia/Riyadh",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).replace(",",""):"—";
+    const run=r.data.last_run?new Date(r.data.last_run):null;
+    const stale=!run||Date.now()-run.getTime()>48*3600e3;
+    si.textContent="آخر طلب وصل من نموذج المستشفيات التابعة: "+f(r.data.last_request)+" · آخر فحص تلقائي: "+f(r.data.last_run)+(stale?" — الفحص التلقائي متوقف أكثر من يومين، راجع ربط المستشفيات التابعة.":"");
+    si.style.color=stale?"#b42318":"";
+    si.style.fontWeight=stale?"600":"";
+  }
   function renderQueue(){
     const root=$("requestList");clear(root);buildTabs();
     const requesterView=queueMode==="mine";
@@ -396,6 +409,8 @@
     if(qh)qh.textContent=requesterView
       ?"تعرض «طلباتي» الطلبات التي رفعتها أنت فقط. الحالة «تم» عند حجز الموعد، و«لم يتم» حتى يتم الحجز."
       :"المعيار التشغيلي 24 ساعة من وقت رفع الطلب. اختر «تم» أو «لم يتم» مع الملاحظة. «تم» يُقفل الطلب، و«لم يتم» يبقيه مفتوحاً إلا «طلب مكرر» و«لا تنطبق عليه ضوابط المسار».";
+    const si=$("syncInfo");
+    if(si){const show=queueKind==="affiliate"&&!requesterView;si.classList.toggle("hidden",!show);if(show)loadSyncInfo();}
     const term=$("q").value.trim().toLowerCase();
     const status=$("status").value;
     const rows=queueData.filter(r=>

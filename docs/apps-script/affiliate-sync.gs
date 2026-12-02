@@ -99,7 +99,7 @@ function affiliateSync() {
         referring_doctor: c.doctor >= 0 ? String(r[c.doctor] || '').trim() : '',
       });
     }
-    if (!rows.length) return;
+    // حتى بدون طلبات جديدة نستدعي المنصة لتسجيل «آخر فحص تلقائي»
     const res = affiliateRpc_('opd_booking_ingest', { p_secret: secret, p_rows: rows });
     if (!res || res.ok !== true) throw new Error('رفضت المنصة الإرسال: ' + JSON.stringify(res));
     Logger.log('المستشفيات التابعة: أُضيف ' + res.added + '، تجاوز (موجود مسبقاً) ' + res.skipped);
