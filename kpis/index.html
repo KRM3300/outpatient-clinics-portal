@@ -214,7 +214,7 @@
 
         <section id="cluster-entry" class="card hidden">
           <h2>مؤشرات التجمع — الإدخال</h2>
-          <p class="page-note">13 و14 و33 تُحسب تلقائياً يومياً من موعد. هنا فقط: العيادات الافتراضية (47) شهرياً، وعدد غرف العيادات المعتمد (33).</p>
+          <p class="page-note">13 و14 و33 تُحسب تلقائياً يومياً من موعد (33 = إجمالي المواعيد حضر ولم يحضر ÷ عدد الغرف). هنا فقط: العيادات الافتراضية (47) شهرياً، وعدد غرف العيادات المعتمد (33).</p>
           <form id="vForm" class="filters">
             <div>
               <label for="v-month">الشهر</label>
@@ -310,7 +310,7 @@
     </script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=6"></script>
-    <script src="./dash.js?v=5"></script>
+    <script src="./dash.js?v=6"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -321,6 +321,7 @@
           reverse_daily: "الإحالة العكسية — يومي",
           reverse_weekly: "الإحالة العكسية — أسبوعي",
           adaa_weekly: "مؤشرات العيادات الخارجية (أداء)",
+          appointments_daily: "المواعيد وعدم الحضور (موعد)",
           no_show: "عدم الحضور",
           other: "أخرى",
         };
@@ -582,8 +583,8 @@
           if (!$("v-month").value) { const t = todayR(); const d = new Date(t.slice(0, 7) + "-01T12:00:00"); d.setMonth(d.getMonth() - 1); $("v-month").value = d.getFullYear() + "-" + pad2(d.getMonth() + 1); }
           const mo = $("v-month").value;
           const saved = kindOf("virtual").find((r) => r.period_from === mo + "-01");
-          const att = window.OPDKpi ? window.OPDKpi.attendedIn(mo + "-01", monthEnd(mo)) : null;
-          $("v-hint").textContent = (saved ? "محفوظ لهذا الشهر: " + saved.summary.metrics.virtual + " من " + saved.summary.metrics.opdTotal + ". الحفظ من جديد يستبدله. " : "") + (att != null ? "المراجعون الحاضرون من موعد لهذا الشهر: " + att.toLocaleString("en-US") + "." : "");
+          const att = window.OPDKpi ? window.OPDKpi.apptsIn(mo + "-01", monthEnd(mo)) : null;
+          $("v-hint").textContent = (saved ? "محفوظ لهذا الشهر: " + saved.summary.metrics.virtual + " من " + saved.summary.metrics.opdTotal + ". الحفظ من جديد يستبدله. " : "") + (att != null ? "إجمالي المواعيد من موعد لهذا الشهر (بدون الملغاة): " + att.toLocaleString("en-US") + "." : "");
           if (window.OPDKpi) $("r-n").placeholder = String(window.OPDKpi.roomsAt(todayR()));
           if (!$("r-n").value && window.OPDKpi) $("r-n").value = window.OPDKpi.roomsAt(todayR());
         }

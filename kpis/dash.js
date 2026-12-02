@@ -89,9 +89,19 @@
         { k: "urgent_ok", l: "14 البسط — العاجلة المحجوزة خلال 5 أيام", good: 1 },
         { k: "urgent_total", l: "14 المقام — إجمالي الإحالات العاجلة", good: 0 },
         { k: "rooms", l: "33 البسط — غرف العيادات النشطة", good: 0, last: true },
-        { k: "attended", l: "33 المقام — المراجعون الحاضرون", good: 0 },
+        { k: "appointments", l: "33 المقام — إجمالي المواعيد (حضر ولم يحضر، بدون الملغاة)", good: 0 },
         { k: "virtual", l: "47 البسط — مرضى العيادات الافتراضية (يدوي)", good: 1 },
         { k: "opdTotal", l: "47 المقام — إجمالي مرضى العيادات الخارجية (يدوي)", good: 0 },
+      ],
+    },
+    noshow: {
+      label: "عدم الحضور (موعد)",
+      metrics: [
+        { k: "noshow_rate", l: "نسبة عدم الحضور (لم يحضر ÷ حضر ولم يحضر)", pct: true, good: -1 },
+        { k: "noshow", l: "لم يحضر", good: -1 },
+        { k: "attended", l: "حضر", good: 1 },
+        { k: "appointments", l: "إجمالي المواعيد (بدون الملغاة)", good: 0 },
+        { k: "cancelled", l: "الملغاة", good: -1 },
       ],
     },
     adaa: {
@@ -158,7 +168,14 @@
     const r = kindRows("cluster_rooms").filter((x) => x.period_from <= day).sort((a, b) => (a.period_from < b.period_from ? -1 : a.period_from > b.period_from ? 1 : a.created_at < b.created_at ? -1 : 1)).pop();
     return r && r.summary.metrics && r.summary.metrics.rooms ? r.summary.metrics.rooms : ROOMS_DEFAULT;
   }
-  window.OPDKpi = { roomsAt: (d) => roomsAt(d), attendedIn: (a, b) => { let s = 0, n = 0; for (const r of ROWS) if (r.report_type === "referrals_daily" && r.period_to >= a && r.period_to <= b) { const m = metricsOf(r); if (m.attended != null) { s += m.attended; n++; } } return n ? s : null; } };
+  // المواعيد وعدم الحضور: قيمة كل يوم موعد من أحدث تقرير يغطيه
+  function apptDays() {
+    const pick = {};
+    const reps = ROWS.filter((r) => r.report_type === "appointments_daily").sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
+    for (const r of reps) for (const x of (r.summary || {}).days || []) pick[x.d] = x;
+    return pick;
+  }
+  window.OPDKpi = { roomsAt: (d) => roomsAt(d), apptsIn: (a, b) => { const p = apptDays(); let s = 0, n = 0; for (const k in p) if (k >= a && k <= b) { s += p[k].appointments || 0; n++; } return n ? s : null; } };
   const monthEnd = (mo) => { const d = D(mo + "-01"); return iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
 
   /* ---------- تجميع البيانات لفترة ---------- */
@@ -200,11 +217,18 @@
         .map((r) => ({ d: r.period_from, m: r.summary.metrics || {}, rep: r }));
     }
     if (ind === "nextAvail") return [];
+    if (ind === "noshow") {
+      const p = apptDays(), pts = [];
+      for (let d = a; d <= b; d = add(d, 1)) if (p[d]) pts.push({ d, m: p[d] });
+      return pts;
+    }
     if (ind === "cluster") {
       const pts = ROWS.filter((r) => r.report_type === "referrals_daily" && r.period_to >= a && r.period_to <= b).map((r) => {
         const m = metricsOf(r);
-        return { d: r.period_to, m: { routine_ok: m.routine_ok, routine_total: m.routine_total, urgent_ok: m.urgent_ok, urgent_total: m.urgent_total, attended: m.attended }, rep: r };
+        return { d: r.period_to, m: { routine_ok: m.routine_ok, routine_total: m.routine_total, urgent_ok: m.urgent_ok, urgent_total: m.urgent_total }, rep: r };
       });
+      const ap = apptDays();
+      for (let d = a; d <= b; d = add(d, 1)) if (ap[d]) pts.push({ d, m: { appointments: ap[d].appointments } });
       for (const r of kindRows("virtual")) if (r.period_from >= a && r.period_from <= b) pts.push({ d: r.period_from, m: r.summary.metrics || {}, rep: r });
       return pts.sort((x, y) => (x.d < y.d ? -1 : 1));
     }
@@ -240,9 +264,13 @@
     }
     if (ind === "cluster") {
       const pc = (x, y) => (x != null && y ? Math.round((x / y) * 1000) / 10 : null);
-      const ro = sum("routine_ok"), rt = sum("routine_total"), uo = sum("urgent_ok"), ut = sum("urgent_total"), att = sum("attended"), vi = sum("virtual"), vt = sum("opdTotal");
+      const ro = sum("routine_ok"), rt = sum("routine_total"), uo = sum("urgent_ok"), ut = sum("urgent_total"), ap = sum("appointments"), vi = sum("virtual"), vt = sum("opdTotal");
       const rooms = roomsAt(pts[pts.length - 1].d);
-      return { routine28: pc(ro, rt), urgent5: pc(uo, ut), perRoom: att != null ? Math.round((att / rooms) * 10) / 10 : null, virtualPct: pc(vi, vt), routine_ok: ro, routine_total: rt, urgent_ok: uo, urgent_total: ut, rooms, attended: att, virtual: vi, opdTotal: vt };
+      return { routine28: pc(ro, rt), urgent5: pc(uo, ut), perRoom: ap != null ? Math.round((ap / rooms) * 10) / 10 : null, virtualPct: pc(vi, vt), routine_ok: ro, routine_total: rt, urgent_ok: uo, urgent_total: ut, rooms, appointments: ap, virtual: vi, opdTotal: vt };
+    }
+    if (ind === "noshow") {
+      const at = sum("attended"), ns = sum("noshow");
+      return { noshow_rate: at + ns ? Math.round((ns / (at + ns)) * 1000) / 10 : null, noshow: ns, attended: at, appointments: sum("appointments"), cancelled: sum("cancelled") };
     }
     if (ind === "rooms") {
       const u = sum("used"), v = sum("avail"), sl = sum("slots"), sn = sum("slots_new"), k = pts.length;
@@ -495,6 +523,7 @@
     const sec = $("d-rank-sec"), box = $("d-rank");
     box.replaceChildren();
     if (st.ind === "requests") return drawReasons(cr);
+    if (st.ind === "noshow") return drawNoshow(cr);
     if (st.ind !== "reverse") { sec.hidden = true; return; }
     sec.hidden = false;
     $("d-rank-title").textContent = "ترتيب الأقسام — مؤشر الإحالة العكسية";
@@ -531,6 +560,53 @@
     };
     box.append(table("الأعلى", rated.slice(0, 3)), table("الأقل", rated.slice(-3).reverse()));
     box.append(node("p", "يشمل الأقسام اللي وصلها " + MIN + " إحالات واردة فأكثر في الفترة.", "page-note"));
+  }
+
+  /* عدم الحضور لكل تخصص ولكل طبيب */
+  function noshowBy(a, b, key) {
+    const p = apptDays(), m = {};
+    let have = false;
+    for (let d = a; d <= b; d = add(d, 1)) {
+      if (!p[d]) continue;
+      for (const x of p[d][key] || []) {
+        have = true;
+        const doc = key === "docs";
+        const [name, dept, at, ns, ot] = doc ? x : [x[0], "", x[1], x[2], x[3]];
+        const o = (m[name] ??= { name, dept, at: 0, ns: 0, tot: 0 });
+        o.at += at || 0; o.ns += ns || 0; o.tot += (at || 0) + (ns || 0) + (ot || 0);
+        if (dept) o.dept = dept;
+      }
+    }
+    return have ? Object.values(m).map((o) => ({ ...o, r: o.at + o.ns ? (o.ns / (o.at + o.ns)) * 100 : null })) : null;
+  }
+  function drawNoshow(cr) {
+    const sec = $("d-rank-sec"), box = $("d-rank");
+    sec.hidden = false;
+    $("d-rank-title").textContent = "عدم الحضور لكل تخصص ولكل طبيب";
+    box.replaceChildren();
+    const mt = { pct: true, good: -1 };
+    const table = (title, key, isDoc) => {
+      const cur = noshowBy(st.from, st.to, key);
+      const wrap = node("div", undefined, "rank");
+      wrap.append(node("h3", title));
+      if (!cur) { wrap.append(node("p", isDoc ? "أسماء الأطباء غير متوفرة في ملف موعد لهذه الفترة." : "لا توجد بيانات لهذه الفترة.", "empty")); return wrap; }
+      const prev = cr ? Object.fromEntries((noshowBy(cr[0], cr[1], key) || []).map((x) => [x.name, x.r])) : {};
+      const t = node("table"), hr = node("tr");
+      for (const h of (isDoc ? ["الطبيب", "التخصص"] : ["التخصص"]).concat(["المواعيد", "حضر", "لم يحضر", "النسبة"], cr ? ["التغيّر"] : [])) hr.append(node("th", h));
+      t.append(hr);
+      for (const x of cur.filter((x) => x.r != null).sort((p, q) => q.r - p.r || q.tot - p.tot)) {
+        const tr = node("tr");
+        tr.append(node("td", x.name, "nm"));
+        if (isDoc) tr.append(node("td", x.dept || "—"));
+        tr.append(node("td", String(x.tot)), node("td", String(x.at)), node("td", String(x.ns)), node("td", show(mt, x.r)));
+        if (cr) { const dl = prev[x.name] != null ? delta(mt, x.r, prev[x.name]) : null; tr.append(node("td", dl ? dl.arrow + " " + dl.txt : "—", dl ? "dl " + dl.tone : "")); }
+        t.append(tr);
+      }
+      wrap.append(t);
+      return wrap;
+    };
+    box.append(table("حسب التخصص", "depts", false), table("حسب الطبيب", "docs", true));
+    box.append(node("p", "مرتبة من الأعلى نسبة عدم حضور. النسبة = لم يحضر ÷ (حضر + لم يحضر)، والملغاة مستبعدة.", "page-note"));
   }
 
   /* أسباب عدم الحضور كما ذكرها المراجع في طلبات التجديد (بالأشهر اللي تشملها الفترة) */
