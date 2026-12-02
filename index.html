@@ -842,7 +842,7 @@
     </footer>
 
     <script src="assets/supabase-2.57.0.js"></script>
-    <script src="./assets/auth-otp.js?v=6"></script>
+    <script src="./assets/auth-otp.js?v=7"></script>
     <script src="./assets/portal-language.js"></script>
     <script>
       (function () {
@@ -2004,6 +2004,17 @@
                 byId("auth-user").append(mfaBox);
               }
               OPDAuth.mfaPanel(api, mfaBox).catch(() => {});
+            }
+            if (isAdmin && window.OPDAuth && OPDAuth.trustPanel) {
+              let trustBox = byId("auth-trust");
+              if (!trustBox) {
+                trustBox = document.createElement("div");
+                trustBox.id = "auth-trust";
+                trustBox.className = "perm-req";
+                trustBox.style.margin = "12px 0";
+                byId("auth-user").append(trustBox);
+              }
+              OPDAuth.trustPanel(trustBox);
             }
             if (isAdmin) {
               viewWrap.classList.remove("hidden");

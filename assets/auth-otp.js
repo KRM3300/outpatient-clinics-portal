@@ -200,6 +200,27 @@
       return window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
     } catch (e) { return false; }
   })();
+  /* «جهاز موثوق»: يفعّله المدير من لوحته على متصفح بعينه (مثل جهاز المهام المجدولة)، فلا يُسجَّل خروجه تلقائياً.
+     يخص هذا المتصفح فقط؛ بقية الأجهزة تخرج بعد 30 دقيقة كالمعتاد. */
+  const TRUSTED = "opd_trusted_device";
+  const isTrusted = () => { try { return localStorage.getItem(TRUSTED) === "1"; } catch (e) { return false; } };
+  function trustPanel(root) {
+    root.replaceChildren();
+    const h = document.createElement("h3");
+    h.textContent = T("هذا الجهاز", "This device");
+    h.style.margin = "0 0 6px";
+    root.append(h);
+    const on = isTrusted();
+    note(root, on
+      ? T("جهاز موثوق: لا يُسجَّل الخروج تلقائياً من هذا المتصفح. فعّله فقط على جهازك الشخصي.", "Trusted: no automatic sign-out on this browser.")
+      : T("يُسجَّل الخروج تلقائياً بعد 30 دقيقة بدون استخدام. فعّل «جهاز موثوق» على جهازك الشخصي فقط، مثل جهاز المهام المجدولة.", "Signs out after 30 minutes of inactivity."), on ? "#1e6b3a" : "");
+    const b = document.createElement("button");
+    b.type = "button";
+    if (!on) b.className = "alt";
+    b.textContent = on ? T("إلغاء «جهاز موثوق»", "Remove trusted device") : T("هذا الجهاز موثوق", "Trust this device");
+    b.onclick = () => { try { if (on) localStorage.removeItem(TRUSTED); else localStorage.setItem(TRUSTED, "1"); localStorage.setItem("opd_last_active", String(Date.now())); } catch (e) {} trustPanel(root); };
+    root.append(b);
+  }
   const IDLE_MS = 30 * 60 * 1000, WARN_MS = 2 * 60 * 1000, LAST = "opd_last_active";
   const now = () => Date.now();
   const getLast = () => { try { return Number(localStorage.getItem(LAST)) || 0; } catch (e) { return 0; } };
@@ -210,7 +231,7 @@
     if (now() - lastWrite > 15000) { lastWrite = now(); setLast(); }
     if (banner) { banner.remove(); banner = null; }
   }
-  if (!ON_PHONE) ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach((ev) => window.addEventListener(ev, activity, { passive: true }));
+  if (!ON_PHONE && !isTrusted()) ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach((ev) => window.addEventListener(ev, activity, { passive: true }));
   async function signOutAll() {
     for (const c of clients) { try { await c.auth.signOut({ scope: "local" }); } catch (e) {} }
     try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
@@ -231,9 +252,9 @@
       document.body.append(banner);
     }
   }
-  if (!ON_PHONE) setInterval(tick, 20000);
+  if (!ON_PHONE) setInterval(() => { if (!isTrusted()) tick(); }, 20000);
   window.addEventListener("load", () => {
-    if (!ON_PHONE) tick();
+    if (!ON_PHONE && !isTrusted()) tick();
     try {
       if (sessionStorage.getItem("opd_idle_out")) {
         sessionStorage.removeItem("opd_idle_out");
@@ -270,5 +291,5 @@
   const create = window.supabase.createClient.bind(window.supabase);
   window.supabase.createClient = (...args) => wrap(create(...args));
   window.supabase.__opdOtp = true;
-  window.OPDAuth = { code: digits, wrap, mfaPanel, checkMfa };
+  window.OPDAuth = { code: digits, wrap, mfaPanel, checkMfa, trustPanel };
 })();
