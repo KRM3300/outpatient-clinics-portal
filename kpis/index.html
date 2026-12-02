@@ -156,6 +156,7 @@
             <button type="button" data-p="7">آخر 7 أيام</button>
             <button type="button" data-p="30">آخر 30 يوماً</button>
             <button type="button" data-p="month">هذا الشهر</button>
+            <button type="button" data-p="lastmonth">الشهر الماضي</button>
             <button type="button" data-p="quarter">هذا الربع</button>
             <button type="button" data-p="year">هذه السنة</button>
           </div>
@@ -209,6 +210,38 @@
             </div>
           </div>
           <div id="list" style="margin-top: 12px"></div>
+        </section>
+
+        <section id="cluster-entry" class="card hidden">
+          <h2>مؤشرات التجمع — الإدخال</h2>
+          <p class="page-note">13 و14 و33 تُحسب تلقائياً يومياً من موعد. هنا فقط: العيادات الافتراضية (47) شهرياً، وعدد غرف العيادات المعتمد (33).</p>
+          <form id="vForm" class="filters">
+            <div>
+              <label for="v-month">الشهر</label>
+              <input id="v-month" type="month" required dir="ltr" />
+            </div>
+            <div>
+              <label for="v-n">عدد المرضى الذين تلقّوا الخدمة في العيادات الافتراضية</label>
+              <input id="v-n" type="number" min="0" step="1" required dir="ltr" />
+            </div>
+            <div>
+              <label for="v-total">إجمالي مرضى العيادات الخارجية (حضورياً وافتراضياً)</label>
+              <input id="v-total" type="number" min="1" step="1" required dir="ltr" />
+            </div>
+            <div style="flex: 0">
+              <button type="submit">حفظ الشهر</button>
+            </div>
+          </form>
+          <p class="page-note" id="v-hint"></p>
+          <form id="rForm" class="filters" style="margin-top: 12px">
+            <div>
+              <label for="r-n">عدد غرف العيادات النشطة (يشمل الأسنان والسكر)</label>
+              <input id="r-n" type="number" min="1" step="1" required dir="ltr" />
+            </div>
+            <div style="flex: 0">
+              <button type="submit">تحديث عدد الغرف</button>
+            </div>
+          </form>
         </section>
 
         <section id="upload" class="card hidden">
@@ -277,7 +310,7 @@
     </script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=6"></script>
-    <script src="./dash.js?v=4"></script>
+    <script src="./dash.js?v=5"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -343,6 +376,7 @@
           $("identity").textContent = u.email + (isAdmin ? " (مدير المنصة)" : "");
           hide("upload", isAdmin);
           hide("admin", isAdmin);
+          hide("cluster-entry", isAdmin);
           await reports();
           if (isAdmin) await grants();
           opsKpi();
@@ -537,6 +571,43 @@
           document.body.dataset.lastUpload = path || "data:" + Date.now();
           msg("تم رفع التقرير وحفظه");
           await reports();
+        };
+
+        /* مؤشرات التجمع: إدخال العيادات الافتراضية شهرياً وعدد الغرف المعتمد (أرقام فقط) */
+        const pad2 = (n) => String(n).padStart(2, "0");
+        const monthEnd = (mo) => { const [y, m] = mo.split("-").map(Number); return mo + "-" + pad2(new Date(y, m, 0).getDate()); };
+        const todayR = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+        const kindOf = (k) => (window.__allRows || []).filter((r) => (r.summary || {}).kind === k);
+        function clusterForm() {
+          if (!$("v-month").value) { const t = todayR(); const d = new Date(t.slice(0, 7) + "-01T12:00:00"); d.setMonth(d.getMonth() - 1); $("v-month").value = d.getFullYear() + "-" + pad2(d.getMonth() + 1); }
+          const mo = $("v-month").value;
+          const saved = kindOf("virtual").find((r) => r.period_from === mo + "-01");
+          const att = window.OPDKpi ? window.OPDKpi.attendedIn(mo + "-01", monthEnd(mo)) : null;
+          $("v-hint").textContent = (saved ? "محفوظ لهذا الشهر: " + saved.summary.metrics.virtual + " من " + saved.summary.metrics.opdTotal + ". الحفظ من جديد يستبدله. " : "") + (att != null ? "المراجعون الحاضرون من موعد لهذا الشهر: " + att.toLocaleString("en-US") + "." : "");
+          if (window.OPDKpi) $("r-n").placeholder = String(window.OPDKpi.roomsAt(todayR()));
+          if (!$("r-n").value && window.OPDKpi) $("r-n").value = window.OPDKpi.roomsAt(todayR());
+        }
+        $("v-month").onchange = () => { $("v-n").value = ""; $("v-total").value = ""; clusterForm(); };
+        window.addEventListener("kpi:data", () => setTimeout(clusterForm, 0));
+        async function saveKind(kind, from, to, title, metrics) {
+          const prev = kindOf(kind).filter((r) => r.period_from === from);
+          const { error } = await api.from("opd_kpi_reports").insert({ report_type: "other", title, period_from: from, period_to: to, summary: { kind, metrics, items: [] }, file_path: "", uploaded_by: user.id });
+          if (error) return err(error);
+          for (const r of prev) await api.from("opd_kpi_reports").delete().eq("id", r.id);
+          msg("تم الحفظ");
+          await reports();
+        }
+        $("vForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const mo = $("v-month").value, v = +$("v-n").value, t = +$("v-total").value;
+          if (v > t) return msg("عدد مرضى العيادات الافتراضية أكبر من الإجمالي");
+          await saveKind("virtual", mo + "-01", monthEnd(mo), "العيادات الافتراضية — " + mo, { virtual: v, opdTotal: t });
+        };
+        $("rForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const n = +$("r-n").value, t = todayR();
+          if (window.OPDKpi && n === window.OPDKpi.roomsAt(t)) return msg("عدد الغرف نفسه بدون تغيير");
+          await saveKind("cluster_rooms", t, t, "عدد غرف العيادات — من " + t, { rooms: n });
         };
 
         $("grantForm").onsubmit = async (e) => {

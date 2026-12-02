@@ -77,6 +77,23 @@
         { k: "waiting", l: "قائمة الانتظار (آخر قيمة)", good: -1, last: true },
       ],
     },
+    cluster: {
+      label: "مؤشرات التجمع (13 · 14 · 33 · 47)",
+      metrics: [
+        { k: "routine28", l: "13 — الإحالات الروتينية المحجوزة خلال 28 يوماً أو أقل", pct: true, good: 1 },
+        { k: "urgent5", l: "14 — الإحالات العاجلة المحجوزة خلال 5 أيام أو أقل", pct: true, good: 1 },
+        { k: "perRoom", l: "33 — المراجعون لكل غرفة عيادة", dec: true, good: 1 },
+        { k: "virtualPct", l: "47 — نسبة مرضى العيادات الافتراضية", pct: true, good: 1 },
+        { k: "routine_ok", l: "13 البسط — الروتينية المحجوزة خلال 28 يوماً", good: 1 },
+        { k: "routine_total", l: "13 المقام — إجمالي الإحالات الروتينية", good: 0 },
+        { k: "urgent_ok", l: "14 البسط — العاجلة المحجوزة خلال 5 أيام", good: 1 },
+        { k: "urgent_total", l: "14 المقام — إجمالي الإحالات العاجلة", good: 0 },
+        { k: "rooms", l: "33 البسط — غرف العيادات النشطة", good: 0, last: true },
+        { k: "attended", l: "33 المقام — المراجعون الحاضرون", good: 0 },
+        { k: "virtual", l: "47 البسط — مرضى العيادات الافتراضية (يدوي)", good: 1 },
+        { k: "opdTotal", l: "47 المقام — إجمالي مرضى العيادات الخارجية (يدوي)", good: 0 },
+      ],
+    },
     adaa: {
       label: "مؤشرات العيادات (أداء)",
       types: ["adaa_weekly"],
@@ -135,6 +152,13 @@
   };
   const AXES = ["reception", "nursing", "doctor", "pharmacy", "facility"];
   const kindRows = (k) => ROWS.filter((r) => (r.summary || {}).kind === k);
+  // عدد غرف العيادات المعتمد: ثابت 53 إلا إذا غيّره المدير (آخر قيمة سارية حتى تاريخ معيّن)
+  const ROOMS_DEFAULT = 53;
+  function roomsAt(day) {
+    const r = kindRows("cluster_rooms").filter((x) => x.period_from <= day).sort((a, b) => (a.period_from < b.period_from ? -1 : a.period_from > b.period_from ? 1 : a.created_at < b.created_at ? -1 : 1)).pop();
+    return r && r.summary.metrics && r.summary.metrics.rooms ? r.summary.metrics.rooms : ROOMS_DEFAULT;
+  }
+  window.OPDKpi = { roomsAt: (d) => roomsAt(d), attendedIn: (a, b) => { let s = 0, n = 0; for (const r of ROWS) if (r.report_type === "referrals_daily" && r.period_to >= a && r.period_to <= b) { const m = metricsOf(r); if (m.attended != null) { s += m.attended; n++; } } return n ? s : null; } };
   const monthEnd = (mo) => { const d = D(mo + "-01"); return iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
 
   /* ---------- تجميع البيانات لفترة ---------- */
@@ -176,6 +200,14 @@
         .map((r) => ({ d: r.period_from, m: r.summary.metrics || {}, rep: r }));
     }
     if (ind === "nextAvail") return [];
+    if (ind === "cluster") {
+      const pts = ROWS.filter((r) => r.report_type === "referrals_daily" && r.period_to >= a && r.period_to <= b).map((r) => {
+        const m = metricsOf(r);
+        return { d: r.period_to, m: { routine_ok: m.routine_ok, routine_total: m.routine_total, urgent_ok: m.urgent_ok, urgent_total: m.urgent_total, attended: m.attended }, rep: r };
+      });
+      for (const r of kindRows("virtual")) if (r.period_from >= a && r.period_from <= b) pts.push({ d: r.period_from, m: r.summary.metrics || {}, rep: r });
+      return pts.sort((x, y) => (x.d < y.d ? -1 : 1));
+    }
     if (ind === "satisfaction") {
       return kindRows("satisfaction").filter((r) => r.period_from <= b && r.period_to >= a)
         .sort((x, y) => (x.period_from < y.period_from ? -1 : 1))
@@ -205,6 +237,12 @@
       const ut = sum("urgent_total"), uo = sum("urgent_ok"), rt = sum("routine_total"), ro = sum("routine_ok");
       const pc = (x, y) => (y ? Math.round((x / y) * 1000) / 10 : null);
       return { booked, overdue, warn14: sum("warn14"), compliance, waiting: lastWait ? lastWait.m.waiting : null, urgent5: pc(uo, ut), routine28: pc(ro, rt), urgent_total: ut };
+    }
+    if (ind === "cluster") {
+      const pc = (x, y) => (x != null && y ? Math.round((x / y) * 1000) / 10 : null);
+      const ro = sum("routine_ok"), rt = sum("routine_total"), uo = sum("urgent_ok"), ut = sum("urgent_total"), att = sum("attended"), vi = sum("virtual"), vt = sum("opdTotal");
+      const rooms = roomsAt(pts[pts.length - 1].d);
+      return { routine28: pc(ro, rt), urgent5: pc(uo, ut), perRoom: att != null ? Math.round((att / rooms) * 10) / 10 : null, virtualPct: pc(vi, vt), routine_ok: ro, routine_total: rt, urgent_ok: uo, urgent_total: ut, rooms, attended: att, virtual: vi, opdTotal: vt };
     }
     if (ind === "rooms") {
       const u = sum("used"), v = sum("avail"), sl = sum("slots"), sn = sum("slots_new"), k = pts.length;
@@ -247,7 +285,7 @@
     if (v >= mt.target * 0.8) return ["warn", "! قريب من المستهدف"];
     return ["bad", "✕ غير محقق"];
   }
-  const show = (mt, v) => (v == null ? "—" : mt.pct ? v.toFixed(1).replace(/\.0$/, "") + "%" : Math.round(v).toLocaleString("en-US"));
+  const show = (mt, v) => (v == null ? "—" : mt.pct ? v.toFixed(1).replace(/\.0$/, "") + "%" : mt.dec ? v.toFixed(1).replace(/\.0$/, "") : Math.round(v).toLocaleString("en-US"));
   function delta(mt, cur, prev) {
     if (cur == null || prev == null) return null;
     const diff = cur - prev;
@@ -268,6 +306,7 @@
     if (p === "7") { st.from = add(t, -6); st.to = t; }
     else if (p === "30") { st.from = add(t, -29); st.to = t; }
     else if (p === "month") { st.from = t.slice(0, 8) + "01"; st.to = t; }
+    else if (p === "lastmonth") { const e = add(t.slice(0, 8) + "01", -1); st.from = e.slice(0, 8) + "01"; st.to = e; }
     else if (p === "quarter") { const m = Math.floor((+t.slice(5, 7) - 1) / 3) * 3 + 1; st.from = t.slice(0, 5) + String(m).padStart(2, "0") + "-01"; st.to = t; }
     else if (p === "year") { st.from = t.slice(0, 4) + "-01-01"; st.to = t; }
     $("d-from").value = st.from;
