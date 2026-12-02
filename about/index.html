@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>عن العيادات الخارجية | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .sec-nav { display: flex; gap: 6px; flex-wrap: wrap; margin: 0; }
+      .sec-nav a { text-decoration: none; padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13.5px; color: inherit; background: var(--surface); }
+      .sec-nav a:hover { border-color: var(--brand, #0b4f3f); }
+      .sec { scroll-margin-top: 12px; }
+      .sec-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+      .sec-head h2 { margin: 0; flex: 1 1 auto; }
+      .rich { line-height: 1.85; overflow-wrap: anywhere; }
+      .rich h3 { margin: 16px 0 6px; font-size: 16.5px; }
+      .rich h4 { margin: 12px 0 4px; font-size: 15px; }
+      .rich ul, .rich ol { margin: 6px 0 10px; padding-inline-start: 22px; }
+      .rich table { border-collapse: collapse; width: 100%; margin: 8px 0; font-size: 14px; }
+      .rich th, .rich td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: start; }
+      .rich th { background: var(--surface-alt); }
+      .rich .tw { overflow-x: auto; }
+      .rich img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--line); }
+      .rich a { overflow-wrap: anywhere; }
+      .link-card { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+      .link-card .rich { flex: 1 1 260px; }
+      .muted { color: var(--ink-soft); font-size: 13.5px; }
+      .ed { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-top: 10px; background: var(--surface-alt); }
+      .ed .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+      .ed label { margin: 0; }
+      .ed input, .ed select { margin: 4px 0 0; }
+      .tb { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 6px; }
+      .tb button { margin: 0; padding: 6px 10px; font-size: 13px; }
+      .area { min-height: 220px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; outline: none; }
+      .area:focus { border-color: var(--brand, #0b4f3f); }
+      .row-act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .row-act button { margin: 0; }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>عن العيادات الخارجية</h1>
+          <p>الرؤية والرسالة والقيم، والخطة والأهداف، والهيكل التنظيمي والمراجع</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>الحساب غير معتمد</h2><p>تظهر الصفحة بعد اعتماد حسابك في المنصة.</p></section>
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><span id="adminBar"></span></div>
+          <nav class="sec-nav" id="secNav" aria-label="أقسام الصفحة"></nav>
+        </div>
+        <div id="sections"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=7"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script src="../assets/nav-back.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, start } = OPDKit;
+        let isAdmin = false, data = [];
+
+        /* عرض آمن: وسوم وخصائص محددة فقط */
+        const TAGS = new Set(["H2","H3","H4","P","UL","OL","LI","TABLE","THEAD","TBODY","TR","TD","TH","B","STRONG","I","EM","U","BR","A","IMG","SPAN","DIV","FONT"]);
+        function clean(html) {
+          const doc = new DOMParser().parseFromString("<div>" + (html || "") + "</div>", "text/html");
+          const walk = (el) => {
+            for (const c of [...el.childNodes]) {
+              if (c.nodeType === 3) continue;
+              if (c.nodeType === 1 && /^(SCRIPT|STYLE|IFRAME|OBJECT|EMBED|TEMPLATE|NOSCRIPT|SVG|MATH|FORM|INPUT|BUTTON|TEXTAREA|SELECT)$/.test(c.tagName)) { c.remove(); continue; }
+              if (c.nodeType !== 1 || !TAGS.has(c.tagName)) { if (c.nodeType === 1) walk(c); c.replaceWith(...(c.nodeType === 1 ? c.childNodes : [])); continue; }
+              const keep = {};
+              if (c.hasAttribute("dir")) keep.dir = c.getAttribute("dir") === "ltr" ? "ltr" : "rtl";
+              if ((c.tagName === "TD" || c.tagName === "TH")) { for (const a of ["colspan", "rowspan"]) { const v = parseInt(c.getAttribute(a), 10); if (v > 1 && v < 30) keep[a] = String(v); } }
+              if (c.tagName === "A") { const h = c.getAttribute("href") || ""; if (/^https:\/\//.test(h)) { keep.href = h; keep.target = "_blank"; keep.rel = "noopener noreferrer"; } }
+              if (c.tagName === "IMG") { const s = c.getAttribute("src") || ""; if (/^data:image\/(png|jpeg|webp|gif);base64,/.test(s)) keep.src = s; else { c.remove(); continue; } keep.alt = (c.getAttribute("alt") || "").slice(0, 120); }
+              if (c.tagName === "FONT" && c.getAttribute("color")) keep.style = "color:" + c.getAttribute("color").replace(/[^#a-zA-Z0-9]/g, "");
+              const st = c.getAttribute("style") || "";
+              const col = st.match(/(?:^|;)\s*color:\s*(#[0-9a-fA-F]{3,6}|rgb\([\d\s,]+\))/), al = st.match(/text-align:\s*(right|left|center|start|end)/);
+              const parts = [keep.style, col ? "color:" + col[1] : "", al ? "text-align:" + al[1] : ""].filter(Boolean);
+              for (const a of [...c.attributes]) c.removeAttribute(a.name);
+              for (const k in keep) if (k !== "style") c.setAttribute(k, keep[k]);
+              if (parts.length) c.setAttribute("style", parts.join(";"));
+              walk(c);
+            }
+          };
+          const root = doc.body.firstChild; walk(root);
+          root.querySelectorAll("table").forEach((t) => { if (!t.parentElement || !t.parentElement.classList.contains("tw")) { const w = doc.createElement("div"); w.className = "tw"; t.replaceWith(w); w.append(t); } });
+          return root.innerHTML;
+        }
+        const bodyNode = (html) => { const d = node("div", null, "rich"); d.innerHTML = clean(html); return d; };
+
+        function draw() {
+          const nav = $("secNav"), box = $("sections");
+          nav.replaceChildren(); box.replaceChildren();
+          if (!data.length) box.append(node("section", "لا توجد أقسام بعد.", "card muted"));
+          data.forEach((s, i) => {
+            const a = node("a", s.title); a.href = "#s" + i; nav.append(a);
+            const c = node("section", null, "card sec"); c.id = "s" + i;
+            const h = node("div", null, "sec-head"); h.append(node("h2", s.title));
+            if (s.visibility === "admin") h.append(node("span", "لك فقط", "pill"));
+            if (isAdmin) { const e = node("button", "تعديل", "alt"); e.type = "button"; e.onclick = () => openEditor(c, s); h.append(e); }
+            c.append(h);
+            if (s.kind === "link") {
+              const row = node("div", null, "link-card"); row.append(bodyNode(s.body));
+              if (s.url) { const go = node("a", "فتح", "btn-link"); go.href = s.url; go.target = "_blank"; go.rel = "noopener noreferrer"; row.append(go); }
+              c.append(row);
+            } else c.append(bodyNode(s.body));
+            box.append(c);
+          });
+          if (isAdmin) {
+            const bar = $("adminBar"); bar.replaceChildren();
+            const add = node("button", "إضافة قسم"); add.type = "button";
+            add.onclick = () => { const c = node("section", null, "card sec"); c.append(node("h2", "قسم جديد")); box.prepend(c); openEditor(c, { title: "", kind: "content", body: "", url: "", visibility: "all", sort: "" }); c.scrollIntoView({ behavior: "smooth" }); };
+            bar.append(add);
+          }
+        }
+
+        function resizeImage(file) {
+          return new Promise((ok, bad) => {
+            const fr = new FileReader();
+            fr.onload = () => { const im = new Image(); im.onload = () => { const max = 1400, k = Math.min(1, max / Math.max(im.width, im.height)); const cv = document.createElement("canvas"); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k); cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height); ok(cv.toDataURL("image/jpeg", 0.82)); }; im.onerror = bad; im.src = fr.result; };
+            fr.onerror = bad; fr.readAsDataURL(file);
+          });
+        }
+
+        function openEditor(card, s) {
+          if (card.querySelector(".ed")) return;
+          const ed = node("div", null, "ed");
+          const g = node("div", null, "grid");
+          const lab = (t, el) => { const l = node("label", t); l.append(el); return l; };
+          const title = node("input"); title.value = s.title || "";
+          const kind = node("select"); [["content", "محتوى داخل المنصة"], ["link", "رابط لمصدر خارجي"]].forEach(([v, t]) => { const o = node("option", t); o.value = v; kind.append(o); }); kind.value = s.kind || "content";
+          const vis = node("select"); [["all", "كل الموظفين المعتمدين"], ["admin", "أنا فقط"]].forEach(([v, t]) => { const o = node("option", t); o.value = v; vis.append(o); }); vis.value = s.visibility || "all";
+          const sort = node("input"); sort.type = "number"; sort.value = s.sort == null ? "" : s.sort; sort.placeholder = "الأصغر يظهر أول";
+          const url = node("input"); url.dir = "ltr"; url.placeholder = "https://"; url.value = s.url || "";
+          const urlLab = lab("الرابط", url);
+          g.append(lab("العنوان", title), lab("النوع", kind), lab("يظهر لـ", vis), lab("الترتيب", sort), urlLab);
+          const syncKind = () => urlLab.classList.toggle("hidden", kind.value !== "link");
+          kind.onchange = syncKind; syncKind();
+
+          const area = node("div", null, "area rich"); area.contentEditable = "true"; area.innerHTML = clean(s.body || "");
+          const tb = node("div", null, "tb");
+          const cmd = (label, fn) => { const b = node("button", label, "alt"); b.type = "button"; b.onmousedown = (e) => e.preventDefault(); b.onclick = () => { area.focus(); fn(); }; tb.append(b); return b; };
+          const ex = (c, v) => document.execCommand(c, false, v);
+          cmd("عنوان", () => ex("formatBlock", "<h3>")); cmd("عنوان فرعي", () => ex("formatBlock", "<h4>")); cmd("فقرة", () => ex("formatBlock", "<p>"));
+          cmd("عريض", () => ex("bold")); cmd("مائل", () => ex("italic")); cmd("تسطير", () => ex("underline"));
+          cmd("قائمة", () => ex("insertUnorderedList")); cmd("قائمة مرقمة", () => ex("insertOrderedList"));
+          cmd("يمين", () => ex("justifyRight")); cmd("وسط", () => ex("justifyCenter"));
+          const color = node("input"); color.type = "color"; color.value = "#0b4f3f"; color.title = "لون النص"; color.style.cssText = "width:44px;height:34px;padding:2px;margin:0";
+          color.onchange = () => { area.focus(); ex("foreColor", color.value); }; tb.append(color);
+          cmd("جدول", () => ex("insertHTML", "<table><tr><th>عنوان</th><th>عنوان</th><th>عنوان</th></tr><tr><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td></tr></table><p></p>"));
+          cmd("+ صف", () => { const sel = window.getSelection(); const td = sel && sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement).closest("tr"); if (!td) return msg("ضع المؤشر داخل الجدول أولاً."); const nr = td.cloneNode(true); nr.querySelectorAll("td,th").forEach((x) => { const n = document.createElement("td"); x.replaceWith(n); }); td.after(nr); });
+          cmd("رابط", () => { const u = window.prompt("الرابط (يبدأ بـ https://)"); if (u && /^https:\/\//.test(u)) ex("createLink", u); });
+          const file = node("input"); file.type = "file"; file.accept = "image/*"; file.className = "hidden";
+          file.onchange = async () => { const f = file.files[0]; file.value = ""; if (!f) return; try { const d = await resizeImage(f); area.focus(); ex("insertHTML", '<img src="' + d + '" alt="">'); } catch (e) { msg("تعذر قراءة الصورة."); } };
+          cmd("صورة", () => file.click()); tb.append(file);
+
+          const act = node("div", null, "row-act");
+          const save = node("button", "حفظ"); save.type = "button";
+          const cancel = node("button", "إلغاء", "alt"); cancel.type = "button";
+          act.append(save, cancel);
+          if (s.id) { const del = node("button", "حذف القسم", "alt"); del.type = "button"; del.onclick = async () => { if (del.dataset.sure !== "1") { del.dataset.sure = "1"; del.textContent = "تأكيد الحذف"; setTimeout(() => { del.dataset.sure = ""; del.textContent = "حذف القسم"; }, 4000); return; } const r = await api.rpc("opd_about_delete", { p_id: s.id }); if (r.error) return msg(r.error.message); msg("تم حذف القسم."); await load(); }; act.append(del); }
+          cancel.onclick = () => (s.id ? draw() : card.remove());
+          save.onclick = async () => {
+            save.disabled = true;
+            const body = clean(area.innerHTML);
+            const r = await api.rpc("opd_about_save", { p: { id: s.id || null, title: title.value, kind: kind.value, visibility: vis.value, sort: sort.value === "" ? null : +sort.value, url: url.value, body } });
+            save.disabled = false;
+            if (r.error) return msg(r.error.message);
+            msg("تم حفظ «" + title.value.trim() + "».");
+            await load();
+          };
+          ed.append(g, tb, area, act);
+          card.append(ed);
+        }
+
+        async function load() {
+          const r = await api.rpc("opd_about_list");
+          if (r.error) return msg(r.error.message);
+          data = r.data || [];
+          draw();
+        }
+
+        start({
+          onReady: async () => {
+            const a = await api.rpc("opd_kpi_is_admin"); isAdmin = a.data === true;
+            await load();
+          },
+        });
+      })();
+    </script>
+  </body>
+</html>
