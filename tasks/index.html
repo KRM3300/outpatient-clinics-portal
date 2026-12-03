@@ -33,6 +33,32 @@
       .cm { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
       @media (max-width: 900px) { .board { grid-template-columns: 1fr 1fr; } }
       @media (max-width: 560px) { .board { grid-template-columns: 1fr; } }
+      .ovd-imp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; margin: 8px 0; }
+      .ovd-imp input[type="file"] { width: auto; max-width: 100%; margin: 0; }
+      .ovd-imp button { margin: 0; }
+      .ovd-imp p { margin: 0; flex-basis: 100%; }
+      #ovdList { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 10px; }
+      .ovd { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: #fff; border-inline-start: 5px solid #0b6b5c; }
+      .ovd.p-u { background: #FBE9E7; border-inline-start-color: #B3261E; }
+      .ovd.p-n { background: #FFF4DC; border-inline-start-color: #8A5A00; }
+      .ovd.p-a { background: #E8F3EF; border-inline-start-color: #0b6b5c; }
+      .ovd.closed { background: var(--surface-alt); border-inline-start-color: var(--line-strong); opacity: 0.85; }
+      .ovd-top { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+      .ovd-pri { font-weight: 700; font-size: 13px; padding: 2px 10px; border-radius: 999px; background: #fff; }
+      .p-u .ovd-pri { color: #B3261E; } .p-n .ovd-pri { color: #8A5A00; } .p-a .ovd-pri { color: #0b6b5c; }
+      .ovd-fail { font-size: 12.5px; font-weight: 700; color: #B3261E; }
+      .ovd-g { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; font-size: 13.5px; }
+      .ovd-g span { display: block; color: var(--ink-soft); font-size: 12px; }
+      .ovd-g b { font-weight: 600; }
+      .ovd-note { margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); }
+      .ovd-acts { display: flex; gap: 6px; margin-top: 8px; }
+      .ovd-acts button { margin: 0; min-height: 36px; padding: 4px 12px; font-size: 13.5px; }
+      .ovd-form label { margin: 8px 0 0; font-size: 13.5px; }
+      .ovd-form input { margin: 4px 0 0; }
+      .ovd-warn { margin: 6px 0 0; padding: 6px 10px; border-radius: 8px; background: #FBE9E7; color: #B3261E; font-size: 13px; }
+      .ovd-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .ovd-bar select, .ovd-bar input { width: auto; min-width: 160px; margin: 0; }
+      .ovd-bar button { margin: 0; }
 </style>
   </head>
   <body class="kit">
@@ -63,6 +89,22 @@
             <button id="newBtn" type="button">مهمة جديدة</button>
           </div>
         </div>
+        <section class="card hidden" id="ovdCard">
+          <h2>مواعيد تحتاج حجز</h2>
+          <p class="muted">مواعيد متجاوزة مهلتها ما انتهت، من تقارير موعد اليومية. مرتبة من الأقرب لانتهاء المهلة.</p>
+          <div id="ovdImportBox" class="ovd-imp hidden">
+            <input type="file" id="overdue-file" accept=".json,application/json" aria-label="ملف الاستيراد" />
+            <button id="overdue-import" type="button">استيراد</button>
+            <p id="overdue-msg" class="muted" role="status"></p>
+          </div>
+          <div class="ovd-bar">
+            <select id="ovdFilter" aria-label="عرض"><option value="open">المفتوحة</option><option value="closed">المقفلة آخر 3 أيام</option><option value="all">الكل</option></select>
+            <input id="ovdQ" type="search" placeholder="بحث بالاسم أو السجل أو الجوال أو العيادة" aria-label="بحث" />
+            <button id="ovdReload" type="button" class="alt">تحديث</button>
+            <span id="ovdCounts" class="muted"></span>
+          </div>
+          <div id="ovdList"></div>
+        </section>
         <section class="card">
           <div class="board" id="board"></div>
           <p class="muted" style="margin-top:10px">اسحب البطاقة بين الأعمدة على الكمبيوتر، أو غيّر الحالة من القائمة في البطاقة. المنجزة تظهر آخر 14 يوماً.</p>
@@ -80,6 +122,7 @@
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=7"></script>
     <script src="../assets/page-kit.js?v=1"></script>
+    <script src="overdue.js?v=1"></script>
     <script>
       (() => {
         const { api, $, node, msg, hide, today, fmtDate, fmt, start, memberNames } = OPDKit;
@@ -212,6 +255,7 @@
           $("who").onchange = draw; $("q").oninput = draw;
           $("newBtn").onclick = () => { const box = $("dlgIn"); box.replaceChildren(node("h2", "مهمة جديدة"), editor(null)); $("dlg").showModal(); };
           await load();
+          OPDOverdue.init();
         } });
       })();
     </script>

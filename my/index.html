@@ -141,6 +141,15 @@
             for (const k of Object.keys(d.services || {})) n += (d.services[k] || []).filter((r) => r.status === "" || (r.status === "لم يتم" && !String(r.staffNote || "").trim() && /تجديد|تعديل/.test(k))).length;
             return n + (d.messages || []).filter((m) => m.status !== "تم").length;
           }]);
+          if (s.admin || perms.has("overdue_book") || perms.has("overdue_supervise")) {
+            let ovd = null;
+            const oc = () => (ovd = ovd || fn("overdue", { action: "ovdCounts" }));
+            jobs.push(["ovd", "مواعيد تحتاج حجز", "../tasks/", async () => (await oc()).open]);
+            if (s.admin || perms.has("overdue_supervise")) {
+              jobs.push(["ovdU", "مواعيد تحتاج حجز — عاجل", "../tasks/", async () => (await oc()).urgent]);
+              jobs.push(["ovdF", "مواعيد تحتاج حجز — تعذر", "../tasks/", async () => (await oc()).failed]);
+            }
+          }
           if (s.admin || perms.has("appt_booking_handle") || perms.has("appt_fu_handle") || perms.has("appt_er_handle")) jobs.push(["appt", "طلبات الحجز", "../appointment-requests-v2/", null]);
           if (s.admin || perms.has("pe_handle") || perms.has("pe_supervisor")) jobs.push(["pe", "تجربة المريض", "../patient-experience/", null]);
           hide("svcCard", jobs.length > 0);

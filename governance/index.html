@@ -93,7 +93,7 @@
         const node = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
         const fmt = (iso) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
         const days = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
-        const ACTIONS = { perm_grant: "منح صلاحية", perm_revoke: "سحب صلاحية", member_register: "تسجيل حساب", member_change: "تعديل حساب", backup_download: "تنزيل نسخة احتياطية", wa_add: "واتساب: إضافة قسم", wa_edit: "واتساب: تعديل قسم", wa_delete: "واتساب: حذف قسم", about_add: "عن العيادات: إضافة قسم", about_edit: "عن العيادات: تعديل قسم", about_delete: "عن العيادات: حذف قسم", report_issue: "إصدار تقرير طبي", report_open: "فتح تقرير طبي" };
+        const ACTIONS = { perm_grant: "منح صلاحية", perm_revoke: "سحب صلاحية", member_register: "تسجيل حساب", member_change: "تعديل حساب", backup_download: "تنزيل نسخة احتياطية", wa_add: "واتساب: إضافة قسم", wa_edit: "واتساب: تعديل قسم", wa_delete: "واتساب: حذف قسم", about_add: "عن العيادات: إضافة قسم", about_edit: "عن العيادات: تعديل قسم", about_delete: "عن العيادات: حذف قسم", report_issue: "إصدار تقرير طبي", report_open: "فتح تقرير طبي", overdue_import: "مواعيد تحتاج حجز: استيراد", overdue_done: "مواعيد تحتاج حجز: تم تقديم الموعد", overdue_fail: "مواعيد تحتاج حجز: تعذر" };
         const FIELDS = { status: "الحالة", role: "الدور", job: "الوظيفة", opd: "تابع للعيادات" };
         const JOBN = { doctor: "طبيب", phc_doctor: "طبيب مركز صحي", nurse: "تمريض", reception: "موظف عيادات", carelink: "كير لينك", tech_supervisor: "مشرف فني", pharmacy: "صيدلية", radiology: "أشعة", lab: "مختبر", physio: "علاج طبيعي", scheduler: "موظف مواعيد", pe_agent: "تجربة المريض", ops: "تنسيق العمليات", supervisor: "مشرف", other: "أخرى" };
         const STATUS = { pending: "بانتظار الاعتماد", approved: "معتمد", rejected: "مرفوض", suspended: "موقوف" };
@@ -161,6 +161,8 @@
           const detail = (r) => {
             const d = r.detail || {};
             if (d.perm) return d.perm;
+            if (r.action === "overdue_import") return "إضافة " + (d.added ?? 0) + " · تحديث " + (d.updated ?? 0) + " · إقفال " + (d.closed ?? 0) + (d.date ? " — " + d.date : "");
+            if (r.action.startsWith("overdue_")) return d.mid || "";
             if (r.action.startsWith("report_")) return (d.ref || "") + (d.kind ? " — " + (d.kind === "audio" ? "سمعيات" : "بصريات") : "");
             if (r.action === "backup_download") return (d.tables || 0) + " جدول";
             if (r.action.startsWith("wa_")) { const lp = (x) => (x && x.startsWith("966") ? "0" + x.slice(3) : x || ""); return (d.name || "") + " — " + (d.old_phone && d.old_phone !== d.phone ? lp(d.old_phone) + " ← " : "") + lp(d.phone) + (d.active === false ? " (مخفي)" : ""); }
