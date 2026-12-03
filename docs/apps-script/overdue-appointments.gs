@@ -55,6 +55,7 @@ function ovdPortal_(req) {
     if (a === 'ovdImport') return { ok: true, data: ovdImport_(req) };
     if (a === 'ovdList') return { ok: true, data: ovdList_(req) };
     if (a === 'ovdCounts') return { ok: true, data: ovdCounts_() };
+    if (a === 'ovdStats') return { ok: true, data: ovdStats_(req) };
     if (a === 'ovdDone') return { ok: true, data: ovdAct_(req, 'done') };
     if (a === 'ovdFail') return { ok: true, data: ovdAct_(req, 'fail') };
     return { ok: false, error: 'unknown_action' };
@@ -176,6 +177,35 @@ function ovdAct_(req, kind) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/* مؤشرات (أعداد فقط، بدون بيانات مرضى): المقفلة خلال الفترة حسب تاريخ الإقفال + الوضع الحالي */
+function ovdStats_(req) {
+  const from = /^\d{4}-\d{2}-\d{2}$/.test(String(req.from)) ? String(req.from) : '0000-00-00';
+  const to = /^\d{4}-\d{2}-\d{2}$/.test(String(req.to)) ? String(req.to) : '9999-99-99';
+  const T = { added: 0, done: 0, doneInTime: 0, resolved: 0, expired: 0, open: 0, urgent: 0, failed: 0 };
+  const by = {};
+  const k = c => (by[c || '—'] = by[c || '—'] || { clinic: c || '—', added: 0, done: 0, resolved: 0, expired: 0, open: 0 });
+  ovdRead_(ovdSheet_()).forEach(r => {
+    if (!r[0]) return;
+    const added = String(r[15]).slice(0, 10), closed = String(r[17]).slice(0, 10), st = r[11], c = k(r[5]);
+    if (added >= from && added <= to) { T.added++; c.added++; }
+    if (OVD.OPEN.indexOf(st) !== -1) {
+      T.open++; c.open++;
+      if (st === 'تعذر') T.failed++;
+      if (ovdLive_(r[8], r[9], r[10]).priority === 'عاجل') T.urgent++;
+      return;
+    }
+    if (closed < from || closed > to) return;
+    if (st === 'تم التقديم') { T.done++; c.done++; if (r[12] && r[8] && r[12] <= r[8]) T.doneInTime++; }
+    else if (st === 'انحلت') { T.resolved++; c.resolved++; }
+    else if (st === 'انتهت المهلة') { T.expired++; c.expired++; }
+  });
+  const fin = T.done + T.resolved + T.expired;
+  T.rate = fin ? Math.round((T.done + T.resolved) * 100 / fin) : null;
+  const clinics = Object.keys(by).map(x => by[x]).filter(x => x.added || x.done || x.resolved || x.expired || x.open)
+    .sort((a, b) => b.open - a.open || b.expired - a.expired);
+  return { total: T, clinics: clinics, from: from, to: to };
 }
 
 /* تشغيل من المحرر للتجربة فقط: يحذف الحالات التجريبية (رقم الموعد يبدأ بـ TEST) ورسائلها */

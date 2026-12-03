@@ -1,6 +1,7 @@
 // دالة Supabase الوسيطة «overdue»: «مواعيد تحتاج حجز» في صفحة المهام ← سكربت شيت OPD Services Responses (قسم المواعيد في OpsCoord.gs)
 // نفس ربط «eservices» (رابط السكربت والمفتاح السري في opd_eservices_link).
 // - overdue_book: يشوف الحالات وينفّذ (تم التقديم / تعذر) · overdue_supervise: يشوف الكل + الأعداد · المدير: الكل + الاستيراد
+// - الاستيراد اليومي من سكربت جهاز البيت (overdue_upload.py) بالترويسة x-import-key = سر الدالة OVERDUE_IMPORT_KEY؛ المفتاح يسمح بالاستيراد فقط.
 // - بيانات المرضى تبقى في شيت «مواعيد تحتاج حجز» ولا تُخزَّن في Supabase. سجل التدقيق: أعداد الاستيراد ورقم الموعد فقط.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -11,7 +12,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["ovdMe", "ovdImport", "ovdList", "ovdCounts", "ovdDone", "ovdFail"];
+const ACTIONS = ["ovdMe", "ovdImport", "ovdList", "ovdCounts", "ovdStats", "ovdDone", "ovdFail"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 function serviceKey(): string {
   try {
@@ -22,9 +23,46 @@ function serviceKey(): string {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
 
+async function script(payload: Record<string, unknown>) {
+  const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
+  const link = await admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle();
+  const url = link.data?.script_url, secret = link.data?.secret;
+  if (!url || !secret) return { ok: false, error: "الربط مع سكربت الشيت غير مكتمل" };
+  const r = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ ...payload, secret }),
+    redirect: "follow",
+    signal: AbortSignal.timeout(55000),
+  });
+  const text = await r.text();
+  try { return JSON.parse(text); } catch { return { ok: false, error: "رد غير متوقع من سكربت الشيت (" + r.status + ")" }; }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
+  // استيراد سكربت جهاز البيت: مفتاح الاستيراد فقط، ولا يسمح بأي إجراء آخر
+  const importKey = req.headers.get("x-import-key");
+  if (importKey) {
+    const expected = Deno.env.get("OVERDUE_IMPORT_KEY") ?? "";
+    if (expected.length < 32 || importKey !== expected) return json({ ok: false, error: "invalid_key" }, 401);
+    let b: Record<string, unknown> = {};
+    try { b = await req.json(); } catch { b = {}; }
+    if (b.action !== "ovdImport") return json({ ok: false, error: "import_only" }, 403);
+    try {
+      const out = await script({ action: "ovdImport", file: b.file, actor: "المهمة المسائية", admin: true });
+      if (out && out.ok && out.data) {
+        const d = out.data;
+        const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
+        await admin.from("opd_audit_log").insert({ action: "overdue_import",
+          detail: { added: d.added, updated: d.updated, closed: d.closed, date: String(d.date ?? "").slice(0, 10), source: "script" } });
+      }
+      return json(out, out && out.ok ? 200 : 502);
+    } catch (e) {
+      return json({ ok: false, error: "تعذر الوصول لسكربت الشيت: " + String((e as Error)?.message ?? e) }, 502);
+    }
+  }
   const auth = req.headers.get("Authorization") ?? "";
   if (!auth.startsWith("Bearer ")) return json({ ok: false, error: "not_signed_in" }, 401);
 
@@ -51,23 +89,8 @@ Deno.serve(async (req) => {
   const actor = String(mem.data ?? "").trim() || String(who.data.user?.email ?? "");
   if (action === "ovdMe") return json({ ok: true, data: { book: book || isAdmin, supervise: sup || isAdmin, admin: isAdmin, name: actor } });
 
-  const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
-  const link = await admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle();
-  const url = link.data?.script_url, secret = link.data?.secret;
-  if (!url || !secret) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
-
   try {
-    const r = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action, file: body.file, mid: body.mid, new_appt: body.new_appt, reason: body.reason, actor, admin: isAdmin, secret }),
-      redirect: "follow",
-      signal: AbortSignal.timeout(55000),
-    });
-    const text = await r.text();
-    let out: { ok?: boolean; data?: Record<string, unknown>; error?: string };
-    try { out = JSON.parse(text); }
-    catch { return json({ ok: false, error: "رد غير متوقع من سكربت الشيت (" + r.status + ")" }, 502); }
+    const out = await script({ action, file: body.file, mid: body.mid, new_appt: body.new_appt, reason: body.reason, from: body.from, to: body.to, actor, admin: isAdmin });
     if (out && out.ok && out.data && (action === "ovdImport" || action === "ovdDone" || action === "ovdFail")) {
       const d = out.data;
       await sb.rpc("opd_overdue_audit", {

@@ -188,6 +188,18 @@
           <p class="muted" id="ok-note">مباشرة من طلبات المرضى (تأجيل وإلغاء العمليات وحجز البرامج). نسبة الإغلاق = المقفلة بـ«تم» أو «لم يتم» مع ملاحظة ÷ الواردة.</p>
         </section>
 
+        <section class="card hidden" id="ovd-kpi">
+          <h2>مؤشرات مواعيد تحتاج حجز</h2>
+          <div class="filters">
+            <label>من تاريخ <input id="ov-from" type="date" dir="ltr" /></label>
+            <label>إلى تاريخ <input id="ov-to" type="date" dir="ltr" /></label>
+            <button id="ov-go" type="button">عرض</button>
+          </div>
+          <div class="tiles" id="ov-tiles"></div>
+          <div class="tw"><table class="recs" id="ov-table"></table></div>
+          <p class="muted" id="ov-note">من شيت «مواعيد تحتاج حجز» (المواعيد المتجاوزة اللي مهلتها ما انتهت). المقفلة تُحسب بتاريخ الإقفال خلال الفترة، والمفتوحة والعاجلة والمتعذرة هي الوضع الحالي. نسبة الحل = (تم التقديم + انحلت) ÷ (تم التقديم + انحلت + انتهت المهلة).</p>
+        </section>
+
         <section class="card">
           <h2>آخر المؤشرات</h2>
           <div id="latest" class="latest"></div>
@@ -381,6 +393,7 @@
           await reports();
           if (isAdmin) await grants();
           opsKpi();
+          ovdKpi();
         }
 
         /* مؤشرات تنسيق العمليات (الأعداد فقط) من دالة opscoord */
@@ -414,6 +427,28 @@
           }
         }
         $("ok-go").onclick = opsKpi;
+        /* مؤشرات مواعيد تحتاج حجز (أعداد فقط) من دالة overdue — تظهر لمن لديه الصلاحية */
+        async function ovdKpi() {
+          const tday = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+          if (!$("ov-from").value) $("ov-from").value = tday.slice(0, 8) + "01";
+          if (!$("ov-to").value) $("ov-to").value = tday;
+          const box = (l, v) => { const e = document.createElement("div"); e.className = "tile-k"; const a = document.createElement("div"); a.className = "tl"; a.textContent = l; const b2 = document.createElement("div"); b2.className = "tv"; b2.textContent = String(v); e.append(a, b2); return e; };
+          try {
+            const { data: res, error } = await api.functions.invoke("overdue", { body: { action: "ovdStats", from: $("ov-from").value, to: $("ov-to").value } });
+            if (error || !res || !res.ok) return;
+            hide("ovd-kpi", true);
+            const d = res.data, T = d.total;
+            $("ov-tiles").replaceChildren(box("المضافة خلال الفترة", T.added), box("تم التقديم", T.done), box("تم التقديم قبل المهلة", T.doneInTime), box("انحلت", T.resolved), box("انتهت المهلة بدون حل", T.expired), box("نسبة الحل", T.rate === null ? "—" : T.rate + "%"), box("المفتوحة الآن", T.open), box("العاجلة الآن", T.urgent), box("المتعذرة الآن", T.failed));
+            const t = $("ov-table"); t.replaceChildren();
+            const head = document.createElement("tr");
+            ["العيادة", "المضافة", "تم التقديم", "انحلت", "انتهت المهلة", "المفتوحة الآن"].forEach((h) => { const th = document.createElement("th"); th.textContent = h; head.append(th); });
+            const thead = document.createElement("thead"); thead.append(head);
+            const tb = document.createElement("tbody");
+            d.clinics.forEach((x) => { const tr = document.createElement("tr"); [x.clinic, x.added, x.done, x.resolved, x.expired, x.open].forEach((c) => { const td = document.createElement("td"); td.textContent = String(c); tr.append(td); }); tb.append(tr); });
+            t.append(thead, tb);
+          } catch (e) { /* بدون صلاحية: القسم يبقى مخفياً */ }
+        }
+        $("ov-go").onclick = ovdKpi;
 
         async function reports() {
           const { data, error } = await api
