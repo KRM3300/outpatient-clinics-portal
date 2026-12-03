@@ -35,6 +35,15 @@
       .list-tools .seg button { min-height: 40px; margin: 0; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); font-weight: 500; }
       .list-tools .seg button + button { border-inline-start: 1px solid var(--line-strong); }
       .list-tools .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+      #caseForm.req label.rq::after { content: " *"; color: #b3261e; }
+      .badge.ret { background: #fff4dc; color: #8a5a00; }
+      .item.is-ret { border-inline-start: 4px solid #8a5a00; }
+      .ret-note { margin: 6px 0; padding: 8px 10px; border-radius: 8px; background: #fff4dc; color: #5c3d00; font-size: 14px; }
+      .st-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; }
+      .st-chips button { min-height: 34px; margin: 0; padding: 4px 12px; font-size: 13.5px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+      .st-chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+      #mine .item { margin-top: 10px; }
+      #mine .grid { margin-top: 8px; }
       .list-tools input[type="search"] { flex: 1 1 240px; width: auto; margin: 0; }
       .smart { border: 1px solid var(--line-strong); border-radius: var(--radius); padding: 12px 14px 0; margin: 0 0 14px; }
       .smart legend { font-weight: 600; padding: 0 6px; }
@@ -150,10 +159,10 @@
               </div>
             </div>
             <div class="grid" id="apptFields">
-              <div><label for="f-pname">اسم المراجع</label><input name="patient_name" id="f-pname" maxlength="150" /></div>
-              <div><label for="f-pfile">رقم الملف</label><input name="patient_file" id="f-pfile" maxlength="30" dir="ltr" inputmode="numeric" /></div>
-              <div class="legacy-appt"><label for="f-reason">السبب</label><input name="reason" id="f-reason" maxlength="500" /></div>
-              <div class="legacy-appt"><label for="f-sol">الحل المطلوب</label><input name="solution" id="f-sol" maxlength="500" /></div>
+              <div><label for="f-pname" class="rq">اسم المراجع</label><input name="patient_name" id="f-pname" maxlength="150" /></div>
+              <div><label for="f-pfile" class="rq">رقم الملف أو الهوية</label><input name="patient_file" id="f-pfile" maxlength="30" dir="ltr" inputmode="numeric" /></div>
+              <div class="legacy-appt"><label for="f-reason" class="rq">السبب</label><input name="reason" id="f-reason" maxlength="500" /></div>
+              <div class="legacy-appt"><label for="f-sol" class="rq">الحل المطلوب</label><input name="solution" id="f-sol" maxlength="500" /></div>
             </div>
             <fieldset id="smartAppt" class="smart hidden">
               <legend id="s-legend">تفاصيل الموعد</legend>
@@ -192,7 +201,7 @@
               </div>
               <p id="s-warn" class="s-warn" role="status" aria-live="polite"></p>
             </fieldset>
-            <label for="f-desc" data-ar="الوصف" data-en="Description">الوصف</label>
+            <label for="f-desc" class="rq" data-ar="الوصف" data-en="Description">الوصف</label>
             <textarea name="description" id="f-desc"></textarea>
             <button type="submit" data-ar="حفظ البلاغ" data-en="Save case">حفظ البلاغ</button>
           </form>
@@ -222,6 +231,12 @@
           </div>
         </section>
 
+        <section id="mine" class="card hidden">
+          <h2>معاد لك لاستكمال البيانات</h2>
+          <p class="page-note">بلاغات رفعتها ورجعت لك. كمّل البيانات المطلوبة واضغط «إعادة إرسال»، فيرجع البلاغ مفتوحاً للمعالجة.</p>
+          <div id="mineList"></div>
+        </section>
+
         <section class="card">
           <h2 data-ar="سجل البلاغات والشكاوى" data-en="Cases and complaints">سجل البلاغات والشكاوى</h2>
           <div class="list-tools">
@@ -232,6 +247,7 @@
             </div>
             <input id="list-q" type="search" placeholder="بحث بالاسم أو رقم الملف أو العنوان أو العيادة أو الطبيب" aria-label="بحث في السجل" />
           </div>
+          <div class="st-chips" id="stChips" role="group" aria-label="فرز المفتوحة حسب الحالة"></div>
           <div id="list"></div>
         </section>
 
@@ -294,7 +310,7 @@
         const labels = {
           ar: {
             case_type: { appointment: "طلب موعد", complaint: "شكوى", incident: "بلاغ", suggestion: "اقتراح", noncompliance: "عدم التزام" },
-            status: { open: "مفتوح", in_progress: "قيد المعالجة", escalated: "مصعّد", transferred: "محوّل", closed: "مغلق" },
+            status: { open: "مفتوح", in_progress: "قيد المعالجة", escalated: "مصعّد", transferred: "محوّل", returned: "معاد لاستكمال البيانات", closed: "مغلق" },
             priority: { normal: "عادي", high: "مرتفع", urgent: "عاجل" },
             role: {
               agent: "موظف تجربة المريض",
@@ -311,7 +327,7 @@
           },
           en: {
             case_type: { appointment: "Appointment request", complaint: "Complaint", incident: "Incident", suggestion: "Suggestion", noncompliance: "Noncompliance" },
-            status: { open: "Open", in_progress: "In progress", escalated: "Escalated", transferred: "Transferred", closed: "Closed" },
+            status: { open: "Open", in_progress: "In progress", escalated: "Escalated", transferred: "Transferred", returned: "Returned for details", closed: "Closed" },
             priority: { normal: "Normal", high: "High", urgent: "Urgent" },
             role: {
               agent: "Patient experience agent",
@@ -328,7 +344,7 @@
           },
         };
         const L = (group, value) => (labels[lang][group] && labels[lang][group][value]) || value || "—";
-        const statusTone = { open: "draft", in_progress: "wait", escalated: "danger", transferred: "wait", closed: "" };
+        const statusTone = { open: "draft", in_progress: "wait", escalated: "danger", transferred: "wait", returned: "ret", closed: "" };
         /* SLA: يوم عمل — أخضر أقل من 8 ساعات، برتقالي حتى 24، أحمر أكثر من 24 */
         function slaBadge(created, closed, unknown) {
           if (unknown) return null;
@@ -437,8 +453,13 @@
           data.department = pickDept();
           data.doctor_name = pickDoc();
           if (!data.department) return err({ message: "اختر العيادة" });
-          if (data.case_type !== "appointment")
-            for (const k of ["patient_name", "patient_file", "reason", "solution"]) delete data[k];
+          for (const k of ["patient_name", "patient_file", "reason", "solution", "description"]) data[k] = String(data[k] || "").trim();
+          if (REQ_TYPES.includes(data.case_type)) {
+            const miss = [["patient_name", "اسم المراجع"], ["patient_file", "رقم الملف أو الهوية"], ["description", "الوصف"]]
+              .concat(smartRule() ? [] : [["reason", "السبب"], ["solution", "الحل المطلوب"]])
+              .filter(([k]) => !data[k]).map(([, l]) => l);
+            if (miss.length) return err({ message: "أكمل الحقول الإلزامية: " + miss.join("، ") });
+          }
           if (smartRule()) {
             smartTouched = true;
             const [bad] = smartCheck();
@@ -603,12 +624,19 @@
           $("s-warn").textContent = (smartTouched && bad) || warn;
           $("s-warn").classList.toggle("bad", !!(smartTouched && bad));
         }
+        /* الإلزام: الشكوى والبلاغ وطلب الموعد — اسم المراجع، رقم الملف أو الهوية، السبب، الحل المطلوب، الوصف
+           (في طلبات المواعيد الذكية السبب والحل من خانات الموعد نفسها) */
+        const REQ_TYPES = ["complaint", "incident", "appointment"];
         syncAppt = () => {
-          const on = $("f-type").value === "appointment";
-          $("apptFields").classList.toggle("hidden", !on);
-          $("f-pname").required = on;
-          $("f-pfile").required = on;
+          const req = REQ_TYPES.includes($("f-type").value);
           syncSmart();
+          const smart = !!smartRule();
+          $("caseForm").classList.toggle("req", req);
+          $("f-pname").required = req;
+          $("f-pfile").required = req;
+          $("f-desc").required = req;
+          $("f-reason").required = req && !smart;
+          $("f-sol").required = req && !smart;
         };
         $("f-type").addEventListener("change", syncAppt);
         $("f-rtype").addEventListener("change", () => {
@@ -732,13 +760,66 @@
         async function records() {
           const { data, error } = await api
             .from("opd_pe_cases")
-            .select("id,case_type,title,description,department,priority,status,resolution,created_at,created_by_name,patient_name,patient_file,request_type,reason,solution,doctor_name,pe_staff_name,opd_staff_name,closed_at,source,appt_current_date,appt_current_period,appt_requested_date,appt_requested_period,appt_earliest")
+            .select("id,case_type,title,description,department,priority,status,resolution,return_note,created_by,created_at,created_by_name,patient_name,patient_file,request_type,reason,solution,doctor_name,pe_staff_name,opd_staff_name,closed_at,source,appt_current_date,appt_current_period,appt_requested_date,appt_requested_period,appt_earliest")
             .order("created_at", { ascending: false })
             .limit(2000);
           if (error) return err(error);
           ALL = data || [];
           drawStats();
           drawList();
+          drawMine();
+        }
+        /* «معاد لك»: بلاغات رفعها المستخدم ورجعت له لاستكمال البيانات */
+        function drawMine() {
+          const mine = ALL.filter((r) => r.status === "returned" && user && r.created_by === user.id);
+          hide("mine", mine.length > 0);
+          const box = $("mineList");
+          box.replaceChildren();
+          for (const c of mine) {
+            const it = node("div", undefined, "item is-ret");
+            const head = node("div", undefined, "rec-head");
+            head.append(node("strong", c.title), badge(L("case_type", c.case_type), "wait"), badge(L("status", c.status), "ret"));
+            it.append(head);
+            if (c.return_note) it.append(node("p", "المطلوب استكماله: " + c.return_note, "ret-note"));
+            const g = node("div", undefined, "grid");
+            const fld = (k, label, val, area) => {
+              const w = node("div");
+              const l = node("label", label);
+              const i = node(area ? "textarea" : "input");
+              i.value = val || "";
+              i.dataset.k = k;
+              w.append(l, i);
+              g.append(w);
+            };
+            fld("patient_name", "اسم المراجع", c.patient_name);
+            fld("patient_file", "رقم الملف أو الهوية", c.patient_file);
+            fld("reason", "السبب", c.reason);
+            fld("solution", "الحل المطلوب", c.solution);
+            it.append(g);
+            const dl = node("label", "الوصف");
+            const d = node("textarea");
+            d.value = c.description || "";
+            d.dataset.k = "description";
+            it.append(dl, d);
+            const b = node("button", "إعادة إرسال");
+            b.type = "button";
+            b.onclick = async () => {
+              const p = {};
+              it.querySelectorAll("[data-k]").forEach((e) => (p[e.dataset.k] = e.value.trim()));
+              if (REQ_TYPES.includes(c.case_type)) {
+                const miss = [["patient_name", "اسم المراجع"], ["patient_file", "رقم الملف أو الهوية"], ["description", "الوصف"]].filter(([k]) => !p[k]).map(([, l]) => l);
+                if (miss.length) return msg("أكمل الحقول الإلزامية: " + miss.join("، "));
+              }
+              b.disabled = true;
+              const r = await api.rpc("opd_pe_resubmit", { p_id: c.id, p });
+              b.disabled = false;
+              if (r.error) return err(r.error);
+              msg("تمت إعادة إرسال البلاغ");
+              await records();
+            };
+            it.append(b);
+            box.append(it);
+          }
         }
         /* التنبيه الصوتي (لمن عنده صلاحية pe_alert): يرن عند بلاغ جديد أو تصعيد أو تحويل، ونغمة مختلفة للعاجل.
            المتصفح لا يسمح بالصوت إلا بعد ضغطة من المستخدم، لذلك التفعيل بزر ويُحفظ على هذا الجهاز */
@@ -829,6 +910,8 @@
         let listMode = "open",
           listQ = "";
         const isClosed = (r) => r.status === "closed";
+        let listStatus = null;
+        const OPEN_STATES = ["open", "in_progress", "escalated", "transferred", "returned"];
         const norm = (t) =>
           String(t || "")
             .toLowerCase()
@@ -844,7 +927,8 @@
             return rows.filter((r) => SEARCH_FIELDS.some((f) => norm(r[f]).includes(q)));
           }
           if (stFilter || listMode === "all") return rows;
-          return rows.filter((r) => (listMode === "closed" ? isClosed(r) : !isClosed(r)));
+          rows = rows.filter((r) => (listMode === "closed" ? isClosed(r) : !isClosed(r)));
+          return listMode === "open" && listStatus ? rows.filter((r) => r.status === listStatus) : rows;
         }
         function drawModeButtons() {
           const base = shownRows(),
@@ -856,12 +940,28 @@
             b.textContent = names[m][lang === "ar" ? 0 : 1] + " (" + counts[m] + ")";
             b.setAttribute("aria-pressed", String(!listQ && !stFilter && m === listMode));
           });
+          /* فرز المفتوحة حسب الحالة مع العدد */
+          const chips = $("stChips");
+          chips.replaceChildren();
+          if (listMode === "open" && !listQ && !stFilter) {
+            const open = base.filter((r) => !isClosed(r));
+            for (const st of OPEN_STATES) {
+              const n = open.filter((r) => r.status === st).length;
+              if (!n && listStatus !== st) continue;
+              const b = node("button", L("status", st) + " (" + n + ")");
+              b.type = "button";
+              b.setAttribute("aria-pressed", String(listStatus === st));
+              b.onclick = () => { listStatus = listStatus === st ? null : st; drawList(); };
+              chips.append(b);
+            }
+          }
           $("list-q").placeholder =
             lang === "ar" ? "بحث بالاسم أو رقم الملف أو العنوان أو العيادة أو الطبيب" : "Search by name, file number, title, clinic or doctor";
         }
         document.querySelectorAll(".list-tools .seg button").forEach((b) => {
           b.onclick = () => {
             listMode = b.dataset.mode;
+            listStatus = null;
             listQ = "";
             $("list-q").value = "";
             drawList();
@@ -899,10 +999,10 @@
               [labels[lang].dept, c.department],
               [lang === "ar" ? "رفعه" : "Submitted by", c.pe_staff_name || c.created_by_name],
               ["نوع الطلب", c.request_type],
-              ...(c.case_type === "appointment"
+              ...(c.case_type === "appointment" || c.patient_name || c.patient_file || c.reason || c.solution
                 ? [
                     ["المراجع", c.patient_name],
-                    ["رقم الملف", c.patient_file],
+                    ["رقم الملف أو الهوية", c.patient_file],
                     ["الطبيب", c.doctor_name],
                     ["السبب", c.reason],
                     apptSummary(c) ? ["الموعد", apptSummary(c)] : ["الحل المطلوب", c.solution],
@@ -923,21 +1023,38 @@
               meta.append(s);
             }
             box.append(head, meta);
+            if (c.status === "returned") {
+              box.classList.add("is-ret");
+              if (c.return_note) box.append(node("p", "المطلوب استكماله: " + c.return_note, "ret-note"));
+            }
             if (c.description) box.append(node("p", c.description));
             if (isAdmin || pePerms.has("pe_handle") || pePerms.has("pe_supervisor")) {
               const status = node("select");
-              for (const v of ["open", "in_progress", "escalated", "transferred", "closed"]) status.add(new Option(L("status", v), v));
+              for (const v of ["open", "in_progress", "escalated", "transferred", "returned", "closed"]) status.add(new Option(L("status", v), v));
               status.value = c.status;
               const resolution = node("textarea");
-              resolution.placeholder = lang === "ar" ? "الإجراء المتخذ / سبب الإغلاق" : "Action taken / closure reason";
-              resolution.value = c.resolution || "";
+              const ph = () => (resolution.placeholder = status.value === "returned"
+                ? "اكتب البيانات المطلوب استكمالها من رافع البلاغ"
+                : lang === "ar" ? "الإجراء المتخذ / سبب الإغلاق" : "Action taken / closure reason");
+              status.onchange = () => { ph(); if (status.value === "returned") resolution.value = ""; else resolution.value = c.resolution || ""; };
+              ph();
+              resolution.value = c.status === "returned" ? c.return_note || "" : c.resolution || "";
               const b = node("button", lang === "ar" ? "حفظ المعالجة" : "Save update");
               b.type = "button";
               b.onclick = async () => {
-                /* «مفتوح» أو «مغلق» = إقفال البلاغ؛ قيد المعالجة/مصعّد/محوّل = يُحفظ ويبقى ظاهراً */
-                const next = status.value === "open" ? "closed" : status.value;
+                /* «مغلق» = إقفال (يحتاج الإجراء)؛ «معاد» = يرجع لرافعه مع المطلوب؛ الباقي يُحفظ ويبقى في المفتوحة */
+                const next = status.value;
                 if (next === "closed" && !resolution.value.trim())
                   return msg(lang === "ar" ? "اكتب الإجراء المتخذ" : "Write the action taken");
+                if (next === "returned") {
+                  if (resolution.value.trim().length < 3) return msg("اكتب البيانات المطلوب استكمالها");
+                  b.disabled = true;
+                  const r = await api.rpc("opd_pe_return", { p_id: c.id, p_note: resolution.value.trim() });
+                  b.disabled = false;
+                  if (r.error) return err(r.error);
+                  msg("تم إرجاع البلاغ لرافعه لاستكمال البيانات");
+                  return records();
+                }
                 b.disabled = true;
                 const { error } = await api
                   .from("opd_pe_cases")
