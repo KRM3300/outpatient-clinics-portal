@@ -10,9 +10,6 @@
     { n: "الفترة المسائية", r: "3:30 – 7:30", t: "6:30 م" },
   ];
   const DAYN = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
-  const MON = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
-  const STEPS = ["احضر قبل موعدك بـ 15 دقيقة", "توجّه للاستقبال لتسجيل الوصول", "ثم إلى العلامات الحيوية", "انتظر عند باب العيادة {room} وسيتم خدمتك"];
-  const SERV = ["طلب موعد أو تأجيله أو تقديمه", "توصيل الأدوية", "حجز البرامج العلاجية", "تأجيل أو إلغاء العمليات", "أرقام واتساب الأقسام"];
   const OTHER = "__other";
   /* اسم الطبيب بالعربي: الاسم الكامل من فيدا، وإلا الاسم الأول بالعربي */
   const DAR = window.OPD_DOCTOR_AR || {}, FAR = window.OPD_FIRST_AR || {};
@@ -175,45 +172,8 @@
     finally { b.disabled = false; b.textContent = "حفظ الحجز وتحويله لسجل الرسائل"; }
   }
 
-  /* ===== البطاقة (صفحة A4 794×1123) ===== */
-  function cardHtml(k) {
-    const iso = k.date || "", room = k.room || "";
-    /* قوائم مرسومة يدوياً (أرقام ونقاط) لأن ترقيم القوائم ينعكس في الصورة */
-    const steps = STEPS.map((s, i) => '<div style="display:flex;gap:10px;align-items:flex-start;margin:8px 0"><span style="flex:none;width:26px;height:26px;border-radius:50%;background:#0f3a57;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center">' + (i + 1) + "</span><span>" + esc(s.replace("{room}", room ? "رقم " + room : "")) + "</span></div>").join("");
-    const serv = SERV.map((s) => '<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="flex:none;width:7px;height:7px;border-radius:50%;background:#1691cf"></span><span>' + esc(s) + "</span></div>").join("");
-    const row = (l, v) => '<div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #dbe4ea"><span style="color:#4f6b80;font-size:15px">' + l + '</span><span style="font-weight:600;font-size:17px;text-align:left">' + esc(v || "—") + "</span></div>";
-    return '<div style="width:794px;height:1123px;box-sizing:border-box;background:#fff;padding:40px 48px;display:flex;flex-direction:column;gap:16px;font-family:\'IBM Plex Sans Arabic\',Tahoma,sans-serif;color:#12324a;direction:rtl">' +
-      '<div style="display:flex;justify-content:center;border-bottom:3px solid #0f3a57;padding-bottom:14px"><img src="../assets/logo-full.png" alt="" style="width:400px;height:auto"></div>' +
-      '<div style="background:#0f3a57;color:#fff;text-align:center;border-radius:10px;padding:10px;font-weight:700;font-size:20px">بطاقة موعد | Appointment Card</div>' +
-      '<div style="display:flex;gap:20px;align-items:stretch">' +
-      '<div style="width:160px;flex:none;border-radius:16px;overflow:hidden;border:1px solid #dbe4ea;text-align:center;display:flex;flex-direction:column"><div style="background:#0f3a57;color:#fff;font-size:15px;padding:6px">' + (iso ? MON[+iso.slice(5, 7) - 1] + " " + iso.slice(0, 4) : "") + '</div><div style="font-size:72px;font-weight:700;color:#0f3a57;line-height:1.15;flex:1;display:flex;align-items:center;justify-content:center">' + iso.slice(8, 10) + '</div><div style="font-size:17px;font-weight:600;padding-bottom:8px">' + esc(k.day || (iso ? DAYN[wd(iso)] : "")) + "</div></div>" +
-      '<div style="width:190px;flex:none;background:#e8f3fa;border-radius:16px;padding:14px;display:flex;flex-direction:column;justify-content:center;gap:6px"><div style="font-size:14px;color:#4f6b80">وقت الحضور</div><div style="font-weight:700;font-size:34px;color:#0f3a57;white-space:nowrap">' + esc(k.time) + '</div><div style="font-size:14px;color:#4f6b80">العيادة رقم</div><div style="font-weight:700;font-size:34px;color:#0f3a57">' + esc(room || "—") + "</div></div>" +
-      '<div style="flex:1;min-width:0">' + row("الاسم", k.name) + row("رقم الهوية / الملف", k.pid) + row("العيادة", k.clinic) + row("الطبيب", k.doctor) + row("التاريخ", (k.day || "") + " " + dmy(iso)) + "</div></div>" +
-      '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">' +
-      '<div style="background:#e8f3fa;border-radius:16px;padding:16px 18px"><div style="font-weight:700;font-size:18px;color:#0f3a57">يوم الموعد</div><div style="margin-top:6px;font-size:16px;line-height:1.5">' + steps + "</div></div>" +
-      '<div style="border:1px solid #dbe4ea;border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center"><img src="../assets/eservices-qr.png" alt="" style="width:130px;height:130px;flex:none"><div><div style="font-weight:700;font-size:18px;color:#0f3a57">خدماتنا الإلكترونية</div><div style="font-size:13px;color:#4f6b80">امسح الرمز للوصول إليها</div><div style="margin-top:6px;font-size:14.5px;line-height:1.4">' + serv + "</div></div></div></div>" +
-      '<div style="margin-top:auto;text-align:center;border-top:1px solid #dbe4ea;padding-top:16px"><div style="font-weight:700;font-size:21px;color:#0f3a57">نتمنى لكم دوام الصحة والعافية</div><div style="font-size:17px;color:#4f6b80;margin-top:4px">العيادات الخارجية</div></div></div>';
-  }
-  async function cardFile(k) {
-    const st = $("stage");
-    st.innerHTML = cardHtml(k);
-    const el = st.firstChild;
-    try { await document.fonts.ready; } catch {}
-    await Promise.all([...el.querySelectorAll("img")].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = im.onerror = r; }))));
-    const cv = await window.html2canvas(el, { scale: 1.5, backgroundColor: "#ffffff", logging: false, width: 794, height: 1123, windowWidth: 1000 });
-    st.innerHTML = "";
-    const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.9));
-    return new File([blob], "بطاقة-موعد-" + k.ref + ".jpg", { type: "image/jpeg" });
-  }
-  async function toPng(file) {
-    const bmp = await createImageBitmap(file);
-    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
-    c.getContext("2d").drawImage(bmp, 0, 0);
-    return new Promise((r) => c.toBlob(r, "image/png"));
-  }
-  const download = (f) => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
-  const waLink = (phone, text) => "https://wa.me/966" + String(phone).replace(/\D/g, "").replace(/^0/, "") + "?text=" + encodeURIComponent(text);
-
+  /* ===== البطاقة: assets/appt-card.js ===== */
+  const { file: cardFile, download, waLink } = window.OPDCard;
   /* ===== سجل الرسائل ===== */
   async function loadMsgs() {
     const box = $("msgList");
@@ -237,42 +197,9 @@
       const bDl = node("button", "تنزيل البطاقة", "alt"); bDl.type = "button";
       const bDone = node("button", sent ? "تم الإرسال" : "تم الإرسال ✓", "alt"); bDone.type = "button"; bDone.disabled = sent;
       act.append(bSend, bDl, bDone); el.append(act);
-      let file = null;
-      const getFile = async (btn) => { if (file) return file; const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…"; try { file = await cardFile(k); } finally { btn.disabled = false; btn.textContent = t; } return file; };
+      const getFile = OPDCard.fileGetter(k);
       bDl.onclick = async () => { try { download(await getFile(bDl)); } catch (e) { msg("تعذر تجهيز البطاقة: " + e.message); } };
-      bSend.onclick = async () => {
-        /* الكمبيوتر: رابط واتساب ما يرفق صور. الضغطة الأولى تنسخ البطاقة، والثانية تفتح المحادثة والموظف يلصق Ctrl+V */
-        if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-          if (bSend.dataset.copied) {
-            window.open(waLink(m.phone, m.text), "_blank", "noopener");
-            msg("في محادثة المراجع اضغط Ctrl+V لتلصق البطاقة، ثم أرسل، وبعدها «تم الإرسال».");
-            return;
-          }
-          try {
-            const f = await getFile(bSend);
-            const png = await toPng(f);
-            await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-            bSend.dataset.copied = "1";
-            bSend.textContent = "فتح المحادثة (ثم الصق Ctrl+V)";
-            msg("نُسخت البطاقة. اضغط «فتح المحادثة» والصقها بـ Ctrl+V.");
-          } catch (e) {
-            window.open(waLink(m.phone, m.text), "_blank", "noopener");
-            try { download(await getFile(bSend)); } catch {}
-            msg("ما قدرت أنسخ البطاقة، فنزلت كملف. أرفقها في المحادثة ثم اضغط «تم الإرسال».");
-          }
-          return;
-        }
-        try {
-          const f = await getFile(bSend);
-          if (navigator.canShare && navigator.canShare({ files: [f] })) {
-            try { await navigator.share({ files: [f], text: m.text }); } catch (e) { if (e.name !== "AbortError") throw e; }
-          } else {
-            download(f);
-            window.open(waLink(m.phone, m.text), "_blank", "noopener");
-            msg("نزلت البطاقة وانفتحت محادثة المراجع. أرفق الصورة في المحادثة ثم اضغط «تم الإرسال».");
-          }
-        } catch (e) { msg("تعذر الإرسال: " + e.message); }
-      };
+      OPDCard.sendButton(bSend, getFile, waLink(m.phone, m.text), m.text, msg);
       bDone.onclick = async () => {
         bDone.disabled = true;
         try { await call({ action: "pbSent", ref: m.ref }); await loadMsgs(); } catch (e) { msg(e.message); bDone.disabled = false; }

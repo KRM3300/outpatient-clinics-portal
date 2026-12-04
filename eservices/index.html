@@ -33,6 +33,7 @@
       .act button { padding: 8px 16px; }
       .wa { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; background: #1f8a4c; color: #fff; text-decoration: none; font-weight: 600; }
       .wa:hover { background: #17703c; }
+      button.wa { border: 0; cursor: pointer; font: inherit; }
       .preview { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; color: var(--ink-soft); margin: 6px 0; }
       .tw { overflow-x: auto; }
       table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -122,6 +123,10 @@
 
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=7"></script>
+    <script src="../assets/clinics.js?v=2"></script>
+    <script src="../assets/doctors-ar.js?v=1"></script>
+    <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
+    <script src="../assets/appt-card.js?v=1"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -733,9 +738,78 @@
         }
 
         /* ===== سجل الرسائل ===== */
+
+        /* ===== بطاقة الموعد لرد «الاستعلام عن موعد» (assets/appt-card.js) =====
+           العيادة والتاريخ والوقت من رد الموظف. الطبيب ورقم العيادة من جدول العيادات حسب اليوم والفترة:
+           يُعبّآن فقط إذا طبيب واحد (غير مجاز) في تلك الفترة، وإلا يبقيان فاضيين. التواريخ بعد أسبوع الجدول تأخذ نفس النمط الأسبوعي. */
+        const APPT_RE = /^موعدكم في عيادة\s+(.+?)\s+يوم\s+\S+\s+(\d{1,2})\/(\d{1,2})\/(\d{4})\s+الساعة\s+(\d{1,2}):(\d{2})\s*(ص|م)/;
+        function parseAppt(note) {
+          const x = String(note || "").replace(/\s+/g, " ").trim().match(APPT_RE);
+          if (!x) return null;
+          let h = +x[5] % 12; if (x[7] === "م") h += 12;
+          return { clinic: x[1].trim(), iso: x[4] + "-" + x[3].padStart(2, "0") + "-" + x[2].padStart(2, "0"), mins: h * 60 + +x[6], time: +x[5] + ":" + x[6] + " " + x[7] };
+        }
+        let schedP = null;
+        const schedule = () => (schedP = schedP || api.rpc("opd_clinic_schedule_get").then((r) => r.data || null, () => null));
+        const normAr = (v) => String(v || "").replace(/عيادة|عياده/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/(^|\s)ال/g, "$1").replace(/[^\u0621-\u064Aa-z0-9]/gi, "").toLowerCase();
+        function clinicKey(name) {
+          const AR = window.OPD_CLINIC_AR || {}, n = normAr(name);
+          if (!n) return "";
+          const keys = Object.keys(AR);
+          const exact = keys.filter((k) => normAr(AR[k]) === n || normAr(k) === n);
+          if (exact.length) return exact[0];
+          const part = keys.filter((k) => { const a = normAr(AR[k]); return a && (a.includes(n) || n.includes(a)); });
+          return part.length === 1 ? part[0] : "";
+        }
+        function arName(d) {
+          const DAR = window.OPD_DOCTOR_AR || {}, FAR = window.OPD_FIRST_AR || {};
+          const full = String(d.fullName || "").toUpperCase().replace(/\s+/g, " ").trim();
+          if (DAR[full]) return DAR[full];
+          const first = (full || String(d.name || "").replace(/^DR\.?\s*/i, "").toUpperCase()).split(" ")[0];
+          return FAR[first] || String(d.name || "").replace(/^Dr\.?\s*/i, "");
+        }
+        const dmyIso = (s) => { const m = String(s || "").match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/); return m ? m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0") : ""; };
+        async function apptDoctor(a) {
+          const out = { doctor: "", room: "" };
+          const key = clinicKey(a.clinic), w = new Date(a.iso + "T12:00:00").getDay();
+          if (!key || w > 4) return out;
+          const sc = await schedule();
+          if (!sc || !sc.SCH_DATA) return out;
+          const p = a.mins < 690 ? 0 : a.mins < 930 ? 1 : 2;
+          const byDoc = {};
+          for (const x of sc.SCH_DATA) {
+            if (x.clinic !== key || x.day !== w || x.period !== p) continue;
+            const ls = dmyIso(x.leaveStart), le = dmyIso(x.leaveEnd);
+            const onLeave = (ls && le && a.iso >= ls && a.iso <= le) || (x.leave && (!ls || !le) && x.date === a.iso);
+            byDoc[x.name] = { x, onLeave: onLeave || (byDoc[x.name] && byDoc[x.name].onLeave) };
+          }
+          const docs = Object.values(byDoc).filter((d) => !d.onLeave).map((d) => d.x);
+          if (docs.length === 1) { out.doctor = "د. " + arName(docs[0]); out.room = String(docs[0].room || ""); }
+          else if (docs.length > 1 && docs.every((d) => d.room && d.room === docs[0].room)) out.room = String(docs[0].room);
+          return out;
+        }
+        function cardSend(m, text) {
+          const a = parseAppt(m.note);
+          if (!a || !window.OPDCard || !window.html2canvas) return null;
+          const b = node("button", "إرسال مع البطاقة 📲", "wa"); b.type = "button";
+          const url = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(text);
+          const getFile = async (btn) => {
+            if (!b._file) {
+              const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…";
+              try {
+                const doc = await apptDoctor(a);
+                b._file = await OPDCard.file({ ref: m.row, name: m.name, clinic: a.clinic, doctor: doc.doctor, room: doc.room, date: a.iso, day: OPDCard.DAYN[new Date(a.iso + "T12:00:00").getDay()], time: a.time, timeLabel: "وقت الموعد" });
+              } finally { btn.disabled = false; btn.textContent = t; }
+            }
+            return b._file;
+          };
+          OPDCard.sendButton(b, getFile, url, text, msg);
+          return b;
+        }
+
         function drawMessages(v) {
           v.append(node("h2", "سجل الرسائل"));
-          v.append(node("p", "اضغط «إرسال 📲» يفتح واتساب والرسالة جاهزة، وبعد الإرسال اختر حالة الرسالة واحفظ. يُحسب SLA من وقت دخول الطلب للسجل.", "muted"));
+          v.append(node("p", "اضغط «إرسال 📲» يفتح واتساب والرسالة جاهزة (رد الاستعلام بموعد يُرسل معه بطاقة الموعد: من الجوال تُرفق مباشرة، ومن الكمبيوتر تُنسخ ثم تُلصق بـ Ctrl+V)، وبعد الإرسال اختر حالة الرسالة واحفظ. يُحسب SLA من وقت دخول الطلب للسجل.", "muted"));
           /* «غير المرسلة فقط» مفعّلة تلقائياً: الرسالة تختفي من القائمة لحظة حفظها «تم» (الشيت نفسه يخفيها بعد 24 ساعة) */
           const onlyOpen = store.get("es_msg_open") !== "0";
           const bar = node("div", null, "bar");
@@ -763,7 +837,8 @@
             const act = node("div", null, "act");
             act.style.gridTemplateColumns = "auto 260px auto";
             let send;
-            if (m.phone && m.note) { send = node("a", "إرسال 📲", "wa"); send.href = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(waText(displayService, m.clinic, m.note)); send.target = "_blank"; send.rel = "noopener"; }
+            if (m.phone && m.note && displayService === "الاستعلام عن موعد" && (send = cardSend(m, waText(displayService, m.clinic, m.note)))) {}
+            else if (m.phone && m.note) { send = node("a", "إرسال 📲", "wa"); send.href = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(waText(displayService, m.clinic, m.note)); send.target = "_blank"; send.rel = "noopener"; }
             else send = node("span", m.badPhone ? "رقم الجوال غير صحيح" : "لا توجد ملاحظة", "badge danger");
             const st = node("select");
             st.append(new Option("حالة الرسالة", ""), ...data.msgStatuses.map((s) => new Option(s, s)));
