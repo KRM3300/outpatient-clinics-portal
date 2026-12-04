@@ -14,6 +14,14 @@
   const STEPS = ["احضر قبل موعدك بـ 15 دقيقة", "توجّه للاستقبال لتسجيل الوصول", "ثم إلى العلامات الحيوية", "انتظر عند باب العيادة {room} وسيتم خدمتك"];
   const SERV = ["طلب موعد أو تأجيله أو تقديمه", "توصيل الأدوية", "حجز البرامج العلاجية", "تأجيل أو إلغاء العمليات", "أرقام واتساب الأقسام"];
   const OTHER = "__other";
+  /* اسم الطبيب بالعربي: الاسم الكامل من فيدا، وإلا الاسم الأول بالعربي */
+  const DAR = window.OPD_DOCTOR_AR || {}, FAR = window.OPD_FIRST_AR || {};
+  function arName(d) {
+    const full = String(d.full || "").toUpperCase().replace(/\s+/g, " ").trim();
+    if (DAR[full]) return DAR[full];
+    const first = (full || String(d.name || "").replace(/^DR\.?\s*/i, "").toUpperCase()).split(" ")[0];
+    return FAR[first] || String(d.name || "").replace(/^Dr\.?\s*/i, "");
+  }
   let SCH = null, CL = {}, me = null, MSGS = [];
 
   async function call(body) {
@@ -73,9 +81,9 @@
         let tag = "";
         if (iso) {
           const st = docState(d, iso);
-          tag = st.weekend ? "" : st.leave ? " — " + leaveText(st.leave) : st.periods.length ? " — يعمل: " + st.periods.map((p) => PER[p].n.replace("الفترة ", "")).join("، ") : " — لا توجد عيادة هذا اليوم";
+          tag = st.weekend ? "" : st.leave ? " — " + leaveText(st.leave) : st.periods.length ? " — يعمل: " + st.periods.map((p) => PER[p].n.replace("الفترة ", "") + (st.rooms[p] ? " · عيادة " + st.rooms[p] : "")).join("، ") : " — لا توجد عيادة هذا اليوم";
         }
-        const o = new Option(d.name + tag, d.name);
+        const o = new Option("د. " + arName(d) + tag, d.name);
         dsel.add(o);
       }
       if ([...dsel.options].some((o) => o.value === keepDoc)) dsel.value = keepDoc;
@@ -86,8 +94,8 @@
     if (c && iso && wd(iso) <= 4) {
       if (doc) {
         const st = docState(doc, iso);
-        if (st.leave) warns.push("الطبيب " + doc.name + ": " + leaveText(st.leave) + ".");
-        if (!st.periods.length) warns.push("الطبيب " + doc.name + " ما عنده عيادة يوم " + DAYN[wd(iso)] + " حسب الجدول.");
+        if (st.leave) warns.push("د. " + arName(doc) + ": " + leaveText(st.leave) + ".");
+        if (!st.periods.length) warns.push("د. " + arName(doc) + " ما عنده عيادة يوم " + DAYN[wd(iso)] + " حسب الجدول.");
         else { avail = st.periods; rooms = st.rooms; }
       } else {
         const set = new Set();
@@ -98,8 +106,10 @@
     }
     psel.replaceChildren(new Option("— اختر الفترة —", ""));
     avail.forEach((p) => psel.add(new Option(PER[p].n + " (" + PER[p].r + ") · الحضور " + PER[p].t, String(p))));
-    if ([...psel.options].some((o) => o.value === keepP)) psel.value = keepP;
-    if (psel.value !== "" && rooms[psel.value] && !$("room").dataset.manual) $("room").value = rooms[psel.value];
+    if (keepP !== "" && [...psel.options].some((o) => o.value === keepP)) psel.value = keepP;
+    else if (avail.length === 1) psel.value = String(avail[0]);
+    /* رقم العيادة تلقائي من الجدول، وإذا ما فيه يبقى فاضي */
+    if (!$("room").dataset.manual) $("room").value = psel.value !== "" ? rooms[psel.value] || "" : "";
     /* التنبيهات */
     const box = $("check");
     box.replaceChildren();
@@ -119,7 +129,7 @@
     let h = '<table class="sch"><tr><th>الطبيب</th>' + [0, 1, 2, 3, 4].map((i) => "<th>" + DAYN[i] + "</th>").join("") + "</tr>";
     for (const d of Object.values(c.docs)) {
       const lv = iso ? d.leaves.find((l) => iso >= l[0] && iso <= l[1]) : null;
-      h += '<tr><td class="doc">' + esc(d.name) + (d.leaves.length ? '<span class="lvtag">' + d.leaves.map((l) => "إجازة " + dmy(l[0]) + " – " + dmy(l[1])).map(esc).join("<br>") + "</span>" : "") + "</td>";
+      h += '<tr><td class="doc">' + esc("د. " + arName(d)) + (d.leaves.length ? '<span class="lvtag">' + d.leaves.map((l) => "إجازة " + dmy(l[0]) + " – " + dmy(l[1])).map(esc).join("<br>") + "</span>" : "") + "</td>";
       for (let i = 0; i < 5; i++) {
         const cells = [0, 1, 2].filter((p) => d.slots[i + "-" + p]).map((p) => {
           const s = d.slots[i + "-" + p];
@@ -139,7 +149,7 @@
     const data = {
       pt_name: $("pt_name").value.trim(), pt_id: $("pt_id").value.trim(), phone: $("phone").value.replace(/\D/g, ""),
       clinic: key === OTHER ? $("clinicOther").value.trim() : c ? c.label + (c.label !== c.key ? " - " + c.key : "") : "",
-      doctor: $("doctor").value, date: $("date").value, room: $("room").value.trim(), reason: $("reason").value.trim(),
+      doctor: c && $("doctor").value ? "د. " + arName(c.docs[$("doctor").value]) : "", date: $("date").value, room: $("room").value.trim(), reason: $("reason").value.trim(),
     };
     const p = $("period").value;
     if (data.pt_name.split(/\s+/).filter(Boolean).length < 3) return msg("اكتب اسم المراجع (ثلاثي على الأقل).");
@@ -150,7 +160,8 @@
     if (p === "") return msg("اختر الفترة.");
     const warns = $("check").dataset.warns || "";
     if (warns && !$("confirm").checked) return msg("فيه تنبيه على الجدول. راجعه، وإذا الحجز مقصود علّم «أؤكد الحجز رغم التنبيه».");
-    Object.assign(data, { period: PER[+p].n, time: PER[+p].t, note: warns.slice(0, 200) });
+    const docEn = c && $("doctor").value ? c.docs[$("doctor").value].full : "";
+    Object.assign(data, { period: PER[+p].n, time: PER[+p].t, note: [docEn ? "فيدا: " + docEn : "", warns].filter(Boolean).join(" · ").slice(0, 200) });
     const b = $("save"); b.disabled = true; b.textContent = "جاري الحفظ…";
     try {
       const r = await call({ action: "pbSave", data });
@@ -194,6 +205,12 @@
     const blob = await new Promise((r) => cv.toBlob(r, "image/jpeg", 0.9));
     return new File([blob], "بطاقة-موعد-" + k.ref + ".jpg", { type: "image/jpeg" });
   }
+  async function toPng(file) {
+    const bmp = await createImageBitmap(file);
+    const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+    c.getContext("2d").drawImage(bmp, 0, 0);
+    return new Promise((r) => c.toBlob(r, "image/png"));
+  }
   const download = (f) => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
   const waLink = (phone, text) => "https://wa.me/966" + String(phone).replace(/\D/g, "").replace(/^0/, "") + "?text=" + encodeURIComponent(text);
 
@@ -224,11 +241,25 @@
       const getFile = async (btn) => { if (file) return file; const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…"; try { file = await cardFile(k); } finally { btn.disabled = false; btn.textContent = t; } return file; };
       bDl.onclick = async () => { try { download(await getFile(bDl)); } catch (e) { msg("تعذر تجهيز البطاقة: " + e.message); } };
       bSend.onclick = async () => {
-        /* الكمبيوتر: نفتح المحادثة مباشرة مع الضغطة (حتى لا يمنعها المتصفح) ثم تنزل البطاقة */
+        /* الكمبيوتر: رابط واتساب ما يرفق صور. الضغطة الأولى تنسخ البطاقة، والثانية تفتح المحادثة والموظف يلصق Ctrl+V */
         if (!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-          window.open(waLink(m.phone, m.text), "_blank", "noopener");
-          try { download(await getFile(bSend)); msg("انفتحت محادثة المراجع ونزلت البطاقة. أرفق الصورة في المحادثة ثم اضغط «تم الإرسال»."); }
-          catch (e) { msg("تعذر تجهيز البطاقة: " + e.message); }
+          if (bSend.dataset.copied) {
+            window.open(waLink(m.phone, m.text), "_blank", "noopener");
+            msg("في محادثة المراجع اضغط Ctrl+V لتلصق البطاقة، ثم أرسل، وبعدها «تم الإرسال».");
+            return;
+          }
+          try {
+            const f = await getFile(bSend);
+            const png = await toPng(f);
+            await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
+            bSend.dataset.copied = "1";
+            bSend.textContent = "فتح المحادثة (ثم الصق Ctrl+V)";
+            msg("نُسخت البطاقة. اضغط «فتح المحادثة» والصقها بـ Ctrl+V.");
+          } catch (e) {
+            window.open(waLink(m.phone, m.text), "_blank", "noopener");
+            try { download(await getFile(bSend)); } catch {}
+            msg("ما قدرت أنسخ البطاقة، فنزلت كملف. أرفقها في المحادثة ثم اضغط «تم الإرسال».");
+          }
           return;
         }
         try {
