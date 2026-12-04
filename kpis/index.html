@@ -188,6 +188,18 @@
           <p class="muted" id="ok-note">مباشرة من طلبات المرضى (تأجيل وإلغاء العمليات وحجز البرامج). نسبة الإغلاق = المقفلة بـ«تم» أو «لم يتم» مع ملاحظة ÷ الواردة.</p>
         </section>
 
+        <section class="card hidden" id="pb-kpi">
+          <h2>مؤشرات حجز موعد إضافي</h2>
+          <div class="filters">
+            <label>من تاريخ <input id="pb-from" type="date" dir="ltr" /></label>
+            <label>إلى تاريخ <input id="pb-to" type="date" dir="ltr" /></label>
+            <button id="pb-go" type="button">عرض</button>
+          </div>
+          <div class="tiles" id="pb-tiles"></div>
+          <div class="tw"><table class="recs" id="pb-table"></table></div>
+          <p class="muted">من شيت «حجز موعد إضافي – تجربة المريض»، حسب تاريخ إدخال الحجز. البطاقات المرسلة والمعلّقة للحجوزات نفسها.</p>
+        </section>
+
         <section class="card hidden" id="ovd-kpi">
           <h2>مؤشرات مواعيد تحتاج حجز</h2>
           <div class="filters">
@@ -394,6 +406,7 @@
           if (isAdmin) await grants();
           opsKpi();
           ovdKpi();
+          pbKpi();
         }
 
         /* مؤشرات تنسيق العمليات (الأعداد فقط) من دالة opscoord */
@@ -449,6 +462,33 @@
           } catch (e) { /* بدون صلاحية: القسم يبقى مخفياً */ }
         }
         $("ov-go").onclick = ovdKpi;
+        /* مؤشرات حجز موعد إضافي (أعداد فقط) من دالة pebook — لمن لديه الصلاحية */
+        async function pbKpi() {
+          const tday = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+          if (!$("pb-from").value) $("pb-from").value = tday.slice(0, 8) + "01";
+          if (!$("pb-to").value) $("pb-to").value = tday;
+          const box = (l, v) => { const e = document.createElement("div"); e.className = "tile-k"; const a = document.createElement("div"); a.className = "tl"; a.textContent = l; const b2 = document.createElement("div"); b2.className = "tv"; b2.textContent = String(v); e.append(a, b2); return e; };
+          try {
+            const { data: res, error } = await api.functions.invoke("pebook", { body: { action: "pbStats", from: $("pb-from").value, to: $("pb-to").value } });
+            if (error || !res || !res.ok) return;
+            hide("pb-kpi", true);
+            const d = res.data;
+            $("pb-tiles").replaceChildren(box("الحجوزات", d.total), box("بطاقات مرسلة", d.sent), box("بانتظار الإرسال", d.pending));
+            const t = $("pb-table"); t.replaceChildren();
+            const thead = document.createElement("thead"), hr = document.createElement("tr");
+            ["العيادة", "الحجوزات", "", "الموظف", "الحجوزات"].forEach((h) => { const th = document.createElement("th"); th.textContent = h; hr.append(th); });
+            thead.append(hr);
+            const tb = document.createElement("tbody");
+            for (let i = 0; i < Math.max(d.clinics.length, d.staff.length); i++) {
+              const tr = document.createElement("tr");
+              const c = d.clinics[i] || {}, s2 = d.staff[i] || {};
+              [c.name || "", c.n ?? "", "", s2.name || "", s2.n ?? ""].forEach((v) => { const td = document.createElement("td"); td.textContent = String(v); tr.append(td); });
+              tb.append(tr);
+            }
+            t.append(thead, tb);
+          } catch (e) { /* بدون صلاحية: القسم مخفي */ }
+        }
+        $("pb-go").onclick = pbKpi;
 
         async function reports() {
           const { data, error } = await api

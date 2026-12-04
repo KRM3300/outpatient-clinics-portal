@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>حجز موعد إضافي | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+      .tabs button { margin: 0; }
+      .tabs button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+      .g { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px 12px; }
+      .g label { margin: 0; font-size: 14px; }
+      .g input, .g select, .g textarea { margin: 4px 0 0; }
+      label.rq::after { content: " *"; color: #b3261e; }
+      .num { direction: ltr; text-align: right; }
+      .fs { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin: 12px 0 0; }
+      .fs > h3 { margin: 0 0 10px; font-size: 15.5px; }
+      .tw { overflow-x: auto; }
+      table.sch { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 13px; }
+      table.sch th, table.sch td { border: 1px solid var(--line); padding: 5px 6px; text-align: center; vertical-align: top; }
+      table.sch th { background: var(--surface-alt); font-weight: 600; }
+      table.sch td.doc { text-align: start; font-weight: 600; white-space: nowrap; }
+      table.sch td.sel { outline: 2px solid #0b6b5c; outline-offset: -2px; }
+      .p { display: inline-block; margin: 1px; padding: 1px 7px; border-radius: 999px; background: #e8f3ef; color: #0b6b5c; font-size: 12px; }
+      .p.lv { background: #fbe9e7; color: #b3261e; }
+      .lvtag { display: block; font-size: 11.5px; color: #b3261e; font-weight: 500; }
+      .hint { color: var(--ink-soft); font-size: 13px; margin: 6px 0 0; }
+      .warn { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #fbe9e7; color: #8c1d18; font-size: 14px; }
+      .ok { margin: 10px 0 0; padding: 8px 12px; border-radius: 8px; background: #e8f3ef; color: #0b4f3f; font-size: 14px; }
+      .chk { display: flex; gap: 8px; align-items: center; margin-top: 8px; font-size: 14px; }
+      .chk input { width: auto; margin: 0; }
+      .act { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+      .act button { margin: 0; }
+      .msg { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 10px; border-inline-start: 5px solid #8a5a00; background: #fff; }
+      .msg.sent { border-inline-start-color: var(--line-strong); background: var(--surface-alt); }
+      .msg pre { white-space: pre-wrap; font: inherit; font-size: 14px; margin: 6px 0; background: #f6f8f7; border-radius: 8px; padding: 8px 10px; }
+      .msg .top { display: flex; gap: 8px; justify-content: space-between; align-items: center; flex-wrap: wrap; }
+      .st { font-size: 12.5px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: #fff4dc; color: #8a5a00; }
+      .msg.sent .st { background: #e8f3ef; color: #0b6b5c; }
+      .list-top { display: flex; gap: 8px; flex-wrap: wrap; }
+      .list-top input { flex: 1 1 220px; margin: 0; }
+      .list-top button { margin: 0; }
+      table.lst { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 10px; }
+      table.lst th, table.lst td { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: start; white-space: nowrap; }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية · تجربة المريض</span>
+          <h1>حجز موعد إضافي</h1>
+          <p>حجز موعد إضافي مستقبلي حسب جدول الطبيب، وإرسال بطاقة الموعد للمراجع</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لمن لديه صلاحية «حجز موعد إضافي». يمنحها مدير النظام.</p></section>
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong></div>
+          <div class="tabs" id="tabs">
+            <button type="button" data-t="new" aria-pressed="true">حجز جديد</button>
+            <button type="button" data-t="msgs" aria-pressed="false">سجل الرسائل</button>
+            <button type="button" data-t="list" aria-pressed="false">الحجوزات</button>
+          </div>
+        </div>
+
+        <section class="card" id="v-new">
+          <h2>حجز جديد</h2>
+          <div class="fs">
+            <h3>بيانات المراجع</h3>
+            <div class="g">
+              <label class="rq">اسم المراجع الرباعي<input id="pt_name" maxlength="150" /></label>
+              <label class="rq">رقم الهوية أو رقم الملف<input id="pt_id" maxlength="30" class="num" inputmode="numeric" /></label>
+              <label class="rq">جوال المراجع<input id="phone" maxlength="10" class="num" inputmode="tel" placeholder="05xxxxxxxx" /></label>
+            </div>
+          </div>
+          <div class="fs">
+            <h3>الموعد</h3>
+            <div class="g">
+              <label class="rq">العيادة<select id="clinic"></select><input id="clinicOther" class="hidden" maxlength="120" placeholder="اكتب اسم العيادة" /></label>
+              <label class="rq">التاريخ<input id="date" type="date" /></label>
+              <label>الطبيب<select id="doctor"></select></label>
+              <label class="rq">الفترة<select id="period"></select></label>
+              <label>رقم العيادة<input id="room" maxlength="10" class="num" /></label>
+            </div>
+            <p class="hint" id="schInfo"></p>
+            <div id="check"></div>
+            <div class="tw" id="schBox"></div>
+          </div>
+          <div class="fs">
+            <h3>سبب الحجز</h3>
+            <textarea id="reason" maxlength="300" rows="2"></textarea>
+          </div>
+          <label class="chk hidden" id="confirmBox"><input type="checkbox" id="confirm" /> أؤكد الحجز رغم التنبيه أعلاه</label>
+          <div class="act"><button id="save" type="button">حفظ الحجز وتحويله لسجل الرسائل</button></div>
+        </section>
+
+        <section class="card hidden" id="v-msgs">
+          <h2>سجل رسائل تجربة المريض</h2>
+          <p class="hint">اضغط «إرسال بالواتساب» تنفتح المحادثة بنص بطاقة الموعد، وبعد الإرسال اضغط «تم الإرسال». المرسلة تبقى ظاهرة 7 أيام.</p>
+          <div id="msgList"></div>
+        </section>
+
+        <section class="card hidden" id="v-list">
+          <h2>الحجوزات</h2>
+          <div class="list-top"><input id="q" type="search" placeholder="بحث بالاسم أو الهوية أو العيادة أو الطبيب أو التاريخ" /><button id="qGo" type="button">بحث</button></div>
+          <div class="tw" id="bookList"></div>
+        </section>
+      </div>
+      <div id="stage" style="position:fixed;left:-10000px;top:0" aria-hidden="true"></div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/clinics.js?v=2"></script>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=7"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script src="../assets/nav-back.js?v=1"></script>
+    <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
+    <script src="booking.js?v=1"></script>
+  </body>
+</html>
