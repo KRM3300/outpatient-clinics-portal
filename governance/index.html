@@ -83,7 +83,7 @@
     </footer>
 
     <script src="../assets/supabase-2.57.0.js"></script>
-    <script src="../assets/auth-otp.js?v=7"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -93,7 +93,7 @@
         const node = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
         const fmt = (iso) => iso ? new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "—";
         const days = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
-        const ACTIONS = { perm_grant: "منح صلاحية", perm_revoke: "سحب صلاحية", member_register: "تسجيل حساب", member_change: "تعديل حساب", backup_download: "تنزيل نسخة احتياطية", wa_add: "واتساب: إضافة قسم", wa_edit: "واتساب: تعديل قسم", wa_delete: "واتساب: حذف قسم", about_add: "عن العيادات: إضافة قسم", about_edit: "عن العيادات: تعديل قسم", about_delete: "عن العيادات: حذف قسم", report_issue: "إصدار تقرير طبي", report_open: "فتح تقرير طبي", overdue_import: "مواعيد تحتاج حجز: استيراد", overdue_done: "مواعيد تحتاج حجز: تم تقديم الموعد", overdue_fail: "مواعيد تحتاج حجز: تعذر", pe_return: "تجربة المريض: إرجاع بلاغ لاستكمال البيانات", pe_resubmit: "تجربة المريض: إعادة إرسال بلاغ", pb_book: "حجز موعد إضافي", pb_sent: "حجز موعد إضافي: إرسال البطاقة", profile_self: "تحديث الموظف لبياناته", profile_admin: "تعديل المدير لبيانات موظف" };
+        const ACTIONS = { perm_grant: "منح صلاحية", perm_revoke: "سحب صلاحية", member_register: "تسجيل حساب", member_change: "تعديل حساب", backup_download: "تنزيل نسخة احتياطية", wa_add: "واتساب: إضافة قسم", wa_edit: "واتساب: تعديل قسم", wa_delete: "واتساب: حذف قسم", about_add: "عن العيادات: إضافة قسم", about_edit: "عن العيادات: تعديل قسم", about_delete: "عن العيادات: حذف قسم", report_issue: "إصدار تقرير طبي", report_open: "فتح تقرير طبي", overdue_import: "مواعيد تحتاج حجز: استيراد", overdue_done: "مواعيد تحتاج حجز: تم تقديم الموعد", overdue_fail: "مواعيد تحتاج حجز: تعذر", pe_return: "تجربة المريض: إرجاع بلاغ لاستكمال البيانات", pe_resubmit: "تجربة المريض: إعادة إرسال بلاغ", pb_book: "حجز موعد إضافي", pb_sent: "حجز موعد إضافي: إرسال البطاقة", profile_self: "تحديث الموظف لبياناته", profile_admin: "تعديل المدير لبيانات موظف", device_trust: "تفعيل «جهازي الشخصي» (بدون خروج تلقائي)", device_untrust: "إلغاء «جهازي الشخصي»" };
         const FIELDS = { status: "الحالة", role: "الدور", job: "الوظيفة", opd: "تابع للعيادات" };
         const JOBN = { doctor: "طبيب", phc_doctor: "طبيب مركز صحي", nurse: "تمريض", reception: "موظف عيادات", carelink: "كير لينك", tech_supervisor: "مشرف فني", pharmacy: "صيدلية", radiology: "الأشعة", lab: "المختبر وبنك الدم", physio: "العلاج الطبيعي", scheduler: "موظف مواعيد", pe_agent: "تجربة المريض", ops: "تنسيق العمليات", supervisor: "مشرف", comprehensive: "الخدمة الشاملة", med_coord: "التنسيق الطبي", fitness: "اللياقة الطبية", diabetes: "مركز السكر والغدد الصماء", dental: "مركز الأسنان", other: "أخرى" };
         const STATUS = { pending: "بانتظار الاعتماد", approved: "معتمد", rejected: "مرفوض", suspended: "موقوف" };

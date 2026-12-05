@@ -908,7 +908,7 @@
     </footer>
 
     <script src="assets/supabase-2.57.0.js"></script>
-    <script src="./assets/auth-otp.js?v=7"></script>
+    <script src="./assets/auth-otp.js?v=8"></script>
     <script src="./assets/portal-language.js"></script>
     <script>
       (function () {
@@ -2116,14 +2116,13 @@
               }
               OPDAuth.mfaPanel(api, mfaBox).catch(() => {});
             }
-            if (isAdmin && window.OPDAuth && OPDAuth.trustPanel) {
+            if (accountApproved && window.OPDAuth && OPDAuth.trustPanel) {
               let trustBox = byId("auth-trust");
               if (!trustBox) {
                 trustBox = document.createElement("div");
                 trustBox.id = "auth-trust";
-                trustBox.className = "perm-req";
-                trustBox.style.margin = "12px 0";
-                byId("auth-user").append(trustBox);
+                trustBox.style.margin = "12px 0 4px";
+                byId("auth-profile-box").append(trustBox);
               }
               OPDAuth.trustPanel(trustBox);
             }

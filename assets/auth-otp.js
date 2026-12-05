@@ -200,26 +200,49 @@
       return window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
     } catch (e) { return false; }
   })();
-  /* «جهاز موثوق»: يفعّله المدير من لوحته على متصفح بعينه (مثل جهاز المهام المجدولة)، فلا يُسجَّل خروجه تلقائياً.
-     يخص هذا المتصفح فقط؛ بقية الأجهزة تخرج بعد 30 دقيقة كالمعتاد. */
-  const TRUSTED = "opd_trusted_device";
+  /* «جهازي الشخصي»: يختاره الموظف بعد الدخول (أو من «تحديث بياناتي») على متصفح جهازه الخاص، فلا يُسجَّل خروجه تلقائياً.
+     يخص هذا المتصفح فقط؛ بقية الأجهزة تخرج بعد 30 دقيقة بدون استخدام. كل تفعيل أو إلغاء يُسجَّل في سجل التدقيق. */
+  const TRUSTED = "opd_trusted_device", ASKED = "opd_trust_asked";
   const isTrusted = () => { try { return localStorage.getItem(TRUSTED) === "1"; } catch (e) { return false; } };
+  function setTrusted(on) {
+    try {
+      if (on) localStorage.setItem(TRUSTED, "1"); else localStorage.removeItem(TRUSTED);
+      localStorage.setItem(ASKED, "1");
+      localStorage.setItem("opd_last_active", String(Date.now()));
+    } catch (e) {}
+    const c = clients[clients.length - 1];
+    if (c && c.rpc) c.rpc("opd_device_trust_log", { p_on: !!on }).then(() => {}, () => {});
+  }
   function trustPanel(root) {
     root.replaceChildren();
+    if (ON_PHONE) return;
     const h = document.createElement("h3");
     h.textContent = T("هذا الجهاز", "This device");
     h.style.margin = "0 0 6px";
     root.append(h);
     const on = isTrusted();
     note(root, on
-      ? T("جهاز موثوق: لا يُسجَّل الخروج تلقائياً من هذا المتصفح. فعّله فقط على جهازك الشخصي.", "Trusted: no automatic sign-out on this browser.")
-      : T("يُسجَّل الخروج تلقائياً بعد 30 دقيقة بدون استخدام. فعّل «جهاز موثوق» على جهازك الشخصي فقط، مثل جهاز المهام المجدولة.", "Signs out after 30 minutes of inactivity."), on ? "#1e6b3a" : "");
+      ? T("جهازي الشخصي: لا يُسجَّل الخروج تلقائياً من هذا المتصفح.", "Personal device: no automatic sign-out on this browser.")
+      : T("يُسجَّل الخروج تلقائياً بعد 30 دقيقة بدون استخدام. إذا الجهاز لك وحدك في مكتبك تقدر تخليه «جهازي الشخصي». لا تفعّله على أجهزة الاستقبال المشتركة.", "Signs out after 30 minutes of inactivity."), on ? "#1e6b3a" : "");
     const b = document.createElement("button");
     b.type = "button";
     if (!on) b.className = "alt";
-    b.textContent = on ? T("إلغاء «جهاز موثوق»", "Remove trusted device") : T("هذا الجهاز موثوق", "Trust this device");
-    b.onclick = () => { try { if (on) localStorage.removeItem(TRUSTED); else localStorage.setItem(TRUSTED, "1"); localStorage.setItem("opd_last_active", String(Date.now())); } catch (e) {} trustPanel(root); };
+    b.textContent = on ? T("إلغاء «جهازي الشخصي»", "Remove personal device") : T("هذا جهازي الشخصي", "This is my personal device");
+    b.onclick = () => { setTrusted(!on); trustPanel(root); };
     root.append(b);
+  }
+  /* بعد الدخول من الكمبيوتر: يسأل مرة وحدة على هذا المتصفح. الافتراضي «جهاز مشترك». */
+  function askTrust() {
+    if (ON_PHONE || isTrusted()) return;
+    try { if (localStorage.getItem(ASKED)) return; } catch (e) { return; }
+    if (asking || document.querySelector('[role="dialog"][aria-modal="true"]')) { setTimeout(askTrust, 1500); return; }
+    modal(T("هل هذا جهازك الشخصي؟", "Is this your personal device?"), (box, close) => {
+      note(box, T("إذا الجهاز لك وحدك في مكتبك، اختر «جهازي الشخصي» وما يُسجَّل خروجك تلقائياً.", "If only you use this computer, choose personal device and you won't be signed out automatically."));
+      note(box, T("أجهزة الاستقبال والأجهزة المشتركة: اختر «جهاز مشترك»، ويُسجَّل الخروج بعد 30 دقيقة بدون استخدام لحماية حسابك.", "Shared computers: choose shared; you'll be signed out after 30 minutes of inactivity."), "#7a4a00");
+      btn(box, T("جهاز مشترك", "Shared device"), true).onclick = () => { try { localStorage.setItem(ASKED, "1"); } catch (e) {} close(); };
+      btn(box, T("جهازي الشخصي", "My personal device"), false).onclick = () => { setTrusted(true); close(); };
+      note(box, T("تقدر تغيّر هذا لاحقاً من «تحديث بياناتي».", "You can change this later."), "#6b7a85");
+    });
   }
   const IDLE_MS = 30 * 60 * 1000, WARN_MS = 2 * 60 * 1000, LAST = "opd_last_active";
   const now = () => Date.now();
@@ -231,7 +254,7 @@
     if (now() - lastWrite > 15000) { lastWrite = now(); setLast(); }
     if (banner) { banner.remove(); banner = null; }
   }
-  if (!ON_PHONE && !isTrusted()) ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach((ev) => window.addEventListener(ev, activity, { passive: true }));
+  if (!ON_PHONE) ["pointerdown", "keydown", "touchstart", "wheel", "mousemove"].forEach((ev) => window.addEventListener(ev, activity, { passive: true }));
   async function signOutAll() {
     for (const c of clients) { try { await c.auth.signOut({ scope: "local" }); } catch (e) {} }
     try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
@@ -255,6 +278,7 @@
   if (!ON_PHONE) setInterval(() => { if (!isTrusted()) tick(); }, 20000);
   window.addEventListener("load", () => {
     if (!ON_PHONE && !isTrusted()) tick();
+    if (!ON_PHONE && hasSession()) setTimeout(askTrust, 2500);
     try {
       if (sessionStorage.getItem("opd_idle_out")) {
         sessionStorage.removeItem("opd_idle_out");
@@ -281,7 +305,7 @@
       const q = p && p.token ? Object.assign({}, p, { token: digits(p.token), email: p.email ? email(p.email) : p.email }) : p;
       const r = await verify(q);
       if (r && r.error) r.error = localizeError(r.error);
-      else { setLast(); setTimeout(() => checkMfa(client), 300); }
+      else { setLast(); setTimeout(() => checkMfa(client), 300); setTimeout(askTrust, 1500); }
       return r;
     };
     // جلسة محفوظة من قبل وتحتاج الرقم الثاني
@@ -291,5 +315,5 @@
   const create = window.supabase.createClient.bind(window.supabase);
   window.supabase.createClient = (...args) => wrap(create(...args));
   window.supabase.__opdOtp = true;
-  window.OPDAuth = { code: digits, wrap, mfaPanel, checkMfa, trustPanel };
+  window.OPDAuth = { code: digits, wrap, mfaPanel, checkMfa, trustPanel, isTrusted, setTrusted };
 })();
