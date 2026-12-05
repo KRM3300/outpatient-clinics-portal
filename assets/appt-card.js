@@ -6,6 +6,9 @@
   const MON = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
   const STEPS = ["احضر قبل موعدك بـ 15 دقيقة", "توجّه للاستقبال لتسجيل الوصول", "ثم إلى العلامات الحيوية", "انتظر عند باب العيادة {room} وسيتم خدمتك"];
   const SERV = ["طلب موعد أو تأجيله أو تقديمه", "توصيل الأدوية", "حجز البرامج العلاجية", "تأجيل أو إلغاء العمليات", "أرقام واتساب الأقسام"];
+  /* رابط الخدمات الإلكترونية (نفس رابط الـQR في البطاقة): يُضاف لنص الرسالة لأن الصورة ما فيها رابط ينضغط */
+  const ES_URL = "https://script.google.com/macros/s/AKfycbyp2uiw3JgiLynK6h5x22deD83xFdGdpwZEGsvSCumAEMOA5I5MAw_tKUSEPfvAha7C/exec";
+  const withLink = (t) => (String(t || "").includes(ES_URL) ? String(t || "") : String(t || "").replace(/\s+$/, "") + "\n\nخدماتنا الإلكترونية: " + ES_URL);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const wd = (iso) => new Date(iso + "T12:00:00").getDay();
   const dmy = (iso) => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "");
@@ -90,5 +93,5 @@
     let file = null;
     return async (btn) => { if (file) return file; const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…"; try { file = await cardFile(k); } finally { btn.disabled = false; btn.textContent = t; } return file; };
   }
-  window.OPDCard = { html: cardHtml, file: cardFile, toPng, download, waLink, sendButton, fileGetter, DAYN, dmy };
+  window.OPDCard = { withLink, html: cardHtml, file: cardFile, toPng, download, waLink, sendButton, fileGetter, DAYN, dmy };
 })();

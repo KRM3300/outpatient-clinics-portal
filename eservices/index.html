@@ -126,7 +126,7 @@
     <script src="../assets/clinics.js?v=2"></script>
     <script src="../assets/doctors-ar.js?v=1"></script>
     <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
-    <script src="../assets/appt-card.js?v=1"></script>
+    <script src="../assets/appt-card.js?v=2"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -833,11 +833,13 @@
             head.append(node("span", m.status || "لم تُرسل · " + Math.round(h) + " ساعة", "badge " + (m.status === "تم" ? "" : m.status ? "warn" : h > RED_H ? "danger" : h >= GREEN_H ? "warn" : "wait")));
             it.append(head);
             it.append(meta([["الخدمة", displayService], ["الجوال", m.mobile], ["العيادة", m.clinic], ["دخل السجل", fmt(m.copied)], ["وقت الإرسال", fmt(m.sentAt)], ["SLA (ساعة)", m.sla], ["الموظف", m.employee]]));
-            it.append(node("div", waText(displayService, m.clinic, m.note), "preview"));
+            const cardable = displayService === "الاستعلام عن موعد" && !!parseAppt(m.note) && !!window.OPDCard;
+            const msgText = cardable ? OPDCard.withLink(waText(displayService, m.clinic, m.note)) : waText(displayService, m.clinic, m.note);
+            const pv = node("div", msgText, "preview"); pv.style.whiteSpace = "pre-line"; it.append(pv);
             const act = node("div", null, "act");
             act.style.gridTemplateColumns = "auto 260px auto";
             let send;
-            if (m.phone && m.note && displayService === "الاستعلام عن موعد" && (send = cardSend(m, waText(displayService, m.clinic, m.note)))) {}
+            if (m.phone && m.note && cardable && (send = cardSend(m, msgText))) {}
             else if (m.phone && m.note) { send = node("a", "إرسال 📲", "wa"); send.href = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(waText(displayService, m.clinic, m.note)); send.target = "_blank"; send.rel = "noopener"; }
             else send = node("span", m.badPhone ? "رقم الجوال غير صحيح" : "لا توجد ملاحظة", "badge danger");
             const st = node("select");

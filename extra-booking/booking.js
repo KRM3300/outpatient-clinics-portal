@@ -191,7 +191,8 @@
       top.append(node("strong", m.name + " · " + m.ref), node("span", m.status, "st"));
       el.append(top);
       el.append(node("p", (k.clinic || "") + (k.room ? " · العيادة " + k.room : "") + " · " + (k.day || "") + " " + dmy(k.date) + " · الحضور " + (k.time || "") + (sent ? " — أرسلها " + m.sent_by + " " + m.sent_at : ""), "hint"));
-      const pre = node("pre", m.text); el.append(pre);
+      const text = OPDCard.withLink(m.text);
+      const pre = node("pre", text); el.append(pre);
       const act = node("div", null, "act");
       const bSend = node("button", "إرسال بالواتساب"); bSend.type = "button";
       const bDl = node("button", "تنزيل البطاقة", "alt"); bDl.type = "button";
@@ -199,7 +200,7 @@
       act.append(bSend, bDl, bDone); el.append(act);
       const getFile = OPDCard.fileGetter(k);
       bDl.onclick = async () => { try { download(await getFile(bDl)); } catch (e) { msg("تعذر تجهيز البطاقة: " + e.message); } };
-      OPDCard.sendButton(bSend, getFile, waLink(m.phone, m.text), m.text, msg);
+      OPDCard.sendButton(bSend, getFile, waLink(m.phone, text), text, msg);
       bDone.onclick = async () => {
         bDone.disabled = true;
         try { await call({ action: "pbSent", ref: m.ref }); await loadMsgs(); } catch (e) { msg(e.message); bDone.disabled = false; }
