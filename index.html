@@ -437,13 +437,18 @@
                 <option value="carelink">كير لينك</option>
                 <option value="tech_supervisor">مشرف فني</option>
                 <option value="pharmacy">صيدلية</option>
-                <option value="radiology">أشعة</option>
-                <option value="lab">مختبر</option>
-                <option value="physio">علاج طبيعي</option>
+                <option value="radiology">الأشعة</option>
+                <option value="lab">المختبر وبنك الدم</option>
+                <option value="physio">العلاج الطبيعي</option>
                 <option value="scheduler">موظف مواعيد</option>
                 <option value="pe_agent">موظف تجربة المريض</option>
                 <option value="ops">تنسيق العمليات</option>
                 <option value="supervisor">مشرف</option>
+                <option value="comprehensive">الخدمة الشاملة</option>
+                <option value="med_coord">التنسيق الطبي</option>
+                <option value="fitness">اللياقة الطبية</option>
+                <option value="diabetes">مركز السكر والغدد الصماء</option>
+                <option value="dental">مركز الأسنان</option>
                 <option value="other">أخرى</option>
               </select></label
             >
@@ -479,13 +484,18 @@
                     <option value="carelink">كير لينك</option>
                     <option value="tech_supervisor">مشرف فني</option>
                     <option value="pharmacy">صيدلية</option>
-                    <option value="radiology">أشعة</option>
-                    <option value="lab">مختبر</option>
-                    <option value="physio">علاج طبيعي</option>
+                    <option value="radiology">الأشعة</option>
+                    <option value="lab">المختبر وبنك الدم</option>
+                    <option value="physio">العلاج الطبيعي</option>
                     <option value="scheduler">موظف مواعيد</option>
                     <option value="pe_agent">موظف تجربة المريض</option>
                     <option value="ops">تنسيق العمليات</option>
                     <option value="supervisor">مشرف</option>
+                    <option value="comprehensive">الخدمة الشاملة</option>
+                    <option value="med_coord">التنسيق الطبي</option>
+                    <option value="fitness">اللياقة الطبية</option>
+                    <option value="diabetes">مركز السكر والغدد الصماء</option>
+                    <option value="dental">مركز الأسنان</option>
                     <option value="other">أخرى</option>
                   </select>
                 </label>
@@ -497,7 +507,17 @@
               <button id="auth-resubmit-send" type="button">إعادة إرسال الطلب</button>
             </details>
           </div>
-          <div id="auth-profile" class="line hidden" style="margin: 10px 0 14px">
+          <details id="auth-profile-box" class="hidden" style="margin: 10px 0 4px">
+            <summary>تحديث بياناتي</summary>
+            <div class="grid" style="margin-top: 8px">
+              <label><span>الاسم الكامل</span><input id="auth-profile-name" maxlength="120" autocomplete="name" /></label>
+              <label><span>الرقم الوظيفي</span><input id="auth-profile-empno" dir="ltr" disabled title="يعدّله مدير النظام" /></label>
+              <label><span>القسم أو العيادة</span><input id="auth-profile-dept" maxlength="120" /></label>
+              <label><span>رقم الجوال</span><input id="auth-profile-phone" maxlength="20" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" /></label>
+            </div>
+            <p class="page-note" style="margin: 4px 0">الرقم الوظيفي يعدّله مدير النظام. للتعديل راسله.</p>
+          </details>
+          <div id="auth-profile" class="line hidden" style="margin: 4px 0 14px">
             <label><span>الوظيفة</span>
               <select id="auth-profile-job">
                 <option value="doctor">طبيب</option>
@@ -507,17 +527,22 @@
                 <option value="carelink">كير لينك</option>
                 <option value="tech_supervisor">مشرف فني</option>
                 <option value="pharmacy">صيدلية</option>
-                <option value="radiology">أشعة</option>
-                <option value="lab">مختبر</option>
-                <option value="physio">علاج طبيعي</option>
+                <option value="radiology">الأشعة</option>
+                <option value="lab">المختبر وبنك الدم</option>
+                <option value="physio">العلاج الطبيعي</option>
                 <option value="scheduler">موظف مواعيد</option>
                 <option value="pe_agent">موظف تجربة المريض</option>
                 <option value="ops">تنسيق العمليات</option>
                 <option value="supervisor">مشرف</option>
+                <option value="comprehensive">الخدمة الشاملة</option>
+                <option value="med_coord">التنسيق الطبي</option>
+                <option value="fitness">اللياقة الطبية</option>
+                <option value="diabetes">مركز السكر والغدد الصماء</option>
+                <option value="dental">مركز الأسنان</option>
                 <option value="other">أخرى</option>
               </select>
             </label>
-            <button id="auth-profile-save" type="button">حفظ الوظيفة</button>
+            <button id="auth-profile-save" type="button">حفظ بياناتي</button>
             <span id="auth-profile-scope" class="page-note" style="margin:0"></span>
             <a id="auth-leave-link" class="btn-link hidden" href="https://krm3300.github.io/opd-smart-guide/staff-leaves/">طلب إجازة / إجازاتي</a>
           </div>
@@ -947,13 +972,18 @@
             carelink: "كير لينك",
             tech_supervisor: "مشرف فني",
             pharmacy: "صيدلية",
-            radiology: "أشعة",
-            lab: "مختبر",
-            physio: "علاج طبيعي",
+            radiology: "الأشعة",
+            lab: "المختبر وبنك الدم",
+            physio: "العلاج الطبيعي",
             scheduler: "موظف مواعيد",
             pe_agent: "موظف تجربة المريض",
             ops: "تنسيق العمليات",
             supervisor: "مشرف",
+            comprehensive: "الخدمة الشاملة",
+            med_coord: "التنسيق الطبي",
+            fitness: "اللياقة الطبية",
+            diabetes: "مركز السكر والغدد الصماء",
+            dental: "مركز الأسنان",
             other: "أخرى",
           },
           statusNames = { pending: "بانتظار الاعتماد", approved: "معتمد", rejected: "مرفوض", suspended: "موقوف" },
@@ -1566,9 +1596,16 @@
         byId("auth-profile-save").onclick = async () => {
           const b = byId("auth-profile-save");
           b.disabled = true;
-          const { error } = await api.rpc("opd_member_update_job", { p_job_title: byId("auth-profile-job").value });
+          const phone = byId("auth-profile-phone").value.replace(/[\s-]/g, "");
+          let { error } = await api.rpc("opd_member_update_job", { p_job_title: byId("auth-profile-job").value });
+          if (!error)
+            ({ error } = await api.rpc("opd_member_update_self", {
+              p_full_name: byId("auth-profile-name").value,
+              p_department: byId("auth-profile-dept").value,
+              p_phone: phone,
+            }));
           b.disabled = false;
-          msg.textContent = error ? error.message : "تم تحديث الوظيفة";
+          msg.textContent = error ? error.message : "تم تحديث بياناتك";
           if (!error) await check();
         };
 
@@ -1779,11 +1816,19 @@
             profileSave.onclick = async () => {
               profileSave.disabled = true;
               profileSave.textContent = "جاري الحفظ…";
-              const { error } = await api.rpc("opd_member_admin_profile", {
+              let { error } = await api.rpc("opd_member_admin_profile", {
                 p_user: m.user_id,
                 p_job_title: jobSel.value || null,
                 p_outpatient_staff: opdCb.checked,
               });
+              if (!error)
+                ({ error } = await api.rpc("opd_member_admin_edit", {
+                  p_user: m.user_id,
+                  p_full_name: edit.full_name.value,
+                  p_employee_no: edit.employee_no.value.replace(/\D/g, ""),
+                  p_department: edit.department.value,
+                  p_phone: edit.phone.value.replace(/[\s-]/g, ""),
+                }));
               profileSave.disabled = false;
               profileSave.textContent = "حفظ بيانات الموظف";
               if (error) {
@@ -1793,10 +1838,22 @@
               }
               m.job_title = jobSel.value || m.job_title;
               m.outpatient_staff = opdCb.checked;
+              for (const k in edit) m[k] = edit[k].value.trim() || null;
               profileNote.textContent = "✓ تم الحفظ";
               profileNote.style.color = "var(--ok-ink)";
             };
-            profileLine.append(jobSel, opdLabel, profileSave, profileNote);
+            const edit = {};
+            for (const [k, label, w, ltr] of [["full_name", "الاسم الكامل", "220px"], ["employee_no", "الرقم الوظيفي", "120px", 1], ["department", "القسم", "170px"], ["phone", "الجوال", "130px", 1]]) {
+              const inp = document.createElement("input");
+              inp.value = m[k] || "";
+              inp.placeholder = label;
+              inp.title = label;
+              inp.setAttribute("aria-label", label + " — " + (m.full_name || m.email || "الموظف"));
+              inp.style.cssText = "width:" + w + ";margin:0";
+              if (ltr) inp.dir = "ltr";
+              edit[k] = inp;
+            }
+            profileLine.append(edit.full_name, edit.employee_no, edit.department, edit.phone, jobSel, opdLabel, profileSave, profileNote);
             line.append(profileLine);
 
             const pending = !!m.req_id || m.status === "pending";
@@ -2032,8 +2089,16 @@
               drawPerms(byId("auth-resubmit-perms"), JOB_DEFAULTS[data.job_title] || [], { requestable: true });
             }
             byId("auth-profile").classList.toggle("hidden", !accountApproved);
+            byId("auth-profile-box").classList.toggle("hidden", !accountApproved);
             if (accountApproved) {
               byId("auth-profile-job").value = data.job_title || "other";
+              byId("auth-profile-name").value = data.full_name || "";
+              byId("auth-profile-empno").value = data.employee_no || "";
+              byId("auth-profile-dept").value = data.department || "";
+              byId("auth-profile-phone").value = data.phone || "";
+              const miss = [!data.phone && "رقم الجوال", !data.department && "القسم", String(data.full_name || "").trim().split(/\s+/).length < 3 && "الاسم الكامل"].filter(Boolean);
+              byId("auth-profile-box").open = miss.length > 0;
+              byId("auth-profile-box").querySelector("summary").textContent = miss.length ? "تحديث بياناتي (ناقص: " + miss.join("، ") + ")" : "تحديث بياناتي";
               byId("auth-profile-scope").textContent = data.outpatient_staff ? "تابع للعيادات الخارجية: نعم" : "تابع للعيادات الخارجية: لا";
               byId("auth-leave-link").classList.toggle("hidden", !data.outpatient_staff);
             } else {
