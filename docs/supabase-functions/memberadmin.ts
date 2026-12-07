@@ -53,8 +53,8 @@ Deno.serve(async (req) => {
   const cur = await admin.auth.admin.getUserById(uid);
   if (cur.error || !cur.data.user) return json({ ok: false, error: "الموظف غير موجود" }, 404);
   if ((cur.data.user.email ?? "").toLowerCase() === email) return json({ ok: true, data: { email, changed: false } });
-  const mem = await admin.from("opd_appt_members").select("user_id").eq("user_id", uid).maybeSingle();
-  if (!mem.data) return json({ ok: false, error: "الموظف غير مسجل في المنصة" }, 404);
+  const mem = await sb.rpc("opd_member_email_log", { p_user: uid, p_log: false });
+  if (mem.data !== true) return json({ ok: false, error: "الموظف غير مسجل في المنصة" }, 404);
 
   const up = await admin.auth.admin.updateUserById(uid, { email, email_confirm: true });
   if (up.error) {
@@ -62,6 +62,6 @@ Deno.serve(async (req) => {
     if (/already|registered|exists|duplicate/i.test(m)) return json({ ok: false, error: "الإيميل مستخدم لحساب ثاني" }, 409);
     return json({ ok: false, error: "تعذر تغيير الإيميل: " + m }, 400);
   }
-  await admin.from("opd_audit_log").insert({ actor: me.id, action: "member_email", target: uid, detail: { fields: ["email"] } });
+  await sb.rpc("opd_member_email_log", { p_user: uid, p_log: true });
   return json({ ok: true, data: { email, changed: true } });
 });

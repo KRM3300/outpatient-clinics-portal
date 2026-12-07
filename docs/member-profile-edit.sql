@@ -80,3 +80,49 @@ begin
     execute replace(d, '''supervisor'',''other''', '''supervisor'',''comprehensive'',''med_coord'',''fitness'',''diabetes'',''dental'',''other''');
   end loop;
 end $$;
+
+-- 7 ديسمبر 2026:
+-- (أ) «مهامي المفتوحة» في opd_my_summary تحسب المستحق لين اليوم فقط: (due is null or due <= today)، فنسخ المهام المتكررة للأيام الجاية ما تُحسب.
+-- (ب) وظيفة «مدير العيادات الخارجية» (opd_director) في قائمة الوظائف المسموحة (نفس طريقة التعديل أعلاه بعد 'dental').
+-- (ج) opd_member_update_self صار يقبل p_employee_no (اختياري): الموظف يدخل رقمه مرة إذا كان فاضي، والمدير يعدّل رقمه في أي وقت، مع رفض الرقم المكرر.
+-- (د) opd_member_email_log(p_user, p_log): تحقق المدير من أن الحساب مسجل في المنصة + سجل التدقيق لتغيير الإيميل (تستخدمه دالة memberadmin).
+create or replace function public.opd_member_update_self(p_full_name text, p_department text, p_phone text, p_employee_no text default null)
+returns text language plpgsql security definer set search_path = '' as $fn$
+declare o public.opd_appt_members; ch text[] := '{}'; v_no text := nullif(btrim(coalesce(p_employee_no, '')), '');
+begin
+  if auth.uid() is null then raise exception 'يجب تسجيل الدخول'; end if;
+  perform public.opd_member_profile_check_(p_full_name, p_department, p_phone);
+  select * into o from public.opd_appt_members where user_id = auth.uid() and status = 'approved';
+  if not found then raise exception 'الحساب غير معتمد'; end if;
+  if v_no is not null and v_no is distinct from o.employee_no then
+    if o.employee_no is not null and not public.opd_kpi_is_admin() then raise exception 'الرقم الوظيفي يعدّله مدير النظام'; end if;
+    if v_no !~ '^\d{4,12}$' then raise exception 'اكتب الرقم الوظيفي (أرقام فقط)'; end if;
+    if exists (select 1 from public.opd_appt_members where user_id <> auth.uid() and public.opd_team_norm(employee_no) = public.opd_team_norm(v_no)) then
+      raise exception 'الرقم الوظيفي مسجل لموظف آخر';
+    end if;
+    ch := array_append(ch, 'employee_no');
+  else
+    v_no := o.employee_no;
+  end if;
+  if o.full_name is distinct from regexp_replace(btrim(p_full_name), '\s+', ' ', 'g') then ch := array_append(ch, 'full_name'); end if;
+  if o.department is distinct from btrim(p_department) then ch := array_append(ch, 'department'); end if;
+  if o.phone is distinct from nullif(btrim(coalesce(p_phone, '')), '') then ch := array_append(ch, 'phone'); end if;
+  if cardinality(ch) = 0 then return 'ok'; end if;
+  update public.opd_appt_members
+     set full_name = regexp_replace(btrim(p_full_name), '\s+', ' ', 'g'), department = btrim(p_department),
+         phone = nullif(btrim(coalesce(p_phone, '')), ''), employee_no = v_no
+   where user_id = auth.uid();
+  insert into public.opd_audit_log (action, target, detail) values ('profile_self', auth.uid(), jsonb_build_object('fields', to_jsonb(ch)));
+  return 'ok';
+end $fn$;
+
+create or replace function public.opd_member_email_log(p_user uuid, p_log boolean)
+returns boolean language plpgsql security definer set search_path = '' as $fn$
+begin
+  if not public.opd_kpi_is_admin() then raise exception 'Not authorized'; end if;
+  if not exists (select 1 from public.opd_appt_members where user_id = p_user) then return false; end if;
+  if p_log then
+    insert into public.opd_audit_log (action, target, detail) values ('member_email', p_user, jsonb_build_object('fields', jsonb_build_array('email')));
+  end if;
+  return true;
+end $fn$;
