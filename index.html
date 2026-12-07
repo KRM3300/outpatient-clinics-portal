@@ -1814,6 +1814,16 @@
             profileNote.className = "page-note";
             profileNote.style.margin = "0";
             profileSave.onclick = async () => {
+              const newEmail = edit.email.value.trim().toLowerCase();
+              const emailChanged = newEmail !== String(m.email || "").toLowerCase();
+              if (emailChanged) {
+                if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) {
+                  profileNote.textContent = "صيغة الإيميل غير صحيحة";
+                  profileNote.style.color = "var(--danger)";
+                  return;
+                }
+                if (!confirm("تغيير إيميل الدخول لـ «" + (m.full_name || "الموظف") + "» إلى:\n" + newEmail + "\n\nبعد الحفظ يدخل المنصة بهذا الإيميل فقط. تأكد أنه صحيح.")) return;
+              }
               profileSave.disabled = true;
               profileSave.textContent = "جاري الحفظ…";
               let { error } = await api.rpc("opd_member_admin_profile", {
@@ -1829,6 +1839,12 @@
                   p_department: edit.department.value,
                   p_phone: edit.phone.value.replace(/[\s-]/g, ""),
                 }));
+              if (!error && emailChanged) {
+                const r = await api.functions.invoke("memberadmin", { body: { action: "setEmail", user: m.user_id, email: newEmail } });
+                let out = r.data;
+                if (r.error) { try { out = await r.error.context.json(); } catch (e) { out = null; } }
+                if (!out || !out.ok) error = { message: (out && out.error) || "تعذر تغيير الإيميل" };
+              }
               profileSave.disabled = false;
               profileSave.textContent = "حفظ بيانات الموظف";
               if (error) {
@@ -1839,11 +1855,12 @@
               m.job_title = jobSel.value || m.job_title;
               m.outpatient_staff = opdCb.checked;
               for (const k in edit) m[k] = edit[k].value.trim() || null;
-              profileNote.textContent = "✓ تم الحفظ";
+              if (m.email) m.email = m.email.toLowerCase();
+              profileNote.textContent = emailChanged ? "✓ تم الحفظ، والإيميل الجديد صار إيميل الدخول" : "✓ تم الحفظ";
               profileNote.style.color = "var(--ok-ink)";
             };
             const edit = {};
-            for (const [k, label, w, ltr] of [["full_name", "الاسم الكامل", "220px"], ["employee_no", "الرقم الوظيفي", "120px", 1], ["department", "القسم", "170px"], ["phone", "الجوال", "130px", 1]]) {
+            for (const [k, label, w, ltr] of [["full_name", "الاسم الكامل", "220px"], ["employee_no", "الرقم الوظيفي", "120px", 1], ["department", "القسم", "170px"], ["phone", "الجوال", "130px", 1], ["email", "الإيميل (الدخول)", "220px", 1]]) {
               const inp = document.createElement("input");
               inp.value = m[k] || "";
               inp.placeholder = label;
@@ -1853,7 +1870,9 @@
               if (ltr) inp.dir = "ltr";
               edit[k] = inp;
             }
-            profileLine.append(edit.full_name, edit.employee_no, edit.department, edit.phone, jobSel, opdLabel, profileSave, profileNote);
+            edit.email.type = "email";
+            edit.email.autocomplete = "off";
+            profileLine.append(edit.full_name, edit.employee_no, edit.department, edit.phone, edit.email, jobSel, opdLabel, profileSave, profileNote);
             line.append(profileLine);
 
             const pending = !!m.req_id || m.status === "pending";
