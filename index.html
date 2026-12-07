@@ -334,6 +334,49 @@
           align-items: center;
         }
       }
+
+      /* الرئيسية الجديدة (7 ديسمبر 2026): ملخص علوي + تبويبات حسب الشغل + بطاقات مختصرة؛ البطاقة كلها تفتح الخدمة */
+      .home-hero { background: var(--header); color: #fff; border-radius: var(--radius-lg); padding: 18px 20px; margin: 0 0 14px; }
+      .home-hero small { display: block; font-size: 12px; color: #cfe0ec; }
+      .home-hero strong { display: block; font-size: 22px; margin-top: 2px; }
+      .hh-stats { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+      .hh-stat { flex: 1 1 140px; max-width: 240px; display: block; background: rgba(255,255,255,.12); border-radius: 12px; padding: 10px 8px; text-align: center; color: #fff; text-decoration: none; min-height: 44px; }
+      .hh-stat:hover, .hh-stat:focus-visible { background: rgba(255,255,255,.2); }
+      .hh-stat b { display: block; font-size: 22px; line-height: 1.2; }
+      .hh-stat span { font-size: 12px; opacity: .92; }
+      .chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+      .chip.hidden { display: none; }
+      .services { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+      .tile { position: relative; padding: 14px; grid-template-columns: 40px minmax(0, 1fr); gap: 2px 12px; align-content: start; }
+      .tile .tile-ico { width: 40px; height: 40px; border-radius: 11px; background: var(--cat, var(--action)); color: #fff; grid-row: span 2; }
+      .tile .tile-ico svg.i { width: 21px; height: 21px; }
+      .tile h3 { font-size: 15px; line-height: 1.35; }
+      .tile .en, .tile .state { display: none; }
+      .tile .desc { margin: 2px 0 0; font-size: 13px; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .tile .go { position: absolute; inset: 0; min-height: 0; padding: 0; border-radius: inherit; background: transparent; color: transparent; font-size: 0; }
+      .tile .go:hover { background: rgba(15, 111, 163, .05); }
+      .tile .go:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+      .tile .disabled { grid-column: 2; min-height: 0; padding: 2px 8px; font-size: 12px; }
+      .tile:has(.go):hover { border-color: var(--line-strong); }
+      .tile-badge { position: absolute; top: 10px; left: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #b42318; color: #fff; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; }
+      .tile[data-cat="day"] { --cat: #0f6fa3; }
+      .tile[data-cat="pt"] { --cat: #1691cf; }
+      .tile[data-cat="data"] { --cat: #0f3a57; }
+      .tile[data-cat="ref"] { --cat: #4f6b80; }
+      @media (max-width: 1100px) { .services { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (max-width: 760px) { .services { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } }
+      @media (max-width: 680px) {
+        .home-hero { margin: 0 -2px 10px; padding: 16px 14px; }
+        .hh-stats { flex-wrap: nowrap; gap: 8px; }
+        .hh-stat { flex: 1 1 0; min-width: 0; padding: 8px 4px; }
+        .hh-stat b { font-size: 19px; }
+        .hh-stat span { font-size: 11px; }
+        .services .tile { padding: 12px; grid-template-columns: 36px minmax(0, 1fr); gap: 0 10px; align-items: center; min-height: 58px; }
+        .services .tile .tile-ico { width: 36px; height: 36px; grid-row: auto; }
+        .services .tile h3 { font-size: 14px; }
+        .services .tile .desc { display: none; }
+        .tile-badge { top: -6px; left: -6px; border: 2px solid var(--paper); }
+      }
     </style>
   </head>
   <body>
@@ -584,6 +627,12 @@
         <p id="auth-msg" class="msg" role="status"></p>
       </section>
 
+      <section class="home-hero hidden" id="home-hero" aria-label="ملخص يومك">
+        <div class="hh-top">
+          <div><small>مستشفى الرس العام · العيادات الخارجية</small><strong id="hh-hello">مرحباً</strong></div>
+        </div>
+        <div class="hh-stats" id="hh-stats"></div>
+      </section>
       <label class="search"
         ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
           <path d="m21 21-4.34-4.34" />
@@ -595,10 +644,12 @@
         <h2>الأنظمة والخدمات</h2>
         <span class="count" id="count">6 خدمات</span>
       </div>
-      <nav class="chips" aria-label="تصفية الخدمات">
-        <button class="chip active" type="button" data-filter="all" aria-pressed="true">جميع الخدمات</button>
-        <button class="chip" type="button" data-filter="active" aria-pressed="false">خدمات الحساب المعتمد</button>
-        <button class="chip" type="button" data-filter="data" aria-pressed="false">الأداء والرضا</button>
+      <nav class="chips" aria-label="تصنيف الخدمات">
+        <button class="chip active" type="button" data-cat="all" aria-pressed="true">الكل</button>
+        <button class="chip" type="button" data-cat="day" aria-pressed="false">عملي اليومي</button>
+        <button class="chip" type="button" data-cat="pt" aria-pressed="false">المراجعين</button>
+        <button class="chip" type="button" data-cat="data" aria-pressed="false">الأداء</button>
+        <button class="chip" type="button" data-cat="ref" aria-pressed="false">مراجع</button>
       </nav>
 
       <section class="services" id="services" aria-label="الخدمات">
@@ -913,7 +964,7 @@
     <script>
       (function () {
         const q = document.getElementById("search"),
-          buttons = [...document.querySelectorAll("[data-filter]")],
+          buttons = [...document.querySelectorAll("[data-cat]")],
           tiles = [...document.querySelectorAll(".tile")],
           count = document.getElementById("count"),
           empty = document.getElementById("empty"),
@@ -930,21 +981,41 @@
           return value.normalize("NFKC").toLowerCase().replace(/[أإآٱ]/g, "ا").replace(/[ً-ٰٟـ]/g, "").trim();
         }
         const cardText = new Map(tiles.map((tile) => [tile, searchText(tile.dataset.search + " " + tile.textContent)]));
+        /* تصنيف الخدمات حسب الشغل (التبويبات)، وترتيبها: عملي اليومي، المراجعين، الأداء، مراجع */
+        const CAT_OF = {
+          "صفحتي": "day", "المهام": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
+          "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt",
+          "تنسيق العمليات": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
+          "الأداء والمؤشرات": "data", "تقييم الأداء": "data", "إنتاجية الموظفين": "data", "رضا المريض": "data",
+        };
+        const CAT_ORDER = ["day", "pt", "data", "ref"];
+        const svcBox = document.getElementById("services");
+        tiles.forEach((t) => { const h = t.querySelector("h3"); t.dataset.cat = CAT_OF[(h ? h.textContent : "").trim()] || "ref"; });
+        const TITLE_ORDER = Object.keys(CAT_OF);
+        const rank = (t) => { const h = (t.querySelector("h3") || {}).textContent || ""; const i = TITLE_ORDER.indexOf(h.trim()); return CAT_ORDER.indexOf(t.dataset.cat) * 100 + (i < 0 ? 99 : i); };
+        tiles.map((t, i) => [t, rank(t), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).forEach(([t]) => svcBox.append(t));
+        let cat = "all";
+        try { const c = localStorage.getItem("opd_home_tab"); if (c && (c === "all" || CAT_ORDER.includes(c))) cat = c; } catch (e) {}
+        buttons.forEach((x) => { const on = x.dataset.cat === cat; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); });
         function render() {
           let n = 0;
+          const catHas = {};
           const term = searchText(q.value);
           tiles.forEach((t) => {
             const trial = t.dataset.group === "trial",
               approved = t.dataset.group === "active",
               previewRole = isAdmin ? view.value : null,
               allowed = isAdmin ? previewRole === "admin" || (!trial && previewRole !== "guest") : !trial && (!approved || accountApproved);
+            if (allowed) catHas[t.dataset.cat] = true;
             const ok =
               allowed &&
-              (filter === "all" || t.dataset.group === filter) &&
+              (cat === "all" || t.dataset.cat === cat) &&
               (!term || cardText.get(t).includes(term) || searchText(t.textContent).includes(term));
             t.classList.toggle("hidden", !ok);
             if (ok) n++;
           });
+          buttons.forEach((b) => b.classList.toggle("hidden", b.dataset.cat !== "all" && !catHas[b.dataset.cat]));
+          if (cat !== "all" && !catHas[cat] && Object.keys(catHas).length) { cat = "all"; buttons.forEach((x) => { const on = x.dataset.cat === "all"; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); }); return render(); }
           count.textContent = n + " " + (n === 1 ? "خدمة" : "خدمات");
           if (n === 0) {
             let reason = term ? "لا توجد خدمات مطابقة للبحث." : "لا توجد خدمات متاحة في هذا التصنيف.";
@@ -1273,7 +1344,8 @@
         });
         buttons.forEach((b) =>
           b.addEventListener("click", () => {
-            filter = b.dataset.filter;
+            cat = b.dataset.cat;
+            try { localStorage.setItem("opd_home_tab", cat); } catch (e) {}
             buttons.forEach((x) => {
               const on = x === b;
               x.classList.toggle("active", on);
@@ -1441,12 +1513,51 @@
           if (!error) await check();
         };
         /* تسجيل الخروج من المنصة على هذا الجهاز فقط، ثم تجهيز شاشة الدخول للمستخدم التالي */
+        /* الملخص العلوي: أرقام الموظف نفسه من opd_my_summary، تُحمّل بعد ظهور الخدمات */
+        async function loadHero() {
+          const hero = byId("home-hero");
+          if (!accountApproved) { hero.classList.add("hidden"); return; }
+          try {
+            const { data: s, error } = await api.rpc("opd_my_summary");
+            if (error || !s || !s.approved) return;
+            byId("hh-hello").textContent = "مرحباً " + String(s.name || "").trim().split(/\s+/)[0];
+            const items = [["مهامي المفتوحة", s.tasks_open || 0, "./tasks/"], ["مستحقة اليوم", s.tasks_due_today || 0, "./tasks/"]];
+            if (s.admin) items.push(["بانتظار اعتمادك", (s.perm_requests || 0) + (s.members_pending || 0) + (s.leaves_pending || 0), "./my/"]);
+            else items.push(["قوائم اليوم", (s.checklists_done || 0) + " / " + (s.checklists || 0), "./checklists/"]);
+            const box = byId("hh-stats");
+            box.replaceChildren();
+            for (const [label, val, href] of items) {
+              const a = document.createElement("a");
+              a.className = "hh-stat";
+              a.href = href;
+              const b = document.createElement("b");
+              b.textContent = String(val);
+              const sp = document.createElement("span");
+              sp.textContent = label;
+              a.append(b, sp);
+              box.append(a);
+            }
+            const badge = (href, n) => {
+              const t = tiles.find((x) => x.querySelector('a.go[href="' + href + '"]'));
+              if (!t) return;
+              let el = t.querySelector(".tile-badge");
+              if (!n) { if (el) el.remove(); return; }
+              if (!el) { el = document.createElement("span"); el.className = "tile-badge"; t.append(el); }
+              el.textContent = String(n);
+              el.setAttribute("aria-label", n + " معلق");
+            };
+            badge("./tasks/", s.tasks_open || 0);
+            if (s.admin) badge("./performance/", s.perf_new || 0);
+            hero.classList.remove("hidden");
+          } catch (e) {}
+        }
         const HOME_CACHE = "opd_home_cache";
         function homeCache(v) {
           try { if (v) localStorage.setItem(HOME_CACHE, JSON.stringify(v)); else localStorage.removeItem(HOME_CACHE); } catch (e) {}
         }
         async function signOutHere() {
           homeCache(null);
+          byId("home-hero").classList.add("hidden");
           await api.auth.signOut({ scope: "local" });
           currentUser = null;
           isAdmin = false;
@@ -2081,6 +2192,7 @@
               byId("auth-onboard").classList.add("hidden");
               byId("auth-user").classList.add("hidden");
               homeCache(null);
+              byId("home-hero").classList.add("hidden");
               render();
               return;
             }
@@ -2098,6 +2210,7 @@
               title.textContent = "استكمال التسجيل";
               info.textContent = "سجّل اسمك لطلب الاعتماد";
               homeCache(null);
+              byId("home-hero").classList.add("hidden");
               render();
               return;
             }
@@ -2105,6 +2218,7 @@
             isAdmin = data.role === "admin" && accountApproved;
             homeCache(accountApproved ? { approved: true } : null);
             render();
+            loadHero();
             byId("auth-user-status").textContent =
               user.email + " — " + (statusNames[data.status] || data.status);
             byId("auth-rejected").classList.toggle("hidden", data.status !== "rejected");
