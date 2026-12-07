@@ -400,7 +400,7 @@
           const y = curYear();
           for (let i = y; i >= 2025; i--) $("a-year").append(new Option("تقييم " + i + " (ديسمبر " + (i - 1) + " – نوفمبر " + i + ")", i));
         })();
-        $("a-year").onchange = () => loadAdmin();
+        $("a-year").onchange = () => { yearPicked = true; loadAdmin(); };
         const nameOf = (id) => (data?.staff || []).find((s) => s.id === id)?.name || "—";
         const clamp = (v) => Math.max(1, Math.min(5, Math.round(v * 100) / 100));
 
@@ -456,11 +456,20 @@
           return { sc, n, hours, strengths, weaknesses, contribs, reps, excluded: [...ex] };
         }
 
+        let yearPicked = false;
         async function loadAdmin() {
           const y = +$("a-year").value;
           const { data: d, error } = await api.rpc("opd_perf_admin_data", { p_year: y });
           if (error) return err(error);
+          // ديسمبر: سنة التقييم الجديدة تبدأ فاضية، فتُعرض السنة المنتهية تلقائياً أول مرة
+          if (!yearPicked && today().slice(5, 7) === "12" && !(d.reports || []).length && $("a-year").options.length > 1) {
+            yearPicked = true;
+            $("a-year").selectedIndex = 1;
+            return loadAdmin();
+          }
+          yearPicked = true;
           data = d;
+          api.rpc("opd_perf_mark_seen").then(() => {}, () => {});
           $("a-period").textContent = "فترة الاحتساب: " + d.from + " إلى " + d.to + " · ميثاق الأداء يُقبل قبل نهاية فبراير " + y + ".";
           drawPending();
           drawScores();

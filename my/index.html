@@ -125,7 +125,9 @@
             tile(adm, "طلبات صلاحيات", s.perm_requests, "../", s.perm_requests ? "red" : "");
             tile(adm, "حسابات بانتظار الاعتماد", s.members_pending, "../", s.members_pending ? "red" : "");
             tile(adm, "إجازات بانتظار الاعتماد", s.leaves_pending, "../staff/", s.leaves_pending ? "red" : "");
+            tile(adm, "تقارير داخلية جديدة", s.perf_new || 0, "../performance/", s.perf_new ? "red" : "");
             notifyIfMore("admin", "بانتظار المدير", (s.perm_requests || 0) + (s.members_pending || 0) + (s.leaves_pending || 0), "../my/");
+            notifyIfMore("perf", "تقارير داخلية جديدة", s.perf_new || 0, "../performance/");
           }
           const perms = new Set(s.perms || []);
           const svc = $("svc");
