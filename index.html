@@ -1441,7 +1441,12 @@
           if (!error) await check();
         };
         /* تسجيل الخروج من المنصة على هذا الجهاز فقط، ثم تجهيز شاشة الدخول للمستخدم التالي */
+        const HOME_CACHE = "opd_home_cache";
+        function homeCache(v) {
+          try { if (v) localStorage.setItem(HOME_CACHE, JSON.stringify(v)); else localStorage.removeItem(HOME_CACHE); } catch (e) {}
+        }
         async function signOutHere() {
+          homeCache(null);
           await api.auth.signOut({ scope: "local" });
           currentUser = null;
           isAdmin = false;
@@ -2075,6 +2080,7 @@
               byId("auth-login").classList.remove("hidden");
               byId("auth-onboard").classList.add("hidden");
               byId("auth-user").classList.add("hidden");
+              homeCache(null);
               render();
               return;
             }
@@ -2091,11 +2097,14 @@
             if (!data) {
               title.textContent = "استكمال التسجيل";
               info.textContent = "سجّل اسمك لطلب الاعتماد";
+              homeCache(null);
               render();
               return;
             }
             accountApproved = data.status === "approved";
             isAdmin = data.role === "admin" && accountApproved;
+            homeCache(accountApproved ? { approved: true } : null);
+            render();
             byId("auth-user-status").textContent =
               user.email + " — " + (statusNames[data.status] || data.status);
             byId("auth-rejected").classList.toggle("hidden", data.status !== "rejected");
@@ -2188,6 +2197,18 @@
           }
           b.textContent = "تنبيه: " + data.length + " طلب فيه إدخال يدوي يحتاج مراجعتك";
         }
+        /* عرض سريع: إذا الجلسة محفوظة وكان الحساب معتمداً في آخر زيارة، تظهر الخدمات فوراً
+           ثم يكمل check() التحقق ويحدّث العرض (كل صفحة خدمة تتحقق من الدخول والصلاحيات بنفسها). */
+        (function fastHome() {
+          try {
+            const c = JSON.parse(localStorage.getItem(HOME_CACHE) || "null");
+            const hasSession = Object.keys(localStorage).some((k) => /^sb-.*-auth-token$/.test(k));
+            if (c && c.approved && hasSession) {
+              accountApproved = true;
+              render();
+            }
+          } catch (e) {}
+        })();
         check();
         api.auth.onAuthStateChange(() => {
           setTimeout(check, 0);
