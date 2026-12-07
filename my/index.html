@@ -138,10 +138,7 @@
             return d.surg.concat(d.prog).filter((r) => !r.final).length + d.messages.filter((m) => m.status !== "تم").length;
           }]);
           if (s.admin || perms.has("eservices")) jobs.push(["es", "الخدمات الإلكترونية", "../eservices/", async () => {
-            const d = await fn("eservices", { action: "list" });
-            let n = 0;
-            for (const k of Object.keys(d.services || {})) n += (d.services[k] || []).filter((r) => r.status === "" || (r.status === "لم يتم" && !String(r.staffNote || "").trim() && /تجديد|تعديل/.test(k))).length;
-            return n + (d.messages || []).filter((m) => m.status !== "تم").length;
+            return (await fn("eservices", { action: "count" })).n || 0;
           }]);
           if (s.admin || perms.has("overdue_book") || perms.has("overdue_supervise")) {
             let ovd = null;

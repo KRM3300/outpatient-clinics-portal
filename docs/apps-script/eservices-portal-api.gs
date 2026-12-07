@@ -24,15 +24,22 @@ function doPost(e) {
   const secret = PropertiesService.getScriptProperties().getProperty('PORTAL_SECRET');
   if (!secret || String(req.secret || '') !== secret) return out({ ok: false, error: 'unauthorized' });
   try {
+    // [2026-12-07] عدّاد خفيف للرئيسية وقياس الأزمنة (المرحلة الأولى)
+    if (req.action === 'count') return out({ ok: true, data: portalCount_() });
+    if (req.action === 'timing') return out({ ok: true, data: portalTimingGet_() });
     if (req.action === 'list') {
+      const tList = Date.now();
       const data = portalList_();
+      portalTiming_('list', Date.now() - tList);
       data.me = req.actor ? portalActor_(req.actor) : '';
       return out({ ok: true, data: data });
     }
     if (req.action === 'editNote') return out({ ok: true, data: portalEditNote_(req) });
     if (req.action === 'update') {
       console.log('portal update: ' + JSON.stringify({ sheet: req.sheet, row: req.row, raw: req.raw, status: req.status, note: String(req.staffNote || '').slice(0, 80) }));
+      const tUpd = Date.now();
       const r = portalUpdate_(req);
+      portalTiming_('update', Date.now() - tUpd);
       console.log('portal update saved row ' + req.row);
       return out({ ok: true, data: r });
     }
@@ -312,7 +319,9 @@ function portalUpdate_(req) {
     if (sC) sh.getRange(row, sC).setValue(status);
     if (eC) sh.getRange(row, eC).setValue(employee);
     SpreadsheetApp.flush();
+    const tEdit = Date.now();
     portalRunEdit_(sh.getRange(row, sC || 1), status);
+    PORTAL_EDIT_MS_ = Date.now() - tEdit;
   } finally {
     lock.releaseLock();
   }
@@ -444,4 +453,39 @@ function setupPortalApi() {
     payload: JSON.stringify({ p_secret: secret })
   });
   console.log('register: ' + res.getResponseCode() + ' ' + res.getContentText());
+}
+
+/* [2026-12-07] المرحلة الأولى من تطوير الخدمات الإلكترونية: قياس زمن القراءة والحفظ.
+   آخر 300 عملية في ذاكرة السكربت المؤقتة (6 ساعات من آخر عملية)، بدون كتابة في الشيت. */
+var PORTAL_EDIT_MS_ = 0;
+function portalTiming_(action, ms) {
+  try {
+    const c = CacheService.getScriptCache();
+    const arr = JSON.parse(c.get('portal_timing_v1') || '[]');
+    arr.push([Date.now(), action, ms, action === 'update' ? PORTAL_EDIT_MS_ : 0]);
+    while (arr.length > 300) arr.shift();
+    c.put('portal_timing_v1', JSON.stringify(arr), 21600);
+  } catch (err) {}
+}
+function portalTimingGet_() {
+  const arr = JSON.parse(CacheService.getScriptCache().get('portal_timing_v1') || '[]');
+  const sum = {};
+  arr.forEach(x => { (sum[x[1]] = sum[x[1]] || { ms: [], edit: [] }).ms.push(x[2]); if (x[1] === 'update') sum[x[1]].edit.push(x[3]); });
+  const out = {};
+  Object.keys(sum).forEach(k => {
+    const v = sum[k].ms.slice().sort((a, b) => a - b), e = sum[k].edit;
+    out[k] = { n: v.length, avg: Math.round(v.reduce((a, b) => a + b, 0) / v.length), p90: v[Math.floor(v.length * 0.9)] || v[v.length - 1], max: v[v.length - 1],
+               editAvg: e.length ? Math.round(e.reduce((a, b) => a + b, 0) / e.length) : 0 };
+  });
+  return { since: arr.length ? new Date(arr[0][0]).toISOString() : '', summary: out, recent: arr.slice(-30) };
+}
+/* عدد المعلّق فقط (بدل نقل القائمة كاملة) لملخص الرئيسية وصفحتي */
+function portalCount_() {
+  const d = portalList_();
+  let n = 0;
+  Object.keys(d.services || {}).forEach(k => {
+    n += (d.services[k] || []).filter(r => r.status === '' || (r.status === 'لم يتم' && !String(r.staffNote || '').trim() && /تجديد|تعديل/.test(k))).length;
+  });
+  n += (d.messages || []).filter(x => x.status !== 'تم').length;
+  return { n: n, at: d.at };
 }

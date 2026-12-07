@@ -11,7 +11,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["list", "update", "msg", "search", "stats", "editNote"];
+const ACTIONS = ["list", "update", "msg", "search", "stats", "editNote", "count", "timing"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 // مفتاح الخدمة يحقنه Supabase تلقائياً (القديم أو الجديد) — لا يُكتب يدوياً
 function serviceKey(): string {
@@ -33,26 +33,26 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: auth } },
     auth: { persistSession: false },
   });
-  const perm = await sb.rpc("opd_has_perm", { p: "eservices" });
-  if (perm.error || perm.data !== true) return json({ ok: false, error: "not_authorized" }, 403);
-
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { body = {}; }
   if (!ACTIONS.includes(String(body.action))) return json({ ok: false, error: "unknown_action" }, 400);
 
-  if (body.action === "editNote") {
-    const check = await sb.rpc("opd_kpi_is_admin");
-    if (check.error || check.data !== true) return json({ ok: false, error: "تعديل الملاحظات متاح للمدير فقط" }, 403);
-  }
-
+  // [2026-12-07] التحققات تعمل بالتوازي بدل واحد بعد الثاني (أسرع لكل عملية، ونفس الشروط)
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
+  const needAdmin = body.action === "editNote" || body.action === "timing";
+  const [perm, check, who, mem, link] = await Promise.all([
+    sb.rpc("opd_has_perm", { p: "eservices" }),
+    needAdmin ? sb.rpc("opd_kpi_is_admin") : Promise.resolve({ data: true, error: null }),
+    sb.auth.getUser(),
+    sb.rpc("opd_my_full_name"),
+    admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle(),
+  ]);
+  if (perm.error || perm.data !== true) return json({ ok: false, error: "not_authorized" }, 403);
+  if (needAdmin && (check.error || check.data !== true)) return json({ ok: false, error: "هذا الإجراء متاح للمدير فقط" }, 403);
   // اسم الموظف من حسابه المعتمد في المنصة (لا يُقبل اسم من المتصفح)
-  const who = await sb.auth.getUser();
   const uid = who.data.user?.id;
   if (!uid) return json({ ok: false, error: "not_signed_in" }, 401);
-  const mem = await sb.rpc("opd_my_full_name");
   const actor = String(mem.data ?? "").trim() || String(who.data.user?.email ?? "");
-  const link = await admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle();
   const url = link.data?.script_url, secret = link.data?.secret;
   if (!url || !secret) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
 
