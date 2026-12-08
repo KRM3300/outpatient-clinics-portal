@@ -129,8 +129,18 @@
     <script>
       (() => {
         const { api, $, node, msg, fmt, fmtDate, today, addDays, start } = OPDKit;
-        const JOBS = { reception: "موظف عيادات (خدمة المراجعين)", carelink: "كير لينك", nurse: "تمريض", supervisor: "مشرف", tech_supervisor: "مشرف فني", scheduler: "موظف مواعيد", pe_agent: "موظف تجربة المريض", ops: "تنسيق العمليات", doctor: "طبيب", pharmacy: "صيدلية", radiology: "الأشعة", lab: "المختبر وبنك الدم", physio: "العلاج الطبيعي", comprehensive: "الخدمة الشاملة", med_coord: "التنسيق الطبي", fitness: "اللياقة الطبية", diabetes: "مركز السكر والغدد الصماء", dental: "مركز الأسنان", opd_director: "مدير العيادات الخارجية", other: "أخرى", trainee: "متدرب" };
-        const jobName = (j) => JOBS[j] || j || "بدون وظيفة";
+        const JOBS = { doctor: "طبيب", phc_doctor: "طبيب مركز صحي", reception: "موظف عيادات (خدمة المراجعين)", carelink: "كير لينك", nurse: "تمريض", supervisor: "مشرف", tech_supervisor: "مشرف فني", scheduler: "موظف مواعيد", pe_agent: "موظف تجربة المريض", ops: "تنسيق العمليات", doctor: "طبيب", pharmacy: "صيدلية", radiology: "الأشعة", lab: "المختبر وبنك الدم", physio: "العلاج الطبيعي", comprehensive: "الخدمة الشاملة", med_coord: "التنسيق الطبي", fitness: "اللياقة الطبية", diabetes: "مركز السكر والغدد الصماء", dental: "مركز الأسنان", opd_director: "مدير العيادات الخارجية", other: "أخرى", trainee: "متدرب" };
+        const ROLES = { pending: "بانتظار التحديد", doctor: "طبيب", phc_doctor: "طبيب مركز صحي", nurse: "تمريض", scheduler: "موظف مواعيد", supervisor: "مشرف", admin: "مدير النظام" };
+        /* نفس تقسيم صفحة «الصلاحيات والاعتماد» في الرئيسية (الدور ثم الوظيفة) */
+        const jobName = (m) => {
+          if (m.role === "phc_doctor" || m.job === "phc_doctor") return "طبيب مركز صحي";
+          if (m.role === "doctor" || m.job === "doctor") return "طبيب";
+          if (m.role === "nurse" || m.job === "nurse") return "تمريض";
+          if (m.role === "scheduler" || ["reception", "carelink"].includes(m.job)) return "موظف العيادات الخارجية";
+          if (m.role === "supervisor" || m.job === "supervisor") return "مشرف";
+          const g = JOBS[m.job] || ROLES[m.role] || "أخرى";
+          return g === "موظف مواعيد" ? "موظف العيادات الخارجية" : g;
+        };
         const SCOPE = { all: "الكل", health: "الممارس الصحي", assigned: "اللي عنده تكليف", optional: "اختياري" };
         let my = null, adm = null;
 
@@ -208,9 +218,9 @@
           for (const t of adm.types.filter((x) => x.active)) sel.append(new Option(t.name, String(t.id)));
           if (cur && [...sel.options].some((o) => o.value === cur)) sel.value = cur;
           const js = $("aJob"), cj = js.value, byJob = new Map();
-          for (const m of adm.members) byJob.set(m.job || "", (byJob.get(m.job || "") || 0) + 1);
+          for (const m of adm.members) byJob.set(jobName(m), (byJob.get(jobName(m)) || 0) + 1);
           js.replaceChildren(new Option("كل الوظائف", ""));
-          for (const [j, n] of [...byJob].sort((a, b) => jobName(a[0]).localeCompare(jobName(b[0]), "ar"))) js.append(new Option(jobName(j) + " (" + n + ")", j || "_none"));
+          for (const [j, n] of [...byJob].sort((a, b) => a[0].localeCompare(b[0], "ar"))) js.append(new Option(j + " (" + n + ")", j));
           if (cj && [...js.options].some((o) => o.value === cj)) js.value = cj;
           drawMatrix(); drawOld(); drawTypes();
         }
@@ -225,7 +235,7 @@
           const rows = [];
           for (const m of adm.members) {
             const docs = adm.docs.filter((d) => d.user_id === m.user_id && d.type_id === t.id);
-            if (jf && (m.job || "_none") !== jf && (m.job || "") !== jf) continue;
+            if (jf && jobName(m) !== jf) continue;
             const req = applies(t, m);
             if (!req && !docs.length) continue;
             const [label, color, key] = status({ ...t, required: req }, docs);
@@ -235,7 +245,7 @@
             const files = node("div");
             for (const d of docs) { const a = node("a", d.title || "فتح الملف"); a.href = "https://drive.google.com/file/d/" + encodeURIComponent(d.drive_id) + "/view"; a.target = "_blank"; a.rel = "noopener"; files.append(a, document.createTextNode(" ")); }
             const tag = node("span", label, "tag " + color);
-            rows.push([m.name, m.employee_no || "", jobName(m.job), tag, docs.length ? fmt(docs[0].uploaded_at) : "—", files]);
+            rows.push([m.name, m.employee_no || "", jobName(m), tag, docs.length ? fmt(docs[0].uploaded_at) : "—", files]);
           }
           const total = counts.ok + counts.soon + counts.expired + counts.missing, done = counts.ok + counts.soon;
           const pct = total ? Math.round((done / total) * 100) : 0;

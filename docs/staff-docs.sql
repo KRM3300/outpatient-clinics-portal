@@ -133,7 +133,7 @@ begin
   return jsonb_build_object(
     'types', coalesce((select jsonb_agg(to_jsonb(t) order by t.sort, t.id) from public.opd_doc_types t), '[]'::jsonb),
     'members', coalesce((select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', m.full_name, 'employee_no', m.employee_no,
-        'job', m.job_title, 'nature', (select nature from public.opd_member_nature n where n.user_id = m.user_id)) order by m.full_name)
+        'job', m.job_title, 'role', m.role, 'nature', (select nature from public.opd_member_nature n where n.user_id = m.user_id)) order by m.full_name)
       from public.opd_appt_members m where m.status = 'approved'), '[]'::jsonb),
     'docs', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'user_id', d.user_id, 'type_id', d.type_id, 'title', d.title,
         'expiry', d.expiry, 'doc_year', d.doc_year, 'file_name', d.file_name, 'drive_id', d.drive_id, 'uploaded_at', d.uploaded_at,
