@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>مستنداتي | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 13.5px; }
+      .tag { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-alt); font-weight: 600; white-space: nowrap; }
+      .tag.red { background: #fde8e6; color: #9b2c1f; border-color: #f3b8b0; }
+      .tag.green { background: #e7f5ec; color: #1f6b3f; border-color: #b6dfc5; }
+      .tag.amber { background: #fff4e5; color: #8a5300; border-color: #f0c27a; }
+      .dt { border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; background: #fff; }
+      .dt h3 { margin: 0 0 6px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 17px; }
+      .files { display: grid; gap: 6px; margin: 8px 0; }
+      .files .f { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13.5px; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+      .up { display: grid; gap: 8px; margin-top: 8px; }
+      .up input, .up select { margin: 0; }
+      .up button { margin: 0; min-height: 46px; }
+      .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
+      .bar select, .bar input { width: auto; min-width: 150px; margin: 0; }
+      .bar button { margin: 0; }
+      .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+      .sum div { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; text-align: center; }
+      .sum b { display: block; font-size: 22px; }
+      .sum span { font-size: 12.5px; color: var(--ink-soft); }
+      .tw { overflow-x: auto; }
+      table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+      table.t th { text-align: right; color: var(--ink-soft); font-weight: 500; border-bottom: 1px solid var(--line-strong); padding: 7px 6px; white-space: nowrap; }
+      table.t td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      .ty { display: grid; grid-template-columns: minmax(140px, 1.4fr) repeat(4, auto) minmax(110px, 1fr) auto; gap: 6px 10px; align-items: center; border-bottom: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
+      .ty input[type=text], .ty select { margin: 0; }
+      .ty label { display: flex; gap: 4px; align-items: center; margin: 0; white-space: nowrap; }
+      .ty button { margin: 0; }
+      @media (max-width: 760px) { .ty { grid-template-columns: 1fr 1fr; } .ty .nm { grid-column: 1 / -1; } }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>مستنداتي</h1>
+          <p>ارفع مستنداتك المطلوبة (PDF)، وتابع تواريخ انتهائها</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لحساب معتمد في المنصة.</p></section>
+      <div id="app" class="hidden">
+        <section class="card" id="natureCard" hidden>
+          <h2>طبيعة عملك</h2>
+          <p class="muted">بعض المستندات مطلوبة من الممارس الصحي فقط (مثل التصنيف المهني).</p>
+          <div class="bar"><select id="nature" aria-label="طبيعة العمل"><option value="">اختر</option><option value="health">ممارس صحي</option><option value="admin">إداري</option></select><button id="natureSave" type="button">حفظ</button></div>
+        </section>
+        <section class="card">
+          <h2>مستنداتي</h2>
+          <p class="muted">الملف PDF وحجمه أقل من 10 ميجا. ينحفظ في درايف العيادات الخارجية، ويطلع لمدير العيادات الخارجية فقط.</p>
+          <div id="myTypes"><p class="muted">جاري التحميل…</p></div>
+        </section>
+
+        <div id="adminView" hidden>
+          <section class="card">
+            <h2>متابعة المستندات</h2>
+            <div class="bar">
+              <select id="aType" aria-label="المستند"></select>
+              <select id="aStatus" aria-label="الحالة"><option value="">كل الحالات</option><option value="missing">ناقص</option><option value="soon">ينتهي خلال شهر</option><option value="expired">منتهي</option><option value="ok">مرفوع</option></select>
+              <input id="aQ" type="search" placeholder="بحث بالاسم أو الرقم" aria-label="بحث" />
+            </div>
+            <div class="sum" id="aSum"></div>
+            <div id="aTable"></div>
+          </section>
+          <section class="card" id="oldCard" hidden>
+            <h2>ملفات عمرها أكثر من سنة</h2>
+            <p class="muted">اختر اللي تبي تحذفه. الحذف يرسله لسلة الدرايف، وتقدر ترجعه خلال 30 يوم. «أبقِها» يأجل السؤال عنها سنة.</p>
+            <div id="oldList"></div>
+            <div class="bar"><button id="oldDel" type="button">حذف المحدد</button><button id="oldKeep" type="button" class="alt">أبقِ المحدد سنة</button></div>
+          </section>
+          <section class="card">
+            <details>
+              <summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">أنواع المستندات</summary>
+              <p class="muted">فعّل النوع وقت ما تطلبه. «تاريخ انتهاء» يطلب من الموظف تاريخ الانتهاء ويجيكم تنبيه قبل شهر. «أكثر من ملف» للدورات وغيرها.</p>
+              <div id="types"></div>
+              <div class="bar"><input id="newType" type="text" maxlength="80" placeholder="نوع جديد" aria-label="نوع جديد" /><button id="addType" type="button" class="alt">إضافة</button></div>
+            </details>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, fmt, fmtDate, today, addDays, start } = OPDKit;
+        const SCOPE = { all: "الكل", health: "الممارس الصحي", assigned: "اللي عنده تكليف", optional: "اختياري" };
+        let my = null, adm = null;
+
+        function status(type, docs) {
+          if (!docs.length) return type.required ? ["ناقص", "red", "missing"] : ["اختياري", "", "opt"];
+          if (!type.has_expiry) return ["مرفوع", "green", "ok"];
+          const exp = docs.map((d) => d.expiry).filter(Boolean).sort().pop();
+          if (!exp) return ["مرفوع", "green", "ok"];
+          if (exp < today()) return ["منتهي " + fmtDate(exp), "red", "expired"];
+          if (exp <= addDays(today(), 30)) return ["ينتهي " + fmtDate(exp), "amber", "soon"];
+          return ["ساري لين " + fmtDate(exp), "green", "ok"];
+        }
+
+        async function fn(body) {
+          const { data, error } = await api.functions.invoke("staffdocs", { body });
+          if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch {} throw new Error(m); }
+          if (!data || !data.ok) throw new Error((data && data.error) || "تعذر الاتصال");
+          return data.data;
+        }
+        const toB64 = (file) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1] || ""); r.onerror = rej; r.readAsDataURL(file); });
+
+        /* ===== الموظف ===== */
+        async function loadMine() {
+          const { data, error } = await api.rpc("opd_docs_my");
+          if (error) return msg(error.message);
+          my = data;
+          const needNature = (my.types || []).some((t) => t.scope === "health");
+          $("natureCard").hidden = !needNature;
+          if (needNature) $("nature").value = my.nature || "";
+          const box = $("myTypes"); box.replaceChildren();
+          if (!(my.types || []).length) return box.append(node("p", "ما فيه مستندات مطلوبة الحين.", "muted"));
+          for (const t of my.types) box.append(typeCard(t, (my.docs || []).filter((d) => d.type_id === t.id)));
+        }
+        function typeCard(t, docs) {
+          const c = node("div", null, "dt");
+          const [label, color] = status(t, docs);
+          const h = node("h3"); h.append(node("span", t.name), node("span", label, "tag " + color)); c.append(h);
+          if (docs.length) {
+            const f = node("div", null, "files");
+            for (const d of docs) { const r = node("div", null, "f"); r.append(node("b", d.title || d.file_name), node("span", "رُفع " + fmt(d.uploaded_at))); if (d.expiry) r.append(node("span", "ينتهي " + fmtDate(d.expiry))); if (d.doc_year) r.append(node("span", "سنة " + d.doc_year)); f.append(r); }
+            c.append(f);
+          }
+          const up = node("div", null, "up");
+          const file = node("input"); file.type = "file"; file.accept = "application/pdf,.pdf"; file.setAttribute("aria-label", "ملف PDF");
+          up.append(file);
+          let title = null, exp = null, yr = null;
+          if (t.multi && !t.yearly) { title = node("input"); title.type = "text"; title.maxLength = 120; title.placeholder = t.name === "الدورات التدريبية" ? "اسم الدورة" : "اسم المستند"; title.setAttribute("aria-label", "اسم المستند"); up.append(title); }
+          if (t.yearly) { yr = node("select"); yr.setAttribute("aria-label", "السنة"); const y = new Date().getFullYear(); for (let i = 0; i < 4; i++) yr.append(new Option(String(y - i), String(y - i))); up.append(yr); }
+          if (t.has_expiry) { const l = node("label"); l.append(node("span", "تاريخ انتهاء الشهادة")); exp = node("input"); exp.type = "date"; l.append(exp); up.append(l); }
+          const b = node("button", docs.length && !t.multi ? "استبدال الملف" : "رفع الملف"); b.type = "button";
+          b.onclick = async () => {
+            const f = file.files && file.files[0];
+            if (!f) return msg("اختر ملف PDF.");
+            if (f.size > 10 * 1024 * 1024) return msg("حجم الملف لازم يكون أقل من 10 ميجا.");
+            if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) return msg("الملف لازم يكون PDF.");
+            if (title && !title.value.trim()) return msg("اكتب اسم المستند.");
+            if (exp && !exp.value) return msg("اكتب تاريخ انتهاء الشهادة.");
+            b.disabled = true; msg("جاري رفع الملف…");
+            try {
+              await fn({ action: "upload", type_id: t.id, b64: await toB64(f), title: title ? title.value.trim() : null, expiry: exp ? exp.value : null, doc_year: yr ? Number(yr.value) : null });
+              msg("تم رفع الملف."); await loadMine();
+            } catch (e) { msg(e.message); }
+            finally { b.disabled = false; }
+          };
+          up.append(b); c.append(up);
+          return c;
+        }
+
+        /* ===== المدير ===== */
+        async function loadAdmin() {
+          const { data, error } = await api.rpc("opd_docs_admin");
+          if (error) return msg(error.message);
+          adm = data; $("adminView").hidden = false;
+          const sel = $("aType"), cur = sel.value; sel.replaceChildren();
+          for (const t of adm.types.filter((x) => x.active)) sel.append(new Option(t.name, String(t.id)));
+          if (cur && [...sel.options].some((o) => o.value === cur)) sel.value = cur;
+          drawMatrix(); drawOld(); drawTypes();
+        }
+        function applies(t, m) { return t.scope === "all" || (t.scope === "health" && m.nature === "health"); }
+        function drawMatrix() {
+          const t = adm.types.find((x) => String(x.id) === $("aType").value);
+          const box = $("aTable"), sum = $("aSum"); box.replaceChildren(); sum.replaceChildren();
+          if (!t) return box.append(node("p", "فعّل نوع مستند من «أنواع المستندات».", "muted"));
+          const q = $("aQ").value.trim(), f = $("aStatus").value;
+          const counts = { missing: 0, soon: 0, expired: 0, ok: 0 };
+          const rows = [];
+          for (const m of adm.members) {
+            const docs = adm.docs.filter((d) => d.user_id === m.user_id && d.type_id === t.id);
+            const req = applies(t, m);
+            if (!req && !docs.length) continue;
+            const [label, color, key] = status({ ...t, required: req }, docs);
+            if (counts[key] !== undefined) counts[key]++;
+            if (f && key !== f) continue;
+            if (q && !(String(m.name || "") + " " + String(m.employee_no || "")).includes(q)) continue;
+            const files = node("div");
+            for (const d of docs) { const a = node("a", d.title || "فتح الملف"); a.href = "https://drive.google.com/file/d/" + encodeURIComponent(d.drive_id) + "/view"; a.target = "_blank"; a.rel = "noopener"; files.append(a, document.createTextNode(" ")); }
+            const tag = node("span", label, "tag " + color);
+            rows.push([m.name, m.employee_no || "", tag, docs.length ? fmt(docs[0].uploaded_at) : "—", files]);
+          }
+          const k = (label, n) => { const d = node("div"); d.append(node("b", String(n)), node("span", label)); sum.append(d); };
+          k("مرفوع", counts.ok); k("ينتهي خلال شهر", counts.soon); k("منتهي", counts.expired); k("ناقص", counts.missing);
+          if (!rows.length) return box.append(node("p", "ما فيه نتائج.", "muted"));
+          box.append(OPDKit.table(["الموظف", "الرقم", "الحالة", "آخر رفع", "الملف"], rows));
+        }
+        function drawOld() {
+          const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
+          const old = adm.docs.filter((d) => d.uploaded_at < yearAgo && (!d.keep_until || d.keep_until < today()));
+          $("oldCard").hidden = !old.length;
+          const box = $("oldList"); box.replaceChildren();
+          const nameOf = new Map(adm.members.map((m) => [m.user_id, m.name])), typeOf = new Map(adm.types.map((t) => [t.id, t.name]));
+          for (const d of old) { const l = node("label"); l.style.cssText = "display:flex;gap:8px;align-items:center;margin:4px 0"; const cb = node("input"); cb.type = "checkbox"; cb.value = d.id; l.append(cb, node("span", (nameOf.get(d.user_id) || "—") + " · " + (typeOf.get(d.type_id) || "") + (d.title ? " · " + d.title : "") + " · " + fmtDate(d.uploaded_at.slice(0, 10)))); box.append(l); }
+        }
+        const picked = () => [...$("oldList").querySelectorAll("input:checked")].map((x) => Number(x.value));
+        function drawTypes() {
+          const box = $("types"); box.replaceChildren();
+          for (const t of adm.types) {
+            const r = node("div", null, "ty");
+            const nm = node("input"); nm.type = "text"; nm.value = t.name; nm.maxLength = 80; nm.className = "nm"; nm.setAttribute("aria-label", "اسم النوع");
+            const ck = (label, v) => { const l = node("label"); const c = node("input"); c.type = "checkbox"; c.checked = !!v; l.append(c, node("span", label)); return [l, c]; };
+            const [lA, cA] = ck("مفعّل", t.active), [lE, cE] = ck("تاريخ انتهاء", t.has_expiry), [lM, cM] = ck("أكثر من ملف", t.multi), [lY, cY] = ck("سنوي", t.yearly);
+            const sc = node("select"); sc.setAttribute("aria-label", "على مين"); for (const k in SCOPE) sc.append(new Option(SCOPE[k], k)); sc.value = t.scope;
+            const sv = node("button", "حفظ", "alt"); sv.type = "button";
+            sv.onclick = async () => { const r2 = await api.rpc("opd_docs_type_save", { p_id: t.id, p_name: nm.value, p_has_expiry: cE.checked, p_multi: cM.checked, p_scope: sc.value, p_yearly: cY.checked, p_active: cA.checked, p_sort: t.sort }); if (r2.error) return msg(r2.error.message); msg("تم الحفظ."); await loadAdmin(); };
+            r.append(nm, lA, lE, lM, lY, sc, sv); box.append(r);
+          }
+        }
+
+        start({ onReady: async () => {
+          await loadMine();
+          $("natureSave").onclick = async () => { const r = await api.rpc("opd_docs_set_nature", { p_nature: $("nature").value }); if (r.error) return msg(r.error.message); msg("تم الحفظ."); loadMine(); };
+          const a = await api.rpc("opd_kpi_is_admin");
+          if (a.data === true) {
+            $("aType").onchange = drawMatrix; $("aStatus").onchange = drawMatrix; $("aQ").oninput = drawMatrix;
+            $("addType").onclick = async () => { const n = $("newType").value.trim(); if (n.length < 2) return; const r = await api.rpc("opd_docs_type_save", { p_id: null, p_name: n, p_has_expiry: false, p_multi: false, p_scope: "all", p_yearly: false, p_active: false, p_sort: 100 }); if (r.error) return msg(r.error.message); $("newType").value = ""; loadAdmin(); };
+            $("oldDel").onclick = async () => { const ids = picked(); if (!ids.length) return; if (!confirm("حذف " + ids.length + " ملف (لسلة الدرايف)؟")) return; try { const r = await fn({ action: "trash", ids }); msg("تم حذف " + r.trashed + " ملف."); loadAdmin(); } catch (e) { msg(e.message); } };
+            $("oldKeep").onclick = async () => { const ids = picked(); if (!ids.length) return; const r = await api.rpc("opd_docs_keep", { p_ids: ids }); if (r.error) return msg(r.error.message); msg("تم التأجيل سنة."); loadAdmin(); };
+            await loadAdmin();
+          }
+        } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>

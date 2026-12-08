@@ -119,6 +119,14 @@
           tile(mine, "قوائم التحقق اليوم", s.checklists_done + " / " + s.checklists, "../checklists/", s.checklists && s.checklists_done < s.checklists ? "red" : "green");
           tile(mine, "أحداث اليوم", s.events_today, "../calendar/");
           notifyIfMore("tasks", "مهامي المفتوحة", s.tasks_open, "../tasks/");
+          /* [2026-12-08] مستنداتي: الناقص + اللي ينتهي خلال شهر */
+          let dc = null;
+          try { dc = (await api.rpc("opd_docs_counts")).data; } catch (e) {}
+          if (dc) {
+            const need = (dc.missing || 0) + (dc.expiring || 0);
+            tile(mine, "مستنداتي المطلوبة", need, "../staff-docs/", need ? "red" : "green");
+            notifyIfMore("docs", "مستنداتي المطلوبة", need, "../staff-docs/");
+          }
           if (s.admin) {
             hide("adminCard", true);
             const adm = $("adm"); adm.replaceChildren();
@@ -131,6 +139,8 @@
             tile(adm, "طلبات الاعتماد", approvals, "../#approvals", approvals ? "red" : "");
             tile(adm, "إجازات بانتظار الاعتماد", s.leaves_pending, "../staff/", s.leaves_pending ? "red" : "");
             tile(adm, "تقارير داخلية جديدة", s.perf_new || 0, "../performance/", s.perf_new ? "red" : "");
+            if (dc && dc.admin_expiring) tile(adm, "مستندات موظفين تنتهي خلال شهر", dc.admin_expiring, "../staff-docs/", "red");
+            if (dc && dc.admin_old) tile(adm, "ملفات مستندات عمرها فوق سنة", dc.admin_old, "../staff-docs/", "red");
             notifyIfMore("admin", "بانتظار المدير", approvals + (s.leaves_pending || 0), approvals ? "../#approvals" : "../staff/");
             notifyIfMore("perf", "تقارير داخلية جديدة", s.perf_new || 0, "../performance/");
           }

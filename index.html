@@ -687,6 +687,16 @@
           <p class="desc">المقدمة والأسئلة الشائعة، الحضور والانصراف، والمقترحات. وللمدير: اعتماد فترات التدريب والتقييم.</p>
           <a class="go" href="./trainee/">فتح البوابة</a>
         </article>
+        <article class="tile" data-group="active" data-search="مستنداتي مستندات شهادات BLS تصنيف دورات رفع ملف">
+          <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" /><path d="M14 3v5h5" /><path d="M12 17v-6" /><path d="m9 14 3-3 3 3" /></svg></span>
+          <div class="tile-top">
+            <h3>مستنداتي</h3>
+            <span class="state">خدمة معتمدة</span>
+          </div>
+          <div class="en">My Documents</div>
+          <p class="desc">ارفع مستنداتك المطلوبة مثل شهادة BLS، وتابع تواريخ انتهائها.</p>
+          <a class="go" href="./staff-docs/">فتح مستنداتي</a>
+        </article>
         <article class="tile" data-group="active" data-search="قوائم التحقق اليومية افتتاح إغلاق جولة المشرف">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" /></svg></span>
           <div class="tile-top">
@@ -1017,7 +1027,7 @@
         const cardText = new Map(tiles.map((tile) => [tile, searchText(tile.dataset.search + " " + tile.textContent)]));
         /* تصنيف الخدمات حسب الشغل (التبويبات)، وترتيبها: عملي اليومي، المراجعين، الأداء، مراجع */
         const CAT_OF = {
-          "صفحتي": "day", "المهام": "day", "بوابة المتدرب": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
+          "صفحتي": "day", "المهام": "day", "بوابة المتدرب": "day", "مستنداتي": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
           "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt",
           "تنسيق العمليات": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
           "الأداء والمؤشرات": "data", "تقييم الأداء": "data", "إنتاجية الموظفين": "data", "رضا المريض": "data",
@@ -1222,6 +1232,7 @@
           "التصفح كـ": "Preview as",
           "اعرض الخدمات كـ": "Show services as",
           "بوابة المتدرب": "Trainee portal",
+          "مستنداتي": "My documents",
           "متدرب": "Trainee",
           "معاينة المنصة كدور آخر": "Preview the portal as another role",
           "رجوع لعرض المدير": "Back to admin view",
