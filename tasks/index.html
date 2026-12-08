@@ -19,7 +19,18 @@
       .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
       .col { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
       .col.over { outline: 2px dashed var(--action); }
-      .col.empty { min-height: 0; }
+      .col.empty { min-height: 0; padding: 8px 10px; }
+      .col.empty h3 { margin: 0; color: var(--ink-soft); }
+      .col h3 .cnt { display: inline-flex; gap: 6px; align-items: center; }
+      .pill.late { background: #fde8e6; color: #9b2c1f; border-color: #f3b8b0; }
+      .tcard.is-late { border-inline-start: 4px solid #c0392b; }
+      .tcard .owner { font-weight: 700; color: var(--brand, #1e3a5f); font-size: 14px; margin-bottom: 2px; }
+      .tcard .upd { display: grid; gap: 2px; font-size: 12.5px; color: var(--ink-soft); margin-top: 6px; }
+      .tcard .upd .note { color: var(--ink); }
+      .fold { width: 100%; min-height: 40px; margin: 0; }
+      .who-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; }
+      .who-chips .chip { flex: 0 0 auto; min-height: 40px; margin: 0; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); font-weight: 600; }
+      .who-chips .chip[aria-pressed="true"] { background: var(--brand, #1e3a5f); color: #fff; border-color: transparent; }
       .group-h { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 18px 0 10px; }
       .group-h:first-child { margin-top: 0; }
       .col h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; }
@@ -133,13 +144,20 @@
         const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
         const SRC = { other: "عامة", nc: "عدم التزام", pe: "تجربة المريض", audit: "تدقيق", meeting: "اجتماع", capa: "إجراء تصحيحي" };
         const REC = { "": "لا تتكرر", daily: "يومياً", weekly: "أسبوعياً", monthly: "شهرياً" };
-        let me = null, manage = false, names = [], nameOf = new Map(), tasks = [];
+        let me = null, manage = false, names = [], nameOf = new Map(), tasks = [], lastNote = new Map(), pickWho = "", openDone = new Set();
 
         async function load() {
           const since = new Date(Date.now() - 14 * 864e5).toISOString();
           const { data, error } = await api.from("opd_tasks").select("*").or("status.neq.done,done_at.gte." + since).order("due", { ascending: true, nullsFirst: false }).limit(1000);
           if (error) return msg(error.message);
           tasks = data || [];
+          /* آخر تعليق لكل مهمة (للقسم «كلّفت بها غيري») */
+          lastNote = new Map();
+          const ids = tasks.filter((t) => t.created_by === me && t.assignee !== me).map((t) => t.id);
+          if (ids.length) {
+            const { data: cm } = await api.from("opd_task_comments").select("task_id,body,created_at").in("task_id", ids.slice(0, 300)).order("created_at", { ascending: false }).limit(1000);
+            for (const c of cm || []) if (!lastNote.has(c.task_id)) lastNote.set(c.task_id, c);
+          }
           draw();
           const h = location.hash.slice(1);
           if (h) { const t = tasks.find((x) => x.id === h); if (t) openTask(t); history.replaceState(null, "", location.pathname); }
@@ -149,19 +167,39 @@
           return tasks.filter((t) => (sc === "both" ? t.assignee === me || t.created_by === me : sc === "mine" ? t.assignee === me : sc === "created" ? t.created_by === me && t.assignee !== me : true)
             && (!w || t.assignee === w) && (!q || t.title.includes(q)));
         }
-        /* [2026-12-08] العرض الافتراضي قسمين: «مهامي» ثم «كلّفت بها غيري»، كل قسم بأعمدته */
-        function boardFor(list) {
+        /* [2026-12-08] العرض الافتراضي قسمين: «مهامي» ثم «كلّفت بها غيري»، كل قسم بأعمدته.
+           المتأخرة أول كل عمود، العمود الفاضي سطر واحد، و«منجزة» تطلع رقم فقط وتنفتح بالضغط */
+        const isLate = (t) => t.status !== "done" && t.due && t.due < today();
+        function sortCol(a, b) {
+          const la = isLate(a) ? 0 : 1, lb = isLate(b) ? 0 : 1;
+          if (la !== lb) return la - lb;
+          return String(a.due || "9999").localeCompare(String(b.due || "9999"));
+        }
+        function boardFor(list, key, delegated) {
           const b = node("div", null, "board");
           for (const [k, label] of COLS) {
             const col = node("div", null, "col"); col.dataset.s = k;
-            const items = list.filter((t) => t.status === k);
+            const items = list.filter((t) => t.status === k).sort(sortCol);
+            const late = items.filter(isLate).length;
             if (!items.length) col.classList.add("empty");
-            const h = node("h3"); h.append(node("span", label), node("span", String(items.length), "pill")); col.append(h);
+            const h = node("h3"); h.append(node("span", label));
+            const cnt = node("span", null, "cnt");
+            if (late) cnt.append(node("span", late + " متأخرة", "pill late"));
+            cnt.append(node("span", String(items.length), "pill"));
+            h.append(cnt); col.append(h);
             col.ondragover = (e) => { e.preventDefault(); col.classList.add("over"); };
             col.ondragleave = () => col.classList.remove("over");
             col.ondrop = (e) => { e.preventDefault(); col.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"); const t = tasks.find((x) => x.id === id); if (t && t.status !== k) move(t, k); };
-            for (const t of items) col.append(card(t));
-            if (!items.length) col.append(node("p", "—", "muted"));
+            const foldKey = key + ":" + k;
+            if (k === "done" && items.length) {
+              const shown = openDone.has(foldKey);
+              const tg = node("button", shown ? "إخفاء المنجزة" : "عرض المنجزة (" + items.length + ")", "alt fold");
+              tg.type = "button"; tg.setAttribute("aria-expanded", String(shown));
+              tg.onclick = () => { shown ? openDone.delete(foldKey) : openDone.add(foldKey); draw(); };
+              col.append(tg);
+              if (!shown) { b.append(col); continue; }
+            }
+            for (const t of items) col.append(card(t, delegated));
             b.append(col);
           }
           return b;
@@ -169,20 +207,47 @@
         function draw() {
           const wrap = $("board"); wrap.replaceChildren();
           const list = visible();
-          if ($("scope").value !== "both") { wrap.append(boardFor(list)); return; }
-          const groups = [["مهامي", list.filter((t) => t.assignee === me)], ["كلّفت بها غيري", list.filter((t) => t.assignee !== me)]];
-          for (const [title, items] of groups) {
+          if ($("scope").value !== "both") { wrap.append(boardFor(list, "one", $("scope").value === "created")); return; }
+          const mine = list.filter((t) => t.assignee === me), deleg = list.filter((t) => t.assignee !== me);
+          const head = (title, items) => {
             const open = items.filter((t) => t.status !== "done").length;
             const h = node("h2", null, "group-h"); h.append(node("span", title), node("span", open + " مفتوحة", "pill"));
-            wrap.append(h, boardFor(items));
+            return h;
+          };
+          wrap.append(head("مهامي", mine), boardFor(mine, "mine", false));
+          wrap.append(head("كلّفت بها غيري", deleg));
+          /* أزرار الموظفين: اضغط الاسم تطلع مهامه فقط */
+          const people = [...new Set(deleg.map((t) => t.assignee))];
+          if (pickWho && !people.includes(pickWho)) pickWho = "";
+          if (people.length > 1) {
+            const bar = node("div", null, "who-chips"); bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "الموظف");
+            const chip = (id, label, n) => { const c = node("button", label + " " + n, "chip"); c.type = "button"; c.setAttribute("aria-pressed", String(pickWho === id)); c.onclick = () => { pickWho = id; draw(); }; return c; };
+            bar.append(chip("", "الكل", deleg.filter((t) => t.status !== "done").length));
+            for (const id of people.sort((a, b) => (nameOf.get(a) || "").localeCompare(nameOf.get(b) || "", "ar")))
+              bar.append(chip(id, nameOf.get(id) || "—", deleg.filter((t) => t.assignee === id && t.status !== "done").length));
+            wrap.append(bar);
           }
+          wrap.append(boardFor(pickWho ? deleg.filter((t) => t.assignee === pickWho) : deleg, "deleg", true));
         }
-        function card(t) {
-          const c = node("div", null, "tcard"); c.draggable = true; c.tabIndex = 0;
+        function ago(ts) {
+          const d = Math.floor((Date.now() - new Date(ts).getTime()) / 864e5);
+          return d <= 0 ? "اليوم" : d === 1 ? "أمس" : d === 2 ? "قبل يومين" : "قبل " + d + " أيام";
+        }
+        function card(t, delegated) {
+          const c = node("div", null, "tcard" + (isLate(t) ? " is-late" : "")); c.draggable = true; c.tabIndex = 0;
           c.ondragstart = (e) => e.dataTransfer.setData("text/plain", t.id);
+          if (delegated) c.append(node("div", "المكلّف: " + (nameOf.get(t.assignee) || "—"), "owner"));
           c.append(node("h4", t.title));
+          if (delegated) {
+            const n = lastNote.get(t.id);
+            const last = [t.updated_at, n && n.created_at].filter(Boolean).sort().pop();
+            const u = node("div", null, "upd");
+            if (last) u.append(node("span", "آخر تحديث: " + ago(last)));
+            if (n) u.append(node("span", "«" + (n.body.length > 70 ? n.body.slice(0, 70) + "…" : n.body) + "»", "note"));
+            if (u.childNodes.length) c.append(u);
+          }
           const m = node("div", null, "meta");
-          m.append(node("span", nameOf.get(t.assignee) || "—"));
+          if (!delegated) m.append(node("span", nameOf.get(t.assignee) || "—"));
           if (t.due) m.append(node("span", fmtDate(t.due), "pill" + (t.status !== "done" && t.due < today() ? " late" : "")));
           if (t.priority !== "normal") m.append(node("span", PRI[t.priority], "pill " + t.priority));
           if (t.source !== "other") m.append(node("span", SRC[t.source] + (t.source_ref ? " " + t.source_ref : ""), "pill"));
