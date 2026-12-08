@@ -62,3 +62,12 @@ begin
 end $$;
 revoke all on function public.opd_ovd_task_sync(jsonb, jsonb) from public, anon, authenticated;
 grant execute on function public.opd_ovd_task_sync(jsonb, jsonb) to service_role;
+
+-- مهام المواعيد تنحسب في «مهامي المفتوحة» من أول يوم (مو بس لما يجي تاريخها)، عشان يوصل التنبيه للمكلَّف ويقدّم الموعد قبل آخر تاريخ.
+do $$ declare d text; o text := 'and status <> ''done'' and (due is null or due <= today))'; n text := 'and status <> ''done'' and (due is null or due <= today or source = ''overdue''))';
+begin
+  select pg_get_functiondef('public.opd_my_summary'::regproc) into d;
+  if position(n in d) > 0 then return; end if;
+  if (length(d) - length(replace(d, o, ''))) / length(o) <> 1 then raise exception 'pattern count'; end if;
+  execute replace(d, o, n);
+end $$;
