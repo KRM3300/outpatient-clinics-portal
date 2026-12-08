@@ -2,7 +2,7 @@
    يحفظ ملفات PDF اللي يرفعها الموظفون من المنصة في درايف العيادات، داخل مجلد «مستندات الموظفين – العيادات الخارجية»،
    ومجلد فرعي لكل نوع مستند. المنصة ما تحفظ الملف، فقط معرّفه في الدرايف.
    مشروع مستقل عن سكربت الشيت عشان صلاحية الدرايف ما تأثر على مشغلات الشيت.
-   الصلاحية: drive.file (الملفات والمجلدات اللي ينشئها السكربت فقط).
+   الصلاحية: drive.file (الملفات والمجلدات اللي ينشئها السكربت فقط)، عبر خدمة Drive المتقدمة v3.
    يُستدعى من دالة Supabase «staffdocs» فقط. السر: أول استدعاء docInit يحفظ السر المرسل من القاعدة (لمرة وحدة)،
    وبعدها كل استدعاء لازم يحمل نفس السر. */
 
@@ -19,7 +19,7 @@ function doPost(e) {
       if (secret) return out({ ok: secret === String(req.secret || ''), data: { ready: true } });
       if (String(req.secret || '').length < 32) return out({ ok: false, error: 'bad_secret' });
       props.setProperty(DOCS.PROP_SECRET, String(req.secret));
-      return out({ ok: true, data: { ready: true, folder: docsRoot_().getUrl() } });
+      return out({ ok: true, data: { ready: true, folder: docsUrl_(docsRoot_()) } });
     }
     if (!secret || String(req.secret || '') !== secret) return out({ ok: false, error: 'unauthorized' });
     if (req.action === 'docUpload') return out({ ok: true, data: docUpload_(req) });
@@ -33,18 +33,25 @@ function doPost(e) {
 
 function docsClean_(s, n) { return String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n); }
 
+var DOCS_FOLDER_ = 'application/vnd.google-apps.folder';
+function docsUrl_(id) { return 'https://drive.google.com/drive/folders/' + id; }
+function docsQ_(s) { return String(s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"); }
+
+/* خدمة Drive المتقدمة (v3) لأنها تشتغل بصلاحية drive.file، بعكس DriveApp اللي يطلب الدرايف كامل */
 function docsRoot_() {
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty(DOCS.PROP_ROOT);
-  if (id) { try { var f = DriveApp.getFolderById(id); if (!f.isTrashed()) return f; } catch (e) {} }
-  var root = DriveApp.createFolder(DOCS.ROOT);
-  props.setProperty(DOCS.PROP_ROOT, root.getId());
-  return root;
+  if (id) { try { var f = Drive.Files.get(id, { fields: 'id,trashed' }); if (!f.trashed) return id; } catch (e) {} }
+  var root = Drive.Files.create({ name: DOCS.ROOT, mimeType: DOCS_FOLDER_ }, null, { fields: 'id' });
+  props.setProperty(DOCS.PROP_ROOT, root.id);
+  return root.id;
 }
 
-function docsSub_(root, name) {
-  var it = root.getFoldersByName(name);
-  return it.hasNext() ? it.next() : root.createFolder(name);
+function docsSub_(rootId, name) {
+  var q = "'" + rootId + "' in parents and name = '" + docsQ_(name) + "' and mimeType = '" + DOCS_FOLDER_ + "' and trashed = false";
+  var r = Drive.Files.list({ q: q, fields: 'files(id)', pageSize: 1 });
+  if (r.files && r.files.length) return r.files[0].id;
+  return Drive.Files.create({ name: name, mimeType: DOCS_FOLDER_, parents: [rootId] }, null, { fields: 'id' }).id;
 }
 
 function docUpload_(req) {
@@ -53,28 +60,27 @@ function docUpload_(req) {
   if (String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]) !== '%PDF') throw new Error('الملف لازم يكون PDF');
   var name = docsClean_(req.name, 150) || 'مستند';
   if (!/\.pdf$/i.test(name)) name += '.pdf';
-  var folder = docsSub_(docsRoot_(), docsClean_(req.folder, 80) || 'أخرى');
-  var file = folder.createFile(Utilities.newBlob(bytes, 'application/pdf', name));
-  return { id: file.getId(), name: file.getName(), size: file.getSize() };
+  var folderId = docsSub_(docsRoot_(), docsClean_(req.folder, 80) || 'أخرى');
+  var file = Drive.Files.create({ name: name, mimeType: 'application/pdf', parents: [folderId] },
+    Utilities.newBlob(bytes, 'application/pdf', name), { fields: 'id,name,size' });
+  return { id: file.id, name: file.name, size: Number(file.size || bytes.length) };
 }
 
 /* الحذف لسلة الدرايف (يرجع خلال 30 يوم)، ولملفات مجلد المستندات فقط */
 function docTrash_(req) {
-  var f = DriveApp.getFileById(String(req.id || ''));
-  var rootId = docsRoot_().getId(), ok = false;
-  var parents = f.getParents();
-  while (parents.hasNext()) {
-    var p = parents.next();
-    if (p.getId() === rootId) ok = true;
-    var gp = p.getParents();
-    while (gp.hasNext()) if (gp.next().getId() === rootId) ok = true;
-  }
+  var id = String(req.id || '');
+  var rootId = docsRoot_(), ok = false;
+  var f = Drive.Files.get(id, { fields: 'id,parents' });
+  (f.parents || []).forEach(function (p) {
+    if (p === rootId) ok = true;
+    else { try { var pp = Drive.Files.get(p, { fields: 'parents' }); if ((pp.parents || []).indexOf(rootId) >= 0) ok = true; } catch (e) {} }
+  });
   if (!ok) throw new Error('الملف خارج مجلد المستندات');
-  f.setTrashed(true);
+  Drive.Files.update({ trashed: true }, id);
   return { trashed: true };
 }
 
 /* تشغيل مرة وحدة من المحرر لمنح الصلاحية وإنشاء المجلد */
 function docsSetup() {
-  console.log('مجلد المستندات: ' + docsRoot_().getUrl());
+  console.log('مجلد المستندات: ' + docsUrl_(docsRoot_()));
 }
