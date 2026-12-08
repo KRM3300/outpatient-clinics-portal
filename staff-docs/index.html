@@ -35,6 +35,16 @@
       .sum div { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; text-align: center; }
       .sum b { display: block; font-size: 22px; }
       .sum span { font-size: 12.5px; color: var(--ink-soft); }
+      .kpi { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin: 8px 0 6px; background: #fff; }
+      .kpi .kt { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+      .kpi .kt b { font-size: 20px; }
+      .kpi .meter { height: 10px; border-radius: 999px; background: var(--surface-alt); border: 1px solid var(--line); overflow: hidden; margin-top: 8px; }
+      .kpi .meter i { display: block; height: 100%; background: #2f7d55; }
+      .sum button { margin: 0; background: var(--surface-alt); color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; text-align: center; min-height: 64px; cursor: pointer; box-shadow: none; }
+      .sum button[aria-pressed="true"] { border-color: var(--ink); background: #fff; outline: 2px solid var(--ink); outline-offset: -2px; }
+      .sum button.red b { color: #9b2c1f; } .sum button.amber b { color: #8a5300; } .sum button.green b { color: #1f6b3f; }
+      .sum button b { display: block; font-size: 22px; }
+      .sum button span { font-size: 12.5px; color: var(--ink-soft); }
       .tw { overflow-x: auto; }
       table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
       table.t th { text-align: right; color: var(--ink-soft); font-weight: 500; border-bottom: 1px solid var(--line-strong); padding: 7px 6px; white-space: nowrap; }
@@ -81,9 +91,11 @@
             <h2>متابعة المستندات</h2>
             <div class="bar">
               <select id="aType" aria-label="المستند"></select>
+              <select id="aJob" aria-label="الوظيفة"><option value="">كل الوظائف</option></select>
               <select id="aStatus" aria-label="الحالة"><option value="">كل الحالات</option><option value="missing">ناقص</option><option value="soon">ينتهي خلال شهر</option><option value="expired">منتهي</option><option value="ok">مرفوع</option></select>
               <input id="aQ" type="search" placeholder="بحث بالاسم أو الرقم" aria-label="بحث" />
             </div>
+            <div class="kpi" id="aKpi"></div>
             <div class="sum" id="aSum"></div>
             <div id="aTable"></div>
           </section>
@@ -117,6 +129,8 @@
     <script>
       (() => {
         const { api, $, node, msg, fmt, fmtDate, today, addDays, start } = OPDKit;
+        const JOBS = { reception: "موظف عيادات (خدمة المراجعين)", carelink: "كير لينك", nurse: "تمريض", supervisor: "مشرف", tech_supervisor: "مشرف فني", scheduler: "موظف مواعيد", pe_agent: "موظف تجربة المريض", ops: "تنسيق العمليات", doctor: "طبيب", pharmacy: "صيدلية", radiology: "الأشعة", lab: "المختبر وبنك الدم", physio: "العلاج الطبيعي", comprehensive: "الخدمة الشاملة", med_coord: "التنسيق الطبي", fitness: "اللياقة الطبية", diabetes: "مركز السكر والغدد الصماء", dental: "مركز الأسنان", opd_director: "مدير العيادات الخارجية", other: "أخرى", trainee: "متدرب" };
+        const jobName = (j) => JOBS[j] || j || "بدون وظيفة";
         const SCOPE = { all: "الكل", health: "الممارس الصحي", assigned: "اللي عنده تكليف", optional: "اختياري" };
         let my = null, adm = null;
 
@@ -193,6 +207,11 @@
           const sel = $("aType"), cur = sel.value; sel.replaceChildren();
           for (const t of adm.types.filter((x) => x.active)) sel.append(new Option(t.name, String(t.id)));
           if (cur && [...sel.options].some((o) => o.value === cur)) sel.value = cur;
+          const js = $("aJob"), cj = js.value, byJob = new Map();
+          for (const m of adm.members) byJob.set(m.job || "", (byJob.get(m.job || "") || 0) + 1);
+          js.replaceChildren(new Option("كل الوظائف", ""));
+          for (const [j, n] of [...byJob].sort((a, b) => jobName(a[0]).localeCompare(jobName(b[0]), "ar"))) js.append(new Option(jobName(j) + " (" + n + ")", j || "_none"));
+          if (cj && [...js.options].some((o) => o.value === cj)) js.value = cj;
           drawMatrix(); drawOld(); drawTypes();
         }
         function applies(t, m) { return t.scope === "all" || (t.scope === "health" && m.nature === "health"); }
@@ -200,11 +219,13 @@
           const t = adm.types.find((x) => String(x.id) === $("aType").value);
           const box = $("aTable"), sum = $("aSum"); box.replaceChildren(); sum.replaceChildren();
           if (!t) return box.append(node("p", "فعّل نوع مستند من «أنواع المستندات».", "muted"));
-          const q = $("aQ").value.trim(), f = $("aStatus").value;
+          const q = $("aQ").value.trim(), f = $("aStatus").value, jf = $("aJob").value;
+          const kpi = $("aKpi"); kpi.replaceChildren();
           const counts = { missing: 0, soon: 0, expired: 0, ok: 0 };
           const rows = [];
           for (const m of adm.members) {
             const docs = adm.docs.filter((d) => d.user_id === m.user_id && d.type_id === t.id);
+            if (jf && (m.job || "_none") !== jf && (m.job || "") !== jf) continue;
             const req = applies(t, m);
             if (!req && !docs.length) continue;
             const [label, color, key] = status({ ...t, required: req }, docs);
@@ -214,12 +235,24 @@
             const files = node("div");
             for (const d of docs) { const a = node("a", d.title || "فتح الملف"); a.href = "https://drive.google.com/file/d/" + encodeURIComponent(d.drive_id) + "/view"; a.target = "_blank"; a.rel = "noopener"; files.append(a, document.createTextNode(" ")); }
             const tag = node("span", label, "tag " + color);
-            rows.push([m.name, m.employee_no || "", tag, docs.length ? fmt(docs[0].uploaded_at) : "—", files]);
+            rows.push([m.name, m.employee_no || "", jobName(m.job), tag, docs.length ? fmt(docs[0].uploaded_at) : "—", files]);
           }
-          const k = (label, n) => { const d = node("div"); d.append(node("b", String(n)), node("span", label)); sum.append(d); };
-          k("مرفوع", counts.ok); k("ينتهي خلال شهر", counts.soon); k("منتهي", counts.expired); k("ناقص", counts.missing);
+          const total = counts.ok + counts.soon + counts.expired + counts.missing, done = counts.ok + counts.soon;
+          const pct = total ? Math.round((done / total) * 100) : 0;
+          const kt = node("div", null, "kt"), lbl = node("span", t.name + ($("aJob").value ? " · " + $("aJob").selectedOptions[0].text.replace(/ \(\d+\)$/, "") : "") + ": " + done + " من " + total + (t.has_expiry ? " عندهم مستند ساري" : " رفعوا"));
+          kt.append(lbl, node("b", pct + "%"));
+          const meter = node("div", null, "meter"), bar = node("i"); bar.style.width = pct + "%"; meter.append(bar);
+          meter.setAttribute("role", "img"); meter.setAttribute("aria-label", "نسبة الالتزام " + pct + "%");
+          kpi.append(kt, meter);
+          const k = (key, label, n, color) => {
+            const b = node("button", null, color); b.type = "button"; b.setAttribute("aria-pressed", String(f === key));
+            b.append(node("b", String(n)), node("span", label));
+            b.onclick = () => { $("aStatus").value = f === key ? "" : key; drawMatrix(); };
+            sum.append(b);
+          };
+          k("ok", t.has_expiry ? "ساري" : "رفعوا", counts.ok, "green"); k("missing", "ناقص", counts.missing, "red"); k("soon", "ينتهي خلال شهر", counts.soon, "amber"); k("expired", "منتهي", counts.expired, "red");
           if (!rows.length) return box.append(node("p", "ما فيه نتائج.", "muted"));
-          box.append(OPDKit.table(["الموظف", "الرقم", "الحالة", "آخر رفع", "الملف"], rows));
+          box.append(OPDKit.table(["الموظف", "الرقم", "الوظيفة", "الحالة", "آخر رفع", "الملف"], rows));
         }
         function drawOld() {
           const yearAgo = new Date(Date.now() - 365 * 864e5).toISOString();
@@ -249,7 +282,7 @@
           $("natureSave").onclick = async () => { const r = await api.rpc("opd_docs_set_nature", { p_nature: $("nature").value }); if (r.error) return msg(r.error.message); msg("تم الحفظ."); loadMine(); };
           const a = await api.rpc("opd_kpi_is_admin");
           if (a.data === true) {
-            $("aType").onchange = drawMatrix; $("aStatus").onchange = drawMatrix; $("aQ").oninput = drawMatrix;
+            $("aType").onchange = drawMatrix; $("aJob").onchange = drawMatrix; $("aStatus").onchange = drawMatrix; $("aQ").oninput = drawMatrix;
             $("addType").onclick = async () => { const n = $("newType").value.trim(); if (n.length < 2) return; const r = await api.rpc("opd_docs_type_save", { p_id: null, p_name: n, p_has_expiry: false, p_multi: false, p_scope: "all", p_yearly: false, p_active: false, p_sort: 100 }); if (r.error) return msg(r.error.message); $("newType").value = ""; loadAdmin(); };
             $("oldDel").onclick = async () => { const ids = picked(); if (!ids.length) return; if (!confirm("حذف " + ids.length + " ملف (لسلة الدرايف)؟")) return; try { const r = await fn({ action: "trash", ids }); msg("تم حذف " + r.trashed + " ملف."); loadAdmin(); } catch (e) { msg(e.message); } };
             $("oldKeep").onclick = async () => { const ids = picked(); if (!ids.length) return; const r = await api.rpc("opd_docs_keep", { p_ids: ids }); if (r.error) return msg(r.error.message); msg("تم التأجيل سنة."); loadAdmin(); };
