@@ -83,7 +83,7 @@
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
           <div class="bar" style="margin-top:12px">
-            <select id="scope" aria-label="عرض"><option value="mine">مهامي</option><option value="created">كلّفت بها غيري</option><option value="all" class="mg">كل المهام</option></select>
+            <select id="scope" aria-label="عرض"><option value="both" selected>مهامي واللي كلّفت بها</option><option value="mine">مهامي فقط</option><option value="created">كلّفت بها غيري</option><option value="all" class="mg">كل المهام</option></select>
             <select id="who" aria-label="الموظف" class="hidden"><option value="">كل الموظفين</option></select>
             <input id="q" type="search" placeholder="بحث في العنوان" aria-label="بحث" />
             <button id="newBtn" type="button">مهمة جديدة</button>
@@ -143,7 +143,7 @@
         }
         function visible() {
           const sc = $("scope").value, w = $("who").value, q = $("q").value.trim();
-          return tasks.filter((t) => (sc === "mine" ? t.assignee === me : sc === "created" ? t.created_by === me && t.assignee !== me : true)
+          return tasks.filter((t) => (sc === "both" ? t.assignee === me || t.created_by === me : sc === "mine" ? t.assignee === me : sc === "created" ? t.created_by === me && t.assignee !== me : true)
             && (!w || t.assignee === w) && (!q || t.title.includes(q)));
         }
         function draw() {
@@ -250,8 +250,9 @@
           names = await memberNames(); nameOf = new Map(names.map((x) => [x.user_id, x.full_name]));
           if (!manage) $("scope").querySelector(".mg").remove();
           else { hide("who", true); for (const n of names) $("who").append(new Option(n.full_name, n.user_id)); }
-          try { const sv = localStorage.getItem("opd_tasks_scope"); if (sv && [...$("scope").options].some((o) => o.value === sv)) $("scope").value = sv; } catch (e) {}
-          $("scope").onchange = () => { try { localStorage.setItem("opd_tasks_scope", $("scope").value); } catch (e) {} draw(); };
+          /* [2026-12-08] تفتح دايم على «مهامي واللي كلّفت بها» (ما يُحفظ آخر اختيار، عشان ما تختفي مهامك بعرض قديم) */
+          try { localStorage.removeItem("opd_tasks_scope"); } catch (e) {}
+          $("scope").onchange = draw;
           $("who").onchange = draw; $("q").oninput = draw;
           $("newBtn").onclick = () => { const box = $("dlgIn"); box.replaceChildren(node("h2", "مهمة جديدة"), editor(null)); $("dlg").showModal(); };
           await load();
@@ -259,6 +260,6 @@
         } });
       })();
     </script>
-      <script src="../assets/nav-back.js?v=1"></script>
+      <script src="../assets/nav-back.js?v=2"></script>
   </body>
 </html>

@@ -32,7 +32,9 @@ style.textContent=`.opd-report-export-box{background:var(--card,#fff);color:var(
 .opd-exp-actions button:disabled{opacity:.55;cursor:wait}
 .opd-exp-msg{font-size:.85rem;color:#47636c;margin:8px 0 0;min-height:1em}`;
 document.head.append(style);
-host.insertBefore(box,host.firstChild);
+/* [2026-12-08] التحميل في آخر الصفحة بعد المؤشرات */
+const innerFoot=host.querySelector(":scope > footer");
+if(innerFoot)host.insertBefore(box,innerFoot);else host.appendChild(box);
 const from=box.querySelector('[data-field="from"]'),to=box.querySelector('[data-field="to"]');
 const buttons=box.querySelectorAll("button"),msg=box.querySelector(".opd-exp-msg");
 const fmtParts=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());

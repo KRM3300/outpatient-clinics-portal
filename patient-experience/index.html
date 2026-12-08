@@ -104,12 +104,33 @@
           <div class="toolbar">
             <strong id="identity"></strong>
             <div>
+              <a id="goCreate" class="btn-link hidden" href="#create">إضافة بلاغ أو شكوى</a>
               <button id="alertBtn" class="alt hidden" type="button" aria-pressed="false">تفعيل التنبيه الصوتي</button>
               <button id="reload" class="alt" type="button" data-ar="تحديث السجلات" data-en="Refresh records">تحديث السجلات</button>
               <button id="logout" class="alt" type="button" data-ar="تسجيل الخروج" data-en="Sign out">تسجيل الخروج</button>
             </div>
           </div>
         </div>
+
+        <section id="mine" class="card hidden">
+          <h2>معاد لك لاستكمال البيانات</h2>
+          <p class="page-note">بلاغات رفعتها ورجعت لك. كمّل البيانات المطلوبة واضغط «إعادة إرسال»، فيرجع البلاغ مفتوحاً للمعالجة.</p>
+          <div id="mineList"></div>
+        </section>
+
+        <section class="card">
+          <h2 data-ar="سجل البلاغات والشكاوى" data-en="Cases and complaints">سجل البلاغات والشكاوى</h2>
+          <div class="list-tools">
+            <div class="seg" role="group" aria-label="حالة السجلات">
+              <button type="button" data-mode="open" aria-pressed="true">المفتوحة</button>
+              <button type="button" data-mode="closed" aria-pressed="false">المقفلة</button>
+              <button type="button" data-mode="all" aria-pressed="false">الكل</button>
+            </div>
+            <input id="list-q" type="search" placeholder="بحث بالاسم أو رقم الملف أو العنوان أو العيادة أو الطبيب" aria-label="بحث في السجل" />
+          </div>
+          <div class="st-chips" id="stChips" role="group" aria-label="فرز المفتوحة حسب الحالة"></div>
+          <div id="list"></div>
+        </section>
 
         <section id="create" class="card hidden">
           <h2 data-ar="إضافة بلاغ أو شكوى" data-en="Create case">إضافة بلاغ أو شكوى</h2>
@@ -229,26 +250,6 @@
             <div><h3>رفعها (تجربة المريض)</h3><div class="bars" id="st-by"></div></div>
             <div><h3>أقفلها (العيادات)</h3><div class="bars" id="st-closer"></div></div>
           </div>
-        </section>
-
-        <section id="mine" class="card hidden">
-          <h2>معاد لك لاستكمال البيانات</h2>
-          <p class="page-note">بلاغات رفعتها ورجعت لك. كمّل البيانات المطلوبة واضغط «إعادة إرسال»، فيرجع البلاغ مفتوحاً للمعالجة.</p>
-          <div id="mineList"></div>
-        </section>
-
-        <section class="card">
-          <h2 data-ar="سجل البلاغات والشكاوى" data-en="Cases and complaints">سجل البلاغات والشكاوى</h2>
-          <div class="list-tools">
-            <div class="seg" role="group" aria-label="حالة السجلات">
-              <button type="button" data-mode="open" aria-pressed="true">المفتوحة</button>
-              <button type="button" data-mode="closed" aria-pressed="false">المقفلة</button>
-              <button type="button" data-mode="all" aria-pressed="false">الكل</button>
-            </div>
-            <input id="list-q" type="search" placeholder="بحث بالاسم أو رقم الملف أو العنوان أو العيادة أو الطبيب" aria-label="بحث في السجل" />
-          </div>
-          <div class="st-chips" id="stChips" role="group" aria-label="فرز المفتوحة حسب الحالة"></div>
-          <div id="list"></div>
         </section>
 
         <section id="admin" class="card hidden">
@@ -433,6 +434,7 @@
           hide("app", true);
           setIdentity();
           hide("create", isAdmin || pePerms.has("pe_submit") || pePerms.has("pe_supervisor"));
+          hide("goCreate", isAdmin || pePerms.has("pe_submit") || pePerms.has("pe_supervisor"));
           hide("stats", isAdmin || pePerms.has("pe_supervisor"));
           setupAlert(isAdmin || pePerms.has("pe_alert"));
           /* منح الصلاحيات صار من الصفحة الرئيسية للبوابة */
@@ -1113,7 +1115,7 @@
       })();
     </script>
   <script src="../assets/opd-aggregate-export.js"></script>
-    <script src="../assets/opd-export-panel.js" data-report-kind="patient_experience"></script>
-    <script src="../assets/nav-back.js?v=1"></script>
+    <script src="../assets/opd-export-panel.js?v=2" data-report-kind="patient_experience"></script>
+    <script src="../assets/nav-back.js?v=2"></script>
   </body>
 </html>
