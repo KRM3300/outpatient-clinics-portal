@@ -131,15 +131,12 @@
         const { api, $, node, msg, fmt, fmtDate, today, addDays, start } = OPDKit;
         const JOBS = { doctor: "طبيب", phc_doctor: "طبيب مركز صحي", reception: "موظف عيادات (خدمة المراجعين)", carelink: "كير لينك", nurse: "تمريض", supervisor: "مشرف", tech_supervisor: "مشرف فني", scheduler: "موظف مواعيد", pe_agent: "موظف تجربة المريض", ops: "تنسيق العمليات", doctor: "طبيب", pharmacy: "صيدلية", radiology: "الأشعة", lab: "المختبر وبنك الدم", physio: "العلاج الطبيعي", comprehensive: "الخدمة الشاملة", med_coord: "التنسيق الطبي", fitness: "اللياقة الطبية", diabetes: "مركز السكر والغدد الصماء", dental: "مركز الأسنان", opd_director: "مدير العيادات الخارجية", other: "أخرى", trainee: "متدرب" };
         const ROLES = { pending: "بانتظار التحديد", doctor: "طبيب", phc_doctor: "طبيب مركز صحي", nurse: "تمريض", scheduler: "موظف مواعيد", supervisor: "مشرف", admin: "مدير النظام" };
-        /* نفس تقسيم صفحة «الصلاحيات والاعتماد» في الرئيسية (الدور ثم الوظيفة) */
+        /* الفلترة على الوظيفة نفسها (موظف العيادات وموظف المواعيد وظيفة وحدة)، ومن ما له وظيفة يُصنّف على دوره */
         const jobName = (m) => {
-          if (m.role === "phc_doctor" || m.job === "phc_doctor") return "طبيب مركز صحي";
-          if (m.role === "doctor" || m.job === "doctor") return "طبيب";
-          if (m.role === "nurse" || m.job === "nurse") return "تمريض";
-          if (m.role === "scheduler" || ["reception", "carelink"].includes(m.job)) return "موظف العيادات الخارجية";
-          if (m.role === "supervisor" || m.job === "supervisor") return "مشرف";
-          const g = JOBS[m.job] || ROLES[m.role] || "أخرى";
-          return g === "موظف مواعيد" ? "موظف العيادات الخارجية" : g;
+          if (["reception", "scheduler"].includes(m.job)) return "موظف العيادات";
+          if (m.job && JOBS[m.job]) return JOBS[m.job];
+          if (m.role === "scheduler") return "موظف العيادات";
+          return ROLES[m.role] && m.role !== "pending" && m.role !== "admin" ? ROLES[m.role] : "أخرى";
         };
         const SCOPE = { all: "الكل", health: "الممارس الصحي", assigned: "اللي عنده تكليف", optional: "اختياري" };
         let my = null, adm = null;
