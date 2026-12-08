@@ -19,6 +19,9 @@
       .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
       .col { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
       .col.over { outline: 2px dashed var(--action); }
+      .col.empty { min-height: 0; }
+      .group-h { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 18px 0 10px; }
+      .group-h:first-child { margin-top: 0; }
       .col h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; }
       .tcard { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; cursor: grab; }
       .tcard:focus-visible { outline: 3px solid var(--action); }
@@ -106,7 +109,7 @@
           <div id="ovdList"></div>
         </section>
         <section class="card">
-          <div class="board" id="board"></div>
+          <div class="boards" id="board"></div>
           <p class="muted" style="margin-top:10px">اسحب البطاقة بين الأعمدة على الكمبيوتر، أو غيّر الحالة من القائمة في البطاقة. المنجزة تظهر آخر 14 يوماً.</p>
         </section>
         <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
@@ -146,12 +149,13 @@
           return tasks.filter((t) => (sc === "both" ? t.assignee === me || t.created_by === me : sc === "mine" ? t.assignee === me : sc === "created" ? t.created_by === me && t.assignee !== me : true)
             && (!w || t.assignee === w) && (!q || t.title.includes(q)));
         }
-        function draw() {
-          const b = $("board"); b.replaceChildren();
-          const list = visible();
+        /* [2026-12-08] العرض الافتراضي قسمين: «مهامي» ثم «كلّفت بها غيري»، كل قسم بأعمدته */
+        function boardFor(list) {
+          const b = node("div", null, "board");
           for (const [k, label] of COLS) {
             const col = node("div", null, "col"); col.dataset.s = k;
             const items = list.filter((t) => t.status === k);
+            if (!items.length) col.classList.add("empty");
             const h = node("h3"); h.append(node("span", label), node("span", String(items.length), "pill")); col.append(h);
             col.ondragover = (e) => { e.preventDefault(); col.classList.add("over"); };
             col.ondragleave = () => col.classList.remove("over");
@@ -159,6 +163,18 @@
             for (const t of items) col.append(card(t));
             if (!items.length) col.append(node("p", "—", "muted"));
             b.append(col);
+          }
+          return b;
+        }
+        function draw() {
+          const wrap = $("board"); wrap.replaceChildren();
+          const list = visible();
+          if ($("scope").value !== "both") { wrap.append(boardFor(list)); return; }
+          const groups = [["مهامي", list.filter((t) => t.assignee === me)], ["كلّفت بها غيري", list.filter((t) => t.assignee !== me)]];
+          for (const [title, items] of groups) {
+            const open = items.filter((t) => t.status !== "done").length;
+            const h = node("h2", null, "group-h"); h.append(node("span", title), node("span", open + " مفتوحة", "pill"));
+            wrap.append(h, boardFor(items));
           }
         }
         function card(t) {
