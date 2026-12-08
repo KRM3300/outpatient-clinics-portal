@@ -126,3 +126,14 @@ begin
   end if;
   return true;
 end $fn$;
+
+-- 8 ديسمبر 2026: وظيفة «متدرب» (trainee) في قائمة الوظائف المسموحة، بدون صلاحيات افتراضية.
+do $$ declare f text; d text;
+begin
+  foreach f in array array['opd_member_update_job','opd_member_admin_profile','opd_member_resubmit'] loop
+    select pg_get_functiondef(p.oid) into d from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname = f;
+    if position('''trainee''' in d) > 0 then continue; end if;
+    if position('''supervisor'',''comprehensive''' in d) = 0 then raise exception 'pattern missing in %', f; end if;
+    execute replace(d, '''supervisor'',''comprehensive''', '''supervisor'',''trainee'',''comprehensive''');
+  end loop;
+end $$;
