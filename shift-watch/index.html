@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>متابعة الفترات | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 13.5px; }
+      .trial { background: #fff4e5; border: 1px solid #f0c27a; color: #6b4300; border-radius: 12px; padding: 10px 14px; font-weight: 600; margin-bottom: 12px; }
+      .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 8px 0; }
+      .kv div { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; }
+      .kv span { display: block; font-size: 12.5px; color: var(--ink-soft); }
+      .kv b { font-size: 15px; }
+      .items { display: grid; gap: 10px; }
+      .it { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fff; }
+      .it.late { border-inline-start: 4px solid #c0392b; }
+      .it.soon { border-inline-start: 4px solid #d98a1c; }
+      .it.ok { border-inline-start: 4px solid #2e8b57; }
+      .it h3 { margin: 0 0 6px; font-size: 15.5px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .it .row { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--ink-soft); }
+      .it .row b { color: var(--ink); font-weight: 600; }
+      .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-alt); color: var(--ink); font-weight: 600; }
+      .tag.red { background: #fde8e6; color: #9b2c1f; border-color: #f3b8b0; }
+      .tag.amber { background: #fff4e5; color: #8a5300; border-color: #f0c27a; }
+      .tag.green { background: #e7f5ec; color: #1f6b3f; border-color: #b6dfc5; }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+      .acts select { width: auto; min-width: 170px; margin: 0; min-height: 40px; }
+      .acts button { margin: 0; min-height: 40px; }
+      .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
+      .bar select { width: auto; min-width: 150px; margin: 0; }
+      .bar button { margin: 0; }
+      .tw { overflow-x: auto; }
+      table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+      table.t th { text-align: right; color: var(--ink-soft); font-weight: 500; border-bottom: 1px solid var(--line-strong); padding: 7px 6px; white-space: nowrap; }
+      table.t td { padding: 7px 6px; border-bottom: 1px solid var(--line); }
+      .exc { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+      .exc input { margin: 0; }
+      .exc button { margin: 0; min-height: 40px; }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>متابعة الفترات</h1>
+          <p>طلبات تجربة المريض والخدمات الإلكترونية: مين مسؤول عنها في كل فترة، ومتى تتصعّد</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة للمدير فقط.</p></section>
+      <div id="app" class="hidden">
+        <section class="card">
+          <div class="trial" id="modeNote">وضع التجربة: النظام يحسب ويسجل بس، والمشرفين ما يجيهم تنبيه، وما ينكتب أي تقرير. أنت الوحيد اللي تشوف هالصفحة.</div>
+          <div class="kv" id="status"></div>
+          <div class="bar"><button id="runNow" type="button">فحص الآن</button><span class="muted">الفحص التلقائي كل 15 دقيقة.</span></div>
+        </section>
+
+        <section class="card">
+          <h2>الطلبات المفتوحة الآن</h2>
+          <p class="muted">كل طلب مفتوح: فترته، ومتى يتصعّد، ولمين. الطلبات اللي قبل بداية التجربة تطلع للاطلاع بس وما تتصعّد.</p>
+          <div class="bar">
+            <select id="pvFilter" aria-label="عرض"><option value="counts">اللي تنحسب في التجربة</option><option value="all">كل المفتوحة</option></select>
+            <button id="pvReload" type="button" class="alt">تحديث</button>
+            <span id="pvCount" class="muted"></span>
+          </div>
+          <div class="items" id="preview"><p class="muted">جاري التحميل…</p></div>
+        </section>
+
+        <section class="card">
+          <h2>التصعيدات</h2>
+          <p class="muted">هذا اللي كان بيوصل للمشرفين. جرّب قرار المشرف: «اعتماد التقرير» أو «مبرر مقبول». وإذا ما تصرف المشرف لين المهلة، يتحول للمسؤول الأعلى.</p>
+          <div class="bar">
+            <select id="escFilter" aria-label="الحالة"><option value="">الكل</option><option value="pending">بانتظار المشرف</option><option value="escalated">عند المسؤول الأعلى</option><option value="report">تقرير معتمد</option><option value="excused">مبرر مقبول</option></select>
+          </div>
+          <div class="items" id="esc"></div>
+        </section>
+
+        <section class="card">
+          <h2>الفترات والمشرفين</h2>
+          <div id="rules"></div>
+          <p class="muted" style="margin-top:8px">المهلة: الطلب ينحسب على الفترة اللي وصل فيها، واللي يوصل في آخر <b id="grace"></b> دقيقة يتحول للفترة اللي بعدها. طلبات الليل والويكند تتصعّد بعد <b id="night"></b> ساعات. إذا المشرف في إجازة معتمدة يروح للبديل.</p>
+        </section>
+
+        <section class="card">
+          <h2>المبررات المقبولة</h2>
+          <p class="muted">القائمة اللي يختار منها المشرف بدل التقرير.</p>
+          <div id="excuses"></div>
+          <div class="exc"><input id="newExc" type="text" maxlength="80" placeholder="مبرر جديد" aria-label="مبرر جديد" /><button id="addExc" type="button">إضافة</button></div>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, fmt, start } = OPDKit;
+        const SHIFT = { A: "الصباح", B: "الظهر", C: "العصر", N: "الليل والويكند" };
+        const KIND = { claim: "استلمه", assigned: "مُسند له", supervisor: "ما استلمه أحد، على المشرف" };
+        const STATUS = { pending: ["بانتظار المشرف", "amber"], escalated: ["عند المسؤول الأعلى", "red"], report: ["تقرير معتمد", "red"], excused: ["مبرر مقبول", "green"] };
+        let data = null, excuses = [], preview = [];
+
+        async function fn(action) {
+          const { data: res, error } = await api.functions.invoke("shiftwatch", { body: { action } });
+          if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch {} throw new Error(m); }
+          if (!res || !res.ok) throw new Error((res && res.error) || "تعذر الاتصال");
+          return res.data;
+        }
+        function left(iso) {
+          const m = Math.round((new Date(iso).getTime() - Date.now()) / 60000);
+          if (m <= 0) { const a = -m; return ["متأخر " + (a >= 60 ? Math.floor(a / 60) + " س " : "") + (a % 60) + " د", "red", "late"]; }
+          return ["باقي " + (m >= 60 ? Math.floor(m / 60) + " س " : "") + (m % 60) + " د", m <= 60 ? "amber" : "green", m <= 60 ? "soon" : "ok"];
+        }
+        const srcName = (s) => (s === "pe" ? "تجربة المريض" : "خدمات إلكترونية");
+        function rowKV(pairs) { const r = node("div", null, "row"); for (const [k, v] of pairs) { if (v === "" || v == null) continue; const s = node("span", k + ": "); s.append(node("b", v)); r.append(s); } return r; }
+
+        async function loadList() {
+          const { data: d, error } = await api.rpc("opd_shift_list", { p_days: 14 });
+          if (error) throw error;
+          data = d;
+          const s = d.settings || {};
+          $("modeNote").classList.toggle("hidden", s.mode !== "trial");
+          const st = $("status"); st.replaceChildren();
+          const kv = (k, v) => { const x = node("div"); x.append(node("span", k), node("b", v || "—")); st.append(x); };
+          kv("الوضع", s.mode === "trial" ? "تجربة" : s.mode === "live" ? "مفعّل" : "موقوف");
+          kv("بداية التجربة", fmt(s.start_at));
+          kv("آخر فحص", fmt(s.last_run));
+          kv("نتيجة آخر فحص", s.last_result);
+          kv("المسؤول الأعلى", s.escalate);
+          $("grace").textContent = s.grace_min; $("night").textContent = s.night_hours;
+          const rules = (d.rules || []).map((r) => [SHIFT[r.shift], r.label, r.supervisor || "—", r.backup || (r.shift === "N" ? s.escalate + " (المسؤول الأعلى)" : "—")]);
+          $("rules").replaceChildren(OPDKit.table(["الفترة", "الوقت", "المشرف", "البديل وقت الإجازة"], rules));
+          drawEsc();
+        }
+
+        function drawEsc() {
+          const box = $("esc"), f = $("escFilter").value;
+          const rows = (data.rows || []).filter((r) => !f || r.status === f);
+          box.replaceChildren();
+          if (!rows.length) { box.append(node("p", "ما فيه تصعيدات للحين. أول تصعيد يطلع لما يخلص وقت فترة وفيها طلب ما انحل.", "muted")); return; }
+          for (const r of rows) {
+            const c = node("div", null, "it " + (r.status === "pending" ? "soon" : r.status === "excused" ? "ok" : "late"));
+            const h = node("h3"); h.append(node("span", r.label), node("span", srcName(r.source), "tag"), node("span", STATUS[r.status][0], "tag " + STATUS[r.status][1]));
+            if (r.item_closed_at) h.append(node("span", "انحل الطلب " + fmt(r.item_closed_at), "tag green"));
+            c.append(h);
+            c.append(rowKV([["وصل", fmt(r.arrived_at)], ["الفترة", SHIFT[r.shift]], ["انتهت المهلة", fmt(r.due_at)], ["مهلة المشرف", fmt(r.decide_by)]]));
+            c.append(rowKV([["المشرف", r.supervisor + (r.supervisor_note ? " (" + r.supervisor_note + ")" : "")], ["مسودة التقرير على", r.responsible + " – " + KIND[r.responsible_kind]]]));
+            if (r.excuse) c.append(rowKV([["المبرر", r.excuse]]));
+            if (r.decided_at) c.append(rowKV([["القرار", (r.decided_by || "") + " " + fmt(r.decided_at)]]));
+            if (r.escalated_at) c.append(rowKV([["تحول للمسؤول الأعلى", fmt(r.escalated_at)]]));
+            const a = node("div", null, "acts");
+            if (r.status === "pending" || r.status === "escalated") {
+              const rep = node("button", "اعتماد التقرير"); rep.type = "button";
+              rep.onclick = () => decide(r.id, "report");
+              const sel = node("select"); sel.setAttribute("aria-label", "المبرر"); sel.append(new Option("اختر المبرر", ""));
+              for (const e of excuses.filter((x) => x.active)) sel.append(new Option(e.label, e.label));
+              const ex = node("button", "مبرر مقبول", "alt"); ex.type = "button";
+              ex.onclick = () => { if (!sel.value) return msg("اختر المبرر أول."); decide(r.id, "excused", sel.value); };
+              a.append(rep, sel, ex);
+            } else {
+              const back = node("button", "تراجع عن القرار", "alt"); back.type = "button"; back.onclick = () => decide(r.id, "reset");
+              a.append(back);
+            }
+            c.append(a); box.append(c);
+          }
+        }
+        async function decide(id, action, excuse) {
+          const { error } = await api.rpc("opd_shift_decide", { p_id: id, p_action: action, p_excuse: excuse || null });
+          if (error) return msg(error.message);
+          msg(""); await loadList();
+        }
+
+        async function loadPreview() {
+          const box = $("preview"); box.replaceChildren(node("p", "جاري التحميل…", "muted"));
+          try { preview = await fn("preview"); drawPreview(); }
+          catch (e) { box.replaceChildren(node("p", e.message, "muted")); }
+        }
+        function drawPreview() {
+          const box = $("preview"), all = $("pvFilter").value === "all";
+          const rows = preview.filter((p) => all || p.counts);
+          $("pvCount").textContent = rows.length + " طلب";
+          box.replaceChildren();
+          if (!rows.length) { box.append(node("p", all ? "ما فيه طلبات مفتوحة." : "ما فيه طلبات مفتوحة وصلت بعد بداية التجربة. اختر «كل المفتوحة» تشوف القديمة.", "muted")); return; }
+          for (const p of rows) {
+            const [txt, col, cls] = left(p.due_at);
+            const c = node("div", null, "it " + cls);
+            const h = node("h3"); h.append(node("span", p.label), node("span", srcName(p.source), "tag"), node("span", txt, "tag " + col));
+            if (!p.counts) h.append(node("span", "قبل بداية التجربة", "tag"));
+            c.append(h);
+            c.append(rowKV([["وصل", fmt(p.arrived_at)], ["الفترة", SHIFT[p.shift]], ["يتصعّد", fmt(p.due_at)]]));
+            c.append(rowKV([["المشرف", p.supervisor + (p.supervisor_note ? " (" + p.supervisor_note + ")" : "")], ["المسؤول", p.responsible + " – " + KIND[p.responsible_kind]]]));
+            box.append(c);
+          }
+        }
+
+        async function loadExcuses() {
+          const { data: ex } = await api.from("opd_shift_excuses").select("id,label,active,sort").order("sort").order("id");
+          excuses = ex || [];
+          const box = $("excuses"); box.replaceChildren();
+          for (const e of excuses) {
+            const row = node("div", null, "exc");
+            const inp = node("input"); inp.type = "text"; inp.value = e.label; inp.maxLength = 80; inp.setAttribute("aria-label", "المبرر");
+            const save = node("button", "حفظ", "alt"); save.type = "button";
+            save.onclick = async () => { const { error } = await api.from("opd_shift_excuses").update({ label: inp.value.trim() }).eq("id", e.id); msg(error ? error.message : "تم الحفظ."); await loadExcuses(); };
+            const tog = node("button", e.active ? "إيقاف" : "تفعيل", "alt"); tog.type = "button";
+            tog.onclick = async () => { await api.from("opd_shift_excuses").update({ active: !e.active }).eq("id", e.id); await loadExcuses(); };
+            if (!e.active) inp.style.opacity = ".5";
+            row.append(inp, save, tog); box.append(row);
+          }
+          if (data) drawEsc();
+        }
+
+        start({ onReady: async () => {
+          const adm = await api.rpc("opd_kpi_is_admin");
+          if (adm.data !== true) { $("app").classList.add("hidden"); $("noaccess").classList.remove("hidden"); return; }
+          $("escFilter").onchange = drawEsc;
+          $("pvFilter").onchange = drawPreview;
+          $("pvReload").onclick = loadPreview;
+          $("addExc").onclick = async () => {
+            const label = $("newExc").value.trim(); if (label.length < 2) return;
+            const { error } = await api.from("opd_shift_excuses").insert({ label, sort: excuses.length + 1 });
+            if (error) return msg(error.message);
+            $("newExc").value = ""; await loadExcuses();
+          };
+          $("runNow").onclick = async () => {
+            $("runNow").disabled = true; msg("جاري الفحص…");
+            try { const r = await fn("run"); msg("تم الفحص: مفتوح " + r.open + "، تصعيد جديد " + r.new + "."); await loadList(); await loadPreview(); }
+            catch (e) { msg(e.message); }
+            finally { $("runNow").disabled = false; }
+          };
+          await loadExcuses();
+          try { await loadList(); } catch (e) { msg(e.message); }
+          loadPreview();
+        } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=2"></script>
+  </body>
+</html>

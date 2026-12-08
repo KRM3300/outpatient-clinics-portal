@@ -26,6 +26,8 @@ function doPost(e) {
   try {
     // [2026-12-07] عدّاد خفيف للرئيسية وقياس الأزمنة (المرحلة الأولى)
     if (req.action === 'count') return out({ ok: true, data: portalCount_() });
+    // [2026-12-08] متابعة الفترات: الطلبات اللي ما لها حالة (نوع ورقم ووقت فقط، بدون بيانات المريض)
+    if (req.action === 'pending') return out({ ok: true, data: portalPending_() });
     if (req.action === 'timing') return out({ ok: true, data: portalTimingGet_() });
     if (req.action === 'list') {
       const tList = Date.now();
@@ -488,4 +490,16 @@ function portalCount_() {
   });
   n += (d.messages || []).filter(x => x.status !== 'تم').length;
   return { n: n, at: d.at };
+}
+
+/* [2026-12-08] متابعة الفترات: الطلبات المفتوحة (بلا حالة) لكل خدمة، بدون اسم أو هوية أو جوال */
+function portalPending_() {
+  const d = portalList_();
+  const out = [];
+  Object.keys(d.services || {}).forEach(k => {
+    (d.services[k] || []).forEach(r => {
+      if (r.status === '') out.push({ sheet: k, key: String(r.raw || ('r' + r.row)), row: r.row, ts: r.ts });
+    });
+  });
+  return { at: d.at, rows: out };
 }

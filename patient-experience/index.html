@@ -292,6 +292,7 @@
       </div>
     </footer>
 
+    <script src="../assets/work-claim.js?v=1"></script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=8"></script>
     <script>
@@ -418,6 +419,7 @@
           ]);
           if (member.error || grant.error) return err(member.error || grant.error);
           isAdmin = member.data?.status === "approved" && member.data?.role === "admin";
+          if (isAdmin && window.OPDClaim) await OPDClaim.init(api);
           /* الصلاحيات الموحّدة من بوابة العيادات */
           pePerms = new Set((grant.data || []).map((x) => x.perm));
           access = pePerms.has("pe_supervisor") ? "supervisor" : pePerms.has("pe_handle") ? "department" : pePerms.has("pe_submit") ? "agent" : null;
@@ -1030,6 +1032,7 @@
               if (c.return_note) box.append(node("p", "المطلوب استكماله: " + c.return_note, "ret-note"));
             }
             if (c.description) box.append(node("p", c.description));
+            if (c.status !== "closed" && window.OPDClaim && OPDClaim.on) box.append(OPDClaim.el("pe", c.id));
             if (isAdmin || pePerms.has("pe_handle") || pePerms.has("pe_supervisor")) {
               const status = node("select");
               for (const v of ["open", "in_progress", "escalated", "transferred", "returned", "closed"]) status.add(new Option(L("status", v), v));

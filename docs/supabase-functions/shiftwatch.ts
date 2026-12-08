@@ -1,0 +1,78 @@
+// دالة Supabase «shiftwatch»: متابعة الطلبات حسب الفترة (8 ديسمبر 2026)
+// يستدعيها الفحص الدوري (pg_cron كل 15 دقيقة) بالترويسة x-cron-key، أو المدير من صفحة «متابعة الفترات».
+// تجيب الطلبات المفتوحة في الخدمات الإلكترونية من سكربت الشيت (نوع ورقم ووقت فقط، بدون بيانات المريض)،
+// ثم تمررها لدالة القاعدة opd_shift_run (تسجيل التصعيدات) أو opd_shift_preview (معاينة للمدير).
+// Verify JWT: off (التحقق داخل الدالة).
+import { createClient } from "jsr:@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-key",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const json = (o: unknown, status = 200) =>
+  new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
+function serviceKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    const k = keys.default ?? Object.values(keys)[0];
+    if (k) return String(k);
+  } catch { /* تجاهل */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
+  let body: Record<string, unknown> = {};
+  try { body = await req.json(); } catch { body = {}; }
+  const action = String(body.action ?? "run");
+  if (!["run", "preview"].includes(action)) return json({ ok: false, error: "unknown_action" }, 400);
+
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const admin = createClient(url, serviceKey(), { auth: { persistSession: false } });
+  const keyRes = await admin.rpc("opd_shift_key_");
+  const key = String(keyRes.data ?? "");
+  if (!key) return json({ ok: false, error: "setup" }, 500);
+
+  // من يستدعي: الفحص الدوري بالمفتاح، أو المدير بحسابه
+  const cronKey = req.headers.get("x-cron-key") ?? "";
+  let allowed = cronKey !== "" && cronKey === key && action === "run";
+  if (!allowed) {
+    const auth = req.headers.get("Authorization") ?? "";
+    if (auth.startsWith("Bearer ")) {
+      const sb = createClient(url, Deno.env.get("SUPABASE_ANON_KEY") ?? PUBLIC_KEY, {
+        global: { headers: { Authorization: auth } }, auth: { persistSession: false },
+      });
+      const chk = await sb.rpc("opd_kpi_is_admin");
+      allowed = chk.data === true;
+    }
+  }
+  if (!allowed) return json({ ok: false, error: "not_authorized" }, 403);
+
+  // الطلبات المفتوحة في الخدمات الإلكترونية. إذا تعذر الوصول للسكربت نوقف الفحص (عشان ما تنحسب الطلبات مقفلة بالغلط)
+  const link = await admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle();
+  if (!link.data?.script_url) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
+  let es: unknown[] = [];
+  try {
+    const r = await fetch(link.data.script_url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "pending", actor: "متابعة الفترات", secret: link.data.secret }),
+      redirect: "follow",
+      signal: AbortSignal.timeout(50000),
+    });
+    const j = JSON.parse(await r.text());
+    if (!j.ok) throw new Error(j.error || "رد غير متوقع");
+    es = j.data?.rows ?? [];
+  } catch (e) {
+    await admin.from("opd_shift_settings").update({ last_run: new Date().toISOString(), last_result: "تعذر قراءة الخدمات الإلكترونية: " + String((e as Error)?.message ?? e).slice(0, 150) }).eq("id", 1);
+    return json({ ok: false, error: "تعذر قراءة الخدمات الإلكترونية" }, 502);
+  }
+
+  const fn = action === "run" ? "opd_shift_run" : "opd_shift_preview";
+  const out = await admin.rpc(fn, { p_key: key, p_es: es });
+  if (out.error) return json({ ok: false, error: out.error.message }, 500);
+  return json({ ok: true, data: out.data });
+});

@@ -121,6 +121,7 @@
       </div>
     </footer>
 
+    <script src="../assets/work-claim.js?v=1"></script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=8"></script>
     <script src="../assets/clinics.js?v=2"></script>
@@ -235,6 +236,7 @@
           const p = await api.rpc("opd_has_perm", { p: "eservices" });
           if (p.data !== true) { hide("noaccess", true); return; }
           canEditNotes = (await api.rpc("opd_kpi_is_admin")).data === true;
+          if (canEditNotes && window.OPDClaim) await OPDClaim.init(api);
           if (!canEditNotes && ["noteSettings","clinicSettings"].includes(tab)) tab = "alerts";
           try { await refreshManagedClinics(); } catch (_error) { managedClinics = []; }
           hide("app", true);
@@ -677,6 +679,7 @@
           head.append(node("strong", r.name || "بدون اسم"));
           head.append(node("span", pend ? (r.status ? "لم يتم بدون ملاحظة" : "معلق") + " · " + Math.round(h) + " ساعة" : r.status, "badge " + (pend ? (h > RED_H ? "danger" : h >= GREEN_H ? "warn" : "wait") : r.status === "تم" ? "" : "warn")));
           it.append(head);
+          if (r.status === "" && window.OPDClaim && OPDClaim.on) it.append(OPDClaim.el("es", sheet + "#" + String(r.raw || "r" + r.row)));
           if (sheet === "إثبات المراجعة") {
             // إثبات المراجعة: «تم» نهائية بدون رسالة (يصل المراجع إشعار نصي ويظهر في صحتي)، و«لم يتم» + ملاحظة ← سجل الرسائل
             it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الجوال", r.mobile], ["العيادة", r.clinic], ["الطبيب", r.doctor]]));
@@ -942,6 +945,6 @@
         start();
       })();
     </script>
-      <script src="../assets/nav-back.js?v=2"></script>
+    <script src="../assets/nav-back.js?v=2"></script>
   </body>
 </html>
