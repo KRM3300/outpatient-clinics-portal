@@ -1879,6 +1879,15 @@
           staffRows = data || [];
           const n = staffRows.filter((m) => m.role !== "admin" && (m.req_id || m.status === "pending")).length;
           byId("staff-filter").options[0].textContent = "الطلبات الجديدة" + (n ? " (" + n + ")" : "");
+          /* [2026-12-08] جاي من «صفحتي» أو التنبيه (#approvals): افتح لوحة المدير على الطلبات الجديدة */
+          if (location.hash === "#approvals") {
+            byId("staff-filter").value = "pending";
+            panel.classList.remove("hidden");
+            history.replaceState(null, "", location.pathname + location.search);
+            drawStaff();
+            setTimeout(() => (byId("staff-filter").closest(".perm-tools").previousElementSibling || byId("staff-filter")).scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+            return;
+          }
           drawStaff();
         }
         function drawStaff() {
@@ -2370,7 +2379,7 @@
               title.textContent = "لوحة مدير النظام";
               info.textContent = "التصفح كـ: معاينة للواجهة، وليس تغييرًا للصلاحيات";
               await services();
-              if (!panel.classList.contains("hidden")) await staff();
+              if (!panel.classList.contains("hidden") || location.hash === "#approvals") await staff();
               bookingAlerts();
               await checkDriveFreshness();
             } else {

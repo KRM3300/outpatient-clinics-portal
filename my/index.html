@@ -102,7 +102,7 @@
           try { prev = localStorage.getItem(prevKey); localStorage.setItem(prevKey, String(n)); } catch (e) {}
           if (prev !== null && n > Number(prev) && Notification && Notification.permission === "granted") {
             navigator.serviceWorker.getRegistration("../").then((reg) => {
-              const opt = { body: label + ": " + n, icon: "../assets/app-icon-192.png", dir: "rtl", lang: "ar", tag: key, data: { url } };
+              const opt = { body: label + ": " + n, icon: "../assets/app-icon-192.png", dir: "rtl", lang: "ar", tag: key, data: { url: new URL(url, location.href).href } };
               if (reg) reg.showNotification("منصة العيادات الخارجية", opt); else new Notification("منصة العيادات الخارجية", opt);
             });
           }
@@ -122,11 +122,12 @@
           if (s.admin) {
             hide("adminCard", true);
             const adm = $("adm"); adm.replaceChildren();
-            tile(adm, "طلبات صلاحيات", s.perm_requests, "../", s.perm_requests ? "red" : "");
-            tile(adm, "حسابات بانتظار الاعتماد", s.members_pending, "../", s.members_pending ? "red" : "");
+            tile(adm, "طلبات صلاحيات", s.perm_requests, "../#approvals", s.perm_requests ? "red" : "");
+            tile(adm, "حسابات بانتظار الاعتماد", s.members_pending, "../#approvals", s.members_pending ? "red" : "");
             tile(adm, "إجازات بانتظار الاعتماد", s.leaves_pending, "../staff/", s.leaves_pending ? "red" : "");
             tile(adm, "تقارير داخلية جديدة", s.perf_new || 0, "../performance/", s.perf_new ? "red" : "");
-            notifyIfMore("admin", "بانتظار المدير", (s.perm_requests || 0) + (s.members_pending || 0) + (s.leaves_pending || 0), "../my/");
+            notifyIfMore("admin", "بانتظار المدير", (s.perm_requests || 0) + (s.members_pending || 0) + (s.leaves_pending || 0),
+              (s.perm_requests || 0) + (s.members_pending || 0) ? "../#approvals" : "../staff/");
             notifyIfMore("perf", "تقارير داخلية جديدة", s.perf_new || 0, "../performance/");
           }
           const perms = new Set(s.perms || []);
