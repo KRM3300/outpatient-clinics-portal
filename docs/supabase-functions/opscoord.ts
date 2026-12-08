@@ -3,6 +3,7 @@
 // - ops_handle أو ops_supervisor: الطلبات وسجل الرسائل والبحث والإحصائية
 // - ops_supervisor: تعديل الملاحظات الجاهزة
 // - prod_view أو مشاهد المؤشرات: الإحصائية فقط (لصفحتي الإنتاجية والمؤشرات)
+// - برنامج الخلوع الولادية (ddh*): prog_register أو ops_handle أو ops_supervisor (9 ديسمبر 2026)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = {
@@ -12,7 +13,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["opsList", "opsUpdate", "opsMsg", "opsSearch", "opsStats", "opsNotesSave"];
+const ACTIONS = ["opsList", "opsUpdate", "opsMsg", "opsSearch", "opsStats", "opsNotesSave", "ddhList", "ddhCheck", "ddhRegister", "ddhCase"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 function serviceKey(): string {
   try {
@@ -41,8 +42,11 @@ Deno.serve(async (req) => {
   const has = async (p: string) => (await sb.rpc("opd_has_perm", { p })).data === true;
   const [handle, sup] = await Promise.all([has("ops_handle"), has("ops_supervisor")]);
   const staff = handle || sup;
+  const ddh = action.startsWith("ddh");
   let statsOnly = false;
-  if (!staff) {
+  if (ddh) {
+    if (!staff && !(await has("prog_register"))) return json({ ok: false, error: "not_authorized" }, 403);
+  } else if (!staff) {
     if (action !== "opsStats") return json({ ok: false, error: "not_authorized" }, 403);
     const [prod, kpi] = await Promise.all([has("prod_view"), sb.rpc("opd_kpi_can_view").then((r) => r.data === true)]);
     if (!prod && !kpi) return json({ ok: false, error: "not_authorized" }, 403);

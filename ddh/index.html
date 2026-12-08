@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>برنامج الخلوع الولادية | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 13px; }
+      .bar { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin: 4px 0 8px; }
+      .bar select, .bar input[type="search"] { width: auto; min-width: 180px; margin: 0; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+      .chk { margin: 8px 0; padding: 10px 12px; border-radius: 8px; font-size: 14.5px; line-height: 1.8; }
+      .chk.ok { background: var(--ok-bg); color: var(--ok-ink); }
+      .chk.warn { background: var(--warn-bg); color: var(--warn-ink); }
+      .chk.danger { background: #fde8e6; color: var(--danger); font-weight: 600; }
+      .k { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+      .k button { display: block; text-align: right; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font-weight: 400; }
+      .k button[aria-pressed="true"] { border-color: var(--action); background: #e8f3fa; }
+      .k b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+      .k span { color: var(--ink-soft); font-size: 13px; }
+      .act { display: grid; grid-template-columns: 200px 1fr auto; gap: 8px; align-items: start; margin-top: 6px; }
+      .act select, .act input { margin: 0; min-width: 0; max-width: 100%; }
+      .item.closed { background: #f4f4f4; }
+      .item.dup { border-inline-start: 4px solid #e69138; padding-inline-start: 10px; }
+      .reqs { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
+      .empty { color: var(--ink-soft); padding: 10px 0; }
+      h3 { margin: 18px 0 6px; font-size: 16px; }
+      @media (max-width: 680px) { .grid2, .act { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>برنامج الخلوع الولادية</h1>
+          <p>تسجيل المرضى في قائمة البرنامج، ومتابعة حالة كل مريض بعد عيادة الاستشاري</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+
+      <section id="login" class="card hidden">
+        <h2>تسجيل الدخول</h2>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" autocomplete="email" dir="ltr" />
+        <button id="send" type="button">إرسال رمز الدخول</button>
+        <div id="verifyBox" class="hidden">
+          <label for="code" style="margin-top: 16px">رمز التحقق</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr" />
+          <button id="verify" type="button">تحقق</button>
+          <p class="muted" style="margin: 8px 0 0">لم يصلك الرمز؟ تحقق من مجلد البريد غير المرغوب (Junk). وإذا طلبت الرمز أكثر من مرة فاكتب آخر رمز وصلك فقط.</p>
+        </div>
+      </section>
+
+      <section id="noaccess" class="card hidden">
+        <h2>لا توجد صلاحية</h2>
+        <p>هذه الصفحة لمن لديه صلاحية «برنامج الخلوع الولادية: تسجيل وتوثيق» أو «تنسيق العمليات». اطلبها من صفحة المنصة الرئيسية (صلاحياتي ← طلب صلاحية إضافية)، ويعتمدها مدير العيادات الخارجية.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <strong id="identity"></strong>
+            <div class="bar" style="margin: 0">
+              <span id="me" class="muted"></span>
+              <button id="refresh" class="alt" type="button">تحديث</button>
+              <span id="updated" class="muted"></span>
+              <button id="logout" class="alt" type="button">تسجيل الخروج</button>
+            </div>
+          </div>
+        </div>
+
+        <section class="card" aria-labelledby="regTitle">
+          <h2 id="regTitle">تسجيل مريض في قائمة البرنامج</h2>
+          <p class="muted">بعد قرار عيادة الخلوع (الفرز) بالتحويل للعيادة الاستشارية. ابدأ برقم الهوية: تظهر حالة المريض إذا كان مسجّلاً.</p>
+          <form id="regForm" novalidate>
+            <div class="grid2">
+              <div>
+                <label for="rNid">رقم الهوية</label>
+                <input id="rNid" inputmode="numeric" maxlength="10" autocomplete="off" dir="ltr" required />
+              </div>
+              <div>
+                <label for="rName">الاسم الثلاثي</label>
+                <input id="rName" autocomplete="off" required />
+              </div>
+            </div>
+            <div id="rCheck" class="chk hidden" role="status" aria-live="polite"></div>
+            <div class="grid2">
+              <div>
+                <label for="rMobile">رقم الجوال</label>
+                <input id="rMobile" inputmode="tel" maxlength="10" autocomplete="off" dir="ltr" placeholder="05XXXXXXXX" required />
+              </div>
+              <div>
+                <label for="rDob">تاريخ الميلاد</label>
+                <input id="rDob" autocomplete="off" dir="ltr" placeholder="مثال 2025/03/14" required />
+              </div>
+              <div>
+                <label for="rFile">رقم الملف (اختياري)</label>
+                <input id="rFile" inputmode="numeric" maxlength="12" autocomplete="off" dir="ltr" />
+              </div>
+              <div>
+                <label for="rNote">ملاحظة (اختياري)</label>
+                <input id="rNote" maxlength="300" autocomplete="off" />
+              </div>
+            </div>
+            <div id="rReasonBox" class="hidden">
+              <label for="rReason">سبب إعادة التسجيل (المريض حالته «انتهاء العلاج»)</label>
+              <input id="rReason" maxlength="300" autocomplete="off" />
+            </div>
+            <button id="rSave" type="submit">تسجيل في القائمة</button>
+          </form>
+        </section>
+
+        <section class="card" aria-labelledby="listTitle">
+          <h2 id="listTitle">قائمة البرنامج</h2>
+          <p class="muted">كل مريض سطر واحد حسب رقم الهوية. الجدولة ورسالة الموعد من «تنسيق العمليات». حدّث حالة المريض بعد عيادة الاستشاري.</p>
+          <div id="kpis" class="k"></div>
+          <div id="dups"></div>
+          <div class="bar">
+            <input id="q" type="search" placeholder="بحث بالاسم أو الهوية أو الجوال" aria-label="بحث" />
+          </div>
+          <div id="list"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const hide = (id, show) => $(id).classList.toggle("hidden", !show);
+        const node = (t, text, cls) => {
+          const e = document.createElement(t);
+          if (text !== undefined && text !== null) e.textContent = text;
+          if (cls) e.className = cls;
+          return e;
+        };
+        const digits = (s) => String(s || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
+        const fmt = (iso) => {
+          if (!iso) return "";
+          const d = new Date(iso);
+          if (isNaN(d.getTime())) return String(iso);
+          return d.toLocaleString("en-GB", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+        };
+        let data = null, filter = "", busy = false, dirty = false, checked = null, timer = null;
+
+        async function call(body) {
+          const { data: res, error } = await api.functions.invoke("opscoord", { body });
+          if (error) {
+            let m = error.message;
+            try { const j = await error.context.json(); m = j.error || m; } catch {}
+            if (m === "not_authorized") m = "لا توجد صلاحية «برنامج الخلوع الولادية»";
+            throw new Error(m);
+          }
+          if (!res || !res.ok) throw new Error((res && res.error) || "تعذر الاتصال");
+          return res.data;
+        }
+
+        $("send").onclick = async () => {
+          const email = $("email").value.trim();
+          if (!email) return;
+          const { error } = await api.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) return msg(error.message);
+          hide("verifyBox", true);
+          $("code").focus();
+          msg("تم إرسال رمز التحقق إلى بريدك الإلكتروني.");
+        };
+        $("verify").onclick = async () => {
+          const { error } = await api.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+          if (error) return msg(error.message);
+          msg("");
+          await start();
+        };
+        $("logout").onclick = async () => { await api.auth.signOut({ scope: "local" }); location.reload(); };
+        $("refresh").onclick = () => refresh(true);
+
+        async function start() {
+          const { data: { user: u } } = await api.auth.getUser();
+          hide("login", !u);
+          if (!u) return;
+          const res = await Promise.all(["prog_register", "ops_handle", "ops_supervisor"].map((p) => api.rpc("opd_has_perm", { p })));
+          if (!res.some((r) => r.data === true)) { hide("noaccess", true); return; }
+          hide("noaccess", false);
+          hide("app", true);
+          $("identity").textContent = u.email;
+          await refresh(true);
+          clearInterval(timer);
+          timer = setInterval(() => { if (document.visibilityState === "visible" && !dirty && !busy) refresh(false); }, 180000);
+        }
+
+        async function refresh(loud) {
+          if (busy) return;
+          busy = true;
+          if (loud) msg("جاري التحميل…");
+          try {
+            data = await call({ action: "ddhList" });
+            $("updated").textContent = "آخر تحديث " + fmt(new Date().toISOString()).split(", ")[1];
+            msg("");
+            draw();
+          } catch (e) { msg(e.message); }
+          finally { busy = false; }
+        }
+
+        /* ===== التسجيل ===== */
+        const showCheck = (cls, text) => { const b = $("rCheck"); b.className = "chk " + cls; b.textContent = text; };
+        async function checkNid() {
+          const nid = digits($("rNid").value);
+          checked = null;
+          hide("rReasonBox", false);
+          if (nid.length !== 10) { hide("rCheck", false); return; }
+          if (!/^[12]\d{9}$/.test(nid)) return showCheck("danger", "رقم الهوية غير صحيح.");
+          showCheck("muted", "جاري التحقق من القائمة…");
+          try {
+            const c = await call({ action: "ddhCheck", nid });
+            if (digits($("rNid").value) !== nid) return;
+            checked = { nid, ...c };
+            if (!c.found) return showCheck("ok", "غير مسجّل في قائمة البرنامج. أكمل البيانات وسجّله.");
+            if (c.closed) {
+              hide("rReasonBox", true);
+              return showCheck("danger", "انتهى علاج " + c.name + " بتاريخ " + fmt(c.caseAt).split(", ")[0] + (c.caseBy ? " (وثّقها " + c.caseBy + ")" : "") + ". لا يُعاد تسجيله إلا بسبب مكتوب.");
+            }
+            showCheck("warn", c.name + " مسجّل في القائمة برقم " + c.firstRef + " منذ " + fmt(c.firstTs).split(", ")[0] + ". حالته: " + c.caseStatus + (c.count > 1 ? " · عدد الطلبات " + c.count : "") + ". لا يُسجَّل مرة ثانية.");
+          } catch (e) { showCheck("danger", e.message); }
+        }
+        $("rNid").addEventListener("input", () => { dirty = true; checkNid(); });
+        ["rName", "rMobile", "rDob", "rFile", "rNote", "rReason"].forEach((id) => $(id).addEventListener("input", () => (dirty = true)));
+        $("regForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const v = {
+            nid: digits($("rNid").value), name: $("rName").value.replace(/\s+/g, " ").trim(), mobile: digits($("rMobile").value),
+            dob: $("rDob").value.trim(), fileNo: digits($("rFile").value), note: $("rNote").value.trim(), reason: $("rReason").value.trim(),
+          };
+          const fail = (id, t) => { $(id).focus(); msg(t); };
+          if (!/^[12]\d{9}$/.test(v.nid)) return fail("rNid", "رقم الهوية غير صحيح.");
+          if (checked && checked.nid === v.nid && checked.found && !checked.closed) return fail("rNid", "المريض مسجّل في القائمة، ولا يُسجَّل مرة ثانية.");
+          if (v.name.split(" ").length < 3) return fail("rName", "اكتب الاسم ثلاثياً على الأقل.");
+          if (!/^05\d{8}$/.test(v.mobile)) return fail("rMobile", "رقم الجوال غير صحيح (05XXXXXXXX).");
+          if (!/\d{4}/.test(digits(v.dob))) return fail("rDob", "تاريخ الميلاد غير صحيح.");
+          if (checked && checked.nid === v.nid && checked.closed && !v.reason) return fail("rReason", "اكتب سبب إعادة التسجيل.");
+          $("rSave").disabled = true; msg("جاري التسجيل…");
+          try {
+            const r = await call({ action: "ddhRegister", ...v });
+            $("regForm").reset(); hide("rCheck", false); hide("rReasonBox", false); checked = null; dirty = false;
+            await refresh(false);
+            msg("تم تسجيل المريض في القائمة برقم " + r.ref + ". يظهر الطلب للمنسق في «تنسيق العمليات» للجدولة ورسالة الموعد.");
+          } catch (err) { msg(err.message); }
+          finally { $("rSave").disabled = false; }
+        };
+
+        /* ===== القائمة ===== */
+        function meta(parts) {
+          const m = node("div", null, "rec-meta");
+          parts.filter((p) => p[1] !== "" && p[1] !== null && p[1] !== undefined).forEach(([k, val]) => {
+            const s = node("span", k + ": ");
+            s.append(node("b", String(val)));
+            m.append(s);
+          });
+          return m;
+        }
+        function draw() {
+          if (!data) return;
+          const P = data.patients;
+          const k = $("kpis");
+          k.replaceChildren();
+          const counts = Object.fromEntries(data.statuses.map((s) => [s, 0]));
+          P.forEach((p) => (counts[p.caseStatus] = (counts[p.caseStatus] || 0) + 1));
+          [["", "الكل", P.length], ...data.statuses.map((s) => [s, s, counts[s] || 0])].forEach(([key, label, n]) => {
+            const b = node("button"); b.type = "button";
+            b.setAttribute("aria-pressed", String(filter === key));
+            b.append(node("b", String(n)), node("span", label));
+            b.onclick = () => { filter = key; draw(); };
+            k.append(b);
+          });
+          const dupBox = $("dups");
+          dupBox.replaceChildren();
+          const dups = P.filter((p) => p.pendingDup.length);
+          if (dups.length) {
+            const d = node("div", null, "chk warn");
+            d.append(node("strong", "طلبات جديدة لمرضى مسجّلين مسبقاً (" + dups.length + "): "));
+            d.append(document.createTextNode(dups.map((p) => p.name + " (" + p.pendingDup.join("، ") + ")").join(" · ") + ". تُقفل من «تنسيق العمليات» بملاحظة «الطلب مكرر.»"));
+            dupBox.append(d);
+          }
+          const q = $("q").value.trim(), qd = digits(q);
+          const rows = P.filter((p) => (!filter || p.caseStatus === filter) &&
+            (!q || p.name.includes(q) || (qd.length >= 3 && (p.nid.includes(qd) || p.mobile.includes(qd)))));
+          const list = $("list");
+          list.replaceChildren();
+          if (!rows.length) return list.append(node("p", P.length ? "لا توجد نتائج." : "لا يوجد مرضى في القائمة بعد.", "empty"));
+          rows.slice(0, 300).forEach((p) => list.append(item(p)));
+          if (rows.length > 300) list.append(node("p", "يظهر أول 300 مريض؛ استخدم البحث.", "muted"));
+        }
+        $("q").addEventListener("input", draw);
+
+        function item(p) {
+          const it = node("div", null, "item" + (p.closed ? " closed" : "") + (p.pendingDup.length ? " dup" : ""));
+          const head = node("div", null, "rec-head");
+          head.append(node("strong", p.name || "بدون اسم"));
+          head.append(node("span", p.caseStatus, "badge " + (p.closed ? "draft" : p.caseStatus === data.statuses[0] ? "wait" : "")));
+          it.append(head);
+          it.append(meta([["الهوية", p.nid], ["الجوال", p.mobile], ["الميلاد", p.dob], ["الملف", p.fileNo], ["أول تسجيل", fmt(p.firstTs).split(", ")[0]], ["رقم الطلب", p.requests[0].ref]]));
+          if (p.requests.length > 1) it.append(node("div", "الطلبات: " + p.requests.map((r) => r.ref + " " + fmt(r.ts).split(", ")[0] + (r.status ? " (" + r.status + ")" : " (معلق)")).join(" · "), "reqs"));
+          if (p.caseBy) it.append(node("div", "آخر توثيق: " + p.caseBy + (p.caseAt ? " · " + fmt(p.caseAt) : "") + (p.caseNote ? " · " + p.caseNote : ""), "muted"));
+          const act = node("div", null, "act");
+          const st = node("select"); st.setAttribute("aria-label", "حالة البرنامج");
+          st.append(...data.statuses.map((x) => new Option(x, x)));
+          st.value = p.caseStatus;
+          const nt = node("input"); nt.placeholder = "ملاحظة (اختياري)"; nt.maxLength = 300; nt.setAttribute("aria-label", "ملاحظة");
+          const sv = node("button", "حفظ الحالة"); sv.type = "button";
+          st.onchange = nt.oninput = () => (dirty = true);
+          sv.onclick = async () => {
+            if (st.value === p.caseStatus && !nt.value.trim()) return msg("الحالة لم تتغير.");
+            if (st.value === data.closed && !confirm("توثيق «انتهاء العلاج» لـ " + p.name + " بناءً على توصية الاستشاري؟ أي طلب لاحق له يظهر عليه ذلك.")) return;
+            sv.disabled = true; msg("جاري الحفظ…");
+            try {
+              await call({ action: "ddhCase", nid: p.nid, status: st.value, note: nt.value.trim() });
+              dirty = false;
+              await refresh(false);
+              msg("تم حفظ حالة " + p.name + ": " + st.value + ".");
+            } catch (e) { msg(e.message); sv.disabled = false; }
+          };
+          act.append(st, nt, sv);
+          it.append(act);
+          return it;
+        }
+
+        api.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.reload(); });
+        start();
+      })();
+    </script>
+      <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
