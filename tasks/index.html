@@ -20,6 +20,8 @@
       .col { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
       .col.over { outline: 2px dashed var(--action); }
       .col.empty { min-height: 0; padding: 8px 10px; }
+      .ovd-imp-wrap { margin: 8px 0 12px; }
+      .ovd-imp-wrap summary { cursor: pointer; color: var(--action); font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
       .col.empty h3 { margin: 0; color: var(--ink-soft); }
       .col h3 .cnt { display: inline-flex; gap: 6px; align-items: center; }
       .pill.late { background: #fde8e6; color: #9b2c1f; border-color: #f3b8b0; }
@@ -103,14 +105,21 @@
             <button id="newBtn" type="button">مهمة جديدة</button>
           </div>
         </div>
+        <section class="card">
+          <div class="boards" id="board"></div>
+          <p class="muted" style="margin-top:10px">اسحب البطاقة بين الأعمدة على الكمبيوتر، أو غيّر الحالة من القائمة في البطاقة. المنجزة تظهر آخر 14 يوماً.</p>
+        </section>
         <section class="card hidden" id="ovdCard">
           <h2>مواعيد تحتاج حجز</h2>
           <p class="muted">مواعيد متجاوزة مهلتها ما انتهت، من تقارير موعد اليومية. مرتبة من الأقرب لانتهاء المهلة.</p>
-          <div id="ovdImportBox" class="ovd-imp hidden">
+          <details id="ovdImportBox" class="ovd-imp-wrap hidden">
+            <summary>استيراد يدوي</summary>
+            <div class="ovd-imp">
             <input type="file" id="overdue-file" accept=".json,application/json" aria-label="ملف الاستيراد" />
             <button id="overdue-import" type="button">استيراد</button>
             <p id="overdue-msg" class="muted" role="status"></p>
-          </div>
+            </div>
+          </details>
           <div class="ovd-bar">
             <select id="ovdFilter" aria-label="عرض"><option value="open">المفتوحة</option><option value="closed">المقفلة آخر 3 أيام</option><option value="all">الكل</option></select>
             <input id="ovdQ" type="search" placeholder="بحث بالاسم أو السجل أو الجوال أو العيادة" aria-label="بحث" />
@@ -118,10 +127,6 @@
             <span id="ovdCounts" class="muted"></span>
           </div>
           <div id="ovdList"></div>
-        </section>
-        <section class="card">
-          <div class="boards" id="board"></div>
-          <p class="muted" style="margin-top:10px">اسحب البطاقة بين الأعمدة على الكمبيوتر، أو غيّر الحالة من القائمة في البطاقة. المنجزة تظهر آخر 14 يوماً.</p>
         </section>
         <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
       </div>
