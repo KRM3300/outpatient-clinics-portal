@@ -1,0 +1,393 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="robots" content="noindex" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <title>بوابة المتدرب | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 13.5px; }
+      .intro { white-space: pre-line; line-height: 1.9; font-size: 15.5px; }
+      .faq details { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; background: #fff; }
+      .faq summary { cursor: pointer; font-weight: 600; min-height: 36px; display: flex; align-items: center; }
+      .faq p { margin: 6px 0 2px; line-height: 1.8; }
+      .punch { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+      .punch button { min-height: 64px; font-size: 18px; margin: 0; }
+      .att { display: grid; gap: 6px; }
+      .att .r { display: flex; flex-wrap: wrap; gap: 6px 12px; border-bottom: 1px solid var(--line); padding: 6px 0; font-size: 14px; }
+      .tag { font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-alt); font-weight: 600; }
+      .tag.red { background: #fde8e6; color: #9b2c1f; border-color: #f3b8b0; }
+      .tag.green { background: #e7f5ec; color: #1f6b3f; border-color: #b6dfc5; }
+      .tag.amber { background: #fff4e5; color: #8a5300; border-color: #f0c27a; }
+      .sg { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; background: #fff; }
+      .sg .reply { background: var(--surface-alt); border-radius: 8px; padding: 6px 10px; margin-top: 6px; font-size: 14px; }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .tr { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; background: #fff; }
+      .tr h3 { margin: 0 0 6px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 16px; }
+      .tr .row { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13.5px; color: var(--ink-soft); }
+      .tr .row b { color: var(--ink); }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: center; }
+      .acts button, .acts input { margin: 0; }
+      .acts input[type=date] { width: auto; }
+      .sub { border-top: 1px dashed var(--line); margin-top: 10px; padding-top: 10px; }
+      .score { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin-bottom: 8px; }
+      .score span.l { min-width: 170px; font-weight: 600; }
+      .score select { width: auto; margin: 0; }
+      .faqed { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin-bottom: 8px; }
+      .faqed input, .faqed textarea { margin: 0; }
+      #printArea { display: none; }
+      @media (max-width: 560px) { .grid2 { grid-template-columns: 1fr; } }
+      @media print {
+        body > *:not(#printArea) { display: none !important; }
+        #printArea { display: block !important; font-family: "IBM Plex Sans Arabic", sans-serif; color: #1f2a27; }
+        #printArea .ph { border-bottom: 2px solid #b08d57; padding-bottom: 8px; margin-bottom: 14px; font-weight: 700; color: #0f3a57; }
+        #printArea table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+        #printArea td, #printArea th { border: 1px solid #cfd8dc; padding: 6px 8px; text-align: right; }
+        #printArea .pf { margin-top: 24px; border-top: 1px solid #cfd8dc; padding-top: 6px; font-size: 12px; text-align: center; direction: ltr; }
+        @page { size: A4; margin: 16mm; }
+      }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>بوابة المتدرب</h1>
+          <p>المقدمة والأسئلة الشائعة، الحضور والانصراف، ومقترحاتك</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة للمتدربين بعد اعتماد حساباتهم. إذا سجلت كمتدرب، انتظر اعتماد مدير العيادات الخارجية.</p></section>
+      <div id="app" class="hidden">
+        <!-- المتدرب -->
+        <div id="tView" class="hidden">
+          <section class="card" id="introCard">
+            <h2>حياك الله</h2>
+            <div class="intro" id="introText"></div>
+            <h3 style="margin-top:16px">الأسئلة الشائعة</h3>
+            <div class="faq" id="faqList"></div>
+            <button id="ackBtn" type="button" class="hidden">اطلعت، وأبدأ</button>
+          </section>
+          <section class="card" id="periodCard">
+            <h2>فترة التدريب</h2>
+            <p id="periodText"></p>
+            <div class="grid2 hidden" id="periodEdit">
+              <label><span>من</span><input id="pStart" type="date" /></label>
+              <label><span>إلى</span><input id="pEnd" type="date" /></label>
+            </div>
+            <button id="pSave" type="button" class="hidden">حفظ الفترة</button>
+          </section>
+          <section class="card" id="attCard">
+            <h2>الحضور والانصراف</h2>
+            <p class="muted">اضغط «حضور» أول ما توصل و«انصراف» قبل ما تطلع. الجوال بيطلب إذن الموقع: نتحقق بس إنك داخل المستشفى، وما نحفظ موقعك.</p>
+            <div class="punch"><button id="inBtn" type="button">حضور</button><button id="outBtn" type="button" class="alt">انصراف</button></div>
+            <div class="att" id="attList"></div>
+          </section>
+          <section class="card">
+            <h2>مقترحاتي</h2>
+            <p class="muted">أي ملاحظة أو فكرة تخلي الشغل أسهل أو أوضح للمراجع. توصل لمدير العيادات الخارجية مباشرة.</p>
+            <textarea id="sgText" rows="3" maxlength="1500" placeholder="اكتب مقترحك" aria-label="المقترح"></textarea>
+            <button id="sgSend" type="button">إرسال المقترح</button>
+            <div id="sgList" style="margin-top:10px"></div>
+          </section>
+        </div>
+        <!-- المدير -->
+        <div id="aView" class="hidden">
+          <section class="card">
+            <h2>المتدربون</h2>
+            <p class="muted">اعتمد فترة كل متدرب، وتابع حضوره ومقترحاته، وقيّمه آخر الفترة. الحساب يتوقف تلقائياً بعد نهاية الفترة، والتمديد يرجّعه.</p>
+            <div id="trList"><p class="muted">جاري التحميل…</p></div>
+          </section>
+          <section class="card">
+            <details>
+              <summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">تعديل المقدمة والأسئلة الشائعة</summary>
+              <label><span>المقدمة</span><textarea id="edIntro" rows="10" maxlength="6000"></textarea></label>
+              <h3>الأسئلة الشائعة</h3>
+              <div id="edFaq"></div>
+              <div class="acts"><button id="edAdd" type="button" class="alt">إضافة سؤال</button><button id="edSave" type="button">حفظ</button></div>
+            </details>
+          </section>
+        </div>
+      </div>
+    </main>
+    <div id="printArea"></div>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, fmt, fmtDate, today, start } = OPDKit;
+        const ITEMS = [["discipline", "الانضباط والحضور"], ["patients", "التعامل مع المراجعين"], ["learning", "التعلم وسرعة الإتقان"], ["initiative", "المبادرة والمقترحات"], ["procedures", "الالتزام بالإجراءات والسرية"]];
+        const LEVEL = { 5: "ممتاز", 4: "جيد جداً", 3: "جيد", 2: "مقبول", 1: "ضعيف" };
+        let me = null, content = { intro: "", faq: [] };
+
+        async function loadContent() {
+          const { data } = await api.from("opd_trainee_content").select("intro,faq").eq("id", 1).maybeSingle();
+          content = data || { intro: "", faq: [] };
+        }
+        function drawFaq(box) {
+          box.replaceChildren();
+          for (const f of content.faq || []) { const d = node("details"); d.append(node("summary", f.q), node("p", f.a)); box.append(d); }
+        }
+
+        /* ===== المتدرب ===== */
+        async function traineeView() {
+          $("tView").classList.remove("hidden");
+          const { data: st } = await api.rpc("opd_trainee_me");
+          $("introText").textContent = content.intro;
+          drawFaq($("faqList"));
+          if (!st.ack) {
+            $("ackBtn").classList.remove("hidden");
+            ["periodCard", "attCard"].forEach((x) => $(x).classList.add("hidden"));
+            $("ackBtn").onclick = async () => { const r = await api.rpc("opd_trainee_ack"); if (r.error) return msg(r.error.message); location.reload(); };
+            if (!st.start) { $("periodCard").classList.remove("hidden"); periodUI(st); }
+            return;
+          }
+          /* بعد الاطلاع: المقدمة تنطوي */
+          const card = $("introCard"); const det = node("details"); const sum = node("summary", "المقدمة والأسئلة الشائعة");
+          sum.style.cssText = "cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center";
+          det.append(sum, ...[...card.children].filter((c) => c.id !== "ackBtn"));
+          card.replaceChildren(det);
+          periodUI(st);
+          await drawAtt(st);
+          $("sgSend").onclick = sendSuggestion;
+          await drawSuggestions();
+        }
+        function periodUI(st) {
+          const t = $("periodText");
+          if (st.start && st.approved) t.textContent = "من " + fmtDate(st.start) + " إلى " + fmtDate(st.end) + " (معتمدة)";
+          else if (st.start) t.textContent = "من " + fmtDate(st.start) + " إلى " + fmtDate(st.end) + " (بانتظار اعتماد المدير)";
+          else t.textContent = "حدد فترة تدريبك، وبعدها يعتمدها مدير العيادات الخارجية.";
+          if (!st.approved) {
+            $("periodEdit").classList.remove("hidden"); $("pSave").classList.remove("hidden");
+            if (st.start) { $("pStart").value = st.start; $("pEnd").value = st.end; }
+            $("pSave").onclick = async () => {
+              const r = await api.rpc("opd_trainee_set_period", { p_start: $("pStart").value || null, p_end: $("pEnd").value || null });
+              if (r.error) return msg(r.error.message);
+              msg("تم حفظ الفترة، وبانتظار اعتماد المدير."); location.reload();
+            };
+          }
+        }
+        function where() {
+          return new Promise((res) => {
+            if (!navigator.geolocation) return res(null);
+            navigator.geolocation.getCurrentPosition((p) => res(p.coords), () => res(null), { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 });
+          });
+        }
+        async function punch(kind) {
+          const b = $(kind === "in" ? "inBtn" : "outBtn"); b.disabled = true; msg("جاري التحقق من الموقع…");
+          const c = await where();
+          const r = await api.rpc("opd_trainee_punch", { p_kind: kind, p_lat: c ? c.latitude : null, p_lng: c ? c.longitude : null });
+          b.disabled = false;
+          if (r.error) return msg(r.error.message);
+          const d = r.data || {};
+          msg((kind === "in" ? "تم تسجيل الحضور" : "تم تسجيل الانصراف") + (d.inside === true ? "، داخل المستشفى." : d.inside === false ? "، والموقع خارج المستشفى (يطلع للمدير للمراجعة)." : "، بدون موقع (يطلع للمدير للمراجعة)."));
+          await drawAtt(await (await api.rpc("opd_trainee_me")).data);
+        }
+        function placeTag(a) {
+          return a.inside === true ? node("span", "داخل المستشفى", "tag green") : a.inside === false ? node("span", "خارج المستشفى" + (a.distance_m ? " (" + (a.distance_m >= 1000 ? (a.distance_m / 1000).toFixed(1) + " كم" : a.distance_m + " م") + ")" : ""), "tag red") : node("span", "بدون موقع", "tag amber");
+        }
+        async function drawAtt(st) {
+          $("inBtn").onclick = () => punch("in"); $("outBtn").onclick = () => punch("out");
+          const ok = st.approved && st.start <= today() && today() <= st.end;
+          $("inBtn").disabled = $("outBtn").disabled = !ok;
+          const { data } = await api.from("opd_trainee_attendance").select("kind,at,inside,distance_m,day").eq("user_id", me).order("at", { ascending: false }).limit(60);
+          const box = $("attList"); box.replaceChildren();
+          if (!ok) box.append(node("p", st.approved ? "التسجيل متاح داخل فترة التدريب فقط." : "التسجيل يبدأ بعد اعتماد فترة التدريب.", "muted"));
+          if (!(data || []).length) { box.append(node("p", "ما فيه تسجيلات للحين.", "muted")); return; }
+          for (const a of data) { const r = node("div", null, "r"); r.append(node("b", a.kind === "in" ? "حضور" : "انصراف"), node("span", fmt(a.at)), placeTag(a)); box.append(r); }
+        }
+        async function sendSuggestion() {
+          const body = $("sgText").value.trim(); if (body.length < 5) return msg("اكتب مقترحك (5 أحرف على الأقل).");
+          const r = await api.from("opd_trainee_suggestions").insert({ body });
+          if (r.error) return msg(r.error.message);
+          $("sgText").value = ""; msg("وصل مقترحك. شكراً لك."); await drawSuggestions();
+        }
+        async function drawSuggestions() {
+          const { data } = await api.from("opd_trainee_suggestions").select("body,created_at,admin_seen,admin_reply").eq("user_id", me).order("created_at", { ascending: false });
+          const box = $("sgList"); box.replaceChildren();
+          for (const s of data || []) {
+            const d = node("div", null, "sg"); d.append(node("div", s.body), node("div", fmt(s.created_at) + (s.admin_seen ? " · اطلع عليه المدير" : ""), "muted"));
+            if (s.admin_reply) d.append(node("div", "رد المدير: " + s.admin_reply, "reply"));
+            box.append(d);
+          }
+        }
+
+        /* ===== المدير ===== */
+        async function adminView() {
+          $("aView").classList.remove("hidden");
+          await drawTrainees();
+          $("edIntro").value = content.intro;
+          drawFaqEditor();
+          $("edAdd").onclick = () => { content.faq = collectFaq().concat([{ q: "", a: "" }]); drawFaqEditor(); };
+          $("edSave").onclick = async () => {
+            const faq = collectFaq().filter((f) => f.q && f.a);
+            const r = await api.rpc("opd_trainee_admin_content", { p_intro: $("edIntro").value.trim(), p_faq: faq });
+            if (r.error) return msg(r.error.message);
+            content.faq = faq; drawFaqEditor(); msg("تم حفظ المقدمة والأسئلة.");
+          };
+        }
+        function drawFaqEditor() {
+          const box = $("edFaq"); box.replaceChildren();
+          (content.faq || []).forEach((f, i) => {
+            const w = node("div", null, "faqed");
+            const q = node("input"); q.value = f.q || ""; q.placeholder = "السؤال"; q.maxLength = 200; q.dataset.k = "q"; q.setAttribute("aria-label", "السؤال");
+            const a = node("textarea"); a.value = f.a || ""; a.rows = 2; a.placeholder = "الجواب"; a.maxLength = 800; a.dataset.k = "a"; a.setAttribute("aria-label", "الجواب");
+            const del = node("button", "حذف السؤال", "alt"); del.type = "button"; del.onclick = () => { content.faq = collectFaq().filter((_, j) => j !== i); drawFaqEditor(); };
+            w.append(q, a, del); box.append(w);
+          });
+        }
+        function collectFaq() { return [...$("edFaq").querySelectorAll(".faqed")].map((w) => ({ q: w.querySelector("[data-k=q]").value.trim(), a: w.querySelector("[data-k=a]").value.trim() })); }
+
+        async function drawTrainees() {
+          const { data, error } = await api.rpc("opd_trainee_admin_list");
+          const box = $("trList"); box.replaceChildren();
+          if (error) return box.append(node("p", error.message, "muted"));
+          if (!(data || []).length) return box.append(node("p", "ما فيه متدربين مسجلين للحين. المتدرب يسجل من الصفحة الرئيسية ويختار وظيفة «متدرب».", "muted"));
+          for (const t of data) box.append(traineeCard(t));
+        }
+        function traineeCard(t) {
+          const c = node("div", null, "tr");
+          const h = node("h3"); h.append(node("span", t.name));
+          h.append(node("span", t.status === "approved" ? "حساب معتمد" : t.status === "suspended" ? "موقوف (انتهت الفترة أو أوقفته)" : t.status === "pending" ? "حساب بانتظار الاعتماد" : t.status, "tag " + (t.status === "approved" ? "green" : "amber")));
+          if (t.start) h.append(node("span", t.approved ? "الفترة معتمدة" : "الفترة بانتظار اعتمادك", "tag " + (t.approved ? "green" : "amber")));
+          if (t.flags) h.append(node("span", t.flags + " تسجيل يحتاج مراجعة", "tag red"));
+          if (t.sugg_new) h.append(node("span", t.sugg_new + " مقترح جديد", "tag amber"));
+          c.append(h);
+          const row = node("div", null, "row");
+          const kv = (k, v) => { const s = node("span", k + ": "); s.append(node("b", v)); row.append(s); };
+          kv("الفترة", t.start ? fmtDate(t.start) + " إلى " + fmtDate(t.end) : "ما حددها");
+          kv("أيام الحضور", String(t.days)); kv("اطلع على المقدمة", t.ack ? fmt(t.ack) : "لا"); kv("التقييم", t.evaluated ? "مكتمل" : "ما قُيّم");
+          if (t.department) kv("الجهة", t.department);
+          c.append(row);
+          if (t.status === "pending") c.append(node("p", "اعتمد الحساب نفسه من لوحة المدير في الرئيسية (طلبات الاعتماد)، وأعطه الصلاحيات.", "muted"));
+          /* الفترة */
+          const a = node("div", null, "acts");
+          const s = node("input"); s.type = "date"; s.value = t.start || ""; s.setAttribute("aria-label", "بداية التدريب");
+          const e = node("input"); e.type = "date"; e.value = t.end || ""; e.setAttribute("aria-label", "نهاية التدريب");
+          const ap = node("button", t.approved ? "حفظ الفترة (تمديد أو تعديل)" : "اعتماد الفترة"); ap.type = "button";
+          ap.onclick = async () => { const r = await api.rpc("opd_trainee_admin_period", { p_user: t.user_id, p_start: s.value || null, p_end: e.value || null, p_approve: true }); if (r.error) return msg(r.error.message); msg("تم اعتماد الفترة."); drawTrainees(); };
+          a.append(node("span", "من"), s, node("span", "إلى"), e, ap);
+          c.append(a);
+          /* تفاصيل */
+          const more = node("div", null, "acts");
+          const bAtt = node("button", "سجل الحضور", "alt"), bSg = node("button", "المقترحات", "alt"), bEv = node("button", "التقييم", "alt");
+          [bAtt, bSg, bEv].forEach((b) => (b.type = "button"));
+          const sub = node("div", null, "sub hidden");
+          bAtt.onclick = () => toggle(sub, "att", () => subAtt(sub, t));
+          bSg.onclick = () => toggle(sub, "sg", () => subSg(sub, t));
+          bEv.onclick = () => toggle(sub, "ev", () => subEval(sub, t));
+          more.append(bAtt, bSg, bEv); c.append(more, sub);
+          return c;
+        }
+        function toggle(sub, key, fill) {
+          if (!sub.classList.contains("hidden") && sub.dataset.k === key) { sub.classList.add("hidden"); return; }
+          sub.dataset.k = key; sub.classList.remove("hidden"); sub.replaceChildren(node("p", "جاري التحميل…", "muted")); fill();
+        }
+        async function subAtt(sub, t) {
+          const { data } = await api.from("opd_trainee_attendance").select("kind,at,inside,distance_m,day").eq("user_id", t.user_id).order("at", { ascending: false }).limit(200);
+          sub.replaceChildren();
+          if (!(data || []).length) return sub.append(node("p", "ما فيه تسجيلات.", "muted"));
+          const byDay = new Map();
+          for (const a of data) { if (!byDay.has(a.day)) byDay.set(a.day, {}); byDay.get(a.day)[a.kind] = a; }
+          for (const [day, x] of byDay) {
+            const r = node("div", null, "r att"); r.style.cssText = "display:flex;flex-wrap:wrap;gap:6px 12px;border-bottom:1px solid var(--line);padding:6px 0;font-size:14px";
+            r.append(node("b", fmtDate(day)));
+            r.append(node("span", "حضور " + (x.in ? fmt(x.in.at).slice(-5) : "—"))); if (x.in) r.append(placeTag(x.in));
+            r.append(node("span", "انصراف " + (x.out ? fmt(x.out.at).slice(-5) : "—"))); if (x.out) r.append(placeTag(x.out));
+            if (x.in && x.out) { const m = Math.round((new Date(x.out.at) - new Date(x.in.at)) / 60000); r.append(node("span", Math.floor(m / 60) + " س " + (m % 60) + " د", "tag")); }
+            sub.append(r);
+          }
+        }
+        async function subSg(sub, t) {
+          const { data } = await api.from("opd_trainee_suggestions").select("id,body,created_at,admin_seen,admin_reply").eq("user_id", t.user_id).order("created_at", { ascending: false });
+          sub.replaceChildren();
+          if (!(data || []).length) return sub.append(node("p", "ما فيه مقترحات.", "muted"));
+          for (const s of data) {
+            const d = node("div", null, "sg"); d.append(node("div", s.body), node("div", fmt(s.created_at) + (s.admin_seen ? " · مقروء" : " · جديد"), "muted"));
+            if (s.admin_reply) d.append(node("div", "ردك: " + s.admin_reply, "reply"));
+            const a = node("div", null, "acts"); const inp = node("input"); inp.placeholder = "رد مختصر (اختياري)"; inp.maxLength = 500; inp.setAttribute("aria-label", "الرد");
+            const b = node("button", s.admin_seen ? "حفظ الرد" : "مقروء" , "alt"); b.type = "button";
+            b.onclick = async () => { const r = await api.rpc("opd_trainee_admin_seen", { p_id: s.id, p_reply: inp.value.trim() || null }); if (r.error) return msg(r.error.message); subSg(sub, t); };
+            a.append(inp, b); d.append(a); sub.append(d);
+          }
+        }
+        async function subEval(sub, t) {
+          const { data: ev } = await api.from("opd_trainee_evals").select("*").eq("user_id", t.user_id).maybeSingle();
+          sub.replaceChildren();
+          const sel = {};
+          for (const [k, label] of ITEMS) {
+            const r = node("div", null, "score"); r.append(node("span", label, "l"));
+            const s = node("select"); s.setAttribute("aria-label", label); s.append(new Option("اختر", ""));
+            for (const v of [5, 4, 3, 2, 1]) s.append(new Option(v + " – " + LEVEL[v], String(v)));
+            if (ev && ev.scores && ev.scores[k]) s.value = String(ev.scores[k]);
+            sel[k] = s; r.append(s); sub.append(r);
+          }
+          const ta = (label, v) => { const l = node("label"); l.append(node("span", label)); const x = node("textarea"); x.rows = 2; x.maxLength = 1000; x.value = v || ""; l.append(x); sub.append(l); return x; };
+          const st = ta("نقاط القوة", ev && ev.strengths), im = ta("فرص التحسين", ev && ev.improve), rc = ta("التوصية", ev && ev.recommendation);
+          const a = node("div", null, "acts");
+          const save = node("button", "حفظ التقييم"); save.type = "button";
+          save.onclick = async () => {
+            const scores = {}; for (const [k] of ITEMS) { if (!sel[k].value) return msg("قيّم كل البنود."); scores[k] = Number(sel[k].value); }
+            const r = await api.rpc("opd_trainee_admin_eval", { p_user: t.user_id, p_scores: scores, p_strengths: st.value, p_improve: im.value, p_recommendation: rc.value });
+            if (r.error) return msg(r.error.message); msg("تم حفظ التقييم."); drawTrainees();
+          };
+          const pdf = node("button", "طباعة / PDF", "alt"); pdf.type = "button";
+          pdf.onclick = () => printEval(t, sel, st.value, im.value, rc.value);
+          a.append(save, pdf); sub.append(a);
+        }
+        function printEval(t, sel, strengths, improve, rec) {
+          const p = $("printArea"); p.replaceChildren();
+          p.append(node("div", "مستشفى الرس العام · العيادات الخارجية", "ph"));
+          p.append(node("h2", "تقييم متدرب"));
+          const info = node("table"); const tb = node("tbody");
+          [["الاسم", t.name], ["فترة التدريب", t.start ? fmtDate(t.start) + " إلى " + fmtDate(t.end) : "—"], ["أيام الحضور", String(t.days)], ["تاريخ التقييم", fmtDate(today())]].forEach(([k, v]) => { const r = node("tr"); r.append(node("th", k), node("td", v)); tb.append(r); });
+          info.append(tb); p.append(info);
+          const sc = node("table"); const h = node("tr"); h.append(node("th", "البند"), node("th", "الدرجة"), node("th", "التقدير")); sc.append(h);
+          let sum = 0, n = 0;
+          for (const [k, label] of ITEMS) { const v = Number(sel[k].value || 0); if (v) { sum += v; n++; } const r = node("tr"); r.append(node("td", label), node("td", v ? v + " / 5" : "—"), node("td", LEVEL[v] || "—")); sc.append(r); }
+          const avg = n ? sum / n : 0; const r = node("tr"); r.append(node("th", "المتوسط"), node("th", n ? avg.toFixed(2) + " / 5" : "—"), node("th", LEVEL[Math.round(avg)] || "—")); sc.append(r);
+          p.append(sc);
+          for (const [k, v] of [["نقاط القوة", strengths], ["فرص التحسين", improve], ["التوصية", rec]]) if (v && v.trim()) { p.append(node("h3", k), node("p", v)); }
+          p.append(node("div", "Prepared by Khalid Rumayh Alrumayh", "pf"));
+          window.print();
+        }
+
+        start({ onReady: async (user) => {
+          me = user.id;
+          await loadContent();
+          const [adm, st] = await Promise.all([api.rpc("opd_kpi_is_admin"), api.rpc("opd_trainee_me")]);
+          if (adm.data === true) return adminView();
+          if (st.data && st.data.trainee) return traineeView();
+          $("app").classList.add("hidden"); $("noaccess").classList.remove("hidden");
+        } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=2"></script>
+  </body>
+</html>

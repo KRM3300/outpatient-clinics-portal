@@ -456,7 +456,7 @@
           <p class="perm-req"><strong>تنبيه:</strong> قبل التسجيل تأكد أنك لم تسجل سابقًا في المنصة. إذا كان لديك حساب سابق، استخدمه ولا تنشئ حسابًا جديدًا. وإذا تغيّر بريدك أو تعذر دخولك للحساب السابق، راجع مدير النظام.</p>
           <div class="grid">
             <label><span>الاسم الكامل</span><input id="auth-name" maxlength="120" autocomplete="name" /></label>
-            <label><span>الرقم الوظيفي</span><input id="auth-empno" maxlength="20" inputmode="numeric" dir="ltr" /></label>
+            <label><span id="auth-empno-label">الرقم الوظيفي</span><input id="auth-empno" maxlength="20" inputmode="numeric" dir="ltr" /></label>
             <label
               ><span>الوظيفة</span
               ><select id="auth-job">
@@ -486,6 +486,8 @@
               </select></label
             >
             <label><span>القسم أو العيادة</span><input id="auth-dept" maxlength="120" /></label>
+            <label class="auth-trainee hidden"><span>بداية التدريب</span><input id="auth-tstart" type="date" /></label>
+            <label class="auth-trainee hidden"><span>نهاية التدريب</span><input id="auth-tend" type="date" /></label>
             <label
               ><span>رقم الجوال (اختياري)</span><input id="auth-phone" maxlength="20" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx"
             /></label>
@@ -674,6 +676,16 @@
           <div class="en">Tasks</div>
           <p class="desc">تكليف المهام بمسؤول وموعد وأولوية، ومتابعتها: جديدة، قيد التنفيذ، بانتظار، منجزة، مع التعليقات والمهام المتكررة.</p>
           <a class="go" href="./tasks/">فتح المهام</a>
+        </article>
+        <article class="tile" data-group="active" data-trainee="1" data-search="بوابة المتدرب متدرب تدريب حضور انصراف مقترحات تقييم">
+          <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z" /><path d="M6 11v5c2 2 10 2 12 0v-5" /></svg></span>
+          <div class="tile-top">
+            <h3>بوابة المتدرب</h3>
+            <span class="state">خدمة معتمدة</span>
+          </div>
+          <div class="en">Trainee</div>
+          <p class="desc">المقدمة والأسئلة الشائعة، الحضور والانصراف، والمقترحات. وللمدير: اعتماد فترات التدريب والتقييم.</p>
+          <a class="go" href="./trainee/">فتح البوابة</a>
         </article>
         <article class="tile" data-group="active" data-search="قوائم التحقق اليومية افتتاح إغلاق جولة المشرف">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11" /><path d="m3 6 1.5 1.5L7 5M3 12l1.5 1.5L7 11M3 18l1.5 1.5L7 17" /></svg></span>
@@ -996,6 +1008,7 @@
         let currentUser = null,
           filter = "all",
           isAdmin = false,
+          isTrainee = false,
           accountApproved = false;
         const serviceStatus = { emergency: "trial", followup: "trial" };
         function searchText(value) {
@@ -1004,7 +1017,7 @@
         const cardText = new Map(tiles.map((tile) => [tile, searchText(tile.dataset.search + " " + tile.textContent)]));
         /* تصنيف الخدمات حسب الشغل (التبويبات)، وترتيبها: عملي اليومي، المراجعين، الأداء، مراجع */
         const CAT_OF = {
-          "صفحتي": "day", "المهام": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
+          "صفحتي": "day", "المهام": "day", "بوابة المتدرب": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
           "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt",
           "تنسيق العمليات": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
           "الأداء والمؤشرات": "data", "تقييم الأداء": "data", "إنتاجية الموظفين": "data", "رضا المريض": "data",
@@ -1026,7 +1039,8 @@
             const trial = t.dataset.group === "trial",
               approved = t.dataset.group === "active",
               previewRole = isAdmin ? view.value : null,
-              allowed = isAdmin ? previewRole === "admin" || (!trial && previewRole !== "guest") : !trial && (!approved || accountApproved);
+              allowed = (isAdmin ? previewRole === "admin" || (!trial && previewRole !== "guest") : !trial && (!approved || accountApproved)) &&
+                (!t.dataset.trainee || isAdmin || isTrainee);
             if (allowed) catHas[t.dataset.cat] = true;
             const ok =
               allowed &&
@@ -1207,6 +1221,8 @@
           "دخول / إدارة المستخدمين": "Sign in / Manage users",
           "التصفح كـ": "Preview as",
           "اعرض الخدمات كـ": "Show services as",
+          "بوابة المتدرب": "Trainee portal",
+          "متدرب": "Trainee",
           "معاينة المنصة كدور آخر": "Preview the portal as another role",
           "رجوع لعرض المدير": "Back to admin view",
           "طلبات إلكترونية معلقة": "Pending e-service requests",
@@ -1497,6 +1513,11 @@
           if (!error) await check();
         };
         byId("auth-onboard").addEventListener("input", (e) => e.target.classList?.remove("invalid"));
+        byId("auth-job").addEventListener("change", () => {
+          const tr = byId("auth-job").value === "trainee";
+          document.querySelectorAll(".auth-trainee").forEach((x) => x.classList.toggle("hidden", !tr));
+          byId("auth-empno-label").textContent = tr ? "الرقم الوظيفي (اختياري للمتدرب)" : "الرقم الوظيفي";
+        });
         byId("auth-onboard").addEventListener("change", (e) => e.target.classList?.remove("invalid"));
         byId("auth-register").onclick = async () => {
           if (!currentUser) return;
@@ -1508,8 +1529,10 @@
           const problem =
             name.length < 3
               ? ["auth-name", "اكتب الاسم الكامل"]
-              : !/^\d{4,12}$/.test(empNo)
+              : (job === "trainee" ? empNo && !/^\d{4,12}$/.test(empNo) : !/^\d{4,12}$/.test(empNo))
                 ? ["auth-empno", "اكتب الرقم الوظيفي (أرقام فقط)"]
+                : job === "trainee" && (!byId("auth-tstart").value || !byId("auth-tend").value || byId("auth-tend").value < byId("auth-tstart").value)
+                  ? ["auth-tstart", "حدد بداية ونهاية التدريب"]
                 : !job
                   ? ["auth-job", "اختر الوظيفة"]
                   : dept.length < 2
@@ -1523,7 +1546,7 @@
             byId(problem[0]).focus();
             return;
           }
-          const dup = await api.rpc("opd_member_duplicate_employee", { p_employee_no: empNo });
+          const dup = empNo ? await api.rpc("opd_member_duplicate_employee", { p_employee_no: empNo }) : { data: false };
           if (dup.error) return (msg.textContent = dup.error.message);
           if (dup.data) {
             byId("auth-empno").classList.add("invalid");
@@ -1534,7 +1557,7 @@
           const { error } = await api.from("opd_appt_members").insert({
             user_id: currentUser.id,
             full_name: name,
-            employee_no: empNo,
+            employee_no: empNo || null,
             job_title: job,
             department: dept,
             phone: phone || null,
@@ -1544,6 +1567,11 @@
           if (!error) {
             const r = await api.from("opd_perm_requests").insert({ perms: checkedPerms(byId("auth-perms")) });
             if (r.error) return (msg.textContent = r.error.message);
+            /* المتدرب: فترة التدريب تروح للمدير يعتمدها */
+            if (job === "trainee") {
+              const t = await api.rpc("opd_trainee_set_period", { p_start: byId("auth-tstart").value, p_end: byId("auth-tend").value });
+              if (t.error) return (msg.textContent = t.error.message);
+            }
           }
           msg.textContent = error ? error.message : "تم إرسال طلبك للمدير";
           if (!error) await check();
@@ -2277,6 +2305,11 @@
             }
             accountApproved = data.status === "approved";
             isAdmin = data.role === "admin" && accountApproved;
+            isTrainee = data.job_title === "trainee";
+            /* المتدرب أول دخول بعد الاعتماد: يروح للمقدمة والأسئلة الشائعة */
+            if (isTrainee && accountApproved) {
+              api.rpc("opd_trainee_me").then((r) => { if (r.data && !r.data.ack) location.href = "./trainee/"; });
+            }
             homeCache(accountApproved ? { approved: true } : null);
             render();
             loadHero();
