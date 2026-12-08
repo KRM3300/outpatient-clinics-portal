@@ -1598,7 +1598,15 @@
             if (error || !s || !s.approved) return;
             byId("hh-hello").textContent = "مرحباً " + String(s.name || "").trim().split(/\s+/)[0];
             const items = [["مهامي المفتوحة", s.tasks_open || 0, "./tasks/"], ["مستحقة اليوم", s.tasks_due_today || 0, "./tasks/"]];
-            if (s.admin) items.push(["بانتظار اعتمادك", (s.perm_requests || 0) + (s.members_pending || 0) + (s.leaves_pending || 0), "./my/"]);
+            /* [2026-12-08] كل شخص مرة وحدة (حساب جديد أو طلب صلاحية) + الإجازات، نفس صفحتي */
+            if (s.admin) {
+              let approvals = (s.perm_requests || 0) + (s.members_pending || 0);
+              try {
+                const { data: rows } = await api.rpc("opd_perm_admin_list");
+                if (Array.isArray(rows)) approvals = rows.filter((x) => x.role !== "admin" && (x.req_id || x.status === "pending")).length;
+              } catch (e) {}
+              items.push(["بانتظار اعتمادك", approvals + (s.leaves_pending || 0), approvals ? "./#approvals" : "./staff/"]);
+            }
             else items.push(["قوائم اليوم", (s.checklists_done || 0) + " / " + (s.checklists || 0), "./checklists/"]);
             /* أرقام الخدمات حسب الصلاحية: تظهر «…» ثم تكتمل بدون ما تأخر الملخص */
             const perms = new Set(s.perms || []);
@@ -2200,6 +2208,8 @@
         }
         byId("auth-refresh").onclick = staff;
         byId("staff-filter").onchange = drawStaff;
+        /* الضغط على «بانتظار اعتمادك» وانت في الرئيسية */
+        window.addEventListener("hashchange", () => { if (location.hash === "#approvals" && isAdmin) staff(); });
         byId("staff-search").oninput = drawStaff;
         async function services() {
           const { data, error } = await api.from("opd_portal_services").select("service_key,status");

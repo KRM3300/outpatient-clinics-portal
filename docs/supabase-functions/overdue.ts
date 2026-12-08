@@ -39,6 +39,19 @@ async function script(payload: Record<string, unknown>) {
   try { return JSON.parse(text); } catch { return { ok: false, error: "رد غير متوقع من سكربت الشيت (" + r.status + ")" }; }
 }
 
+// [2026-12-08] مزامنة المهام: كل موعد «مفتوح» = مهمة لمحمد الوقيت باسم المدير، والمقفل تنقفل مهمته.
+// يمر للقاعدة: رقم الموعد والعيادة والتواريخ والأولوية فقط (بدون اسم أو هوية أو جوال).
+async function syncTasks(closed: Record<string, string> = {}) {
+  try {
+    const out = await script({ action: "ovdList", actor: "مزامنة المهام", admin: true });
+    if (!out || !out.ok || !out.data) return;
+    const open = (out.data.rows ?? []).filter((r: Record<string, string>) => r.status === "مفتوح")
+      .map((r: Record<string, string>) => ({ mid: String(r.mid), clinic: r.clinic, appt: r.appt, due: r.due, priority: r.priority }));
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
+    await admin.rpc("opd_ovd_task_sync", { p_open: open, p_closed: closed });
+  } catch (_e) { /* المزامنة ما توقف الإجراء الأساسي */ }
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
@@ -58,6 +71,7 @@ Deno.serve(async (req) => {
         await admin.from("opd_audit_log").insert({ action: "overdue_import",
           detail: { added: d.added, updated: d.updated, closed: d.closed, date: String(d.date ?? "").slice(0, 10), source: "script" } });
       }
+      if (out && out.ok) await syncTasks();
       return json(out, out && out.ok ? 200 : 502);
     } catch (e) {
       return json({ ok: false, error: "تعذر الوصول لسكربت الشيت: " + String((e as Error)?.message ?? e) }, 502);
@@ -97,6 +111,10 @@ Deno.serve(async (req) => {
         p_action: action === "ovdImport" ? "overdue_import" : action === "ovdDone" ? "overdue_done" : "overdue_fail",
         p_detail: action === "ovdImport" ? { added: d.added, updated: d.updated, closed: d.closed, date: d.date } : { mid: String(body.mid ?? "") },
       });
+      const mid = String(body.mid ?? "");
+      const note = action === "ovdDone" ? "تم تقديم الموعد" + (body.new_appt ? " إلى " + String(body.new_appt) : "") + " (" + actor + ")."
+        : action === "ovdFail" ? "تعذر تقديم الموعد: " + String(body.reason ?? "") + " (" + actor + ")." : "";
+      await syncTasks(mid && note ? { [mid]: note } : {});
     }
     return json(out);
   } catch (e) {
