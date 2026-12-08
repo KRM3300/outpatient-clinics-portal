@@ -134,7 +134,7 @@ begin
     'types', coalesce((select jsonb_agg(to_jsonb(t) order by t.sort, t.id) from public.opd_doc_types t), '[]'::jsonb),
     'members', coalesce((select jsonb_agg(jsonb_build_object('user_id', m.user_id, 'name', m.full_name, 'employee_no', m.employee_no,
         'job', m.job_title, 'nature', (select nature from public.opd_member_nature n where n.user_id = m.user_id)) order by m.full_name)
-      from public.opd_appt_members m where m.status = 'approved' and m.role <> 'admin'), '[]'::jsonb),
+      from public.opd_appt_members m where m.status = 'approved'), '[]'::jsonb),
     'docs', coalesce((select jsonb_agg(jsonb_build_object('id', d.id, 'user_id', d.user_id, 'type_id', d.type_id, 'title', d.title,
         'expiry', d.expiry, 'doc_year', d.doc_year, 'file_name', d.file_name, 'drive_id', d.drive_id, 'uploaded_at', d.uploaded_at,
         'keep_until', d.keep_until) order by d.uploaded_at desc)
@@ -194,3 +194,6 @@ insert into public.opd_docs_link (id) values (1) on conflict do nothing;
 alter table public.opd_docs_link enable row level security;
 revoke all on public.opd_docs_link from anon, authenticated;
 grant select on public.opd_docs_link to service_role;
+
+-- دالة staffdocs تقرأ اسم الموظف ورقمه لتسمية الملف في الدرايف (8 ديسمبر 2026)
+grant select (user_id, full_name, employee_no) on public.opd_appt_members to service_role;
