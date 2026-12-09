@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>جدول العيادات الخارجية | مستشفى الرس العام</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="جدول العيادات" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 13.5px; }
+      .tools { display: grid; grid-template-columns: 1fr; gap: 8px; }
+      .tools input, .tools select { margin: 0; }
+      @media (min-width: 760px) { .tools { grid-template-columns: 2fr 1.4fr; } }
+      .days { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 6px; margin-top: 8px; scrollbar-width: thin; }
+      .days button { margin: 0; flex: 0 0 auto; min-height: 44px; padding: 6px 12px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: none; font-weight: 600; line-height: 1.2; }
+      .days button small { display: block; font-weight: 400; font-size: 11.5px; color: var(--ink-soft); }
+      .days button[aria-pressed="true"] { background: var(--header); color: #fff; border-color: var(--header); }
+      .days button[aria-pressed="true"] small { color: var(--header-soft); }
+      .viewbar { display: flex; gap: 6px; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+      .seg { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 10px; overflow: hidden; }
+      .seg button { margin: 0; border: 0; border-radius: 0; min-height: 40px; padding: 6px 12px; background: var(--surface); color: var(--ink); box-shadow: none; font-weight: 600; }
+      .seg button[aria-pressed="true"] { background: var(--surface-alt); color: var(--action); box-shadow: inset 0 -3px 0 var(--action); }
+      .clinic { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); margin-bottom: 10px; overflow: hidden; }
+      .clinic > h3 { margin: 0; padding: 10px 14px; font-size: 16.5px; background: var(--surface-alt); border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+      .clinic > h3 small { font-weight: 400; color: var(--ink-soft); font-size: 13px; }
+      .slot { display: grid; grid-template-columns: 104px 1fr; gap: 4px 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); align-items: start; }
+      .slot:last-child { border-bottom: 0; }
+      .slot .when { color: var(--ink-soft); font-size: 13px; line-height: 1.45; }
+      .slot .when b { display: block; color: var(--ink); font-size: 14px; }
+      .doc { font-weight: 600; font-size: 15.5px; line-height: 1.4; }
+      .doc .en { display: block; font-weight: 400; font-size: 13px; color: var(--ink-soft); direction: ltr; text-align: start; }
+      html[dir="ltr"] .doc .en { display: none; }
+      .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+      .pill { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-alt); font-weight: 600; white-space: nowrap; }
+      .pill.leave { background: var(--warn-bg); color: var(--warn-ink); border-color: #f0c27a; }
+      .pill.now { background: var(--ok-bg); color: var(--ok-ink); border-color: #b6dfc5; }
+      .slot.onleave .doc { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: rgba(122, 81, 0, 0.5); }
+      .slot.isnow { background: #f2faf5; }
+      .leaves li { margin-bottom: 6px; }
+      .leaves { padding-inline-start: 18px; margin: 6px 0 0; }
+      .wk { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+      .wk th, .wk td { border: 1px solid var(--line); padding: 8px; vertical-align: top; text-align: start; }
+      .wk thead th { background: var(--surface-alt); font-size: 13.5px; }
+      .wk td .d { margin-bottom: 6px; }
+      .wk td .d:last-child { margin-bottom: 0; }
+      .wk .empty { color: var(--ink-soft); font-size: 12.5px; }
+      @media (max-width: 759px) {
+        .wk, .wk tbody, .wk tr, .wk td, .wk th { display: block; width: 100%; box-sizing: border-box; }
+        .wk thead { display: none; }
+        .wk tr { border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; overflow: hidden; }
+        .wk th[scope="row"] { background: var(--surface-alt); border: 0; border-bottom: 1px solid var(--line); }
+        .wk td { border: 0; border-bottom: 1px solid var(--line); }
+        .wk td::before { content: attr(data-day); display: block; font-weight: 600; font-size: 13px; color: var(--ink-soft); margin-bottom: 4px; }
+      }
+      .gate { max-width: 460px; margin: 0 auto; }
+      .gate .badge { display: inline-block; font-size: 12.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn-ink); margin-bottom: 8px; }
+      .gate label { display: block; font-weight: 600; margin-top: 10px; }
+      .gate button { width: 100%; min-height: 48px; margin-top: 14px; }
+      .hint { border: 1px dashed var(--line-strong); border-radius: var(--radius); padding: 10px 12px; margin-top: 10px; font-size: 14px; background: var(--surface-alt); }
+      .hint button { margin: 6px 0 0; }
+      .tw { overflow-x: auto; }
+      table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+      table.t th { text-align: start; color: var(--ink-soft); font-weight: 500; border-bottom: 1px solid var(--line-strong); padding: 7px 6px; white-space: nowrap; }
+      table.t td { padding: 7px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      table.t td button { margin: 0; min-height: 36px; padding: 4px 10px; }
+      .linkrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+      .linkrow code { direction: ltr; background: var(--surface-alt); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; word-break: break-all; }
+      .linkrow button { margin: 0; }
+      .updated { font-size: 12.5px; color: var(--ink-soft); margin-top: 8px; }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="" />
+        <div class="site-titles">
+          <span class="crumb" data-t="crumb">مستشفى الرس العام · العيادات الخارجية</span>
+          <h1 data-t="title">جدول العيادات الخارجية</h1>
+          <p id="weekLine"></p>
+        </div>
+        <div class="site-actions">
+          <button id="langBtn" type="button" class="alt">English</button>
+          <a class="back hidden" id="backLink" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span data-t="back">العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+
+      <section id="gate" class="card gate hidden">
+        <span class="badge" data-t="erBadge">لأطباء الطوارئ</span>
+        <h2 data-t="gateTitle">تسجيل أول مرة</h2>
+        <p class="muted" data-t="gateText">اكتب اسمك ورقمك الوظيفي مرة وحدة، وبعدها يفتح الجدول مباشرة من هذا الجهاز.</p>
+        <label for="gName" data-t="gName">الاسم</label>
+        <input id="gName" type="text" autocomplete="name" maxlength="80" />
+        <label for="gEmp" data-t="gEmp">الرقم الوظيفي</label>
+        <input id="gEmp" type="text" inputmode="numeric" autocomplete="off" maxlength="12" dir="ltr" />
+        <button id="gGo" type="button" data-t="gGo">فتح الجدول</button>
+        <p class="muted" id="gErr" role="alert"></p>
+      </section>
+
+      <section id="blocked" class="card gate hidden">
+        <h2 data-t="blockedTitle">تم إيقاف الوصول</h2>
+        <p data-t="blockedText">تواصل مع إدارة العيادات الخارجية.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div id="installHint" class="hint hidden">
+          <span data-t="install">احفظ الجدول في الشاشة الرئيسية: من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية».</span>
+          <div><button id="hintOk" type="button" class="alt" data-t="ok">تم</button></div>
+        </div>
+
+        <section class="card">
+          <div class="tools">
+            <input id="q" type="search" autocomplete="off" />
+            <select id="clinic"></select>
+          </div>
+          <div class="days" id="days" role="group"></div>
+          <div class="viewbar">
+            <span class="muted" id="count"></span>
+            <div class="seg" role="group">
+              <button type="button" id="vClinic" data-t="vClinic">حسب العيادة</button>
+              <button type="button" id="vWeek" data-t="vWeek">الأسبوع</button>
+            </div>
+          </div>
+        </section>
+
+        <section id="results"></section>
+
+        <section class="card" id="leaveCard">
+          <h2 data-t="leavesTitle">إجازات هذا الأسبوع</h2>
+          <ul class="leaves" id="leaves"></ul>
+          <p class="updated" id="updated"></p>
+        </section>
+
+        <section class="card hidden" id="adminCard">
+          <h2>رابط أطباء الطوارئ</h2>
+          <p class="muted">أرسل هذا الرابط لقروب الطوارئ. أول مرة يطلب الاسم والرقم الوظيفي، وكل فتح ينحفظ هنا.</p>
+          <div class="linkrow"><code id="erLink"></code><button id="erCopy" type="button" class="alt">نسخ الرابط</button></div>
+          <h3 style="margin-top:14px">المسجلون</h3>
+          <div id="viewers"><p class="muted">جاري التحميل…</p></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/doctors-ar.js"></script>
+    <script>
+      (() => {
+        const SB = "https://omugonzzrulsdpnycact.supabase.co", KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
+        const rpc = async (fn, body) => {
+          const r = await fetch(SB + "/rest/v1/rpc/" + fn, { method: "POST", cache: "no-store", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+          if (!r.ok) throw new Error("http " + r.status);
+          return r.json();
+        };
+        const $ = (id) => document.getElementById(id);
+        const node = (t, text, cls) => { const e = document.createElement(t); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+        const store = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+        const CLINIC_AR = {"Anesthesia": "التخدير", "Chest": "الصدرية", "Infectious disease": "الأمراض المعدية", "Hematology": "أمراض الدم", "Ophthalmology 1": "العيون 1", "Ophthalmology 2": "العيون 2", "Ophthalmology 3": "العيون 3", "Pediatric": "الأطفال", "Dev. & Beh. Disorder": "اضطرابات النمو والسلوك", "Newborn": "حديثو الولادة", "Physical Medicine & Rehabilitation": "الطب الطبيعي والتأهيل", "Neurosurgery": "جراحة المخ والأعصاب", "Psychiatric": "الطب النفسي", "Gastroenterology": "الجهاز الهضمي", "OB/Gyn": "النساء والولادة", "Medical": "الباطنية", "Cardiology": "القلب", "Minor Surgery": "الجراحة الصغرى", "Pediatric Surgery": "جراحة الأطفال", "Surgery": "الجراحة العامة", "Urology": "المسالك البولية", "Orthopedic 1": "العظام 1", "Orthopedic 2": "العظام 2", "ENT": "الأنف والأذن والحنجرة", "Dermatology": "الجلدية", "Nephrology": "الكلى", "Neurology": "الأعصاب", "Rheumatology": "الروماتيزم", "Plastic Surgery": "جراحة التجميل", "Optometry 1": "قياس النظر 1", "Optometry 2": "قياس النظر 2", "Optometry 3": "قياس النظر 3", "Audiology": "السمعيات", "Psychotherapy": "العلاج النفسي", "Quality of work life": "جودة الحياة الوظيفية", "Orthopedic": "العظام", "Orthopedic Screening": "فرز العظام", "Orthopedic Fracture": "كسور العظام", "DDH": "الخلوع الولادية", "Optometry": "بصريات", "Optometry Screening": "فرز البصريات", "Pediatric Optometry": "بصريات الأطفال", "Ophthalmology": "العيون", "Ophthalmology Screening": "فرز العيون", "Ophthalmology (Laser)": "ليزر العيون", "Phototherapy": "العلاج الضوئي"};
+        const DDH_TERMS = ["الخلوع الولادية", "خلع الورك التطوري", "خلع الورك التطويري", "ddh"];
+
+        const T = {
+          ar: {
+            crumb: "مستشفى الرس العام · العيادات الخارجية", title: "جدول العيادات الخارجية", back: "العودة للمنصة",
+            erBadge: "لأطباء الطوارئ", gateTitle: "تسجيل أول مرة", gateText: "اكتب اسمك ورقمك الوظيفي مرة وحدة، وبعدها يفتح الجدول مباشرة من هذا الجهاز.",
+            gName: "الاسم", gEmp: "الرقم الوظيفي", gGo: "فتح الجدول", blockedTitle: "تم إيقاف الوصول", blockedText: "تواصل مع إدارة العيادات الخارجية.",
+            install: "احفظ الجدول في الشاشة الرئيسية: من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية».", ok: "تم",
+            vClinic: "حسب العيادة", vWeek: "الأسبوع", leavesTitle: "إجازات هذا الأسبوع", lang: "English",
+            search: "ابحث بالطبيب أو التخصص أو رقم الغرفة", allClinics: "كل التخصصات", allDays: "كل الأيام", today: "اليوم",
+            days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"], period: ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"],
+            week: (a, b) => "أسبوع " + a + " إلى " + b, count: (n) => n + " فترة", room: "غرفة", noRoom: "الغرفة غير محددة", onLeave: "في إجازة", until: "حتى", now: "الآن",
+            empty: "ما فيه نتائج. جرّب كلمة ثانية أو اختر «كل الأيام».", noLeaves: "ما فيه إجازات هذا الأسبوع.", pickClinic: "اختر تخصصاً من القائمة لعرض أسبوعه كاملاً.",
+            loadErr: "تعذّر تحميل الجدول. تأكد من الاتصال وحدّث الصفحة.", updated: "آخر تحديث للجدول: ", noClinic: "لا توجد عيادة",
+            errName: "اكتب اسمك (3 أحرف على الأقل).", errEmp: "الرقم الوظيفي أرقام فقط (4 إلى 10).", errBusy: "حاول بعد شوي.", errGen: "تعذّر التسجيل، حاول مرة ثانية.",
+            welcome: (n) => "أهلاً " + n,
+          },
+          en: {
+            crumb: "Al Rass General Hospital · Outpatient Clinics", title: "Outpatient Clinics Schedule", back: "Back to portal",
+            erBadge: "Emergency physicians", gateTitle: "First-time registration", gateText: "Enter your name and employee number once. After that the schedule opens directly on this device.",
+            gName: "Name", gEmp: "Employee number", gGo: "Open schedule", blockedTitle: "Access stopped", blockedText: "Please contact the Outpatient Clinics administration.",
+            install: "Save the schedule to your home screen: tap Share, then “Add to Home Screen”.", ok: "Done",
+            vClinic: "By clinic", vWeek: "Week", leavesTitle: "Leaves this week", lang: "عربي",
+            search: "Search by doctor, specialty or room", allClinics: "All specialties", allDays: "All days", today: "Today",
+            days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], period: ["Period 1", "Period 2", "Period 3"],
+            week: (a, b) => "Week of " + a + " to " + b, count: (n) => n + (n === 1 ? " session" : " sessions"), room: "Room", noRoom: "Room not set", onLeave: "On leave", until: "until", now: "Now",
+            empty: "No results. Try another word or choose “All days”.", noLeaves: "No leaves this week.", pickClinic: "Choose a specialty to see its full week.",
+            loadErr: "Could not load the schedule. Check your connection and refresh.", updated: "Schedule last updated: ", noClinic: "No clinic",
+            errName: "Enter your name (at least 3 letters).", errEmp: "Employee number must be 4 to 10 digits.", errBusy: "Please try again shortly.", errGen: "Registration failed. Please try again.",
+            welcome: (n) => "Welcome, " + n,
+          },
+        };
+        const TIMES = ["07:30–11:30", "11:30–15:30", "15:30–19:30"];
+        const START = [450, 690, 930], END = [690, 930, 1170];
+
+        let lang = store.get("opd-sched-lang") === "en" ? "en" : "ar";
+        let DATA = [], WEEK = [], updatedAt = null, day = null, view = "clinic";
+        const t = (k) => T[lang][k];
+        const norm = (s) => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
+        const digits = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g, "");
+        const riyadh = () => { const p = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date()); const g = (k) => p.find((x) => x.type === k).value; return { date: g("year") + "-" + g("month") + "-" + g("day"), min: +g("hour") * 60 + +g("minute") }; };
+        const ltr = (txt) => { const e = document.createElement("bdi"); e.dir = "ltr"; e.textContent = txt; return e; };
+        const fmtD = (iso) => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) : "");
+        const leaveEnd = (x) => { const m = String(x.leaveEnd || "").match(/^(\d{2})-(\d{2})-(\d{4})$/); return m ? m[1] + "/" + m[2] + "/" + m[3] : ""; };
+        const clinicKey = (c) => { const n = norm(c).replace(/^عياد[هة]\s+/, ""); return DDH_TERMS.some((x) => norm(x) === n) ? "DDH" : c; };
+        const clinicName = (c) => (lang === "ar" ? CLINIC_AR[c] || c : c);
+        const clinicOrder = (c) => { const m = c.match(/^(Ophthalmology|Optometry|Orthopedic)\s+(\d+)$/); return m ? m[1] + String(m[2]).padStart(2, "0") : c; };
+        const DOC_AR = window.OPD_DOCTOR_AR || {}, FIRST_AR = window.OPD_FIRST_AR || {};
+        const docAr = (x) => {
+          const full = String(x.fullName || "").toUpperCase().replace(/\s+/g, " ").trim();
+          if (DOC_AR[full]) return "د. " + DOC_AR[full].split(" ").slice(0, 3).join(" ");
+          const first = String(x.name || "").replace(/^dr\.?\s*/i, "").split(/\s+/)[0].toUpperCase();
+          return FIRST_AR[first] ? "د. " + FIRST_AR[first] + (String(x.name).split(/\s+/).length > 2 ? " " + String(x.name).split(/\s+/).slice(2).join(" ") : "") : x.name;
+        };
+
+        /* ---------- اللغة ---------- */
+        function applyLang() {
+          document.documentElement.lang = lang;
+          document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+          document.title = t("title") + (lang === "ar" ? " | مستشفى الرس العام" : " | Al Rass General Hospital");
+          document.querySelectorAll("[data-t]").forEach((e) => { const v = T[lang][e.dataset.t]; if (typeof v === "string") e.textContent = v; });
+          $("langBtn").textContent = t("lang");
+          $("q").placeholder = t("search");
+          $("q").setAttribute("aria-label", t("search"));
+          $("clinic").setAttribute("aria-label", t("allClinics"));
+          $("days").setAttribute("aria-label", t("allDays"));
+          if (WEEK.length) { $("weekLine").textContent = t("week")(fmtD(WEEK[0]), fmtD(WEEK[4]) + "/" + WEEK[4].slice(0, 4)); fillClinics(); fillDays(); render(); renderLeaves(); }
+        }
+        $("langBtn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; store.set("opd-sched-lang", lang); applyLang(); };
+
+        /* ---------- العرض ---------- */
+        function fillClinics() {
+          const sel = $("clinic"), cur = sel.value;
+          const list = [...new Set(DATA.map((x) => x.clinic))].sort((a, b) => clinicName(a).localeCompare(clinicName(b), lang) || clinicOrder(a).localeCompare(clinicOrder(b), undefined, { numeric: true }));
+          sel.replaceChildren(new Option(t("allClinics"), ""));
+          list.forEach((c) => sel.append(new Option(clinicName(c), c)));
+          sel.value = list.includes(cur) ? cur : "";
+        }
+        function fillDays() {
+          const box = $("days"), td = riyadh().date;
+          box.replaceChildren();
+          const mk = (val, label, sub) => { const b = node("button"); b.type = "button"; b.append(document.createTextNode(label)); if (sub) b.append(node("small", sub)); b.setAttribute("aria-pressed", String(day === val)); b.onclick = () => { day = val; fillDays(); render(); }; box.append(b); };
+          mk("all", t("allDays"), "");
+          WEEK.forEach((d, i) => mk(i, d === td ? t("today") : t("days")[i], fmtD(d)));
+          const on = box.querySelector('[aria-pressed="true"]'); if (on) on.scrollIntoView({ block: "nearest", inline: "center" });
+        }
+        function filtered() {
+          const q = norm($("q").value).replace(/^عياد[هة]\s+/, ""), cl = $("clinic").value;
+          return DATA.filter((x) => (!cl || x.clinic === cl) && (view === "week" || day === "all" || x.day === day) &&
+            (!q || x._s.includes(q)));
+        }
+        function slotNow(x) { const r = riyadh(); return WEEK[x.day] === r.date && r.min >= START[x.period] && r.min < END[x.period]; }
+        function docBlock(x) {
+          const d = node("div", null, "doc");
+          d.append(document.createTextNode(lang === "ar" ? docAr(x) : x.name));
+          if (lang === "ar") d.append(node("span", x.name, "en"));
+          const meta = node("div", null, "meta");
+          meta.append(node("span", x.room ? t("room") + " " + x.room : t("noRoom"), "pill"));
+          if (x.leave) meta.append(node("span", t("onLeave") + (leaveEnd(x) ? " " + t("until") + " " + leaveEnd(x) : ""), "pill leave"));
+          else if (slotNow(x)) meta.append(node("span", t("now"), "pill now"));
+          const w = node("div"); w.append(d, meta); return w;
+        }
+        function render() {
+          const rows = filtered(), box = $("results");
+          box.replaceChildren();
+          $("count").textContent = t("count")(rows.length);
+          $("vClinic").setAttribute("aria-pressed", String(view === "clinic"));
+          $("vWeek").setAttribute("aria-pressed", String(view === "week"));
+          $("days").classList.toggle("hidden", view === "week");
+          if (view === "week") return renderWeek(rows, box);
+          if (!rows.length) { const c = node("section", null, "card"); c.append(node("p", t("empty"), "muted")); return box.append(c); }
+          const groups = new Map();
+          rows.forEach((x) => { if (!groups.has(x.clinic)) groups.set(x.clinic, []); groups.get(x.clinic).push(x); });
+          [...groups.keys()].sort((a, b) => clinicName(a).localeCompare(clinicName(b), lang) || clinicOrder(a).localeCompare(clinicOrder(b), undefined, { numeric: true })).forEach((c) => {
+            const list = groups.get(c).sort((a, b) => a.day - b.day || a.period - b.period || (+a.room || 999) - (+b.room || 999));
+            const art = node("article", null, "clinic"), h = node("h3");
+            h.append(document.createTextNode(clinicName(c)));
+            if (lang === "ar" && CLINIC_AR[c]) h.append(node("small", c));
+            art.append(h);
+            list.forEach((x) => {
+              const s = node("div", null, "slot" + (x.leave ? " onleave" : "") + (!x.leave && slotNow(x) ? " isnow" : ""));
+              const w = node("div", null, "when");
+              if (day === "all") w.append(node("b", t("days")[x.day] + " " + fmtD(WEEK[x.day])));
+              w.append(node(day === "all" ? "span" : "b", t("period")[x.period]));
+              w.append(" ", ltr(TIMES[x.period]));
+              s.append(w, docBlock(x));
+              art.append(s);
+            });
+            box.append(art);
+          });
+        }
+        function renderWeek(rows, box) {
+          const sec = node("section", null, "card");
+          if (!$("clinic").value && !norm($("q").value)) { sec.append(node("p", t("pickClinic"), "muted")); return box.append(sec); }
+          const tbl = node("table", null, "wk"), thead = node("thead"), hr = node("tr");
+          hr.append(node("th", ""));
+          WEEK.forEach((d, i) => { const th = node("th"); th.scope = "col"; th.append(node("div", t("days")[i]), node("small", fmtD(d))); hr.append(th); });
+          thead.append(hr);
+          const tb = node("tbody");
+          [0, 1, 2].forEach((p) => {
+            const tr = node("tr"), th = node("th"); th.scope = "row";
+            const sm = node("small"); sm.append(ltr(TIMES[p])); th.append(node("div", t("period")[p]), sm);
+            tr.append(th);
+            WEEK.forEach((d, i) => {
+              const td = node("td"); td.dataset.day = t("days")[i] + " " + fmtD(d);
+              const items = rows.filter((x) => x.day === i && x.period === p);
+              if (!items.length) td.append(node("span", t("noClinic"), "empty"));
+              items.forEach((x) => { const b = docBlock(x); b.className = "d"; if (!$("clinic").value) b.prepend(node("div", clinicName(x.clinic), "muted")); td.append(b); });
+              tr.append(td);
+            });
+            tb.append(tr);
+          });
+          tbl.append(thead, tb); sec.append(tbl); box.append(sec);
+        }
+        function renderLeaves() {
+          const ul = $("leaves"), seen = new Map();
+          DATA.filter((x) => x.leave).forEach((x) => { const k = x.name + "|" + x.clinic; if (!seen.has(k)) seen.set(k, x); });
+          ul.replaceChildren();
+          if (!seen.size) return ul.append(node("li", t("noLeaves"), "muted"));
+          [...seen.values()].sort((a, b) => clinicName(a.clinic).localeCompare(clinicName(b.clinic), lang)).forEach((x) => {
+            ul.append(node("li", (lang === "ar" ? docAr(x) : x.name) + " · " + clinicName(x.clinic) + (leaveEnd(x) ? " · " + t("until") + " " + leaveEnd(x) : "")));
+          });
+          if (updatedAt) $("updated").textContent = t("updated") + new Date(updatedAt).toLocaleString(lang === "ar" ? "ar-SA-u-nu-latn" : "en-GB", { timeZone: "Asia/Riyadh", dateStyle: "medium", timeStyle: "short" });
+        }
+        $("vClinic").onclick = () => { view = "clinic"; render(); };
+        $("vWeek").onclick = () => { view = "week"; render(); };
+        $("q").addEventListener("input", render);
+        $("clinic").addEventListener("change", render);
+
+        async function loadSchedule() {
+          const d = await rpc("opd_clinic_schedule_get");
+          if (!d || !Array.isArray(d.SCH_DATA) || !Array.isArray(d.WEEK) || d.WEEK.length !== 5) throw new Error("data");
+          WEEK = d.WEEK; updatedAt = d.updated_at || null;
+          DATA = d.SCH_DATA.map((x) => { const y = { ...x, clinic: clinicKey(x.clinic) }; y._s = norm([y.name, y.fullName, docAr(y), y.clinic, CLINIC_AR[y.clinic], y.clinic === "DDH" ? DDH_TERMS.join(" ") : "", y.room].join(" ")); return y; });
+          const td = riyadh().date, i = WEEK.indexOf(td);
+          if (day === null) day = i >= 0 ? i : "all";
+        }
+        async function showApp() {
+          $("app").classList.remove("hidden");
+          try { await loadSchedule(); } catch (e) { $("message").textContent = t("loadErr"); return; }
+          applyLang(); fillDays(); renderLeaves();
+        }
+
+        /* ---------- رابط الطوارئ ---------- */
+        const params = new URLSearchParams(location.search);
+        if (params.get("from") === "portal") $("backLink").classList.remove("hidden");
+        const TOKEN_KEY = "opd-sched-er";
+        async function erFlow() {
+          const tok = store.get(TOKEN_KEY);
+          if (tok) {
+            try {
+              const r = await rpc("opd_sched_open", { p_token: tok });
+              if (r && r.error === "blocked") { $("blocked").classList.remove("hidden"); return; }
+              if (r && r.ok) return showApp();
+            } catch (e) { return showApp(); }
+          }
+          $("gate").classList.remove("hidden");
+          $("gGo").onclick = async () => {
+            const name = $("gName").value.replace(/\s+/g, " ").trim(), emp = digits($("gEmp").value);
+            $("gErr").textContent = "";
+            if (name.length < 3) return ($("gErr").textContent = t("errName"));
+            if (!/^\d{4,10}$/.test(emp)) return ($("gErr").textContent = t("errEmp"));
+            $("gGo").disabled = true;
+            try {
+              const r = await rpc("opd_sched_register", { p_name: name, p_empno: emp });
+              if (r && r.ok) {
+                store.set(TOKEN_KEY, r.token);
+                $("gate").classList.add("hidden");
+                $("message").textContent = t("welcome")(r.name);
+                if (!window.matchMedia("(display-mode: standalone)").matches && !navigator.standalone) $("installHint").classList.remove("hidden");
+                return showApp();
+              }
+              if (r && r.error === "blocked") { $("gate").classList.add("hidden"); return $("blocked").classList.remove("hidden"); }
+              $("gErr").textContent = r && r.error === "name" ? t("errName") : r && r.error === "empno" ? t("errEmp") : r && r.error === "busy" ? t("errBusy") : t("errGen");
+            } catch (e) { $("gErr").textContent = t("errGen"); }
+            $("gGo").disabled = false;
+          };
+        }
+        $("hintOk").onclick = () => $("installHint").classList.add("hidden");
+
+        /* ---------- لوحة المدير (حساب المنصة) ---------- */
+        async function adminPanel() {
+          if (!window.supabase) return;
+          const api = window.supabase.createClient(SB, KEY);
+          const { data: { user } } = await api.auth.getUser();
+          if (!user) return;
+          const ok = await api.rpc("opd_kpi_is_admin");
+          if (ok.data !== true) return;
+          const link = location.origin + location.pathname + "?er=1";
+          $("adminCard").classList.remove("hidden");
+          $("erLink").textContent = link;
+          $("erCopy").onclick = async () => { try { await navigator.clipboard.writeText(link); $("erCopy").textContent = "تم النسخ"; } catch (e) {} };
+          const load = async () => {
+            const { data, error } = await api.rpc("opd_sched_viewers_admin");
+            const box = $("viewers"); box.replaceChildren();
+            if (error) return box.append(node("p", "تعذّر تحميل القائمة.", "muted"));
+            if (!data.length) return box.append(node("p", "ما فيه أحد سجّل للحين.", "muted"));
+            const w = node("div", null, "tw"), tbl = node("table", null, "t"), hr = node("tr");
+            ["الاسم", "الرقم الوظيفي", "مرات الفتح", "آخر 7 أيام", "آخر فتح", "الأجهزة", ""].forEach((h) => hr.append(node("th", h)));
+            const thead = node("thead"); thead.append(hr);
+            const tb = node("tbody");
+            data.forEach((v) => {
+              const tr = node("tr"), b = node("button", v.blocked ? "إعادة التفعيل" : "إيقاف", v.blocked ? "" : "alt");
+              b.type = "button";
+              b.onclick = async () => { b.disabled = true; await api.rpc("opd_sched_viewer_block", { p_empno: v.emp_no, p_blocked: !v.blocked }); load(); };
+              const last = v.last_seen ? new Date(v.last_seen).toLocaleString("en-GB", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+              [v.name + (v.blocked ? " (موقوف)" : ""), v.emp_no, v.opens, v.week, last, v.devices].forEach((c) => tr.append(node("td", String(c))));
+              const td = node("td"); td.append(b); tr.append(td);
+              tb.append(tr);
+            });
+            tbl.append(thead, tb); w.append(tbl); box.append(w);
+          };
+          load();
+        }
+
+        applyLang();
+        if (params.get("er") === "1" || store.get(TOKEN_KEY)) erFlow();
+        else { showApp(); const s = document.createElement("script"); s.src = "../assets/supabase-2.57.0.js"; s.onload = () => adminPanel().catch(() => {}); document.head.append(s); }
+      })();
+    </script>
+  </body>
+</html>
