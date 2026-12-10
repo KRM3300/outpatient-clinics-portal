@@ -23,3 +23,6 @@ begin
 end $$;
 revoke all on function public.opd_botkpi_set_hash(text) from public;
 grant execute on function public.opd_botkpi_set_hash(text) to authenticated;
+
+-- دالة botkpi (الخادم فقط) تكتب صف اليوم وتحذف نسخته القديمة
+grant select, insert, delete on public.opd_kpi_reports to service_role;
