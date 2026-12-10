@@ -68,6 +68,18 @@
       .lk { display: inline-flex; align-items: center; gap: 6px; }
       .lk i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; }
       .k-cur { border-color: var(--action) !important; } .k-prev { border-color: #9aaab7 !important; } .k-tgt { border-color: var(--ink-soft) !important; border-top-style: dashed !important; }
+      .follow { margin-top: 14px; }
+      .follow-h { margin: 0 0 8px; font-size: 15px; }
+      .tile-k.info { cursor: default; }
+      .tile-k.alert { border-color: var(--danger); box-shadow: inset 0 3px 0 var(--danger); }
+      .tile-k.alert .tv { color: var(--danger); }
+      .tile-k.wide { grid-column: span 2; }
+      @media (max-width: 520px) { .tile-k.wide { grid-column: auto; } }
+      .mini { margin-top: 6px; }
+      .chart-svg .res { stroke: #2f7d55; }
+      .chart-svg .mdot { stroke: var(--surface); stroke-width: 1.5; }
+      .chart-svg .mdot.cur { fill: var(--action); } .chart-svg .mdot.res { fill: #2f7d55; }
+      .k-res { border-color: #2f7d55 !important; }
       .ranks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
       .rank h3 { margin: 0 0 6px; font-size: 15px; }
       .rank table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
@@ -334,7 +346,7 @@
     </script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=8"></script>
-    <script src="./dash.js?v=6"></script>
+    <script src="./dash.js?v=7"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -628,6 +640,8 @@
               return err(up.error);
             }
           }
+          // تقرير بنفس النوع والفترة: الجديد يستبدل القديم (يُحذف القديم بعد نجاح الحفظ)
+          const old = await api.from("opd_kpi_reports").select("id,file_path").eq("report_type", type).eq("period_from", from).eq("period_to", to);
           const { error } = await api.from("opd_kpi_reports").insert({
             report_type: type,
             title: $("u-title").value.trim(),
@@ -641,6 +655,10 @@
           if (error) {
             if (path) await api.storage.from(BUCKET).remove([path]);
             return err(error);
+          }
+          for (const o of old.data || []) {
+            const del = await api.from("opd_kpi_reports").delete().eq("id", o.id);
+            if (!del.error && o.file_path) await api.storage.from(BUCKET).remove([o.file_path]);
           }
           e.target.reset();
           delete $("u-title").dataset.touched;

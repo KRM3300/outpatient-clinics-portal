@@ -172,7 +172,7 @@
   function apptDays() {
     const pick = {};
     const reps = ROWS.filter((r) => r.report_type === "appointments_daily").sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
-    for (const r of reps) for (const x of (r.summary || {}).days || []) pick[x.d] = x;
+    for (const r of reps) for (const x of (r.summary || {}).days || []) pick[x.d] = { ...x, _rep: r };
     return pick;
   }
   window.OPDKpi = { roomsAt: (d) => roomsAt(d), apptsIn: (a, b) => { const p = apptDays(); let s = 0, n = 0; for (const k in p) if (k >= a && k <= b) { s += p[k].appointments || 0; n++; } return n ? s : null; } };
@@ -270,7 +270,13 @@
     }
     if (ind === "noshow") {
       const at = sum("attended"), ns = sum("noshow");
-      return { noshow_rate: at + ns ? Math.round((ns / (at + ns)) * 1000) / 10 : null, noshow: ns, attended: at, appointments: sum("appointments"), cancelled: sum("cancelled") };
+      // بدون تسجيل وصول: من اليوم إذا موجود، وإلا من metrics.nocheckin للتقرير اللي يغطي الأيام
+      let nc = sum("nocheckin");
+      if (nc == null) {
+        const reps = new Set(pts.map((p) => p.m._rep).filter(Boolean));
+        for (const r of reps) { const v = ((r.summary || {}).metrics || {}).nocheckin; if (v != null) nc = (nc || 0) + num(v); }
+      }
+      return { noshow_rate: at + ns ? Math.round((ns / (at + ns)) * 1000) / 10 : null, noshow: ns, attended: at, appointments: sum("appointments"), cancelled: sum("cancelled"), nocheckin: nc };
     }
     if (ind === "rooms") {
       const u = sum("used"), v = sum("avail"), sl = sum("slots"), sn = sum("slots_new"), k = pts.length;
@@ -383,6 +389,7 @@
         const s = status(mt, v);
         if (s) t.append(node("span", s[1], "pill " + s[0]));
         if (mt.target != null) t.append(node("div", "المستهدف " + mt.target + "% فأكثر", "tm"));
+        if (st.ind === "noshow" && mt.k === "appointments" && cur.nocheckin) t.append(node("div", "منها " + Math.round(cur.nocheckin).toLocaleString("en-US") + " بدون تسجيل وصول", "tm"));
         if (cr) {
           const dl = delta(mt, v, prev ? prev[mt.k] : null);
           const line = node("div", undefined, "tc");
@@ -395,8 +402,81 @@
       }
     }
 
+    drawFollow();
     drawChart(cr);
     drawRanking(cr);
+  }
+
+  /* ---------- متابعة المتجاوز ومؤشر نمر (تقرير الإحالات اليومي: data.pending / data.nmr / data.overdueTop) ---------- */
+  function followBox() {
+    let box = $("d-follow");
+    if (!box) { box = node("div", undefined, "follow"); box.id = "d-follow"; $("d-tiles").after(box); }
+    return box;
+  }
+  function drawFollow() {
+    const box = followBox();
+    box.replaceChildren();
+    if (st.ind !== "referrals") return;
+    const reps = ROWS.filter((r) => r.report_type === "referrals_daily" && r.period_to >= st.from && r.period_to <= st.to)
+      .sort((a, b) => (a.period_to < b.period_to ? -1 : a.period_to > b.period_to ? 1 : a.created_at < b.created_at ? -1 : 1));
+    const S = (r) => r.summary || {};
+    const lastWith = (k) => [...reps].reverse().find((r) => S(r)[k] && typeof S(r)[k] === "object");
+    const lp = lastWith("pending"), ln = lastWith("nmr"), lt = [...reps].reverse().find((r) => S(r).overdueTop);
+    if (!lp && !ln && !lt) return;
+    const head = node("h3", "متابعة المتجاوز (آخر تقرير في الفترة)", "follow-h");
+    const tiles = node("div", undefined, "tiles");
+    const card = (label, value, lines, tone) => {
+      const t = node("article", undefined, "tile-k info" + (tone ? " " + tone : ""));
+      t.append(node("div", label, "tl"), node("div", value, "tv"));
+      for (const l of lines.filter(Boolean)) t.append(node("div", l, "tm"));
+      tiles.append(t);
+      return t;
+    };
+    const n = (v) => (num(v) == null ? "—" : num(v).toLocaleString("en-US"));
+    if (lp) {
+      const p = S(lp).pending, due3 = num(p.due3) || 0;
+      const t = card("المتجاوز لم يُعالج", n(p.open), [p.nearestDue ? "أقرب مهلة: " + fmt(p.nearestDue) : "", due3 ? due3 + " مهلتها خلال 3 أيام" : "", "حسب تقرير " + fmt(lp.period_to)], due3 > 0 ? "alert" : "");
+      if (due3 > 0) t.insertBefore(node("span", "تنتهي مهلته قريباً", "pill bad"), t.children[2] || null);
+      const d = card("حركة اليوم", n(p.resolvedTodayAll) + " انحل", ["جديد اليوم: " + n(p.newToday), "انتهت مهلته: " + n(p.expiredToday)], "");
+      d.classList.add("wide");
+      const pts = reps.filter((r) => S(r).pending && typeof S(r).pending === "object").map((r) => ({ d: r.period_to, open: num(S(r).pending.open), res: num(S(r).pending.resolvedTodayAll) }));
+      const byDay = {};
+      for (const x of pts) byDay[x.d] = x;
+      const series = Object.values(byDay).sort((a, b) => (a.d < b.d ? -1 : 1));
+      if (series.length) d.append(miniChart(series));
+    }
+    if (lt) card("أكثر عيادة تجاوز", S(lt).overdueTop, ["حسب تقرير " + fmt(lt.period_to)], "");
+    if (ln) {
+      const m = S(ln).nmr, pr = num(m.preemptRate), it = num(m.inTimeRate);
+      card("مؤشر نمر", pr == null ? "—" : pr.toFixed(1).replace(/\.0$/, "") + "%", ["انحلت قبل التذكرة", "انقدّمت ضمن المهلة: " + (it == null ? "—" : "\u2066" + it.toFixed(1).replace(/\.0$/, "") + "%\u2069"), "آخر دفعة: " + (m.received ? fmt(m.received) : "—") + (m.tickets != null ? " · " + n(m.tickets) + " تذكرة" : "")], "");
+    }
+    box.append(head, tiles);
+  }
+  function miniChart(series) {
+    const W = 320, H = 130, L = 30, R = 18, T = 12, B = 22;
+    const wrap = node("div", undefined, "mini");
+    const vals = series.flatMap((x) => [x.open, x.res]).filter((v) => v != null);
+    const max = Math.max(1, ...vals);
+    const n = series.length;
+    const X = (i) => (n === 1 ? L + (W - L - R) / 2 : L + (i * (W - L - R)) / (n - 1));
+    const Y = (v) => T + (H - T - B) * (1 - v / max);
+    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "المفتوح والمنحل بالأيام", class: "chart-svg" });
+    for (let i = 0; i <= 2; i++) { const v = (max * i) / 2, y = Y(v); g.append(svg("line", { x1: L, x2: W - R, y1: y, y2: y, class: "grid" })); const tx = svg("text", { x: L - 6, y: y + 4, class: "ax", "text-anchor": "end" }); tx.textContent = String(Math.round(v)); g.append(tx); }
+    const line = (k, cls) => {
+      let d = "", pen = false;
+      series.forEach((p, i) => { if (p[k] == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(p[k]).toFixed(1); pen = true; });
+      if (d) g.append(svg("path", { d, class: "line " + cls }));
+      series.forEach((p, i) => { if (p[k] != null) g.append(svg("circle", { cx: X(i), cy: Y(p[k]), r: 3, class: "mdot " + cls })); });
+    };
+    line("open", "cur");
+    line("res", "res");
+    const step = Math.max(1, Math.ceil(n / 5));
+    series.forEach((p, i) => { if (i % step && i !== n - 1) return; const tx = svg("text", { x: X(i), y: H - 6, class: "ax", "text-anchor": "middle" }); tx.textContent = fmtShort(p.d); g.append(tx); });
+    const lg = node("div", undefined, "legend");
+    const key = (cls, t) => { const s = node("span", undefined, "lk"); s.append(node("i", undefined, cls), node("span", t)); return s; };
+    lg.append(key("k-cur", "المفتوح"), key("k-res", "انحل"));
+    wrap.append(g, lg);
+    return wrap;
   }
 
   function chartSeries(a, b) {
@@ -594,18 +674,21 @@
       const t = node("table"), hr = node("tr");
       for (const h of (isDoc ? ["الطبيب", "التخصص"] : ["التخصص"]).concat(["المواعيد", "حضر", "لم يحضر", "النسبة"], cr ? ["التغيّر"] : [])) hr.append(node("th", h));
       t.append(hr);
-      for (const x of cur.filter((x) => x.r != null).sort((p, q) => q.r - p.r || q.tot - p.tot)) {
+      const rated = cur.filter((x) => x.r != null).sort((p, q) => q.r - p.r || q.tot - p.tot);
+      const unrated = cur.filter((x) => x.r == null && x.tot > 0).sort((p, q) => q.tot - p.tot);
+      for (const x of rated.concat(unrated)) {
         const tr = node("tr");
         tr.append(node("td", x.name, "nm"));
         if (isDoc) tr.append(node("td", x.dept || "—"));
         tr.append(node("td", String(x.tot)), node("td", String(x.at)), node("td", String(x.ns)), node("td", show(mt, x.r)));
-        if (cr) { const dl = prev[x.name] != null ? delta(mt, x.r, prev[x.name]) : null; tr.append(node("td", dl ? dl.arrow + " " + dl.txt : "—", dl ? "dl " + dl.tone : "")); }
+        if (cr) { const dl = x.r != null && prev[x.name] != null ? delta(mt, x.r, prev[x.name]) : null; tr.append(node("td", dl ? dl.arrow + " " + dl.txt : "—", dl ? "dl " + dl.tone : "")); }
         t.append(tr);
       }
       wrap.append(t);
       return wrap;
     };
     box.append(table("حسب التخصص", "depts", false), table("حسب الطبيب", "docs", true));
+    box.append(node("p", "الخدمات اللي ما فيها تسجيل حضور (مثل سحب الدم والأشعة والماموجرام والإيكو والتبرع بالدم) تظهر بعددها فقط، وما تدخل في الترتيب.", "page-note"));
     box.append(node("p", "مرتبة من الأعلى نسبة عدم حضور. النسبة = لم يحضر ÷ (حضر + لم يحضر)، والملغاة مستبعدة.", "page-note"));
   }
 
@@ -669,5 +752,15 @@
     setPreset("30");
   }
   init();
-  window.addEventListener("kpi:data", (e) => { ROWS = e.detail || []; render(); });
+  // تقرير بنفس النوع والفترة يُحسب مرة وحدة (الأحدث)، حتى لو بقيت نسخة قديمة مرفوعة
+  function latestOnly(rows) {
+    const keep = new Map(), out = [];
+    for (const r of rows) {
+      if (r.report_type === "other") { out.push(r); continue; }
+      const k = r.report_type + "|" + r.period_from + "|" + r.period_to, o = keep.get(k);
+      if (!o || o.created_at < r.created_at) keep.set(k, r);
+    }
+    return out.concat([...keep.values()]);
+  }
+  window.addEventListener("kpi:data", (e) => { ROWS = latestOnly(e.detail || []); render(); });
 })();
