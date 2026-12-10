@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
       try {
         const r = await fetch(su, {
           method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-          body: JSON.stringify({ action: "kpiAll", from, to, secret }), redirect: "follow", signal: AbortSignal.timeout(55000),
+          body: JSON.stringify({ action: "kpiAll", from, to, secret }), redirect: "follow", signal: AbortSignal.timeout(140000),
         });
         const t = await r.text();
         const j = JSON.parse(t);

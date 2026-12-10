@@ -118,3 +118,17 @@ function kpiReports_(from, to) {
   out.kinds = kpiList_(out.kinds);
   return out;
 }
+
+/* تشغيل من المحرر للتحقق: يطبع ملخص الأعداد فقط */
+function kpiSelfTest() {
+  const r = kpiPortal_({ action: 'kpiAll', from: '2026-12-01', to: '2026-12-10' });
+  const d = r.data || {};
+  const brief = {
+    ok: r.ok, esvc: d.esvc && (d.esvc.error || { total: d.esvc.total, done: d.esvc.done, pending: d.esvc.pending, msgSent: d.esvc.msgSent }),
+    received: d.esvcX && (d.esvcX.error || d.esvcX.receivedTotal), types: d.esvcX && d.esvcX.received,
+    msg: d.esvcX && d.esvcX.msg && { total: d.esvcX.msg.total, sent: d.esvcX.msg.sent, byCat: d.esvcX.msg.byCat },
+    ops: d.ops && (d.ops.error || d.ops.total), progs: d.ops && d.ops.services && d.ops.services.map((x) => x.key + ':' + x.total),
+    pb: d.pb && (d.pb.error || d.pb.total), ovd: d.ovd && (d.ovd.error || d.ovd.total), rep: d.rep && (d.rep.error || d.rep.total)
+  };
+  console.log(JSON.stringify(brief));
+}
