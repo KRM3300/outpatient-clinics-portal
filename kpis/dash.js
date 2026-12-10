@@ -177,6 +177,102 @@
       ],
     },
   };
+  /* ---------- المؤشرات المباشرة (من الشيتات والمنصة عبر دالة kpistats) ---------- */
+  const L = (o, p, d) => p.split(".").reduce((x, k) => (x == null ? x : x[k]), o) ?? d;
+  const pct1 = (a, b) => (a != null && b ? Math.round((a / b) * 1000) / 10 : null);
+  const PE_TYPES = { appointment: "طلب موعد", incident: "بلاغ", noncompliance: "عدم التزام", complaint: "شكوى", suggestion: "اقتراح", thanks: "شكر" };
+  Object.assign(IND, {
+    esvc: {
+      label: "الخدمات الإلكترونية (الطلبات)", live: true, src: "شيت OPD Services Responses",
+      metrics: [
+        { k: "received", l: "الطلبات المستلمة (كل الخدمات)", good: 0, def: "كل الطلبات اللي وصلت من صفحة المريض أو المساعد في الفترة، بتاريخ الطلب." },
+        { k: "completion", l: "نسبة الإنجاز (تجديد وتعديل وإلغاء)", pct: true, good: 1, def: "(تم + لم يتم) ÷ إجمالي طلبات التجديد والتعديل والإلغاء." },
+        { k: "done", l: "تم", good: 1 },
+        { k: "notDone", l: "لم يتم", good: -1 },
+        { k: "pending", l: "معلّق", good: -1 },
+        { k: "overdue", l: "متأخر عن المهلة", good: -1 },
+        { k: "avgClose", l: "متوسط زمن المعالجة (ساعة)", dec: true, good: -1, def: "من وصول الطلب إلى تغيير حالته." },
+      ],
+      get: (s) => { const e = s.esvc || {}, x = s.esvcX || {}; return { received: x.receivedTotal, done: e.done, notDone: e.notDone, pending: e.pending, overdue: e.overdue, avgClose: e.avgCloseHours, completion: pct1((e.done || 0) + (e.notDone || 0), e.total) }; },
+      lists: (s) => [["الطلبات حسب الخدمة", L(s, "esvcX.received", [])], ["حسب مصدر الطلب", L(s, "esvcX.bySource", [])], ["أسباب عدم الحضور (طلبات التجديد)", (L(s, "esvc.noShow", []) || []).map((x) => [x[0], x[1]])]],
+      daily: (s) => L(s, "esvcX.receivedDaily", null), dailyLabel: "الطلبات المستلمة يومياً",
+    },
+    msgs: {
+      label: "رسائل الخدمات الإلكترونية", live: true, src: "سجل الرسائل في شيت OPD Services Responses",
+      metrics: [
+        { k: "sent", l: "الرسائل المرسلة", good: 1, def: "الرسائل اللي حالتها «تم» في سجل الرسائل، بتاريخ نسخها للسجل." },
+        { k: "total", l: "الرسائل في السجل", good: 0 },
+        { k: "refuse", l: "رسائل «تعذر تقديم الخدمة»", good: -1, def: "ملاحظة الموظف فيها تعذر أو لا يمكن أو غير متاح أو نعتذر." },
+        { k: "refuseRate", l: "نسبة «تعذر» من الرسائل", pct: true, good: -1 },
+        { k: "appt", l: "رسائل بموعد", good: 1, def: "ملاحظة الموظف فيها موعد (رد الاستعلام أو موعد جديد)." },
+        { k: "noWa", l: "لا يوجد واتساب (تواصل هاتفي)", good: 0 },
+        { k: "fail", l: "لم يتم الإرسال", good: -1 },
+        { k: "pending", l: "بانتظار الإرسال", good: -1 },
+      ],
+      get: (s) => { const m = L(s, "esvcX.msg", null); if (!m) return null; const cat = Object.fromEntries(m.byCat || []); return { sent: m.sent, total: m.total, refuse: cat["تعذر تقديم الخدمة"] || 0, refuseRate: pct1(cat["تعذر تقديم الخدمة"] || 0, m.total), appt: cat["موعد"] || 0, noWa: m.noWa, fail: m.fail, pending: m.pending }; },
+      lists: (s) => [["الرسائل حسب نوعها", L(s, "esvcX.msg.byCat", [])], ["الرسائل حسب الخدمة", (L(s, "esvcX.msg.byService", []) || []).map((x) => [x[0], x[1]])], ["أكثر الردود استخداماً", L(s, "esvcX.msg.notes", [])]],
+      daily: (s) => L(s, "esvcX.msg.daily", null), dailyLabel: "الرسائل المرسلة يومياً",
+    },
+    extra: {
+      label: "حجز موعد إضافي", live: true, src: "شيت حجز موعد إضافي – تجربة المريض",
+      metrics: [{ k: "total", l: "الحجوزات", good: 0 }, { k: "sent", l: "انرسلت للمراجع", good: 1 }, { k: "pending", l: "بانتظار الإرسال", good: -1 }],
+      get: (s) => (s.pb && !s.pb.error ? { total: s.pb.total, sent: s.pb.sent, pending: s.pb.pending } : null),
+      lists: (s) => [["حسب العيادة", (L(s, "pb.clinics", []) || []).map((x) => [x.name, x.n])]],
+    },
+    reports: {
+      label: "التقارير الطبية", live: true, src: "شيت التقارير الطبية – العيادات الخارجية",
+      metrics: [{ k: "total", l: "التقارير الصادرة", good: 0 }],
+      get: (s) => (s.rep && !s.rep.error ? { total: s.rep.total } : null),
+      lists: (s) => [["حسب النوع", L(s, "rep.kinds", [])]],
+      daily: (s) => L(s, "rep.daily", null), dailyLabel: "التقارير الصادرة يومياً",
+    },
+    ovd: {
+      label: "مواعيد تحتاج حجز (المتجاوز)", live: true, src: "شيت مواعيد تحتاج حجز",
+      metrics: [
+        { k: "added", l: "انضافت في الفترة", good: 0 }, { k: "done", l: "انقدّمت", good: 1 }, { k: "doneInTime", l: "انقدّمت ضمن المهلة", good: 1 },
+        { k: "resolved", l: "انحلت (موعد جديد)", good: 1 }, { k: "expired", l: "انتهت مهلتها", good: -1 }, { k: "open", l: "مفتوحة", good: -1 },
+      ],
+      get: (s) => (s.ovd && s.ovd.total ? s.ovd.total : null),
+      lists: (s) => [["حسب العيادة", (L(s, "ovd.clinics", []) || []).map((x) => (Array.isArray(x) ? [x[0], x[1]] : [x.name || x.clinic, x.n ?? x.total ?? x.added])).filter((x) => x[0] != null)]],
+    },
+    ops: {
+      label: "تنسيق العمليات والبرامج", live: true, src: "شيت العمليات (تأجيل وإلغاء، حجز البرامج)",
+      metrics: [
+        { k: "total", l: "الطلبات", good: 0 }, { k: "rate", l: "نسبة الإنجاز", pct: true, good: 1 }, { k: "done", l: "تم", good: 1 },
+        { k: "notDone", l: "لم يتم", good: -1 }, { k: "pending", l: "معلّق", good: -1 }, { k: "overdue", l: "متأخر", good: -1 },
+        { k: "avgClose", l: "متوسط زمن المعالجة (ساعة)", dec: true, good: -1 }, { k: "prog", l: "حجز البرامج (كل البرامج)", good: 0 }, { k: "msgSent", l: "الرسائل المرسلة", good: 1 },
+      ],
+      get: (s) => { const o = s.ops; if (!o || o.error || !o.total) return null; const t = o.total; const prog = (o.services || []).filter((x) => /^prog\|/.test(x.key)).reduce((a, x) => a + x.total, 0); return { total: t.total, rate: t.rate, done: t.done, notDone: t.notDone, pending: t.pending, overdue: t.overdue, avgClose: t.avgCloseHours, prog, msgSent: o.msgSent }; },
+      lists: (s) => [["حجز البرامج حسب البرنامج", (L(s, "ops.services", []) || []).filter((x) => /^prog\|/.test(x.key)).map((x) => [x.key.slice(5), x.total])], ["تأجيل وإلغاء العمليات", (L(s, "ops.services", []) || []).filter((x) => /^surg\|/.test(x.key)).map((x) => [x.key.slice(5), x.total])], ["أكثر الردود استخداماً", L(s, "ops.notes", []).slice(0, 10)]],
+    },
+    pe: {
+      label: "تجربة المريض (البلاغات)", live: true, src: "بلاغات المنصة",
+      metrics: [
+        { k: "total", l: "البلاغات في الفترة", good: 0 }, { k: "openNow", l: "المفتوح الحين (كل الفترات)", good: -1, nocmp: true },
+        { k: "closed", l: "أُغلقت", good: 1 }, { k: "closeRate", l: "نسبة الإغلاق", pct: true, good: 1 }, { k: "avgClose", l: "متوسط زمن الإغلاق (ساعة)", dec: true, good: -1 },
+      ],
+      get: (s, l) => { const p = l && l.pe; if (!p) return null; return { total: p.total, openNow: p.openNow, closed: p.closed, closeRate: pct1(p.closed, p.total), avgClose: p.avgCloseHours }; },
+      lists: (s, l) => [["حسب النوع", ((l && l.pe && l.pe.byType) || []).map((x) => [PE_TYPES[x[0]] || x[0], x[1]])], ["حسب القسم أو العيادة", (l && l.pe && l.pe.byDept) || []], ["حسب السبب", (l && l.pe && l.pe.byReason) || []]],
+      daily: (s, l) => (l && l.pe && l.pe.daily) || null, dailyLabel: "البلاغات يومياً",
+    },
+    nc: {
+      label: "عدم الالتزام", live: true, src: "تقارير عدم الالتزام في المنصة",
+      metrics: [{ k: "total", l: "تقارير عدم الالتزام", good: -1 }],
+      get: (s, l) => (l && l.nc ? { total: l.nc.total } : null),
+      lists: (s, l) => [["حسب نوع الملاحظة", (l && l.nc && l.nc.byType) || []], ["حسب طبيعة العمل", (l && l.nc && l.nc.byNature) || []], ["حسب التخصص", (l && l.nc && l.nc.bySpecialty) || []]],
+      daily: (s, l) => (l && l.nc && l.nc.daily) || null, dailyLabel: "تقارير عدم الالتزام يومياً",
+    },
+  });
+  const DOMAINS = [
+    ["summary", "الملخص التنفيذي", []],
+    ["access", "الوصول والمواعيد", ["referrals", "reverse", "noshow", "ovd", "cluster", "adaa", "rooms", "nextAvail"]],
+    ["esvc", "الخدمات الإلكترونية", ["esvc", "msgs", "requests", "extra", "reports"]],
+    ["pe", "تجربة المريض والجودة", ["pe", "satisfaction", "nc"]],
+    ["ops", "العمليات والبرامج", ["ops"]],
+    ["bot", "المساعد الذكي", ["assistant"]],
+  ];
+  const SRC = { reverse: "تقارير موعد اليومية (رفع المساء)", referrals: "تقارير موعد اليومية (رفع المساء)", cluster: "تقارير موعد + إدخال المدير", noshow: "ملف مواعيد موعد اليومي", adaa: "تقارير أداء الأسبوعية", rooms: "الجدول الأسبوعي", requests: "شيت الطلبات (مزامنة)", satisfaction: "استبيان رأيك يطورنا (مزامنة)", assistant: "المساعد الذكي (إرسال ليلي)" };
+  const DAILY_IND = ["reverse", "referrals", "noshow", "assistant"];
   const BOT_TYPES = [["renew", "تجديد"], ["modify", "تعديل"], ["cancel", "إلغاء"], ["inquiry", "استعلام عن موعد"], ["phone", "تحديث جوال"], ["proof", "إثبات مراجعة"], ["ops", "العمليات"]];
   const AXES = ["reception", "nursing", "doctor", "pharmacy", "facility"];
   const kindRows = (k) => ROWS.filter((r) => (r.summary || {}).kind === k);
@@ -354,10 +450,16 @@
   /* ---------- الحالة والفروقات ---------- */
   function status(mt, v) {
     if (mt.target == null || v == null) return null;
+    if (mt.good === -1) {
+      if (v <= mt.target) return ["ok", "✓ محقق"];
+      if (v <= mt.target * 1.2) return ["warn", "! قريب من المستهدف"];
+      return ["bad", "✕ غير محقق"];
+    }
     if (v >= mt.target) return ["ok", "✓ محقق"];
     if (v >= mt.target * 0.8) return ["warn", "! قريب من المستهدف"];
     return ["bad", "✕ غير محقق"];
   }
+  const tgtText = (mt) => "المستهدف " + mt.target + (mt.pct ? "%" : "") + (mt.good === -1 ? " فأقل" : " فأكثر");
   const show = (mt, v) => (v == null ? "—" : mt.pct ? v.toFixed(1).replace(/\.0$/, "") + "%" : mt.dec ? v.toFixed(1).replace(/\.0$/, "") : Math.round(v).toLocaleString("en-US"));
   function delta(mt, cur, prev) {
     if (cur == null || prev == null) return null;
@@ -371,7 +473,8 @@
   }
 
   /* ---------- الحالة العامة للواجهة ---------- */
-  const st = { ind: "reverse", metric: "ratio", from: "", to: "", cmp: "prev", preset: "30" };
+  const st = { dom: "summary", ind: "reverse", metric: "ratio", from: "", to: "", cmp: "prev", preset: "30" };
+  const domOf = (ind) => (DOMAINS.find((d) => d[2].includes(ind)) || DOMAINS[1])[0];
 
   function setPreset(p) {
     st.preset = p;
@@ -394,12 +497,244 @@
   }
 
   /* ---------- الرسم ---------- */
+  /* ---------- المجالات ---------- */
+  function drawDomains() {
+    let bar = $("d-domains");
+    if (!bar) { bar = node("div", undefined, "domains"); bar.id = "d-domains"; bar.setAttribute("role", "tablist"); $("dash").querySelector(".dash-bar").before(bar); }
+    bar.replaceChildren();
+    for (const [k, l] of DOMAINS) {
+      const b = node("button", l); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(st.dom === k));
+      b.onclick = () => { st.dom = k; if (k !== "summary" && !DOMAINS.find((d) => d[0] === k)[2].includes(st.ind)) { st.ind = DOMAINS.find((d) => d[0] === k)[2][0]; st.metric = IND[st.ind].metrics[0].k; } render(); };
+      bar.append(b);
+    }
+    const sel = $("d-ind"), list = st.dom === "summary" ? [] : DOMAINS.find((d) => d[0] === st.dom)[2];
+    sel.replaceChildren(...list.map((k) => new Option(IND[k].label, k)));
+    if (list.length) sel.value = st.ind;
+    sel.parentElement.hidden = st.dom === "summary";
+    const sum = st.dom === "summary";
+    $("d-chart-title").parentElement.hidden = sum;
+    $("d-chart").hidden = sum; $("d-legend").hidden = sum;
+    if (sum) $("d-rank-sec").hidden = true;
+  }
+
+  /* ---------- البيانات المباشرة ---------- */
+  const LIVE = {};
+  async function liveData(a, b) {
+    const key = a + "|" + b;
+    if (LIVE[key]) return LIVE[key];
+    const app = window.KPIApp;
+    if (!app) return { error: "غير جاهز" };
+    LIVE[key] = (async () => {
+      const { data, error } = await app.api.functions.invoke("kpistats", { body: { from: a, to: b } });
+      if (error || !data || !data.ok) { delete LIVE[key]; return { error: (data && data.error) || "تعذر تحميل البيانات المباشرة" }; }
+      return data.data;
+    })();
+    return LIVE[key];
+  }
+  const liveVals = (indKey, d) => (d && !d.error ? IND[indKey].get(d.sheets || {}, d.live || {}) : null);
+  function liveErrors(d) {
+    if (!d) return [];
+    if (d.error) return [d.error];
+    const e = [];
+    if (d.sheets && d.sheets.error) e.push("الشيتات: " + d.sheets.error);
+    if (d.live && d.live.error) e.push("المنصة: " + d.live.error);
+    return e;
+  }
+
+  /* ---------- بطاقة مؤشر (مشتركة) ---------- */
+  function makeTile(indKey, mt, v, pv, cr, opts) {
+    const t = node("article", undefined, "tile-k" + (opts && opts.sel ? " sel" : "") + (opts && opts.info ? " info" : ""));
+    t.tabIndex = 0;
+    if (opts && opts.over) t.append(node("div", opts.over, "tover"));
+    const top = node("div", undefined, "ttop");
+    top.append(node("div", mt.l, "tl"));
+    const def = [mt.def, "المصدر: " + (IND[indKey].src || SRC[indKey] || "—")].filter(Boolean).join(" ");
+    const q = node("button", "؟", "tq"); q.type = "button"; q.setAttribute("aria-label", "تعريف المؤشر"); q.setAttribute("aria-expanded", "false");
+    const dd = node("div", def, "tdef"); dd.hidden = true;
+    q.onclick = (e) => { e.stopPropagation(); dd.hidden = !dd.hidden; q.setAttribute("aria-expanded", String(!dd.hidden)); };
+    top.append(q);
+    t.append(top, node("div", show(mt, v), "tv"));
+    const s = status(mt, v);
+    if (s) t.append(node("span", s[1], "pill " + s[0]));
+    if (mt.target != null) t.append(node("div", tgtText(mt), "tm"));
+    if (opts && opts.extra) t.append(node("div", opts.extra, "tm"));
+    if (cr && !mt.nocmp) {
+      const dl = delta(mt, v, pv), line = node("div", undefined, "tc");
+      if (dl) line.append(node("span", dl.arrow + " " + dl.txt, "dl " + dl.tone), node("span", " مقابل " + show(mt, pv)));
+      else line.append(node("span", "لا توجد بيانات للمقارنة"));
+      t.append(line);
+    }
+    if (opts && opts.spark) t.append(opts.spark);
+    t.append(dd);
+    if (window.KPIApp && window.KPIApp.isAdmin() && !(opts && opts.noTarget)) {
+      const eb = node("button", mt.target != null ? "تعديل المستهدف" : "إضافة مستهدف", "tedit"); eb.type = "button";
+      eb.onclick = (e) => { e.stopPropagation(); editTarget(t, indKey, mt); };
+      t.append(eb);
+    }
+    return t;
+  }
+  function editTarget(t, indKey, mt) {
+    if (t.querySelector(".tform")) return;
+    const f = node("div", undefined, "tform"), inp = node("input");
+    inp.type = "number"; inp.step = "any"; inp.value = mt.target != null ? mt.target : ""; inp.setAttribute("aria-label", "المستهدف");
+    const ok = node("button", "حفظ"), no = node("button", "إلغاء", "alt");
+    ok.type = no.type = "button";
+    f.append(inp, ok, no);
+    f.onclick = (e) => e.stopPropagation();
+    no.onclick = () => f.remove();
+    ok.onclick = async () => {
+      const v = inp.value === "" ? null : +inp.value;
+      ok.disabled = true;
+      const r = await saveTarget(indKey + "." + mt.k, v);
+      if (r) { f.remove(); } else ok.disabled = false;
+    };
+    t.append(f); inp.focus();
+  }
+  let TARGETS = {};
+  async function saveTarget(key, v) {
+    const app = window.KPIApp; if (!app) return false;
+    const next = { ...TARGETS }; if (v == null) delete next[key]; else next[key] = v;
+    const old = ROWS.filter((r) => (r.summary || {}).kind === "targets");
+    const u = app.user();
+    const { error } = await app.api.from("opd_kpi_reports").insert({ report_type: "other", title: "مستهدفات لوحة المؤشرات", period_from: "2026-01-01", period_to: "2026-01-01", summary: { kind: "targets", metrics: next, items: [] }, file_path: "", uploaded_by: u.id });
+    if (error) { alertLine(error.message); return false; }
+    for (const r of old) await app.api.from("opd_kpi_reports").delete().eq("id", r.id);
+    if (app.reload) await app.reload();
+    return true;
+  }
+  const alertLine = (m) => { const p = $("d-period"); p.textContent = m; };
+  function applyTargets(rows) {
+    const r = rows.filter((x) => (x.summary || {}).kind === "targets").sort((a, b) => (a.created_at < b.created_at ? 1 : -1))[0];
+    TARGETS = r ? r.summary.metrics || {} : {};
+    for (const [ik, ind] of Object.entries(IND)) for (const mt of ind.metrics) {
+      if (mt._t0 === undefined) mt._t0 = mt.target ?? null;
+      const k = ik + "." + mt.k;
+      mt.target = k in TARGETS ? TARGETS[k] : mt._t0;
+      if (mt.target == null) delete mt.target;
+    }
+  }
+
+  /* ---------- رسم صغير داخل البطاقة ---------- */
+  function spark(vals) {
+    const v = vals.filter((x) => x != null);
+    if (v.length < 2) return null;
+    const W = 120, H = 30, max = Math.max(...v), min = Math.min(...v), n = vals.length;
+    const X = (i) => 2 + (i * (W - 4)) / (n - 1), Y = (x) => H - 3 - ((x - min) / (max - min || 1)) * (H - 6);
+    let d = "", pen = false;
+    vals.forEach((x, i) => { if (x == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(x).toFixed(1); pen = true; });
+    const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "spark", "aria-hidden": "true" });
+    g.append(svg("path", { d, class: "sp" }));
+    const li = vals.map((x) => x != null).lastIndexOf(true);
+    g.append(svg("circle", { cx: X(li), cy: Y(vals[li]), r: 2.5, class: "spd" }));
+    return g;
+  }
+  function storedSpark(indKey, k) {
+    return spark(buckets(st.from, st.to, IND[indKey].monthly).map(([x, y]) => { const ag = aggregate(indKey, seriesPoints(indKey, x, y)); return ag ? ag[k] : null; }));
+  }
+  function dailyArr(map, a, b) { const out = []; if (!map) return out; for (let d = a; d <= b; d = add(d, 1)) out.push({ a: d, b: d, v: map[d] || 0 }); return out; }
+
+  /* ---------- الملخص التنفيذي ---------- */
+  const SUMMARY = [["referrals", "compliance"], ["reverse", "ratio"], ["noshow", "noshow_rate"], ["ovd", "open"], ["esvc", "received"], ["esvc", "pending"], ["msgs", "sent"], ["msgs", "refuseRate"], ["ops", "pending"], ["ops", "prog"], ["pe", "openNow"], ["nc", "total"], ["satisfaction", "overall"], ["assistant", "answer_rate"]];
+  let renderTok = 0;
+  async function renderSummary(tok) {
+    const cr = cmpRange();
+    $("d-period").textContent = "الفترة: " + fmt(st.from) + " – " + fmt(st.to) + (cr ? " · المقارنة مع " + cr[2] : "");
+    const tiles = $("d-tiles");
+    tiles.replaceChildren(node("p", "جاري تحميل الملخص…", "empty"));
+    const [cur, prev] = await Promise.all([liveData(st.from, st.to), cr ? liveData(cr[0], cr[1]) : null]);
+    if (tok !== renderTok) return;
+    tiles.replaceChildren();
+    const errs = liveErrors(cur);
+    for (const [ik, k] of SUMMARY) {
+      const ind = IND[ik], mt = ind.metrics.find((m) => m.k === k);
+      let v = null, pv = null, sp = null;
+      if (ind.live) {
+        const c = liveVals(ik, cur), p = cr ? liveVals(ik, prev) : null;
+        v = c ? c[k] : null; pv = p ? p[k] : null;
+        if (ind.daily && (k === "received" || k === "sent")) { const m = ind.daily(cur && cur.sheets || {}, cur && cur.live); if (m) sp = spark(dailyArr(m, st.from, st.to).map((x) => x.v)); }
+      } else {
+        const c = aggregate(ik, seriesPoints(ik, st.from, st.to)), p = cr ? aggregate(ik, seriesPoints(ik, cr[0], cr[1])) : null;
+        v = c ? c[k] : null; pv = p ? p[k] : null;
+        sp = storedSpark(ik, k);
+      }
+      const t = makeTile(ik, mt, v, pv, cr, { over: ind.label, spark: sp, noTarget: true });
+      t.classList.add("sum");
+      t.onclick = () => { st.dom = domOf(ik); st.ind = ik; st.metric = k; render(); window.scrollTo({ top: $("dash").offsetTop - 10, behavior: "smooth" }); };
+      t.onkeydown = (e) => { if (e.key === "Enter") t.onclick(); };
+      tiles.append(t);
+    }
+    if (errs.length) tiles.after(node("p", "تنبيه: " + errs.join(" · "), "page-note warnline"));
+    const pr = node("button", "طباعة الملخص / حفظ PDF", "alt printbtn"); pr.type = "button";
+    pr.onclick = () => { document.body.classList.add("print-dash"); window.print(); setTimeout(() => document.body.classList.remove("print-dash"), 500); };
+    tiles.append(pr);
+  }
+
+  /* ---------- مؤشر مباشر ---------- */
+  async function renderLive(tok) {
+    const ind = IND[st.ind], cr = cmpRange();
+    $("d-period").textContent = "الفترة: " + fmt(st.from) + " – " + fmt(st.to) + (cr ? " · المقارنة مع " + cr[2] + " (" + fmt(cr[0]) + " – " + fmt(cr[1]) + ")" : "") + " · بيانات مباشرة من المصدر";
+    const tiles = $("d-tiles");
+    tiles.replaceChildren(node("p", "جاري تحميل البيانات…", "empty"));
+    $("d-chart").replaceChildren(); $("d-legend").replaceChildren(); $("d-rank").replaceChildren();
+    const [cur, prev] = await Promise.all([liveData(st.from, st.to), cr ? liveData(cr[0], cr[1]) : null]);
+    if (tok !== renderTok) return;
+    const errs = liveErrors(cur);
+    const c = liveVals(st.ind, cur), p = cr ? liveVals(st.ind, prev) : null;
+    tiles.replaceChildren();
+    if (!c) tiles.append(node("p", errs.length ? "تعذر تحميل البيانات: " + errs.join(" · ") : "لا توجد بيانات لهذه الفترة.", "empty"));
+    else for (const mt of ind.metrics) {
+      const v = c[mt.k];
+      if (v == null && (!p || p[mt.k] == null)) continue;
+      const t = makeTile(st.ind, mt, v, p ? p[mt.k] : null, cr, { sel: mt.k === st.metric });
+      tiles.append(t);
+    }
+    // الرسم اليومي
+    const tbar = $("d-chart-title").parentElement;
+    const dm = ind.daily ? ind.daily(cur && cur.sheets || {}, cur && cur.live) : null;
+    tbar.hidden = !dm; $("d-chart").hidden = !dm; $("d-legend").hidden = !dm;
+    if (dm) {
+      const pm = cr && ind.daily ? ind.daily(prev && prev.sheets || {}, prev && prev.live) : null;
+      const curS = dailyArr(dm, st.from, st.to), prevS = pm ? dailyArr(pm, cr[0], cr[1]) : null;
+      drawChart(cr, { mt: { k: "x", l: ind.dailyLabel || "يومياً", good: 0 }, cur: curS, prev: prevS, title: (ind.dailyLabel || "يومياً") + " — حسب يوم" });
+    }
+    // التوزيعات
+    const sec = $("d-rank-sec"), box = $("d-rank");
+    const lists = c ? ind.lists(cur.sheets || {}, cur.live || {}).filter((x) => x[1] && x[1].length) : [];
+    sec.hidden = !lists.length;
+    if (lists.length) {
+      $("d-rank-title").textContent = "التوزيع — " + ind.label;
+      box.replaceChildren(...lists.map(([title, rows]) => hbars(title, rows)));
+    }
+  }
+  /* أعمدة أفقية: لون واحد، القيمة نص بجانب العمود، وتلميح عند المرور */
+  function hbars(title, rows) {
+    const wrap = node("div", undefined, "rank hb");
+    wrap.append(node("h3", title));
+    const tot = rows.reduce((s, r) => s + (+r[1] || 0), 0), max = Math.max(...rows.map((r) => +r[1] || 0), 1);
+    for (const [label, n] of rows.slice(0, 12)) {
+      const row = node("div", undefined, "hrow");
+      const share = tot ? Math.round((n / tot) * 1000) / 10 : 0;
+      row.title = label + ": " + n + " (" + share + "%)";
+      const bar = node("div", undefined, "hbar"); const fill = node("i"); fill.style.width = Math.max(2, (n / max) * 100) + "%"; bar.append(fill);
+      row.append(node("span", label, "hl"), bar, node("span", Number(n).toLocaleString("en-US") + " · " + share + "%", "hv"));
+      wrap.append(row);
+    }
+    if (rows.length > 12) wrap.append(node("p", "+ " + (rows.length - 12) + " أخرى", "page-note"));
+    return wrap;
+  }
+
   function render() {
+    const tok = ++renderTok;
+    drawDomains();
+    for (const w of document.querySelectorAll(".warnline")) w.remove();
+    if (st.dom === "summary") { $("d-tiles").after(followBox()); followBox().replaceChildren(); return renderSummary(tok); }
     const ind = IND[st.ind];
     if (!ind.metrics.some((m) => m.k === st.metric)) st.metric = ind.metrics[0].k;
     const msel = $("d-metric");
     msel.replaceChildren(...ind.metrics.filter((m) => !m.last).map((m) => new Option(m.l, m.k)));
     msel.value = st.metric;
+    if (ind.live) { followBox().replaceChildren(); return renderLive(tok); }
+    $("d-chart-title").parentElement.hidden = false; $("d-chart").hidden = false; $("d-legend").hidden = false;
 
     if (ind.soon) {
       $("d-period").textContent = "";
@@ -411,6 +746,12 @@
     const cur = aggregate(st.ind, seriesPoints(st.ind, st.from, st.to));
     const prev = cr ? aggregate(st.ind, seriesPoints(st.ind, cr[0], cr[1])) : null;
     $("d-period").textContent = "الفترة: " + fmt(st.from) + " – " + fmt(st.to) + (cr ? " · المقارنة مع " + cr[2] + " (" + fmt(cr[0]) + " – " + fmt(cr[1]) + ")" : "");
+    const allPts = seriesPoints(st.ind, "2020-01-01", today()), lastD = allPts.length ? allPts[allPts.length - 1].d : null;
+    if (lastD) {
+      const late = DAILY_IND.includes(st.ind) && lastD < add(today(), -3);
+      const fl = node("span", " · آخر بيانات وصلت: " + fmt(lastD) + (late ? " (متأخرة، تأكد من مصدرها)" : ""), late ? "late" : "");
+      $("d-period").append(fl);
+    }
 
     /* البطاقات */
     const tiles = $("d-tiles");
@@ -421,22 +762,9 @@
       for (const mt of ind.metrics) {
         const v = cur[mt.k];
         if (v == null && (!prev || prev[mt.k] == null)) continue;
-        const t = node("article", undefined, "tile-k" + (mt.k === st.metric ? " sel" : ""));
-        t.tabIndex = 0;
+        const extra = st.ind === "noshow" && mt.k === "appointments" && cur.nocheckin ? "منها " + Math.round(cur.nocheckin).toLocaleString("en-US") + " بدون تسجيل وصول" : "";
+        const t = makeTile(st.ind, mt, v, prev ? prev[mt.k] : null, cr, { sel: mt.k === st.metric, extra });
         t.onclick = () => { if (!mt.last) { st.metric = mt.k; render(); } };
-        t.append(node("div", mt.l, "tl"), node("div", show(mt, v), "tv"));
-        const s = status(mt, v);
-        if (s) t.append(node("span", s[1], "pill " + s[0]));
-        if (mt.target != null) t.append(node("div", "المستهدف " + mt.target + "% فأكثر", "tm"));
-        if (st.ind === "noshow" && mt.k === "appointments" && cur.nocheckin) t.append(node("div", "منها " + Math.round(cur.nocheckin).toLocaleString("en-US") + " بدون تسجيل وصول", "tm"));
-        if (cr) {
-          const dl = delta(mt, v, prev ? prev[mt.k] : null);
-          const line = node("div", undefined, "tc");
-          if (dl) {
-            line.append(node("span", dl.arrow + " " + dl.txt, "dl " + dl.tone), node("span", " مقابل " + show(mt, prev[mt.k])));
-          } else line.append(node("span", "لا توجد بيانات للمقارنة"));
-          t.append(line);
-        }
         tiles.append(t);
       }
     }
@@ -526,13 +854,13 @@
     });
   }
 
-  function drawChart(cr) {
+  function drawChart(cr, ov) {
     const box = $("d-chart");
     box.replaceChildren();
-    const mt = IND[st.ind].metrics.find((m) => m.k === st.metric);
-    const cur = chartSeries(st.from, st.to);
-    const prev = cr ? chartSeries(cr[0], cr[1]) : null;
-    $("d-chart-title").textContent = mt.l + " — حسب " + unit(st.from, st.to);
+    const mt = ov ? ov.mt : IND[st.ind].metrics.find((m) => m.k === st.metric);
+    const cur = ov ? ov.cur : chartSeries(st.from, st.to);
+    const prev = ov ? ov.prev : cr ? chartSeries(cr[0], cr[1]) : null;
+    $("d-chart-title").textContent = ov ? ov.title : mt.l + " — حسب " + unit(st.from, st.to);
     const vals = cur.map((p) => p.v).concat(prev ? prev.map((p) => p.v) : []).filter((v) => v != null);
     if (!vals.length) { box.append(node("p", "لا توجد بيانات للرسم في هذه الفترة.", "empty")); $("d-legend").replaceChildren(); return; }
 
@@ -790,7 +1118,6 @@
 
   /* ---------- التشغيل ---------- */
   function init() {
-    for (const [k, v] of Object.entries(IND)) $("d-ind").add(new Option(v.label, k));
     $("d-ind").onchange = (e) => { st.ind = e.target.value; st.metric = IND[st.ind].metrics[0].k; render(); };
     $("d-metric").onchange = (e) => { st.metric = e.target.value; render(); };
     $("d-cmp").onchange = (e) => { st.cmp = e.target.value; render(); };
@@ -808,8 +1135,8 @@
     const q = new URLSearchParams(location.search).get("ind");
     if (q && IND[q]) {
       st.ind = q;
+      st.dom = domOf(q);
       st.metric = IND[q].metrics[0].k;
-      $("d-ind").value = q;
       if (IND[q].monthly) { setPreset("year"); return; }
     }
     setPreset("30");
@@ -825,5 +1152,5 @@
     }
     return out.concat([...keep.values()]);
   }
-  window.addEventListener("kpi:data", (e) => { ROWS = latestOnly(e.detail || []); render(); });
+  window.addEventListener("kpi:data", (e) => { ROWS = latestOnly(e.detail || []); applyTargets(ROWS); render(); });
 })();
