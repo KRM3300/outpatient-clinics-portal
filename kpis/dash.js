@@ -159,7 +159,25 @@
         { k: "n", l: "عدد الاستبيانات", good: 0 },
       ],
     },
+    assistant: {
+      label: "المساعد الذكي (واتساب)",
+      kind: "assistant",
+      metrics: [
+        { k: "unique", l: "المحادثات الفريدة (أشخاص)", good: 0 },
+        { k: "interactions", l: "التفاعلات المخدومة (رسائل: مجابة + ما فهم + طلبات)", good: 0 },
+        { k: "answer_rate", l: "نسبة الأسئلة المجابة", pct: true, good: 1 },
+        { k: "answered", l: "الأسئلة المجابة", good: 1 },
+        { k: "unknown", l: "ردود «ما فهمت»", good: -1 },
+        { k: "escalated", l: "التصعيد للمشرف", good: 0 },
+        { k: "requests", l: "الطلبات اللي رفعها المساعد", good: 0 },
+        { k: "incomplete", l: "طلبات بدأت وما اكتملت", good: -1 },
+        { k: "links", l: "روابط الخدمات المرسلة", good: 0 },
+        { k: "status_ok", l: "استعلامات حالة الطلب الناجحة", good: 0 },
+        { k: "blocked", l: "رسائل محجوبة للخصوصية", good: 0 },
+      ],
+    },
   };
+  const BOT_TYPES = [["renew", "تجديد"], ["modify", "تعديل"], ["cancel", "إلغاء"], ["inquiry", "استعلام عن موعد"], ["phone", "تحديث جوال"], ["proof", "إثبات مراجعة"], ["ops", "العمليات"]];
   const AXES = ["reception", "nursing", "doctor", "pharmacy", "facility"];
   const kindRows = (k) => ROWS.filter((r) => (r.summary || {}).kind === k);
   // عدد غرف العيادات المعتمد: ثابت 53 إلا إذا غيّره المدير (آخر قيمة سارية حتى تاريخ معيّن)
@@ -217,6 +235,11 @@
         .map((r) => ({ d: r.period_from, m: r.summary.metrics || {}, rep: r }));
     }
     if (ind === "nextAvail") return [];
+    if (ind === "assistant") {
+      const byDay = {};
+      for (const r of kindRows("assistant")) if (r.period_from >= a && r.period_from <= b && (!byDay[r.period_from] || byDay[r.period_from].created_at < r.created_at)) byDay[r.period_from] = r;
+      return Object.values(byDay).sort((x, y) => (x.period_from < y.period_from ? -1 : 1)).map((r) => ({ d: r.period_from, m: r.summary.metrics || {}, rep: r }));
+    }
     if (ind === "noshow") {
       const p = apptDays(), pts = [];
       for (let d = a; d <= b; d = add(d, 1)) if (p[d]) pts.push({ d, m: p[d] });
@@ -282,6 +305,22 @@
       const u = sum("used"), v = sum("avail"), sl = sum("slots"), sn = sum("slots_new"), k = pts.length;
       const avg = (x) => (x == null ? null : Math.round(x / k));
       return { occupancy: u + v ? Math.round((u / (u + v)) * 1000) / 10 : null, used: avg(u), avail: avg(v), rooms: avg(sum("rooms")), slots: avg(sl), newShare: sl ? Math.round((sn / sl) * 1000) / 10 : null };
+    }
+    if (ind === "assistant") {
+      const o = {};
+      for (const k of ["unique", "answered", "unknown", "escalated", "links", "status_ok", "incomplete", "blocked"]) o[k] = sum(k);
+      let req = null;
+      for (const [k] of BOT_TYPES) { const v = sum(k); if (v != null) { req = (req || 0) + v; o[k] = v; } }
+      o.requests = req;
+      let inter = 0, haveI = false;
+      for (const p of pts) {
+        if (p.m.interactions != null) { inter += p.m.interactions; haveI = true; continue; }
+        const parts = [p.m.answered, p.m.unknown].concat(BOT_TYPES.map(([k]) => p.m[k])).filter((v) => v != null);
+        if (parts.length) { inter += parts.reduce((x, y) => x + y, 0); haveI = true; }
+      }
+      o.interactions = haveI ? inter : null;
+      o.answer_rate = o.answered != null && (o.answered + (o.unknown || 0)) ? Math.round((o.answered / (o.answered + (o.unknown || 0))) * 1000) / 10 : null;
+      return o;
     }
     if (ind === "requests") return { total: sum("total"), renew: sum("renew"), modify: sum("modify"), cancel: sum("cancel") };
     if (ind === "satisfaction") {
@@ -604,6 +643,7 @@
     box.replaceChildren();
     if (st.ind === "requests") return drawReasons(cr);
     if (st.ind === "noshow") return drawNoshow(cr);
+    if (st.ind === "assistant") return drawBotTypes(cr);
     if (st.ind !== "reverse") { sec.hidden = true; return; }
     sec.hidden = false;
     $("d-rank-title").textContent = "ترتيب الأقسام — مؤشر الإحالة العكسية";
@@ -690,6 +730,29 @@
     box.append(table("حسب التخصص", "depts", false), table("حسب الطبيب", "docs", true));
     box.append(node("p", "الخدمات اللي ما فيها تسجيل حضور (مثل سحب الدم والأشعة والماموجرام والإيكو والتبرع بالدم) تظهر بعددها فقط، وما تدخل في الترتيب.", "page-note"));
     box.append(node("p", "مرتبة من الأعلى نسبة عدم حضور. النسبة = لم يحضر ÷ (حضر + لم يحضر)، والملغاة مستبعدة.", "page-note"));
+  }
+
+  /* المساعد الذكي: الطلبات حسب النوع */
+  function drawBotTypes(cr) {
+    const sec = $("d-rank-sec"), box = $("d-rank");
+    sec.hidden = false;
+    $("d-rank-title").textContent = "الطلبات اللي رفعها المساعد حسب النوع";
+    box.replaceChildren();
+    const cur = aggregate("assistant", seriesPoints("assistant", st.from, st.to));
+    const prev = cr ? aggregate("assistant", seriesPoints("assistant", cr[0], cr[1])) : null;
+    if (!cur || cur.requests == null) { box.append(node("p", "لا توجد بيانات لهذه الفترة.", "empty")); return; }
+    const wrap = node("div", undefined, "rank"), t = node("table"), hr = node("tr");
+    for (const h of ["النوع", "العدد", "النسبة"].concat(cr ? ["التغيّر"] : [])) hr.append(node("th", h));
+    t.append(hr);
+    const mt = { good: 0 };
+    for (const [k, l] of BOT_TYPES.slice().sort((x, y) => (cur[y[0]] || 0) - (cur[x[0]] || 0))) {
+      const v = cur[k] || 0, tr = node("tr");
+      tr.append(node("td", l, "nm"), node("td", v.toLocaleString("en-US")), node("td", cur.requests ? ((v / cur.requests) * 100).toFixed(1) + "%" : "—"));
+      if (cr) { const dl = prev && prev[k] != null ? delta(mt, v, prev[k]) : null; tr.append(node("td", dl ? dl.arrow + " " + dl.txt : "—", dl ? "dl " + dl.tone : "")); }
+      t.append(tr);
+    }
+    wrap.append(t);
+    box.append(wrap, node("p", "أرقام يومية يرسلها المساعد كل ليلة، بدون أي نص محادثات أو بيانات مرضى. المحادثات الفريدة تبدأ من يوم إضافة عدادها؛ قبلها «التفاعلات المخدومة» عدد رسائل مو أشخاص. الرقم الرسمي للطلبات في الشيت بعمود «مصدر الطلب».", "page-note"));
   }
 
   /* أسباب عدم الحضور كما ذكرها المراجع في طلبات التجديد (بالأشهر اللي تشملها الفترة) */
