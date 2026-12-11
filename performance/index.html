@@ -763,7 +763,9 @@
           const ex = excludedMonths(s.id);
           const unknown = [];
           let pos = 0, neg = 0;
-          for (const r of data.reports.filter((x) => x.staff_id === s.id && !x.cancelled_at)) {
+          /* البند 3 و15: الدورة من 1 ديسمبر إلى 30 نوفمبر فقط */
+          const inCycle = (d) => d >= v2.cycle.starts_on && d <= v2.cycle.ends_on;
+          for (const r of data.reports.filter((x) => x.staff_id === s.id && !x.cancelled_at && inCycle(x.report_date))) {
             const sign = r.kind === "positive" ? 1 : -1;
             sign > 0 ? pos++ : neg++;
             for (const it of r.items) {
@@ -776,9 +778,11 @@
               why[key].push([r.report_date, (sign > 0 ? "+" : "−") + (+d.value).toFixed(2), it]);
             }
           }
-          for (const c of data.contribs.filter((c) => c.status === "approved" && c.participants.includes(s.id) && c.event_date >= data.from && c.event_date <= data.to)) {
+          for (const c of data.contribs.filter((c) => c.status === "approved" && c.participants.includes(s.id) && inCycle(c.event_date))) {
             let key = null, val = 0.25;
-            if (["initiative", "procedure", "explanation"].includes(c.ctype)) key = "results";
+            /* البند 5: المبادرات لنموذج «قيادات» على «الابتكار والمرونة» */
+            if (c.ctype === "initiative") key = sc0.model === "leader" ? "innovation" : "results";
+            else if (["procedure", "explanation"].includes(c.ctype)) key = "results";
             else if (c.ctype === "lecture_given") key = "team";
             else if (["lecture_attended", "course"].includes(c.ctype)) {
               key = "prof";

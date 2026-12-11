@@ -430,7 +430,7 @@
           const f = node("form");
           const title = field(f, "العنوان", node("input")); title.required = true; title.maxLength = 200; title.value = s ? s.title : "";
           const det = field(f, "التفاصيل", node("textarea")); det.rows = 2; det.maxLength = 2000; det.value = s ? s.details || "" : "";
-          const who = field(f, "المكلَّف", node("select")); who.append(new Option("اختر الموظف", ""));
+          const who = field(f, "المكلَّف (موظف واحد بالاسم)", node("select")); who.append(new Option("اختر الموظف", ""));
           for (const n of names) who.append(new Option(n.full_name, n.user_id)); who.value = s ? s.assignee : "";
           const rec = field(f, "النوع", node("select")); for (const k in SREC) rec.append(new Option(SREC[k], k)); rec.value = s ? s.recurrence : "daily";
           const daysBox = node("div", null, "days"); const daysL = node("label", "أيام البداية"); f.append(daysL, daysBox);
@@ -443,7 +443,7 @@
           const pri = field(f, "الأولوية", node("select")); for (const k of ["normal", "high", "low"]) pri.append(new Option(PRI[k], k)); pri.value = s ? s.priority : "normal";
           const st = field(f, "يبدأ من", node("input")); st.type = "date"; st.dir = "ltr"; st.value = s ? s.starts_on : today();
           const en = field(f, "ينتهي في (اختياري)", node("input")); en.type = "date"; en.dir = "ltr"; en.value = s && s.ends_on ? s.ends_on : "";
-          const el = node("label", null, "chkline"); const ev = node("input"); ev.type = "checkbox"; ev.checked = !!(s && s.counts_in_eval); el.append(ev, node("span", "تُحتسب في التقييم")); f.append(el);
+          const el = node("label", null, "chkline"); const ev = node("input"); ev.type = "checkbox"; ev.checked = s ? s.counts_in_eval !== false : true; /* البند 7.3: الأصل أنها تُحتسب */ el.append(ev, node("span", "تُحتسب في التقييم")); f.append(el);
           const sync = () => { const mo = rec.value === "monthly"; daysL.classList.toggle("hidden", mo); daysBox.classList.toggle("hidden", mo); md.parentElement.classList.toggle("hidden", !mo); };
           rec.onchange = sync; sync();
           const save = node("button", "حفظ"); save.type = "submit";
