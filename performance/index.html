@@ -41,6 +41,11 @@
       h3 { margin: 18px 0 4px; font-size: 16px; }
       .empty { color: var(--ink-soft); padding: 8px 0; }
       .rules { font-size: 13.5px; color: var(--ink-soft); line-height: 1.9; }
+      .pilot { font-size: 12px; color: #8A5A00; background: #fff4dc; border-radius: 6px; padding: 1px 8px; margin-inline-start: 6px; font-weight: 500; }
+      .lvl { display: block; font-size: 11.5px; color: var(--ink-soft); font-weight: 500; }
+      .v2box { border-top: 2px solid var(--line-strong); margin-top: 22px; padding-top: 8px; }
+      .v2box select { min-width: 110px; margin: 0; padding: 4px 6px; }
+      .itemrow { font-size: 13px; padding: 3px 0; border-bottom: 1px dashed var(--line); }
     </style>
   </head>
   <body>
@@ -90,7 +95,8 @@
         <!-- التقرير الداخلي: يرفعه من لديه الصلاحية فقط، ولا يطّلع على شيء بعد الرفع -->
         <section id="reportCard" class="card hidden">
           <h2>تقرير داخلي</h2>
-          <p class="muted">التقرير سري: يطّلع عليه مدير العيادات الخارجية فقط، ولا يظهر للموظف ولا لكاتب التقرير بعد رفعه.</p>
+          <p class="muted" id="r-privacy">التقرير سري: يطّلع عليه مدير العيادات الخارجية فقط، ولا يظهر للموظف ولا لكاتب التقرير بعد رفعه.</p>
+          <div id="r-modelBox" class="hidden"><label for="r-model">نموذج البنود</label><select id="r-model"><option value="v1">نموذج 2026 (الحالي)</option><option value="v2">الإصدار 2: الجدارات الثلاث (معاينة)</option></select></div>
           <div class="grid2">
             <div><label for="r-staff">الموظف</label><select id="r-staff"></select></div>
             <div><label for="r-date">تاريخ الواقعة</label><input id="r-date" type="date" dir="ltr" /></div>
@@ -103,6 +109,13 @@
           <label for="r-notes" style="margin-top: 10px">ملاحظات</label>
           <textarea id="r-notes" rows="3" maxlength="1500"></textarea>
           <button id="r-submit" type="button" style="margin-top: 10px">رفع التقرير</button>
+        </section>
+
+        <!-- تقاريري المكتوبة: الكاتب يرى ما كتبه فقط، للقراءة، بدون درجات (بعد تفعيل الإصدار 2) -->
+        <section id="writtenCard" class="card hidden">
+          <h2>تقاريري المكتوبة <span class="pilot hidden" id="w-pilot">تجربة: تظهر للمدير فقط</span></h2>
+          <p class="muted">التقارير اللي كتبتها أنت في سنة التقييم الحالية، للقراءة فقط. ما تظهر هنا درجة الموظف ولا تقارير غيرك.</p>
+          <div class="tw"><table class="recs" id="w-list"></table></div>
         </section>
 
         <!-- المبادرات والتعلم: لأي موظف معتمد -->
@@ -177,6 +190,18 @@
               <div>الشهر الذي فيه إجازة معتمدة 15 يوماً فأكثر لا يُحتسب في الالتزام الوظيفي. تقارير ديسمبر تدخل في السنة التالية.</div>
             </div>
           </details>
+
+          <!-- [2026-12-12] الإصدار 2: الجدارات الثلاث/الثمان، الأصل 3، مستوى موارد. تجربة للمدير -->
+          <div class="v2box" id="v2box">
+            <h2>الإصدار 2: لوحة التقييم الجديدة <span class="pilot" id="v2-state">تجربة: تظهر لك فقط</span></h2>
+            <p class="muted" id="v2-note"></p>
+            <div class="tw"><table class="recs" id="v2-scores"></table></div>
+            <div id="v2-detail"></div>
+            <div class="row-actions" style="margin-top:10px">
+              <button id="v2-live" class="alt" type="button">تفعيل الإصدار 2 للجميع</button>
+              <a class="alt" id="v2-guide" href="https://krm3300.github.io/opd-smart-guide/perf-guide/" target="_blank" rel="noopener" style="padding:8px 14px;border:1px solid var(--line-strong);border-radius:10px;text-decoration:none">دليل التقييم: كيف يُحسب</a>
+            </div>
+          </div>
         </section>
       </div>
     </main>
@@ -249,7 +274,7 @@
         const DEV_TYPES = ["initiative", "procedure", "explanation", "lecture_given"], LEARN_TYPES = ["lecture_attended", "course"];
         const STATUS = { pending: "بانتظار الاعتماد", approved: "معتمد", rejected: "غير معتمد" };
 
-        let staff = [], admin = false, data = null;
+        let staff = [], admin = false, data = null, form2 = null, v2 = null;
 
         $("send").onclick = async () => {
           const email = $("email").value.trim();
@@ -294,6 +319,17 @@
           ["c-p1", "c-p2", "c-p3"].forEach((id, i) => fillStaff($(id), i ? "— (اختياري)" : "اختر الموظف"));
           $("r-date").value = $("r-date").max = today();
           $("c-date").value = today();
+          if (rep.data === true) {
+            const fm = await api.rpc("opd_perf_form");
+            form2 = fm.data && fm.data.v2 ? fm.data : null;
+            if (form2 && form2.live) { $("r-privacy").textContent = "التقرير سري: يطّلع عليه مدير العيادات الخارجية، وتطّلع أنت على تقاريرك اللي كتبتها فقط. لا يمكن كتابة تقرير على نفسك."; }
+            hide("r-modelBox", !!(form2 && !form2.live && admin));
+            $("r-model").value = form2 && form2.live ? "v2" : "v1";
+            $("r-model").onchange = drawItems;
+            hide("writtenCard", !!form2 && (form2.live || admin));
+            hide("w-pilot", !!form2 && !form2.live);
+            if (form2) await written();
+          }
           drawItems();
           drawCtype();
           await mine();
@@ -301,9 +337,38 @@
         }
 
         /* ===== التقرير الداخلي ===== */
+        const useV2 = () => !!form2 && (form2.live || $("r-model").value === "v2");
+        function drawItemsV2(root) {
+          const kind = document.querySelector('input[name="r-kind"]:checked')?.value;
+          if (!kind) return root.append(node("p", "اختر نوع التقرير أولاً (إيجابي أو سلبي) لتظهر بنوده.", "muted"));
+          const sg = kind === "positive" ? "+" : "-";
+          const comps = [...form2.competencies, { key: "leader", name: "بنود المشرفين" }];
+          for (const c of comps) {
+            const its = form2.items.filter((i) => (i.comp === c.key || (c.key === "leader" && i.supervisor)) && (c.key === "leader" || !i.supervisor) && (i.sign === sg || i.sign === "±"));
+            if (!its.length) continue;
+            const fs = node("fieldset");
+            fs.append(node("legend", c.name));
+            for (const it of its) {
+              if (it.text.startsWith("أخرى: ")) {
+                const other = node("input");
+                other.className = "other"; other.dataset.key = it.text.slice(6); other.maxLength = 300; other.style.marginTop = "4px";
+                other.placeholder = "أخرى (اكتب الموقف)";
+                fs.append(other);
+                continue;
+              }
+              const l = node("label", undefined, "chk");
+              const cb = node("input"); cb.type = "checkbox"; cb.value = it.text;
+              l.append(cb, node("span", it.text + (+it.value !== 0.25 ? " (" + (+it.value).toFixed(2) + ")" : "")));
+              fs.append(l);
+            }
+            root.append(fs);
+          }
+        }
+        document.querySelectorAll('input[name="r-kind"]').forEach((r) => r.addEventListener("change", () => { if (useV2()) drawItems(); }));
         function drawItems() {
           const root = $("r-items");
           root.replaceChildren();
+          if (useV2()) return drawItemsV2(root);
           GROUPS.forEach(([g, items], gi) => {
             const fs = node("fieldset");
             fs.append(node("legend", g));
@@ -346,8 +411,28 @@
           $("r-notes").value = "";
           $("r-staff").value = "";
           msg("تم رفع التقرير.");
+          if (form2) await written();
+          drawItems();
           if (admin) await loadAdmin();
         };
+
+        async function written() {
+          const t = $("w-list");
+          t.replaceChildren();
+          const { data: rows, error } = await api.rpc("opd_perf_my_written", { p_year: null });
+          if (error) return err(error);
+          if (!rows?.length) return emptyRow(t, "ما كتبت تقارير في هذه السنة.");
+          const h = node("tr");
+          ["التاريخ", "الموظف", "النوع", "البنود", "ملاحظات"].forEach((x) => h.append(node("th", x)));
+          t.append(h);
+          for (const r of rows) {
+            const tr = node("tr");
+            tr.append(node("td", r.report_date), node("td", r.staff_name));
+            const k = node("td"); k.append(node("span", r.kind === "positive" ? "إيجابي" : "سلبي", "pill " + (r.kind === "positive" ? "pos" : "neg"))); tr.append(k);
+            tr.append(node("td", r.items.join("، ")), node("td", r.notes || ""));
+            t.append(tr);
+          }
+        }
 
         /* ===== المبادرات والتعلم ===== */
         function drawCtype() {
@@ -474,6 +559,7 @@
           drawPending();
           drawScores();
           $("a-detail").replaceChildren();
+          await loadV2(y);
         }
 
         function drawPending() {
@@ -642,6 +728,129 @@
           window.OPDExport.downloadExcel("تقييم الأداء " + $("a-year").value, [
             { title: "الجدارات", headers: ["الموظف", "مشرف", ...COMP.map(([, l]) => l), "المعدل", "القيادة", "تقارير إيجابية", "تقارير سلبية"], rows },
           ], data.from + " إلى " + data.to);
+        };
+
+        /* ===== الإصدار 2 (تجربة للمدير) =====
+           كل جدارة أصلها 3 (من جدول الدورة)، وكل بند بقيمته من جدول البنود (+ في الإيجابي و− في السلبي)، والحد 1–5.
+           المعدل موزون بأوزان الجدارات. بنود الحضور لا تُحتسب في شهر إجازة 15 يوماً فأكثر.
+           المبادرات والتعلم المعتمدة: مبادرة/إجراء/شرح = النتائج والجودة، محاضرة قدّمها = العمل الجماعي، محاضرة حضرها/دورة = الاحترافية (كل 5 ساعات أو جزء منها 0.25، اليوم = ساعتان). */
+        const LEVELS = [[4.5, "دائم"], [3.5, "متكرر"], [2.5, "ملائم"], [1.5, "جزئي"], [-1, "نادر"]];
+        const levelOf = (v) => LEVELS.find(([m]) => v >= m)[1];
+        const CAT = { clinics: "العيادات", eye: "مركز العيون", supervisor: "مشرف" };
+        const MODEL = { staff: "الموظفين (3)", leader: "القيادات (8)" };
+        async function loadV2(y) {
+          const { data: d, error } = await api.rpc("opd_perf_v2_data", { p_year: y });
+          if (error) return err(error);
+          v2 = d && d.cycle ? d : null;
+          const live = !!(v2 && v2.cycle.live);
+          $("v2-state").textContent = live ? "مفعّل للجميع" : "تجربة: تظهر لك فقط";
+          hide("v2-live", !!v2 && !live);
+          if (!v2) {
+            $("v2-note").textContent = "الإصدار 2 يبدأ من دورة 2027 (ديسمبر 2026 إلى نوفمبر 2027). اختر سنة تقييم 2027 لعرضه.";
+            $("v2-scores").replaceChildren(); $("v2-detail").replaceChildren();
+            return;
+          }
+          $("v2-note").textContent = "الأصل " + (+v2.cycle.base) + " لكل جدارة، والحد " + (+v2.cycle.min_score) + " إلى " + (+v2.cycle.max_score) + ". المعدل موزون، وبجانب كل درجة مستوى موارد المتوقع. التقارير المكتوبة ببنود 2026 تُحسب بالربط المعتمد.";
+          drawV2();
+        }
+        function scoreV2(s) {
+          const sc0 = v2.staff_cycle.find((x) => x.staff_id === s.id) || { category: s.supervisor ? "supervisor" : "clinics", model: "staff" };
+          const comps = v2.competencies.filter((k) => k.model === sc0.model);
+          const base = +v2.cycle.base, lo = +v2.cycle.min_score, hi = +v2.cycle.max_score;
+          const raw = Object.fromEntries(comps.map((k) => [k.key, base]));
+          const why = Object.fromEntries(comps.map((k) => [k.key, []]));
+          const items = new Map(v2.items.map((i) => [i.text, i]));
+          const ex = excludedMonths(s.id);
+          const unknown = [];
+          let pos = 0, neg = 0;
+          for (const r of data.reports.filter((x) => x.staff_id === s.id && !x.cancelled_at)) {
+            const sign = r.kind === "positive" ? 1 : -1;
+            sign > 0 ? pos++ : neg++;
+            for (const it of r.items) {
+              const d = items.get(it);
+              if (!d) { unknown.push(it); continue; }
+              const key = sc0.model === "leader" ? d.comp_leader || d.comp_staff : d.comp_staff;
+              if (!key || !(key in raw)) continue;
+              if (d.attendance && ex.has(r.report_date.slice(0, 7))) continue;
+              raw[key] += sign * +d.value;
+              why[key].push([r.report_date, (sign > 0 ? "+" : "−") + (+d.value).toFixed(2), it]);
+            }
+          }
+          for (const c of data.contribs.filter((c) => c.status === "approved" && c.participants.includes(s.id) && c.event_date >= data.from && c.event_date <= data.to)) {
+            let key = null, val = 0.25;
+            if (["initiative", "procedure", "explanation"].includes(c.ctype)) key = "results";
+            else if (c.ctype === "lecture_given") key = "team";
+            else if (["lecture_attended", "course"].includes(c.ctype)) {
+              key = "prof";
+              const h = c.hours != null ? +c.hours : c.days != null ? 2 * c.days : 0;
+              val = 0.25 * Math.max(1, Math.ceil(h / 5));
+            }
+            if (!key || !(key in raw)) continue;
+            raw[key] += val;
+            why[key].push([c.event_date, "+" + val.toFixed(2), CTYPE[c.ctype] + ": " + c.title]);
+          }
+          const sc = {};
+          for (const k of comps) sc[k.key] = Math.max(lo, Math.min(hi, Math.round(raw[k.key] * 100) / 100));
+          const wsum = comps.reduce((a, k) => a + +k.weight, 0);
+          const avg = Math.round((comps.reduce((a, k) => a + sc[k.key] * +k.weight, 0) / wsum) * 100) / 100;
+          return { cfg: sc0, comps, sc, avg, why, pos, neg, unknown };
+        }
+        function lvCell(v) {
+          const td = node("td", v.toFixed(2), "sc" + (v < 2.5 ? " lo" : v >= 3.5 ? " hi" : ""));
+          td.append(node("span", levelOf(v), "lvl"));
+          return td;
+        }
+        function drawV2() {
+          const t = $("v2-scores");
+          t.replaceChildren();
+          const staffComps = v2.competencies.filter((k) => k.model === "staff");
+          const h = node("tr");
+          ["الموظف", "الفئة", "النموذج", ...staffComps.map((k) => k.name + " (" + (+k.weight) + "%)"), "المعدل الموزون", "إيجابي / سلبي"].forEach((x) => h.append(node("th", x)));
+          t.append(h);
+          for (const s of data.staff) {
+            const r = scoreV2(s);
+            const tr = node("tr", undefined, "pick");
+            const nm = node("td", s.name); nm.style.fontWeight = "600"; nm.onclick = () => detailV2(s, r); tr.append(nm);
+            const mk = (opts, val, onch) => { const sel = node("select"); for (const k in opts) sel.append(new Option(opts[k], k)); sel.value = val; sel.onchange = onch; const td = node("td"); td.append(sel); return [td, sel]; };
+            let catSel, modSel;
+            const save = async () => {
+              const { error } = await api.rpc("opd_perf_staff_cycle_set", { p_staff: s.id, p_year: v2.cycle.year, p_category: catSel.value, p_model: modSel.value });
+              if (error) return err(error);
+              await loadV2(v2.cycle.year);
+            };
+            const [tdc, cs] = mk(CAT, r.cfg.category, save); catSel = cs;
+            const [tdm, ms] = mk(MODEL, r.cfg.model, save); modSel = ms;
+            tr.append(tdc, tdm);
+            if (r.cfg.model === "leader") {
+              const td = node("td", "نموذج القيادات: التفاصيل بالضغط على الاسم", "muted"); td.colSpan = staffComps.length; tr.append(td);
+            } else staffComps.forEach((k) => tr.append(lvCell(r.sc[k.key])));
+            tr.append(lvCell(r.avg));
+            tr.append(node("td", r.pos + " / " + r.neg));
+            t.append(tr);
+          }
+        }
+        function detailV2(s, r) {
+          const root = $("v2-detail");
+          root.replaceChildren();
+          const card = node("div");
+          card.style.cssText = "border-top:1px solid var(--line-strong);margin-top:16px;padding-top:10px";
+          card.append(node("h3", s.name + " · " + MODEL[r.cfg.model] + " · المعدل " + r.avg.toFixed(2) + " (" + levelOf(r.avg) + ")"));
+          for (const k of r.comps) {
+            card.append(node("h3", k.name + " (" + (+k.weight) + "%): " + r.sc[k.key].toFixed(2) + " · " + levelOf(r.sc[k.key])));
+            if (!r.why[k.key].length) card.append(node("p", "الأصل " + (+v2.cycle.base) + "، لا توجد بنود محتسبة.", "empty"));
+            for (const [d, v, txt] of r.why[k.key]) card.append(node("div", d + " · " + v + " · " + txt, "itemrow"));
+          }
+          if (r.unknown.length) card.append(node("p", "بنود غير مصنفة (لم تُحتسب): " + [...new Set(r.unknown)].join("، "), "muted"));
+          root.append(card);
+          card.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        $("v2-live").onclick = async () => {
+          if (!v2) return;
+          if (!confirm("تفعيل الإصدار 2 للجميع؟ الكتّاب يكتبون بالبنود الجديدة ويطّلعون على تقاريرهم المكتوبة فقط.")) return;
+          const { error } = await api.rpc("opd_perf_cycle_set_live", { p_year: v2.cycle.year, p_live: true });
+          if (error) return err(error);
+          msg("تم تفعيل الإصدار 2.");
+          await load();
         };
 
         api.auth.onAuthStateChange((ev) => {
