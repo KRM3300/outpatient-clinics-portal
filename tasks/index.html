@@ -143,7 +143,7 @@
         </section>
         <section class="card hidden" id="serCard">
           <h2>المهام الدورية <span class="pilot" id="serPilot">للمدير والمشرفين المفوَّضين</span></h2>
-          <p class="muted">كل جدول ينشئ مهمته في أيامه تلقائياً حتى لو ما انقفلت السابقة، ولا ينشئها لموظف في إجازة معتمدة في دليل الموظف. التشغيل مع فحص الفترات كل 15 دقيقة، ومرة واحدة لكل يوم.</p>
+          <p class="muted">كل جدول ينشئ مهمته في أيامه تلقائياً حتى لو ما انقفلت السابقة، ولا ينشئها لموظف في إجازة معتمدة. الجدول الجديد مسودة ما تُحتسب: الموظف يضغط «اطلعت» (أو يكتب ملاحظته)، ثم يعتمده المدير، والاحتساب من تاريخ الاعتماد. أي تعديل من المشرف يرجعه مسودة.</p>
           <div class="bar">
             <button id="serNew" type="button">جدول جديد</button>
             <button id="serRun" type="button" class="alt">تشغيل الآن</button>
@@ -412,6 +412,7 @@
           if (!admin) $("serLast").textContent = ""; else $("serLast").textContent = run && run.last_run ? "آخر تشغيل: " + fmt(run.last_run) + " · أُنشئ " + (run.last_created || 0) + " · تُخطي " + (run.last_skipped || 0) + (run.last_error ? " · خطأ: " + run.last_error : "") : "لم يعمل بعد.";
           const box = $("serList"); box.replaceChildren();
           if (!series.length) box.append(node("p", "لا توجد جداول دورية بعد.", "muted"));
+          hide("serNew", admin || team.length > 0); hide("serRun", admin || team.length > 0);
           for (const s of series) {
             const c = node("div", null, "ser" + (s.active ? "" : " off"));
             c.append(node("h4", s.title));
@@ -419,10 +420,32 @@
             m.append(node("span", nameOf.get(s.assignee) || "—"));
             m.append(node("span", s.recurrence === "monthly" ? "شهرياً يوم " + s.month_day : s.weekdays.map((d) => WD[d]).join("، "), "pill"));
             m.append(node("span", "الاستحقاق: " + (s.due_day_offset ? "بعد " + (s.due_day_offset === 1 ? "يوم" : s.due_day_offset + " أيام") + " " : "نفس اليوم ") + (s.due_time ? s.due_time.slice(0, 5) : "11:59 م"), "pill"));
-            if (s.counts_in_eval) m.append(node("span", "تُحتسب في التقييم", "pill eval"));
+            if (s.counts_in_eval) m.append(node("span", s.status === "approved" ? "تُحتسب في التقييم" : "تُحتسب بعد الاعتماد", "pill eval"));
             if (!s.active) m.append(node("span", "موقوف", "pill"));
             c.append(m);
+            /* [2026-12-12] الاعتماد (السياسة 7.1): مسودة ← اطلاع الموظف ← اعتماد المدير؛ الاحتساب من تاريخ الاعتماد */
+            const st = node("div", null, "meta");
+            st.append(node("span", s.status === "approved" ? "معتمد " + fmt(s.approved_at) : "مسودة: ما تُحتسب", "pill" + (s.status === "approved" ? " eval" : "")));
+            st.append(node("span", s.ack_at ? "اطّلع الموظف " + fmt(s.ack_at) + (s.ack_note ? " · ملاحظته: " + s.ack_note : "") : "بانتظار اطلاع الموظف", "pill"));
+            c.append(st);
             const b = node("div", null, "bar");
+            if (s.assignee === me && !s.ack_at) {
+              const note = node("input"); note.placeholder = "ملاحظة (اختياري): وقت أو أيام تحتاج تعديل"; note.maxLength = 500; note.style.flex = "1 1 220px"; note.style.margin = "0";
+              const ok = node("button", "اطلعت"); ok.type = "button";
+              ok.onclick = async () => { const r = await api.rpc("opd_task_series_ack", { p_id: s.id, p_note: note.value }); if (r.error) return msg(r.error.message); msg("تم تسجيل اطلاعك."); await loadSeries(); };
+              b.append(note, ok);
+            }
+            if (admin) {
+              const ap = node("button", s.status === "approved" ? "إرجاع للمسودة" : "اعتماد", s.status === "approved" ? "alt" : ""); ap.type = "button";
+              ap.onclick = async () => {
+                if (s.status !== "approved" && !s.ack_at && !confirm("الموظف ما أكد اطلاعه بعد. تعتمد الجدول الحين؟")) return;
+                const r = await api.rpc("opd_task_series_approve", { p_id: s.id, p_approve: s.status !== "approved" });
+                if (r.error) return msg(r.error.message); await loadSeries();
+              };
+              b.append(ap);
+            }
+            const canEdit = admin || s.created_by === me;
+            if (!canEdit) { if (b.childNodes.length) c.append(b); box.append(c); continue; }
             const ed = node("button", "تعديل", "alt"); ed.type = "button"; ed.onclick = () => serEditor(s);
             const tg = node("button", s.active ? "إيقاف" : "تشغيل", "alt"); tg.type = "button";
             tg.onclick = async () => { const r = await api.from("opd_task_series").update({ active: !s.active, updated_at: new Date().toISOString() }).eq("id", s.id); if (r.error) return msg(r.error.message); await loadSeries(); };
@@ -533,7 +556,9 @@
           await load();
           OPDOverdue.init();
           team = admin ? [] : (await api.rpc("opd_task_my_team")).data || [];
-          if (admin || team.length) { hide("serCard", true); $("serNew").onclick = () => serEditor(null); $("serRun").onclick = serRunNow; await loadSeries(); }
+          $("serNew").onclick = () => serEditor(null); $("serRun").onclick = serRunNow;
+          if (admin || team.length) { hide("serCard", true); await loadSeries(); }
+          else { const { count } = await api.from("opd_task_series").select("id", { count: "exact", head: true }).eq("assignee", me); if (count) { hide("serCard", true); await loadSeries(); } }
           if (admin) { hide("delCard", true); await loadDelegates(); }
         } });
       })();
