@@ -736,6 +736,10 @@
            المبادرات والتعلم المعتمدة: مبادرة/إجراء/شرح = النتائج والجودة، محاضرة قدّمها = العمل الجماعي، محاضرة حضرها/دورة = الاحترافية (كل 5 ساعات أو جزء منها 0.25، اليوم = ساعتان). */
         const LEVELS = [[4.5, "دائم"], [3.5, "متكرر"], [2.5, "ملائم"], [1.5, "جزئي"], [-1, "نادر"]];
         const levelOf = (v) => LEVELS.find(([m]) => v >= m)[1];
+        /* [2026-12-13] مستويات التقييم النهائي في موارد (حدود تقديرية من تجربة النظام). للمدير فقط في هذه اللوحة */
+        const MAWARED = [[4.8, "أداء استثنائي", "exceptional"], [4.0, "تجاوز التوقعات", "exceeded"], [3.0, "حقق التوقعات", "achieved"], [2.0, "حقق التوقعات جزئياً", "partial"], [-1, "أقل من التوقعات", "below"]];
+        const mawOf = (v) => MAWARED.find(([m]) => v >= m);
+        const nearEdge = (v) => [4.8, 4.0, 3.0, 2.0].some((t) => Math.abs(v - t) < 0.05);
         const CAT = { clinics: "العيادات", eye: "مركز العيون", supervisor: "مشرف" };
         const MODEL = { staff: "الموظفين (3)", leader: "القيادات (8)" };
         async function loadV2(y) {
@@ -807,9 +811,10 @@
         function drawV2() {
           const t = $("v2-scores");
           t.replaceChildren();
+          const counts = {};
           const staffComps = v2.competencies.filter((k) => k.model === "staff");
           const h = node("tr");
-          ["الموظف", "الفئة", "النموذج", ...staffComps.map((k) => k.name + " (" + (+k.weight) + "%)"), "المعدل الموزون", "إيجابي / سلبي"].forEach((x) => h.append(node("th", x)));
+          ["الموظف", "الفئة", "النموذج", ...staffComps.map((k) => k.name + " (" + (+k.weight) + "%)"), "المعدل الموزون", "مستوى موارد المتوقع", "إيجابي / سلبي"].forEach((x) => h.append(node("th", x)));
           t.append(h);
           for (const s of data.staff) {
             const r = scoreV2(s);
@@ -829,9 +834,35 @@
               const td = node("td", "نموذج القيادات: التفاصيل بالضغط على الاسم", "muted"); td.colSpan = staffComps.length; tr.append(td);
             } else staffComps.forEach((k) => tr.append(lvCell(r.sc[k.key])));
             tr.append(lvCell(r.avg));
+            const mw = mawOf(r.avg), mtd = node("td", mw[1]);
+            if (nearEdge(r.avg)) mtd.append(node("span", "قريب من الحد", "lvl"));
+            mtd.style.fontWeight = "600";
+            tr.append(mtd);
             tr.append(node("td", r.pos + " / " + r.neg));
             t.append(tr);
+            counts[mw[2]] = (counts[mw[2]] || 0) + 1;
           }
+          drawCurve(counts, data.staff.length);
+        }
+        /* مطابقة المنحنى: النسب × العدد الفعلي، والكسر المتبقي للفئات الأعلى */
+        function drawCurve(counts, n) {
+          let box = $("v2-curve");
+          if (!box) { box = node("div"); box.id = "v2-curve"; box.style.marginTop = "12px"; $("v2-scores").parentElement.after(box); }
+          box.replaceChildren();
+          const curve = v2.cycle.curve || {};
+          const keys = MAWARED.map((m) => m[2]);
+          const req = Object.fromEntries(keys.map((k) => [k, Math.floor(((+curve[k] || 0) * n) / 100)]));
+          let left = n - keys.reduce((a, k) => a + req[k], 0);
+          for (const k of keys) { if (left <= 0) break; if (+curve[k]) { req[k]++; left--; } }
+          const t = node("table", undefined, "recs");
+          const h = node("tr"); ["المستوى", "النسبة", "المطلوب على " + n + " موظف", "الحالي (على الجدارات)"].forEach((x) => h.append(node("th", x))); t.append(h);
+          for (const m of MAWARED) {
+            const tr = node("tr"), cur = counts[m[2]] || 0;
+            tr.append(node("td", m[1]), node("td", (+curve[m[2]] || 0) + "%"), node("td", String(req[m[2]])));
+            const c = node("td", String(cur), "sc" + (cur > req[m[2]] ? " lo" : cur === req[m[2]] ? " hi" : ""));
+            tr.append(c); t.append(tr);
+          }
+          box.append(node("h3", "مطابقة المنحنى"), node("p", "المستوى تقديري: يتحسب الحين من الجدارات فقط لين تدخل الأهداف (الدرجة النهائية = الأهداف + الجدارات ÷ 2). الحدود تقديرية من تجربة النظام: 4.80 و4.00 و3.00 و2.00، فابعد عن الحد عند الإدخال (مثل 3.99 و4.83). «قريب من الحد» = أقل من 0.05.", "muted"), t);
         }
         function detailV2(s, r) {
           const root = $("v2-detail");
