@@ -142,7 +142,7 @@
           <div id="ovdList"></div>
         </section>
         <section class="card hidden" id="serCard">
-          <h2>المهام الدورية <span class="pilot">تجربة: تظهر للمدير فقط</span></h2>
+          <h2>المهام الدورية <span class="pilot" id="serPilot">للمدير والمشرفين المفوَّضين</span></h2>
           <p class="muted">كل جدول ينشئ مهمته في أيامه تلقائياً حتى لو ما انقفلت السابقة، ولا ينشئها لموظف في إجازة معتمدة في دليل الموظف. التشغيل مع فحص الفترات كل 15 دقيقة، ومرة واحدة لكل يوم.</p>
           <div class="bar">
             <button id="serNew" type="button">جدول جديد</button>
@@ -151,6 +151,16 @@
           </div>
           <div id="serList"></div>
           <details style="margin-top:10px"><summary>الأيام المتخطاة بسبب إجازة</summary><div id="serSkips"></div></details>
+        </section>
+        <section class="card hidden" id="delCard">
+          <h2>تفويض المشرفين بالمهام</h2>
+          <p class="muted">المشرف المفوَّض يسند مهام ومهام دورية لفريقه فقط ويتابعها، وكل مهمة يسندها بموعد تُحتسب في التقييم (السياسة، البند 7). إزالة الاحتساب لك وحدك.</p>
+          <div class="bar">
+            <select id="delLead" aria-label="المشرف"></select>
+            <select id="delMember" aria-label="الموظف"></select>
+            <button id="delAdd" type="button">إضافة للفريق</button>
+          </div>
+          <div id="delList"></div>
         </section>
         <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
       </div>
@@ -173,7 +183,7 @@
         const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
         const SRC = { other: "عامة", nc: "عدم التزام", pe: "تجربة المريض", audit: "تدقيق", meeting: "اجتماع", capa: "إجراء تصحيحي", overdue: "مواعيد تحتاج حجز" };
         const REC = { "": "لا تتكرر", daily: "يومياً", weekly: "أسبوعياً", monthly: "شهرياً" };
-        let me = null, manage = false, admin = false, series = [], names = [], nameOf = new Map(), tasks = [], lastNote = new Map(), pickWho = "", openDone = new Set();
+        let me = null, manage = false, admin = false, team = [], series = [], names = [], nameOf = new Map(), tasks = [], lastNote = new Map(), pickWho = "", openDone = new Set();
 
         async function load() {
           const since = new Date(Date.now() - 14 * 864e5).toISOString();
@@ -308,14 +318,18 @@
           const title = field(f, "العنوان", node("input")); title.required = true; title.maxLength = 200; title.value = t ? t.title : "";
           const det = field(f, "التفاصيل", node("textarea")); det.maxLength = 2000; det.rows = 3; det.value = t ? t.details || "" : "";
           const who = field(f, "المكلَّف", node("select"));
-          if (manage || (t && t.created_by === me)) for (const n of names) who.append(new Option(n.full_name, n.user_id)); else who.append(new Option(nameOf.get(me) || "أنا", me));
+          /* [2026-12-12] الإسناد: صاحب tasks_manage لأي موظف، والمشرف المفوَّض لنفسه ولفريقه فقط (تفرضه القاعدة) */
+          if (manage) for (const n of names) who.append(new Option(n.full_name, n.user_id));
+          else { who.append(new Option(nameOf.get(me) || "أنا", me)); for (const n of team) who.append(new Option(n.full_name, n.user_id)); if (t && t.assignee && ![me, ...team.map((x) => x.user_id)].includes(t.assignee)) who.append(new Option(nameOf.get(t.assignee) || "—", t.assignee)); }
           who.value = t ? t.assignee : me;
           const due = field(f, "تاريخ الاستحقاق", node("input")); due.type = "date"; due.dir = "ltr"; due.value = t ? t.due || "" : "";
           /* [2026-12-12] وقت الاستحقاق و«تُحتسب في التقييم»: تجربة للمدير فقط */
           let dueT = null, ev = null;
-          if (admin) {
+          if (admin || team.length) {
             dueT = field(f, "وقت الاستحقاق (اختياري، فاضي = نهاية اليوم)", node("input")); dueT.type = "time"; dueT.dir = "ltr"; dueT.value = t && t.due_time ? t.due_time.slice(0, 5) : "";
-            const l = node("label", null, "chkline"); ev = node("input"); ev.type = "checkbox"; ev.checked = !!(t && t.counts_in_eval);
+          }
+          if (admin) {
+            const l = node("label", null, "chkline"); ev = node("input"); ev.type = "checkbox"; ev.checked = t ? !!t.counts_in_eval : true; /* البند 7.3: المسندة بموعد تُحتسب افتراضياً */
             l.append(ev, node("span", "تُحتسب في التقييم")); f.append(l);
           }
           const pri = field(f, "الأولوية", node("select")); for (const k of ["normal", "high", "low"]) pri.append(new Option(PRI[k], k)); pri.value = t ? t.priority : "normal";
@@ -330,7 +344,8 @@
             e.preventDefault();
             const v = { title: title.value.trim(), details: det.value.trim() || null, assignee: who.value, due: due.value || null, priority: pri.value, source: src.value, source_ref: ref.value.trim() || null, recurrence: rec.value || null };
             if (t && t.series_id) v.recurrence = t.recurrence;
-            if (admin) { v.due_time = dueT.value || null; v.counts_in_eval = ev.checked; if (v.due_time && !v.due) return msg("حدد تاريخ الاستحقاق مع الوقت."); }
+            if (dueT) { v.due_time = dueT.value || null; if (v.due_time && !v.due) return msg("حدد تاريخ الاستحقاق مع الوقت."); }
+            if (admin) v.counts_in_eval = ev.checked;
             if (v.title.length < 3) return msg("اكتب عنواناً من 3 أحرف على الأقل.");
             if (v.recurrence && !v.due) return msg("المهمة المتكررة تحتاج تاريخ استحقاق.");
             save.disabled = true;
@@ -394,7 +409,7 @@
           ]);
           if (error) return msg(error.message);
           series = sr || [];
-          $("serLast").textContent = run && run.last_run ? "آخر تشغيل: " + fmt(run.last_run) + " · أُنشئ " + (run.last_created || 0) + " · تُخطي " + (run.last_skipped || 0) + (run.last_error ? " · خطأ: " + run.last_error : "") : "لم يعمل بعد.";
+          if (!admin) $("serLast").textContent = ""; else $("serLast").textContent = run && run.last_run ? "آخر تشغيل: " + fmt(run.last_run) + " · أُنشئ " + (run.last_created || 0) + " · تُخطي " + (run.last_skipped || 0) + (run.last_error ? " · خطأ: " + run.last_error : "") : "لم يعمل بعد.";
           const box = $("serList"); box.replaceChildren();
           if (!series.length) box.append(node("p", "لا توجد جداول دورية بعد.", "muted"));
           for (const s of series) {
@@ -431,7 +446,7 @@
           const title = field(f, "العنوان", node("input")); title.required = true; title.maxLength = 200; title.value = s ? s.title : "";
           const det = field(f, "التفاصيل", node("textarea")); det.rows = 2; det.maxLength = 2000; det.value = s ? s.details || "" : "";
           const who = field(f, "المكلَّف (موظف واحد بالاسم)", node("select")); who.append(new Option("اختر الموظف", ""));
-          for (const n of names) who.append(new Option(n.full_name, n.user_id)); who.value = s ? s.assignee : "";
+          for (const n of admin ? names : team) who.append(new Option(n.full_name, n.user_id)); who.value = s ? s.assignee : "";
           const rec = field(f, "النوع", node("select")); for (const k in SREC) rec.append(new Option(SREC[k], k)); rec.value = s ? s.recurrence : "daily";
           const daysBox = node("div", null, "days"); const daysL = node("label", "أيام البداية"); f.append(daysL, daysBox);
           const dayCk = WD.map((d, i) => { const l = node("label"); const c = node("input"); c.type = "checkbox"; c.value = i; c.checked = (s ? s.weekdays : [0, 1, 2, 3, 4]).includes(i); l.append(c, node("span", d)); daysBox.append(l); return c; });
@@ -443,7 +458,7 @@
           const pri = field(f, "الأولوية", node("select")); for (const k of ["normal", "high", "low"]) pri.append(new Option(PRI[k], k)); pri.value = s ? s.priority : "normal";
           const st = field(f, "يبدأ من", node("input")); st.type = "date"; st.dir = "ltr"; st.value = s ? s.starts_on : today();
           const en = field(f, "ينتهي في (اختياري)", node("input")); en.type = "date"; en.dir = "ltr"; en.value = s && s.ends_on ? s.ends_on : "";
-          const el = node("label", null, "chkline"); const ev = node("input"); ev.type = "checkbox"; ev.checked = s ? s.counts_in_eval !== false : true; /* البند 7.3: الأصل أنها تُحتسب */ el.append(ev, node("span", "تُحتسب في التقييم")); f.append(el);
+          const el = node("label", null, "chkline"); const ev = node("input"); ev.type = "checkbox"; ev.checked = s ? s.counts_in_eval !== false : true; /* البند 7.3: الأصل أنها تُحتسب */ if (!admin) ev.disabled = true; el.append(ev, node("span", "تُحتسب في التقييم")); f.append(el);
           const sync = () => { const mo = rec.value === "monthly"; daysL.classList.toggle("hidden", mo); daysBox.classList.toggle("hidden", mo); md.parentElement.classList.toggle("hidden", !mo); };
           rec.onchange = sync; sync();
           const save = node("button", "حفظ"); save.type = "submit";
@@ -469,6 +484,40 @@
           if (!$("dlg").open) $("dlg").showModal();
         }
 
+        /* ===== تفويض المشرفين (المدير) ===== */
+        async function loadDelegates() {
+          const lead = $("delLead"), mem = $("delMember");
+          if (!lead.options.length) {
+            lead.append(new Option("المشرف", "")); mem.append(new Option("الموظف", ""));
+            for (const n of names) { lead.append(new Option(n.full_name, n.user_id)); mem.append(new Option(n.full_name, n.user_id)); }
+            $("delAdd").onclick = async () => {
+              if (!lead.value || !mem.value) return msg("اختر المشرف والموظف.");
+              if (lead.value === mem.value) return msg("المشرف ما يكون في فريقه.");
+              const r = await api.from("opd_task_delegates").insert({ lead_user: lead.value, member_user: mem.value, approved_by: me });
+              if (r.error) return msg(/duplicate/.test(r.error.message) ? "الموظف موجود في هذا الفريق." : r.error.message);
+              mem.value = ""; await loadDelegates();
+            };
+          }
+          const { data, error } = await api.from("opd_task_delegates").select("lead_user,member_user,created_at").order("created_at");
+          if (error) return msg(error.message);
+          const box = $("delList"); box.replaceChildren();
+          const by = new Map();
+          for (const d of data || []) { if (!by.has(d.lead_user)) by.set(d.lead_user, []); by.get(d.lead_user).push(d); }
+          if (!by.size) box.append(node("p", "لا يوجد تفويض بعد.", "muted"));
+          for (const [l, rows] of by) {
+            const c = node("div", null, "ser");
+            c.append(node("h4", "فريق " + (nameOf.get(l) || "—")));
+            for (const d of rows) {
+              const r = node("div", null, "ev");
+              const x = node("button", "إزالة", "alt"); x.type = "button"; x.style.marginInlineStart = "8px";
+              x.onclick = async () => { const q = await api.from("opd_task_delegates").delete().eq("lead_user", d.lead_user).eq("member_user", d.member_user); if (q.error) return msg(q.error.message); await loadDelegates(); };
+              r.append(node("span", nameOf.get(d.member_user) || "—"), x);
+              c.append(r);
+            }
+            box.append(c);
+          }
+        }
+
         start({ onReady: async (user) => {
           me = user.id;
           manage = (await api.rpc("opd_has_perm", { p: "tasks_manage" })).data === true;
@@ -483,7 +532,9 @@
           $("newBtn").onclick = () => { const box = $("dlgIn"); box.replaceChildren(node("h2", "مهمة جديدة"), editor(null)); $("dlg").showModal(); };
           await load();
           OPDOverdue.init();
-          if (admin) { hide("serCard", true); $("serNew").onclick = () => serEditor(null); $("serRun").onclick = serRunNow; await loadSeries(); }
+          team = admin ? [] : (await api.rpc("opd_task_my_team")).data || [];
+          if (admin || team.length) { hide("serCard", true); $("serNew").onclick = () => serEditor(null); $("serRun").onclick = serRunNow; await loadSeries(); }
+          if (admin) { hide("delCard", true); await loadDelegates(); }
         } });
       })();
     </script>
