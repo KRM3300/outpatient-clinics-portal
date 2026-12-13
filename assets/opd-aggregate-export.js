@@ -124,13 +124,23 @@ async function ready(){
 }
 function num(v){if(typeof v==="number")return v;const t=String(v??"").replace(/[,%٬]/g,"").trim();return t!==""&&Number.isFinite(Number(t))?Number(t):null;}
 function fmt(v){return typeof v==="number"?v.toLocaleString("en-US",{maximumFractionDigits:2}):String(v??"");}
+/* رسم لقسم: العمود الأول تسمية والثاني رقم، تسميات غير مكررة؛ الأقسام الزمنية تبقى بترتيبها */
+const TIME_RE=/^\d{4}-\d{2}|^(يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)/;
+function chartOf(s,limit){
+ if(/ملخص/.test(s.title))return null;
+ const pts=s.rows.map(r=>({label:String(r[0]??"").trim(),value:num(r[1])})).filter(x=>x.value!==null&&x.label);
+ if(pts.length<2||new Set(pts.map(p=>p.label)).size<pts.length)return null;
+ const timed=pts.every(p=>TIME_RE.test(p.label));
+ const list=timed?pts.slice(-limit):[...pts].sort((a,b)=>b.value-a.value).slice(0,limit);
+ const note=(s.headers[1]||"")+(pts.length>limit?(timed?" · آخر ":" · أعلى ")+limit+" من "+pts.length:"");
+ return {title:s.title,note,points:list,section:s};
+}
 /* الملخص التنفيذي من نفس الأرقام المجمعة، أو من opts إن مررتها الصفحة */
 function summaryOf(data,opts){
  const first=data[0]||{headers:[],rows:[]};
  const kpis=opts.kpis||first.rows.filter(r=>num(r[1])!==null||String(r[1]??"").trim()).slice(0,4).map(r=>({label:r[0],value:fmt(r[1])}));
  let chart=opts.chart||null;
- if(!chart){for(const s of (data.length>1?[...data.slice(1),data[0]]:data)){const pts=s.rows.map(r=>({label:String(r[0]??""),value:num(r[1])})).filter(x=>x.value!==null&&x.label);
-  if(pts.length>=2){chart={title:s.title,note:s.headers[1]||"",points:pts.slice(0,8)};break;}}}
+ if(!chart){for(const s of data){chart=chartOf(s,8);if(chart)break;}}
  let points=opts.points;
  if(!points){points=[];
   if(chart){const sorted=[...chart.points].sort((a,b)=>b.value-a.value);
@@ -157,7 +167,7 @@ function chartSvg(chart){
  }
  const H=200,top=30,bottom=26,x0=(W-(bw*n+gap*(n-1)))/2;
  const svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img","aria-label":chart.title,direction:"ltr"});
- chart.points.forEach((p,i)=>{const h=Math.max(2,(H-top-bottom)*p.value/max),x=x0+i*(bw+gap),y=H-bottom-h;
+ chart.points.forEach((p,i)=>{const h=Math.max(2,(H-top-bottom)*p.value/max),x=W-x0-bw-i*(bw+gap),y=H-bottom-h; /* من اليمين لليسار */
   svg.append(svgEl("rect",{class:i===hi?"opd-bar-hi":"opd-bar",x,y,width:bw,height:h,rx:3}));
   svg.append(svgEl("text",{class:"opd-val",x:x+bw/2,y:y-6,"text-anchor":"middle"},fmt(p.value)));
   svg.append(svgEl("text",{class:"opd-axis",x:x+bw/2,y:H-8,"text-anchor":"middle",direction:"rtl"},p.label));});
@@ -187,8 +197,13 @@ function buildReport(title,data,period,opts){
  if(sum.chart){const box=el("div","opd-box");box.append(sec(sum.chart.title,sum.chart.note),chartSvg(sum.chart));body.append(box);}
  const pts=el("div","opd-points");pts.append(sec("أهم النقاط"));for(const p of sum.points)pts.append(el("p","",p));body.append(pts);
  const req=el("div","opd-req");req.append(el("b","","المطلوب: "),document.createTextNode(sum.required));body.append(req);
- /* الصفحات التشغيلية */
- body=newPage(root,title,per,src);
+ /* لوحة المؤشرات: رسم لكل قسم مع أعلى 10 */
+ const dash=data.filter(s=>!(sum.chart&&sum.chart.section===s)).map(s=>chartOf(s,10)).filter(Boolean);
+ if(dash.length){body=newPage(root,title,per,src);
+  for(const c of dash){const box=el("div","opd-box");box.append(sec(c.title,c.note),chartSvg(c));body.append(box);
+   if(over(body)&&body.children.length>1){box.remove();body=newPage(root,title,per,src);body.append(box);}}}
+ /* الملحق: الجداول الكاملة */
+ body=newPage(root,title,per,src);body.append(sec("الملحق: الجداول الكاملة","كل الصفوف للفترة المختارة"));
  const tableShell=(s,cont)=>{const t=el("table","opd-table");t.append(el("caption","",s.title+(cont?" (تابع)":"")+" · "+s.rows.length+" صف"));
   const th=el("thead"),tr=el("tr");for(const h of (s.headers.length?s.headers:["القيمة"]))tr.append(el("th","",h));th.append(tr);t.append(th,el("tbody"));return t;};
  for(const s of data){
