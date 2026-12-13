@@ -87,6 +87,17 @@
       .ed-add .scope label { display: flex; gap: 8px; align-items: center; font-weight: 500; margin: 0; }
       .ed-add .scope input { width: auto; margin: 0; }
       .ed-actions { display: flex; justify-content: space-between; gap: 8px; margin-top: 14px; }
+      .edit-hint { display: flex; gap: 10px; align-items: center; background: #eef6fc; border: 1px solid #bcd9ee; color: var(--ink); border-radius: var(--radius); padding: 10px 12px; margin: 0 0 12px; font-weight: 500; }
+      .edit-hint svg { width: 22px; height: 22px; flex: 0 0 auto; fill: none; stroke: var(--act); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      table.rg td.edit::after { content: "✎"; display: block; color: #9bb3c7; font-size: 12px; line-height: 1; margin-top: 2px; }
+      table.rg td.edit:hover::after, table.rg td.edit:focus-visible::after { color: var(--act); }
+      .ed-row .acts { display: flex; gap: 6px; flex-wrap: wrap; }
+      .ed-move { width: 100%; margin-top: 8px; padding: 10px; border-radius: var(--radius); background: var(--surface-alt); }
+      .ed-move .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .ed-move label { margin: 6px 0 2px; font-size: 13.5px; }
+      .ed-move select, .ed-move input { margin: 0; }
+      .until { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+      .until input { width: auto !important; }
     </style>
   </head>
   <body>
@@ -166,7 +177,8 @@
             <button class="alt" type="button" id="wNext">الأسابيع التالية</button>
             <button class="alt" type="button" id="wNow">من هذا الأسبوع</button>
           </div>
-          <p class="muted">اضغط على أي خانة لتعديلها. الجدول يستمر كما هو حتى تغيّره، والإجازة المعتمدة تنقل الموظف لعمود «الإجازات» في أيامها فقط.</p>
+          <p class="edit-hint" id="editHint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg><span>الجدول قابل للتعديل: اضغط أي خانة (عليها ✎) لإضافة موظف، أو إزالته، أو <b>نقله لشفت آخر</b>، ليوم واحد أو كل الأيام أو لفترة محددة.</span></p>
+          <p class="muted">الجدول يستمر كما هو حتى تغيّره، والإجازة المعتمدة تنقل الموظف لعمود «الإجازات» في أيامها فقط.</p>
           <div class="rgwrap" id="weekGrid"></div>
         </section>
         <dialog id="cellEd" aria-labelledby="edTitle">
@@ -181,6 +193,7 @@
               <label><input type="radio" name="edScope" value="week" checked /> <span id="edScopeWeek">كل أيام الأسبوع من هذا اليوم فصاعداً</span></label>
               <label><input type="radio" name="edScope" value="weekday" /> <span id="edScopeDay"></span></label>
               <label><input type="radio" name="edScope" value="one" /> <span>هذا اليوم فقط</span></label>
+              <label class="until"><input type="radio" name="edScope" value="range" /> <span>لفترة محددة: من هذا اليوم إلى</span> <input type="date" id="edUntil" dir="ltr" aria-label="تاريخ النهاية" /></label>
             </div>
             <button type="button" id="edAdd">إضافة</button>
           </div>
@@ -563,7 +576,13 @@
             const rm = el("button", x.one_day ? "حذف" : "إزالة من هذا اليوم فصاعداً", "alt");
             rm.type = "button";
             rm.onclick = () => removeFrom(x, d);
-            row.append(info, rm);
+            const mv = el("button", "نقل لشفت آخر");
+            mv.type = "button";
+            mv.onclick = () => moveForm(row, x, d);
+            const acts = el("div", null, "acts");
+            if (!x.one_day) acts.append(mv);
+            acts.append(rm);
+            row.append(info, acts);
             list.append(row);
           }
           const who = $("edWho");
@@ -573,6 +592,7 @@
           $("edLabel").value = "";
           hide("edLabel", false);
           $("edScopeDay").textContent = "كل " + DAYS[w] + " من هذا اليوم فصاعداً";
+          $("edUntil").value = add(d, 6); $("edUntil").min = d;
           const weekOk = w <= 4;
           $("edScopeWeek").parentElement.classList.toggle("hidden", !weekOk);
           document.querySelector('input[name="edScope"][value="' + (weekOk ? "week" : "weekday") + '"]').checked = true;
@@ -603,6 +623,8 @@
           if (who === "__label" && !label) return ($("edMsg").textContent = "اكتب النص");
           const scope = document.querySelector('input[name="edScope"]:checked').value;
           const { d, shift, role } = cell;
+          const until = $("edUntil").value;
+          if (scope === "range" && (!until || until < d)) return ($("edMsg").textContent = "اختر تاريخ نهاية بعد يوم البداية");
           const row = {
             shift,
             role,
@@ -611,14 +633,56 @@
             weekday: scope === "weekday" ? D(d).getDay() : null,
             one_day: scope === "one",
             valid_from: d,
-            valid_to: scope === "one" ? d : null,
+            valid_to: scope === "one" ? d : scope === "range" ? until : null,
             sort: ROSTER.filter((x) => x.shift === shift && x.role === role).length + 1,
           };
           const { error } = await api.from("opd_team_roster").insert(row);
           if (error) return ($("edMsg").textContent = error.message);
           const name = label || staffName(who);
-          afterEdit("أُضيف " + name + " في " + ROLES[role] + " بالشفت " + SHIFT_NAME[shift] + " — " + (scope === "one" ? "يوم " + dm(d) + " فقط" : scope === "weekday" ? "كل " + DAYS[D(d).getDay()] + " من " + dm(d) : "من " + dm(d) + " فصاعداً") + ".");
+          afterEdit("أُضيف " + name + " في " + ROLES[role] + " بالشفت " + SHIFT_NAME[shift] + ": " + (scope === "one" ? "يوم " + dm(d) + " فقط" : scope === "range" ? "من " + dm(d) + " إلى " + dm(until) : scope === "weekday" ? "كل " + DAYS[D(d).getDay()] + " من " + dm(d) : "من " + dm(d) + " فصاعداً") + ".");
         };
+
+        /* [2026-12-13] نقل موظف لشفت/دور آخر: ينهي الخانة الحالية من يوم البداية ويضيفه في الجديد (دائماً أو لفترة، ثم يرجع) */
+        function moveForm(row, x, d) {
+          const old = row.querySelector(".ed-move");
+          if (old) return old.remove();
+          const f = el("div", null, "ed-move");
+          const g = el("div", null, "grid2");
+          const mk = (lbl, ctl) => { const w = el("div"); w.append(el("label", lbl), ctl); g.append(w); return ctl; };
+          const sh = mk("الشفت الجديد", el("select"));
+          for (const [k, name] of SHIFTS) sh.add(new Option(name, k));
+          const ro = mk("الدور", el("select"));
+          const fillRoles = () => { const cur = ro.value; ro.replaceChildren(); for (const r of SHIFTS.find((z) => z[0] === sh.value)[3]) ro.add(new Option(ROLES[r], r)); if ([...ro.options].some((o) => o.value === cur)) ro.value = cur; };
+          sh.onchange = fillRoles;
+          sh.value = x.shift; fillRoles(); ro.value = x.role;
+          const st = mk("من تاريخ", el("input")); st.type = "date"; st.dir = "ltr"; st.value = d; st.min = x.valid_from;
+          const en = mk("إلى تاريخ (فاضي = دائم)", el("input")); en.type = "date"; en.dir = "ltr";
+          f.append(g);
+          const note = el("p", "إذا حددت تاريخ نهاية: يرجع لخانته الحالية بعدها تلقائياً.", "muted"); note.style.margin = "6px 0";
+          const go = el("button", "نقل"); go.type = "button";
+          f.append(note, go);
+          go.onclick = async () => {
+            const from = st.value, to = en.value || null;
+            if (!from) return ($("edMsg").textContent = "اختر تاريخ البداية");
+            if (to && to < from) return ($("edMsg").textContent = "تاريخ النهاية قبل البداية");
+            if (sh.value === x.shift && ro.value === x.role) return ($("edMsg").textContent = "اختر شفتاً أو دوراً مختلفاً");
+            go.disabled = true;
+            const name = x.staff_id ? staffName(x.staff_id) : x.label;
+            const base = { staff_id: x.staff_id, label: x.label, weekday: x.weekday, one_day: false };
+            // 1) ينتهي في الخانة الحالية قبل يوم البداية (أو تُحذف إن كانت تبدأ من نفس اليوم)
+            const endOld = x.valid_from >= from ? api.from("opd_team_roster").delete().eq("id", x.id) : api.from("opd_team_roster").update({ valid_to: add(from, -1) }).eq("id", x.id);
+            let r = await endOld;
+            if (r.error) { go.disabled = false; return ($("edMsg").textContent = r.error.message); }
+            const rows = [Object.assign({}, base, { shift: sh.value, role: ro.value, valid_from: from, valid_to: to, sort: ROSTER.filter((z) => z.shift === sh.value && z.role === ro.value).length + 1 })];
+            // 2) فترة مؤقتة: يرجع لخانته بعدها (بنفس نهايتها الأصلية إن وُجدت)
+            if (to && (!x.valid_to || x.valid_to > to)) rows.push(Object.assign({}, base, { shift: x.shift, role: x.role, valid_from: add(to, 1), valid_to: x.valid_to || null, sort: x.sort || 1 }));
+            r = await api.from("opd_team_roster").insert(rows);
+            go.disabled = false;
+            if (r.error) return ($("edMsg").textContent = r.error.message);
+            afterEdit("نُقل " + name + " إلى " + ROLES[ro.value] + " بالشفت " + SHIFT_NAME[sh.value] + " من " + dm(from) + (to ? " إلى " + dm(to) + "، ويرجع لخانته بعدها" : " فصاعداً") + ".");
+          };
+          row.append(f);
+        }
 
         /* الموظفون والإحصاء */
         function drawStaff() {
