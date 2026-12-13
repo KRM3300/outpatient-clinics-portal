@@ -661,7 +661,7 @@
           if (r.excluded.length) facts.push("أشهر مستبعدة (إجازة): " + r.excluded.join("، "));
           card.append(node("p", facts.join(" · "), "muted"));
           const pdf = node("button", "تنزيل تقرير الموظف PDF", "alt");
-          pdf.onclick = () => employeePdf(s, r).catch((e) => { pdf.textContent = "تعذر التحميل"; console.error(e); });
+          pdf.onclick = () => employeePdf(s, r).catch((e) => console.error(e));
           card.append(pdf);
           card.append(list("نقاط القوة", r.strengths), list("نقاط الضعف", r.weaknesses));
           card.append(node("h3", "التقارير الداخلية"));

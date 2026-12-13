@@ -120,7 +120,7 @@ function loadOnce(id,make){return new Promise((res,rej)=>{const old=document.get
 async function ready(){
  await loadOnce("opd-report-css",()=>{const l=document.createElement("link");l.rel="stylesheet";l.href=CSS_URL;return l;});
  if(!window.html2canvas)await loadOnce("opd-h2c",()=>{const sc=document.createElement("script");sc.src=BASE+"vendor/html2canvas-1.4.1.min.js";return sc;});
- if(document.fonts){try{await Promise.all(["400","600","700"].map(w=>document.fonts.load(w+' 14px "IBM Plex Sans Arabic"',"عربي 123")));await document.fonts.ready;}catch(_){}}
+ if(document.fonts){try{await Promise.all(["400","600","700"].map(w=>document.fonts.load(w+' 14px "OPD Report Sans"',"عربي 123")));await document.fonts.ready;}catch(_){}}
 }
 function num(v){if(typeof v==="number")return v;const t=String(v??"").replace(/[,%٬]/g,"").trim();return t!==""&&Number.isFinite(Number(t))?Number(t):null;}
 function fmt(v){return typeof v==="number"?v.toLocaleString("en-US",{maximumFractionDigits:2}):String(v??"");}
