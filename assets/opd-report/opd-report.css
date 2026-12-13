@@ -1,4 +1,4 @@
-/* opd-report.css · design v1 · 13-12-2026
+/* opd-report.css · design v1.1 · 13-12-2026 (v1.1: تسميات محور الرسم 12px بقرار المدير)
    التصميم المعتمد لتقارير العيادات الخارجية، مستشفى الرس العام.
    المرجع: نظام التصميم https://claude.ai/artifact/FkY2wRTFQsNXoXvAdPQ8zA
    هذا الملف هو المصدر الوحيد للتصميم في الكود (المنصة وسكربت موعد المسائي).
@@ -83,7 +83,7 @@ body{margin:0;font-family:var(--font-sans);background:var(--surface);color:var(-
 .opd-box{border:1px solid var(--line);border-radius:var(--radius-md);padding:var(--space-3);display:flex;flex-direction:column;gap:var(--space-2);background:var(--surface);break-inside:avoid}
 .opd-box svg{align-self:center;max-width:100%}
 .opd-bar{fill:var(--bar)}.opd-bar-hi{fill:var(--header)}.opd-target{stroke:var(--brand);stroke-width:1.5;stroke-dasharray:5 4}.opd-diamond{fill:var(--brand)}
-.opd-val{fill:var(--ink);font-size:12px;font-weight:700}.opd-axis{fill:var(--ink-soft);font-size:11px}
+.opd-val{fill:var(--ink);font-size:12px;font-weight:700}.opd-axis{fill:var(--ink-soft);font-size:12px}
 .opd-points p{margin:0;font-size:14px;line-height:1.8}
 .opd-req{background:var(--danger-bg);border-right:4px solid var(--danger);border-radius:var(--radius-sm);padding:10px 14px;font-size:14px;line-height:1.7;break-inside:avoid}
 .opd-req b{color:var(--danger-ink)}
