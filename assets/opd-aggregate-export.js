@@ -105,22 +105,31 @@ function excel(title,sections,period){
  save(zip(files),fileName(title,"xlsx"),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 }
 /* ===== قالب PDF الموحد (13-12-2026) =====
-   الشكل كله من assets/opd-report/opd-report.css (أصناف opd-*). لا ألوان ولا خطوط هنا. */
+   الشكل كله من assets/opd-report/opd-report.css (أصناف opd-* كما في report-template.html). لا ألوان ولا خطوط هنا.
+   التقرير يُبنى داخل إطار مخفي مستقل، فملف التصميم ما يوصل لصفحة المنصة ولا يغيّر شكلها. */
 const BASE=(document.currentScript&&document.currentScript.src)?new URL(".",document.currentScript.src).href:"../assets/";
 const CSS_URL=BASE+"opd-report/opd-report.css";
-function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
-function svgEl(tag,attrs,text){const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(text!==undefined)n.textContent=String(text);return n;}
+let D=document;
+function el(tag,cls,text){const n=D.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
+function svgEl(tag,attrs,text){const n=D.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(text!==undefined)n.textContent=String(text);return n;}
 function ddmmyyyy(iso){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||"");return m?m[3]+"-"+m[2]+"-"+m[1]:String(iso||"");}
 function todayIso(){const f=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const g=k=>f.find(x=>x.type===k).value;return g("year")+"-"+g("month")+"-"+g("day");}
 const LRM="\u200E";
 function periodText(p){return String(p||"جميع الفترات").replace(/(\d{4})-(\d{2})-(\d{2})/g,(_,y,m,d)=>LRM+d+"-"+m+"-"+y+LRM);}
 function fileName(t,ext){return String(t||"تقرير").replace(/[\\/:*?"<>|]/g,"").replace(/[\s—–\-·]+/g,"_").replace(/_+/g,"_").replace(/^_|_$/g,"").slice(0,80)+"_"+todayIso()+"."+ext;}
-function loadOnce(id,make){return new Promise((res,rej)=>{const old=document.getElementById(id);if(old){if(old.dataset.ready)return res();old.addEventListener("load",()=>res());old.addEventListener("error",()=>rej(Error("تعذر تحميل التصميم")));return;}
- const n=make();n.id=id;n.onload=()=>{n.dataset.ready="1";res();};n.onerror=()=>rej(Error("تعذر تحميل ملف التصميم"));document.head.append(n);});}
-async function ready(){
- await loadOnce("opd-report-css",()=>{const l=document.createElement("link");l.rel="stylesheet";l.href=CSS_URL;return l;});
- if(!window.html2canvas)await loadOnce("opd-h2c",()=>{const sc=document.createElement("script");sc.src=BASE+"vendor/html2canvas-1.4.1.min.js";return sc;});
- if(document.fonts){try{await Promise.all(["400","600","700"].map(w=>document.fonts.load(w+' 14px "OPD Report Sans"',"عربي 123")));await document.fonts.ready;}catch(_){}}
+function loadScript(doc,src){return new Promise((res,rej)=>{const sc=doc.createElement("script");sc.src=src;sc.onload=res;sc.onerror=()=>rej(Error("تعذر تحميل أداة التقرير"));doc.head.append(sc);});}
+/* إطار مخفي بعرض A4 فيه ملف التصميم فقط */
+async function stage(){
+ const f=document.createElement("iframe");f.setAttribute("aria-hidden","true");f.tabIndex=-1;
+ f.style.cssText="position:fixed;left:-10000px;top:0;width:794px;height:1200px;border:0";
+ document.body.append(f);
+ const doc=f.contentDocument;doc.open();doc.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"></head><body></body></html>');doc.close();
+ await new Promise((res,rej)=>{const l=doc.createElement("link");l.rel="stylesheet";l.href=CSS_URL;l.onload=res;l.onerror=()=>rej(Error("تعذر تحميل ملف التصميم"));doc.head.append(l);});
+ /* أداة التصوير تعمل داخل الإطار نفسه حتى تقيس النص بخط التقرير */
+ await loadScript(doc,BASE+"vendor/html2canvas-1.4.1.min.js");
+ const fam=(f.contentWindow.getComputedStyle(doc.body).fontFamily.split(",")[0]||"").trim();
+ if(doc.fonts){try{await Promise.all(["400","600","700"].map(w=>doc.fonts.load(w+" 14px "+fam,"عربي 123")));await doc.fonts.ready;}catch(_){}}
+ return f;
 }
 function num(v){if(typeof v==="number")return v;const t=String(v??"").replace(/[,%٬]/g,"").trim();return t!==""&&Number.isFinite(Number(t))?Number(t):null;}
 function fmt(v){return typeof v==="number"?v.toLocaleString("en-US",{maximumFractionDigits:2}):String(v??"");}
@@ -174,71 +183,67 @@ function chartSvg(chart){
  return svg;
 }
 function sec(title,note){const w=el("div","opd-sec"),row=el("div","opd-sec-row");row.append(el("h2","opd-sec-title",title));if(note)row.append(el("span","opd-sec-note",note));w.append(row,el("div","opd-sig"));return w;}
+const PAGE_H=1123;
 function newPage(root,title,period,source){
  const page=el("section","opd-page"),hd=el("div","opd-hd"),tx=el("div","opd-hd-text");
  tx.append(el("span","opd-org",ORG),el("h1","opd-title",title),el("span","opd-period",period));hd.append(tx);
- const body=el("div","opd-page-body"),foot=el("div","opd-page-foot"),ft=el("div","opd-ft");
+ const spacer=el("div","opd-spacer"),ft=el("div","opd-ft");
  ft.append(el("span","","Prepared by Khalid Rumayh Alrumayh"),el("span","",ddmmyyyy(todayIso())));
- foot.append(el("span","opd-src",source),el("div","opd-sig"),ft);
- page.append(hd,el("div","opd-sig opd-sig-strong"),body,foot);root.append(page);return body;
+ page.append(hd,el("div","opd-sig opd-sig-strong"),spacer,el("span","opd-src",source),el("div","opd-sig"),ft);root.append(page);
+ return {page,add:n=>page.insertBefore(n,spacer),over:()=>page.getBoundingClientRect().height>PAGE_H+0.5,items:()=>page.children.length-6};
 }
-const over=b=>b.scrollHeight>b.clientHeight+1;
-function buildReport(title,data,period,opts){
- const root=el("div","opd-report opd-a4");root.setAttribute("dir","rtl");root.setAttribute("aria-hidden","true");
- root.style.cssText="position:fixed;left:-10000px;top:0;";
- document.body.append(root);
+function buildReport(root,title,data,period,opts){
  const per=periodText(period),src=opts.source||"المصدر: منصة العيادات الخارجية · أرقام مجمعة دون بيانات المرضى · آخر تحديث "+LRM+ddmmyyyy(todayIso())+LRM;
  const sum=summaryOf(data,opts);
+ const fresh=()=>newPage(root,title,per,src);
+ /* يضيف العنصر، وإذا ما وسع ينقله لصفحة جديدة */
+ const place=(pg,n)=>{pg.add(n);if(pg.over()&&pg.items()>1){n.remove();pg=fresh();pg.add(n);}return pg;};
  /* الصفحة 1: الملخص التنفيذي */
- let body=newPage(root,title,per,src);
+ let pg=fresh();
  if(sum.kpis.length){const k=el("div","opd-kpis");for(const x of sum.kpis){const c=el("div","opd-kpi"+(x.status?" opd-kpi-"+x.status:""));
   c.append(el("span","opd-kpi-label",x.label),el("span","opd-kpi-value",x.value));
-  const b=el("span","opd-badge opd-badge-"+(x.status||"none"),x.badge||"بلا مستهدف معتمد");c.append(b);if(x.change)c.append(el("span","opd-kpi-change",x.change));k.append(c);}body.append(k);}
- if(sum.chart){const box=el("div","opd-box");box.append(sec(sum.chart.title,sum.chart.note),chartSvg(sum.chart));body.append(box);}
- const pts=el("div","opd-points");pts.append(sec("أهم النقاط"));for(const p of sum.points)pts.append(el("p","",p));body.append(pts);
- const req=el("div","opd-req");req.append(el("b","","المطلوب: "),document.createTextNode(sum.required));body.append(req);
+  c.append(el("span","opd-badge opd-badge-"+(x.status||"none"),x.badge||"بلا مستهدف معتمد"));if(x.change)c.append(el("span","opd-kpi-change",x.change));k.append(c);}pg.add(k);}
+ if(sum.chart){const box=el("div","opd-box");box.append(sec(sum.chart.title,sum.chart.note),chartSvg(sum.chart));pg.add(box);}
+ const pts=el("div","opd-points");pts.append(sec("أهم النقاط"));for(const p of sum.points)pts.append(el("p","",p));pg.add(pts);
+ const req=el("div","opd-req");req.append(el("b","","المطلوب: "),D.createTextNode(sum.required));pg.add(req);
  /* لوحة المؤشرات: رسم لكل قسم مع أعلى 10 */
  const dash=data.filter(s=>!(sum.chart&&sum.chart.section===s)).map(s=>chartOf(s,10)).filter(Boolean);
- if(dash.length){body=newPage(root,title,per,src);
-  for(const c of dash){const box=el("div","opd-box");box.append(sec(c.title,c.note),chartSvg(c));body.append(box);
-   if(over(body)&&body.children.length>1){box.remove();body=newPage(root,title,per,src);body.append(box);}}}
+ if(dash.length){pg=fresh();for(const c of dash){const box=el("div","opd-box");box.append(sec(c.title,c.note),chartSvg(c));pg=place(pg,box);}}
  /* الملحق: الجداول الكاملة */
- body=newPage(root,title,per,src);body.append(sec("الملحق: الجداول الكاملة","كل الصفوف للفترة المختارة"));
+ pg=fresh();pg.add(sec("الملحق: الجداول الكاملة","كل الصفوف للفترة المختارة"));
  const tableShell=(s,cont)=>{const t=el("table","opd-table");t.append(el("caption","",s.title+(cont?" (تابع)":"")+" · "+s.rows.length+" صف"));
   const th=el("thead"),tr=el("tr");for(const h of (s.headers.length?s.headers:["القيمة"]))tr.append(el("th","",h));th.append(tr);t.append(th,el("tbody"));return t;};
  for(const s of data){
-  let t=tableShell(s,false);body.append(t);
-  if(over(body)&&body.children.length>1){t.remove();body=newPage(root,title,per,src);body.append(t);}
+  let t=tableShell(s,false);pg=place(pg,t);
   const rows=s.rows.length?s.rows:[["لا توجد بيانات"]];
   for(const r of rows){const tr=el("tr");const cols=Math.max(s.headers.length,1);for(let i=0;i<cols;i++)tr.append(el("td","",fmt((r||[])[i]??"")));
    t.tBodies[0].append(tr);
-   if(over(body)){tr.remove();
-    if(!t.tBodies[0].rows.length)t.remove();
-    body=newPage(root,title,per,src);t=tableShell(s,true);body.append(t);t.tBodies[0].append(tr);}
+   if(pg.over()){tr.remove();if(!t.tBodies[0].rows.length)t.remove();
+    pg=fresh();t=tableShell(s,true);pg.add(t);t.tBodies[0].append(tr);}
   }
  }
  const pages=[...root.querySelectorAll(".opd-page")];
- pages.forEach((p,i)=>{const sp=p.querySelector(".opd-period");sp.textContent=per+" · صفحة "+(i+1)+" من "+pages.length;});
- return {root,pages};
+ pages.forEach((p,i)=>{p.querySelector(".opd-period").textContent=per+" · صفحة "+(i+1)+" من "+pages.length;});
+ return pages;
 }
 /* لون عناصر الرسم يُقرأ من ملف التصميم نفسه ويُثبّت قبل التصوير */
-function pinSvg(doc){for(const n of doc.querySelectorAll(".opd-report svg *")){const cs=doc.defaultView.getComputedStyle(n);
+function pinSvg(doc){for(const n of doc.querySelectorAll("svg *")){const cs=doc.defaultView.getComputedStyle(n);
  n.setAttribute("fill",cs.fill);n.setAttribute("stroke",cs.stroke);if(cs.strokeDasharray&&cs.strokeDasharray!=="none")n.setAttribute("stroke-dasharray",cs.strokeDasharray);
  if(n.tagName==="text"){n.setAttribute("font-family",cs.fontFamily);n.setAttribute("font-size",cs.fontSize);n.setAttribute("font-weight",cs.fontWeight);}}}
 async function pdf(title,sections,period,opts){
  const data=checked(sections);opts=opts||{};
- await ready();
- const {root,pages:els}=buildReport(title,data,period,opts);
- const pages=[];
+ const frame=await stage();const pages=[];
  try{
-  pinSvg(document);
+  D=frame.contentDocument;
+  const els=buildReport(D.body,title,data,period,opts);
+  pinSvg(D);
   for(const p of els){
-   const canvas=await window.html2canvas(p,{scale:1240/794,backgroundColor:getComputedStyle(p).backgroundColor,logging:false,width:794,height:1123,windowWidth:1100,useCORS:false});
+   const canvas=await frame.contentWindow.html2canvas(p,{scale:1240/794,backgroundColor:frame.contentWindow.getComputedStyle(p).backgroundColor,logging:false,width:794,height:PAGE_H,windowWidth:794,windowHeight:PAGE_H,useCORS:false});
    const binary=atob(canvas.toDataURL("image/jpeg",0.9).split(",")[1]);const jpg=new Uint8Array(binary.length);
    for(let k=0;k<binary.length;k++)jpg[k]=binary.charCodeAt(k);
    pages.push({jpg,width:canvas.width,height:canvas.height});
   }
- }finally{root.remove();}
+ }finally{D=document;frame.remove();}
  const objects=new Map(),ids=[];
  objects.set(1,ascii("<< /Type /Catalog /Pages 2 0 R >>"));
  for(let i=0;i<pages.length;i++){
