@@ -585,8 +585,8 @@
     return sections;
   }
   const period=()=>$("statsFrom").value+" — "+$("statsTo").value;
-  $("statsPdf").onclick=()=>{
-    try{window.OPDExport.downloadPDF("تقرير طلبات الحجز",reportSections(),period());feedback("exportMessage","تم تجهيز تقرير PDF.",true)}
+  $("statsPdf").onclick=async()=>{
+    try{feedback("exportMessage","يجري تجهيز التقرير...",true);await window.OPDExport.downloadPDF("تقرير طلبات الحجز",reportSections(),period());feedback("exportMessage","تم تجهيز تقرير PDF.",true)}
     catch(e){feedback("exportMessage",String(e.message||e));}
   };
   $("statsExcel").onclick=()=>{

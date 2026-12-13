@@ -62,7 +62,7 @@ async function download(format){
   const sections=await getReport();
   if(!window.OPDExport)throw Error("تعذر تحميل أداة التصدير.");
   const period=from.value+" — "+to.value;
-  if(format==="pdf")window.OPDExport.downloadPDF(config[kind],sections,period);
+  if(format==="pdf")await window.OPDExport.downloadPDF(config[kind],sections,period);
   else window.OPDExport.downloadExcel(config[kind],sections,period);
   msg.textContent="تم تجهيز تقرير "+(format==="pdf"?"PDF":"Excel")+" للأرقام المجمعة.";
  }catch(e){msg.textContent=e.message||"تعذر التحميل.";}

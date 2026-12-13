@@ -220,7 +220,7 @@
     </script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=8"></script>
-    <script src="../assets/opd-aggregate-export.js"></script>
+    <script src="../assets/opd-aggregate-export.js?v=4"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -661,7 +661,7 @@
           if (r.excluded.length) facts.push("أشهر مستبعدة (إجازة): " + r.excluded.join("، "));
           card.append(node("p", facts.join(" · "), "muted"));
           const pdf = node("button", "تنزيل تقرير الموظف PDF", "alt");
-          pdf.onclick = () => employeePdf(s, r);
+          pdf.onclick = () => employeePdf(s, r).catch((e) => { pdf.textContent = "تعذر التحميل"; console.error(e); });
           card.append(pdf);
           card.append(list("نقاط القوة", r.strengths), list("نقاط الضعف", r.weaknesses));
           card.append(node("h3", "التقارير الداخلية"));
@@ -711,7 +711,7 @@
         function employeePdf(s, r) {
           const period = data.from + " إلى " + data.to;
           const sw = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, v]);
-          window.OPDExport.downloadPDF("تقييم الأداء — " + s.name, [
+          return window.OPDExport.downloadPDF("تقييم الأداء — " + s.name, [
             { title: "الجدارات (الأصل 4، الحد الأعلى 5)", headers: ["الجدارة", "الدرجة"], rows: scoreRows(s, r) },
             { title: "نقاط القوة", headers: ["البند", "عدد التقارير"], rows: sw(r.strengths) },
             { title: "نقاط الضعف", headers: ["البند", "عدد التقارير"], rows: sw(r.weaknesses) },

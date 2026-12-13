@@ -2,11 +2,10 @@
    No patient-level records are accepted by reporting controls. */
 (function(){
 "use strict";
-const ORG="العيادات الخارجية";
-const FOOT="إعداد مدير العيادات الخارجية: خالد رميح الرميح";
+const ORG="مستشفى الرس العام · العيادات الخارجية";
+const FOOT="Prepared by Khalid Rumayh Alrumayh";
 const $enc=new TextEncoder();
 function xml(s){return String(s??"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&apos;");}
-function filename(t,ext){return String(t||"تقرير").replace(/[\\/:*?"<>|]/g,"").trim().slice(0,90)+"."+ext;}
 function save(bytes,name,type){
  const blob=new Blob([bytes],{type});const url=URL.createObjectURL(blob);
  const a=document.createElement("a");a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
@@ -103,64 +102,128 @@ function excel(title,sections,period){
  '<xf fontId="1" fillId="2" borderId="0" xfId="0"/></cellXfs></styleSheet>'
  };
  sheets.forEach((s,i)=>files["xl/worksheets/sheet"+(i+1)+".xml"]=s.xml);
- save(zip(files),filename(title,"xlsx"),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+ save(zip(files),fileName(title,"xlsx"),"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
 }
-function pageCanvas(){
- const canvas=document.createElement("canvas");canvas.width=1240;canvas.height=1754;
- const ctx=canvas.getContext("2d");ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
- ctx.direction="rtl";ctx.textBaseline="middle";return {canvas,ctx};
+/* ===== قالب PDF الموحد (13-12-2026) =====
+   الشكل كله من assets/opd-report/opd-report.css (أصناف opd-*). لا ألوان ولا خطوط هنا. */
+const BASE=(document.currentScript&&document.currentScript.src)?new URL(".",document.currentScript.src).href:"../assets/";
+const CSS_URL=BASE+"opd-report/opd-report.css";
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=String(text);return n;}
+function svgEl(tag,attrs,text){const n=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(text!==undefined)n.textContent=String(text);return n;}
+function ddmmyyyy(iso){const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(iso||"");return m?m[3]+"-"+m[2]+"-"+m[1]:String(iso||"");}
+function todayIso(){const f=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Riyadh",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());const g=k=>f.find(x=>x.type===k).value;return g("year")+"-"+g("month")+"-"+g("day");}
+const LRM="\u200E";
+function periodText(p){return String(p||"جميع الفترات").replace(/(\d{4})-(\d{2})-(\d{2})/g,(_,y,m,d)=>LRM+d+"-"+m+"-"+y+LRM);}
+function fileName(t,ext){return String(t||"تقرير").replace(/[\\/:*?"<>|]/g,"").replace(/[\s—–\-·]+/g,"_").replace(/_+/g,"_").replace(/^_|_$/g,"").slice(0,80)+"_"+todayIso()+"."+ext;}
+function loadOnce(id,make){return new Promise((res,rej)=>{const old=document.getElementById(id);if(old){if(old.dataset.ready)return res();old.addEventListener("load",()=>res());old.addEventListener("error",()=>rej(Error("تعذر تحميل التصميم")));return;}
+ const n=make();n.id=id;n.onload=()=>{n.dataset.ready="1";res();};n.onerror=()=>rej(Error("تعذر تحميل ملف التصميم"));document.head.append(n);});}
+async function ready(){
+ await loadOnce("opd-report-css",()=>{const l=document.createElement("link");l.rel="stylesheet";l.href=CSS_URL;return l;});
+ if(!window.html2canvas)await loadOnce("opd-h2c",()=>{const sc=document.createElement("script");sc.src=BASE+"vendor/html2canvas-1.4.1.min.js";return sc;});
+ if(document.fonts){try{await Promise.all(["400","600","700"].map(w=>document.fonts.load(w+' 14px "IBM Plex Sans Arabic"',"عربي 123")));await document.fonts.ready;}catch(_){}}
 }
-function pdf(title,sections,period){
- const data=checked(sections);
- const pages=[];let obj=pageCanvas(),y=245,sectionName="";
- const H=1754,W=1240,RIGHT=1160,LEFT=80;
- const header=()=>{
-  const {ctx}=obj;
-  ctx.fillStyle="#0b515b";ctx.fillRect(0,0,W,126);
-  ctx.fillStyle="#fff";ctx.font="bold 42px Tahoma,Arial,sans-serif";ctx.textAlign="right";ctx.fillText(ORG,RIGHT,64);
-  ctx.fillStyle="#153b44";ctx.font="bold 34px Tahoma,Arial,sans-serif";ctx.fillText(title,RIGHT,175);
-  ctx.fillStyle="#637c84";ctx.font="23px Tahoma,Arial,sans-serif";ctx.fillText(String(period||"جميع الفترات"),RIGHT,218);
- };
- const finish=()=>{
-  const {ctx}=obj;ctx.fillStyle="#edf4f5";ctx.fillRect(0,H-100,W,100);
-  ctx.fillStyle="#244650";ctx.font="22px Tahoma,Arial,sans-serif";ctx.textAlign="right";ctx.fillText(FOOT,RIGHT,H-51);
-  const binary=atob(obj.canvas.toDataURL("image/jpeg",0.84).split(",")[1]);
-  const jpg=new Uint8Array(binary.length);
-  for(let k=0;k<binary.length;k++)jpg[k]=binary.charCodeAt(k);
-  pages.push({jpg,width:obj.canvas.width,height:obj.canvas.height});
-  obj=pageCanvas();y=245;header();
- };
- header();
- const fit=(s,max)=>{let v=String(s??"");const {ctx}=obj;while(v.length>2&&ctx.measureText(v).width>max)v=v.slice(0,-2);return v.length<String(s??"").length?v+"…":v;};
- function heading(s){
-  if(y>H-250)finish();
-  const {ctx}=obj;ctx.fillStyle="#e4f0f1";ctx.fillRect(LEFT,y,W-LEFT*2,59);
-  ctx.fillStyle="#0b515b";ctx.font="bold 29px Tahoma,Arial,sans-serif";ctx.textAlign="right";ctx.fillText(fit(s,W-LEFT*2-30),RIGHT-12,y+31);
-  y+=69;
+function num(v){if(typeof v==="number")return v;const t=String(v??"").replace(/[,%٬]/g,"").trim();return t!==""&&Number.isFinite(Number(t))?Number(t):null;}
+function fmt(v){return typeof v==="number"?v.toLocaleString("en-US",{maximumFractionDigits:2}):String(v??"");}
+/* الملخص التنفيذي من نفس الأرقام المجمعة، أو من opts إن مررتها الصفحة */
+function summaryOf(data,opts){
+ const first=data[0]||{headers:[],rows:[]};
+ const kpis=opts.kpis||first.rows.filter(r=>num(r[1])!==null||String(r[1]??"").trim()).slice(0,4).map(r=>({label:r[0],value:fmt(r[1])}));
+ let chart=opts.chart||null;
+ if(!chart){for(const s of (data.length>1?[...data.slice(1),data[0]]:data)){const pts=s.rows.map(r=>({label:String(r[0]??""),value:num(r[1])})).filter(x=>x.value!==null&&x.label);
+  if(pts.length>=2){chart={title:s.title,note:s.headers[1]||"",points:pts.slice(0,8)};break;}}}
+ let points=opts.points;
+ if(!points){points=[];
+  if(chart){const sorted=[...chart.points].sort((a,b)=>b.value-a.value);
+   points.push("الأعلى في «"+chart.title+"»: "+sorted[0].label+" ("+fmt(sorted[0].value)+").");
+   points.push("الأقل: "+sorted[sorted.length-1].label+" ("+fmt(sorted[sorted.length-1].value)+").");}
+  points.push("عدد الأقسام التشغيلية: "+data.length+"، بإجمالي "+data.reduce((n,s)=>n+s.rows.length,0)+" صفاً، والتفاصيل في الصفحات التالية.");}
+ const required=opts.required||"مراجعة الأقسام التشغيلية في الصفحات التالية وتحديد الإجراء لكل بند دون المستهدف.";
+ return {kpis,chart,points,required};
+}
+function chartSvg(chart){
+ const W=640,n=chart.points.length,max=Math.max(...chart.points.map(p=>p.value),1);
+ const hi=chart.points.reduce((a,p,i)=>p.value>chart.points[a].value?i:a,0);
+ const gap=14,bw=Math.min(56,(W-20-gap*(n-1))/n),fitChars=Math.floor((bw+gap)/8);
+ const longest=Math.max(...chart.points.map(p=>p.label.length));
+ if(longest>fitChars){ /* تسميات طويلة: أشرطة أفقية والتسمية يمين الشريط */
+  const rowH=24,H=n*rowH+6,labW=250,barMax=W-labW-60;
+  const svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img","aria-label":chart.title,direction:"ltr"});
+  chart.points.forEach((p,i)=>{const y=i*rowH+4,w=Math.max(2,barMax*p.value/max),x=W-labW-8-w;
+   const lab=p.label.length>34?p.label.slice(0,33)+"…":p.label;
+   svg.append(svgEl("text",{class:"opd-axis",x:W-2,y:y+14,"text-anchor":"start",direction:"rtl"},lab));
+   svg.append(svgEl("rect",{class:i===hi?"opd-bar-hi":"opd-bar",x,y:y+3,width:w,height:rowH-9,rx:3}));
+   svg.append(svgEl("text",{class:"opd-val",x:x-6,y:y+14,"text-anchor":"end"},fmt(p.value)));});
+  return svg;
  }
- function tableLine(row,cols,head=false){
-  if(y>H-150)finish();
-  const {ctx}=obj;ctx.fillStyle=head?"#d5e8ea":(Math.floor(y/54)%2===0?"#f7fafb":"#fff");
-  ctx.fillRect(LEFT,y,W-LEFT*2,53);
-  ctx.fillStyle=head?"#0b515b":"#233e45";ctx.font=(head?"bold ":"")+"22px Tahoma,Arial,sans-serif";
-  const width=(W-LEFT*2)/cols;ctx.textAlign="right";
-  for(let i=0;i<cols;i++){
-   const text=fit((row||[])[i]??"",width-20);
-   ctx.fillText(text,RIGHT-i*width-12,y+27);
+ const H=200,top=30,bottom=26,x0=(W-(bw*n+gap*(n-1)))/2;
+ const svg=svgEl("svg",{viewBox:"0 0 "+W+" "+H,width:W,height:H,role:"img","aria-label":chart.title,direction:"ltr"});
+ chart.points.forEach((p,i)=>{const h=Math.max(2,(H-top-bottom)*p.value/max),x=x0+i*(bw+gap),y=H-bottom-h;
+  svg.append(svgEl("rect",{class:i===hi?"opd-bar-hi":"opd-bar",x,y,width:bw,height:h,rx:3}));
+  svg.append(svgEl("text",{class:"opd-val",x:x+bw/2,y:y-6,"text-anchor":"middle"},fmt(p.value)));
+  svg.append(svgEl("text",{class:"opd-axis",x:x+bw/2,y:H-8,"text-anchor":"middle",direction:"rtl"},p.label));});
+ return svg;
+}
+function sec(title,note){const w=el("div","opd-sec"),row=el("div","opd-sec-row");row.append(el("h2","opd-sec-title",title));if(note)row.append(el("span","opd-sec-note",note));w.append(row,el("div","opd-sig"));return w;}
+function newPage(root,title,period,source){
+ const page=el("section","opd-page"),hd=el("div","opd-hd"),tx=el("div","opd-hd-text");
+ tx.append(el("span","opd-org",ORG),el("h1","opd-title",title),el("span","opd-period",period));hd.append(tx);
+ const body=el("div","opd-page-body"),foot=el("div","opd-page-foot"),ft=el("div","opd-ft");
+ ft.append(el("span","","Prepared by Khalid Rumayh Alrumayh"),el("span","",ddmmyyyy(todayIso())));
+ foot.append(el("span","opd-src",source),el("div","opd-sig"),ft);
+ page.append(hd,el("div","opd-sig opd-sig-strong"),body,foot);root.append(page);return body;
+}
+const over=b=>b.scrollHeight>b.clientHeight+1;
+function buildReport(title,data,period,opts){
+ const root=el("div","opd-report opd-a4");root.setAttribute("dir","rtl");root.setAttribute("aria-hidden","true");
+ root.style.cssText="position:fixed;left:-10000px;top:0;";
+ document.body.append(root);
+ const per=periodText(period),src=opts.source||"المصدر: منصة العيادات الخارجية · أرقام مجمعة دون بيانات المرضى · آخر تحديث "+LRM+ddmmyyyy(todayIso())+LRM;
+ const sum=summaryOf(data,opts);
+ /* الصفحة 1: الملخص التنفيذي */
+ let body=newPage(root,title,per,src);
+ if(sum.kpis.length){const k=el("div","opd-kpis");for(const x of sum.kpis){const c=el("div","opd-kpi"+(x.status?" opd-kpi-"+x.status:""));
+  c.append(el("span","opd-kpi-label",x.label),el("span","opd-kpi-value",x.value));
+  const b=el("span","opd-badge opd-badge-"+(x.status||"none"),x.badge||"بلا مستهدف معتمد");c.append(b);if(x.change)c.append(el("span","opd-kpi-change",x.change));k.append(c);}body.append(k);}
+ if(sum.chart){const box=el("div","opd-box");box.append(sec(sum.chart.title,sum.chart.note),chartSvg(sum.chart));body.append(box);}
+ const pts=el("div","opd-points");pts.append(sec("أهم النقاط"));for(const p of sum.points)pts.append(el("p","",p));body.append(pts);
+ const req=el("div","opd-req");req.append(el("b","","المطلوب: "),document.createTextNode(sum.required));body.append(req);
+ /* الصفحات التشغيلية */
+ body=newPage(root,title,per,src);
+ const tableShell=(s,cont)=>{const t=el("table","opd-table");t.append(el("caption","",s.title+(cont?" (تابع)":"")+" · "+s.rows.length+" صف"));
+  const th=el("thead"),tr=el("tr");for(const h of (s.headers.length?s.headers:["القيمة"]))tr.append(el("th","",h));th.append(tr);t.append(th,el("tbody"));return t;};
+ for(const s of data){
+  let t=tableShell(s,false);body.append(t);
+  if(over(body)&&body.children.length>1){t.remove();body=newPage(root,title,per,src);body.append(t);}
+  const rows=s.rows.length?s.rows:[["لا توجد بيانات"]];
+  for(const r of rows){const tr=el("tr");const cols=Math.max(s.headers.length,1);for(let i=0;i<cols;i++)tr.append(el("td","",fmt((r||[])[i]??"")));
+   t.tBodies[0].append(tr);
+   if(over(body)){tr.remove();
+    if(!t.tBodies[0].rows.length)t.remove();
+    body=newPage(root,title,per,src);t=tableShell(s,true);body.append(t);t.tBodies[0].append(tr);}
   }
-  y+=54;
  }
- for(const section of data){
-  heading(section.title);
-  const headers=section.headers.length?section.headers:["القيمة"];
-  tableLine(headers,headers.length,true);
-  if(!section.rows.length)tableLine(["لا توجد بيانات"],headers.length);
-  for(const row of section.rows){if(y>H-165){finish();heading(section.title+" (تابع)");tableLine(headers,headers.length,true);}
-   tableLine(row,headers.length);
+ const pages=[...root.querySelectorAll(".opd-page")];
+ pages.forEach((p,i)=>{const sp=p.querySelector(".opd-period");sp.textContent=per+" · صفحة "+(i+1)+" من "+pages.length;});
+ return {root,pages};
+}
+/* لون عناصر الرسم يُقرأ من ملف التصميم نفسه ويُثبّت قبل التصوير */
+function pinSvg(doc){for(const n of doc.querySelectorAll(".opd-report svg *")){const cs=doc.defaultView.getComputedStyle(n);
+ n.setAttribute("fill",cs.fill);n.setAttribute("stroke",cs.stroke);if(cs.strokeDasharray&&cs.strokeDasharray!=="none")n.setAttribute("stroke-dasharray",cs.strokeDasharray);
+ if(n.tagName==="text"){n.setAttribute("font-family",cs.fontFamily);n.setAttribute("font-size",cs.fontSize);n.setAttribute("font-weight",cs.fontWeight);}}}
+async function pdf(title,sections,period,opts){
+ const data=checked(sections);opts=opts||{};
+ await ready();
+ const {root,pages:els}=buildReport(title,data,period,opts);
+ const pages=[];
+ try{
+  pinSvg(document);
+  for(const p of els){
+   const canvas=await window.html2canvas(p,{scale:1240/794,backgroundColor:getComputedStyle(p).backgroundColor,logging:false,width:794,height:1123,windowWidth:1100,useCORS:false});
+   const binary=atob(canvas.toDataURL("image/jpeg",0.9).split(",")[1]);const jpg=new Uint8Array(binary.length);
+   for(let k=0;k<binary.length;k++)jpg[k]=binary.charCodeAt(k);
+   pages.push({jpg,width:canvas.width,height:canvas.height});
   }
-  y+=20;
- }
- finish();
+ }finally{root.remove();}
  const objects=new Map(),ids=[];
  objects.set(1,ascii("<< /Type /Catalog /Pages 2 0 R >>"));
  for(let i=0;i<pages.length;i++){
@@ -184,7 +247,8 @@ function pdf(title,sections,period){
  for(let i=1;i<=count;i++)tail+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
  tail+="trailer\n<< /Size "+(count+1)+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
  parts.push(ascii(tail));
- save(concat(parts),filename(title,"pdf"),"application/pdf");
+ save(concat(parts),fileName(title,"pdf"),"application/pdf");
+ return true;
 }
 window.OPDExport={downloadExcel:excel,downloadPDF:pdf,header:ORG,footer:FOOT};
 })();
