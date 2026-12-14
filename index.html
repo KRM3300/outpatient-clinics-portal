@@ -2398,6 +2398,7 @@
             homeCache(accountApproved ? { approved: true } : null);
             render();
             loadHero();
+            vqCount();
             byId("auth-user-status").textContent =
               user.email + " — " + (statusNames[data.status] || data.status);
             byId("auth-rejected").classList.toggle("hidden", data.status !== "rejected");
