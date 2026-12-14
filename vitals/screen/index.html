@@ -25,6 +25,8 @@
       .w { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 2vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
       .w .t { font-size: 3.4vh; color: var(--header-soft); }
       .w .n { font-size: 11vh; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .w.off { opacity: 0.45; }
+      .w .c { font-size: 5vh; font-weight: 600; color: var(--header-soft); }
       .ctl { position: fixed; bottom: 2vh; left: 2vw; display: flex; gap: 8px; }
       .ctl button[aria-pressed="false"] { background: transparent; border: 1px solid var(--header-soft); color: var(--header-soft); }
       .foot { position: fixed; bottom: 1vh; right: 2vw; font-size: 1.6vh; color: var(--header-soft); direction: ltr; }
@@ -95,8 +97,11 @@
             }
             lastKey = key;
           } else L.append(el("div", "لا يوجد نداء الآن", "lbl"));
-          const byW = Object.fromEntries((data.windows || []).map((w) => [w.window, w.num]));
-          $("grid").replaceChildren(...[1, 2, 3, 4].map((n) => { const w = el("div", null, "w"); w.append(el("div", "شباك " + n, "t"), el("div", byW[n] ?? "–", "n")); return w; }));
+          $("grid").replaceChildren(...(data.windows || []).map((x) => {
+            const w = el("div", null, "w" + (x.open ? "" : " off"));
+            w.append(el("div", "شباك " + x.window, "t"), el("div", x.open ? (x.num ?? "–") : "مغلق", x.open ? "n" : "c"));
+            return w;
+          }));
         }
         tick(); setInterval(tick, 3000);
       })();
