@@ -388,7 +388,7 @@
           tiles($("vq-tiles"), [
             ["أخذوا رقم", d.total, q ? "السابقة: " + q.total : ""],
             ["تمت خدمتهم", d.served, q ? "السابقة: " + q.served : ""],
-            ["من جهاز الاستقبال (بدون جوال)", d.kiosk, ""],
+            ["بدون جوال (جهاز الاستقبال أو قسيمة)", d.kiosk, ""],
             ["متوسط الانتظار", d.avg_wait === null ? "—" : d.avg_wait + " دقيقة", ""],
           ]);
           const pq = q ? byName(q.nurses) : null;

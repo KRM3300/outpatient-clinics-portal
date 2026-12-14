@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>إصدار رقم · العلامات الحيوية | العيادات الخارجية</title>
+    <link rel="icon" href="../../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      #issue { width: 100%; min-height: 84px; font-size: 26px; font-weight: 700; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .row button { flex: 1 1 140px; min-height: 46px; }
+      .last { text-align: center; margin-top: 12px; }
+      .last .num { font-size: 64px; font-weight: 700; color: var(--header); line-height: 1.1; }
+      .list { display: flex; flex-wrap: wrap; gap: 6px; }
+      .list button { min-height: 40px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+      /* القسيمة: عرض 80 ملم للطابعة الحرارية، وتظهر في الطباعة فقط */
+      #slip { display: none; }
+      @media print {
+        @page { size: 80mm auto; margin: 0; }
+        body * { visibility: hidden; }
+        body { background: #fff; margin: 0; }
+        #slip, #slip * { visibility: visible; }
+        #slip { display: block; position: absolute; top: 0; left: 0; width: 72mm; padding: 3mm 4mm 6mm; color: #000; text-align: center; font-family: var(--font); }
+        #slip .org { font-size: 11pt; font-weight: 600; }
+        #slip .svc { font-size: 12pt; font-weight: 700; margin-top: 1mm; }
+        #slip .lbl { font-size: 11pt; margin-top: 3mm; }
+        #slip .n { font-size: 60pt; font-weight: 700; line-height: 1; margin: 1mm 0 2mm; }
+        #slip .meta { font-size: 10pt; }
+        #slip .qr { width: 30mm; height: 30mm; margin: 3mm auto 1mm; }
+        #slip .qr svg { width: 100%; height: 100%; }
+        #slip .hint { font-size: 9pt; }
+        #slip .ft { font-size: 7pt; margin-top: 3mm; direction: ltr; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>إصدار رقم · العلامات الحيوية</h1>
+          <p>رقم مطبوع للمراجع بعد تسجيل وصوله (تجربة)</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+
+      <section id="login" class="card hidden">
+        <h2>تسجيل الدخول</h2>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" autocomplete="email" dir="ltr" />
+        <button id="send" type="button">إرسال رمز الدخول</button>
+        <div id="verifyBox" class="hidden">
+          <label for="code" style="margin-top: 16px">رمز التحقق</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr" />
+          <button id="verify" type="button">تحقق</button>
+        </div>
+      </section>
+
+      <section id="noaccess" class="card hidden">
+        <h2>لا توجد صلاحية</h2>
+        <p>هذه الصفحة تحتاج صلاحية «العلامات الحيوية: إصدار رقم»، ويعطيها مدير العيادات الخارجية.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
+          <button id="issue" type="button">إصدار رقم وطباعته</button>
+          <div class="last hidden" id="lastBox" aria-live="polite">
+            <div class="muted">آخر رقم أصدرته</div>
+            <div class="num" id="lastNum"></div>
+            <div class="muted" id="lastMeta"></div>
+          </div>
+          <div class="row"><button id="reprint" class="alt" type="button" disabled>إعادة طباعة آخر رقم</button></div>
+          <p class="muted" style="margin: 10px 0 0">بعد ما تسجّل وصول المراجع، اضغط «إصدار رقم وطباعته» وأعطه القسيمة. القسيمة فيها باركود: إذا كان معه جوال يمسحه ويتابع رقمه ويرن جواله عند النداء.</p>
+        </div>
+        <div class="card">
+          <h3 style="margin: 0 0 8px; font-size: 16px">الأرقام اللي أصدرتها اليوم</h3>
+          <div class="list" id="mine"></div>
+          <p class="muted" style="margin: 8px 0 0">اضغط على رقم لإعادة طباعته.</p>
+        </div>
+      </div>
+    </main>
+
+    <div id="slip" aria-hidden="true">
+      <div class="org">مستشفى الرس العام · العيادات الخارجية</div>
+      <div class="svc">العلامات الحيوية · Vital Signs</div>
+      <div class="lbl">رقمك · Your number</div>
+      <div class="n" id="sNum"></div>
+      <div class="meta" id="sMeta"></div>
+      <div class="qr" id="sQr"></div>
+      <div class="hint">امسح الباركود بجوالك ليرن عند دورك (اختياري)<br />انتظر حتى يظهر رقمك على الشاشة</div>
+      <div class="ft">Prepared by Khalid Rumayh Alrumayh</div>
+    </div>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../../assets/vendor/qrcode-generator-1.4.4.min.js"></script>
+    <script src="../../assets/supabase-2.57.0.js"></script>
+    <script src="../../assets/auth-otp.js?v=8"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const hide = (id, show) => $(id).classList.toggle("hidden", !show);
+        const PATIENT = new URL("../", location.href).href;
+        const time = (iso) => new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+        const date = (iso) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso)).replace(/\//g, "-");
+        let last = null;
+
+        $("send").onclick = async () => {
+          const email = $("email").value.trim();
+          if (!email) return;
+          const { error } = await api.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) return msg(error.message);
+          hide("verifyBox", true); $("code").focus(); msg("تم إرسال رمز التحقق إلى بريدك الإلكتروني.");
+        };
+        $("verify").onclick = async () => {
+          const { error } = await api.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+          if (error) return msg(error.message);
+          msg(""); await load();
+        };
+        $("logout").onclick = async () => { await api.auth.signOut({ scope: "local" }); await load(); };
+
+        function printSlip(t) {
+          $("sNum").textContent = t.num;
+          $("sMeta").textContent = date(t.at) + " · " + time(t.at) + (t.ahead != null ? " · قبلك " + t.ahead : "");
+          const q = qrcode(0, "M");
+          q.addData(PATIENT + "?t=" + encodeURIComponent(t.token) + "&n=" + t.num);
+          q.make();
+          $("sQr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
+          setTimeout(() => window.print(), 50);
+        }
+        function showLast(t) {
+          last = t;
+          $("lastNum").textContent = t.num;
+          $("lastMeta").textContent = "الساعة " + time(t.at) + (t.ahead != null ? " · قبله " + t.ahead : "");
+          hide("lastBox", true); $("reprint").disabled = false;
+        }
+        async function loadMine() {
+          const { data, error } = await api.rpc("opd_vq_my_issued");
+          if (error) return;
+          const box = $("mine"); box.replaceChildren();
+          if (!data.length) { const p = document.createElement("span"); p.className = "muted"; p.textContent = "لا يوجد بعد"; box.append(p); return; }
+          data.forEach((t) => {
+            const b = document.createElement("button"); b.type = "button";
+            b.textContent = t.num + " · " + time(t.at);
+            b.onclick = () => printSlip(t);
+            box.append(b);
+          });
+        }
+        $("issue").onclick = async () => {
+          $("issue").disabled = true; msg("");
+          const { data, error } = await api.rpc("opd_vq_issue");
+          $("issue").disabled = false;
+          if (error) return msg(error.message);
+          showLast(data); printSlip(data); loadMine();
+        };
+        $("reprint").onclick = () => { if (last) printSlip(last); };
+
+        async function load() {
+          const { data } = await api.auth.getUser();
+          const u = data?.user || null;
+          hide("login", !u); hide("app", false); hide("noaccess", false);
+          if (!u) return;
+          const ok = await api.rpc("opd_has_perm", { p: "vq_issue" });
+          if (ok.error) return msg(ok.error.message);
+          if (!ok.data) return hide("noaccess", true);
+          const me = await api.rpc("opd_my_full_name");
+          $("identity").textContent = me.data || u.email;
+          hide("app", true);
+          loadMine();
+        }
+        load();
+        api.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(load, 0); });
+      })();
+    </script>
+    <script src="../../assets/nav-back.js?v=3"></script>
+  </body>
+</html>

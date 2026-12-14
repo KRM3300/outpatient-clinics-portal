@@ -141,3 +141,58 @@ begin
   insert into public.opd_vq_tickets (day, num, source) values (v_day, v_num, v_src) returning token into v_tok;
   return jsonb_build_object('num', v_num, 'token', v_tok, 'day', v_day);
 end $fn$;
+-- العلامات الحيوية: إصدار رقم مطبوع من الاستقبال (14-12-2026)
+do $$
+declare d text;
+begin
+  select pg_get_constraintdef(c.oid) into d from pg_constraint c
+  where c.conname = 'opd_user_perms_perm_check' and c.conrelid = 'public.opd_user_perms'::regclass;
+  if d is not null and position('vq_issue' in d) = 0 and position(']' in d) > 0 then
+    execute 'alter table public.opd_user_perms drop constraint opd_user_perms_perm_check';
+    execute 'alter table public.opd_user_perms add constraint opd_user_perms_perm_check ' || replace(d, ']', ', ''vq_issue''::text]');
+  end if;
+end $$;
+
+alter table public.opd_vq_tickets drop constraint if exists opd_vq_tickets_source_check;
+alter table public.opd_vq_tickets add constraint opd_vq_tickets_source_check check (source in ('phone', 'kiosk', 'reception'));
+alter table public.opd_vq_tickets add column if not exists issued_by text;
+
+-- إصدار رقم من الاستقبال (صلاحية vq_issue): يرجع الرقم والرمز لطباعة القسيمة. لا يقيده وقت الخدمة.
+create or replace function public.opd_vq_issue() returns jsonb
+language plpgsql security definer set search_path = '' as $fn$
+declare v_day date := public.opd_vq_today(); v_num int; v_tok uuid; v_at timestamptz;
+begin
+  if not public.opd_has_perm('vq_issue') then raise exception 'Not authorized'; end if;
+  perform pg_advisory_xact_lock(hashtext('opd_vq_' || v_day::text));
+  select coalesce(max(num), 0) + 1 into v_num from public.opd_vq_tickets where day = v_day;
+  insert into public.opd_vq_tickets (day, num, source, issued_by)
+  values (v_day, v_num, 'reception', coalesce(public.opd_my_full_name(), 'غير مسجل'))
+  returning token, created_at into v_tok, v_at;
+  return jsonb_build_object('num', v_num, 'token', v_tok, 'day', v_day, 'at', v_at,
+    'ahead', (select count(*) from public.opd_vq_tickets where day = v_day and status = 'waiting' and num < v_num));
+end $fn$;
+revoke all on function public.opd_vq_issue() from public, anon;
+grant execute on function public.opd_vq_issue() to authenticated;
+
+-- آخر الأرقام التي أصدرها الموظف اليوم (لإعادة الطباعة)
+create or replace function public.opd_vq_my_issued() returns jsonb
+language plpgsql stable security definer set search_path = '' as $fn$
+begin
+  if not public.opd_has_perm('vq_issue') then raise exception 'Not authorized'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('num', num, 'token', token, 'at', created_at, 'status', status) order by num desc)
+    from (select * from public.opd_vq_tickets where day = public.opd_vq_today() and source = 'reception'
+          and issued_by = public.opd_my_full_name() order by num desc limit 15) s), '[]'::jsonb);
+end $fn$;
+revoke all on function public.opd_vq_my_issued() from public, anon;
+grant execute on function public.opd_vq_my_issued() to authenticated;
+
+-- الإحصائية والإنتاجية: «بدون جوال» = جهاز الاستقبال + قسيمة الاستقبال (source <> 'phone')
+do $$
+declare f text; d text;
+begin
+  foreach f in array array['public.opd_vq_stats(date,date)','public.opd_vq_productivity(date,date)'] loop
+    d := pg_get_functiondef(f::regprocedure);
+    d := replace(d, 'source = ''kiosk''', 'source <> ''phone''');
+    execute d;
+  end loop;
+end $$;

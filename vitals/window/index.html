@@ -118,7 +118,7 @@
             <button id="loadStats" type="button">عرض</button>
           </div>
           <div id="stats"></div>
-          <p class="links muted"><a href="../screen/" target="_blank" rel="noopener">شاشة الصالة</a><a href="../qr/" target="_blank" rel="noopener">ملصق الباركود للطباعة</a><a href="../" target="_blank" rel="noopener">صفحة المراجع</a><a href="../kiosk/" target="_blank" rel="noopener">جهاز الاستقبال</a></p>
+          <p class="links muted"><a href="../screen/" target="_blank" rel="noopener">شاشة الصالة</a><a href="../qr/" target="_blank" rel="noopener">ملصق الباركود للطباعة</a><a href="../" target="_blank" rel="noopener">صفحة المراجع</a><a href="../kiosk/" target="_blank" rel="noopener">جهاز الاستقبال</a><a href="../issue/" target="_blank" rel="noopener">إصدار رقم مطبوع</a></p>
         </div>
       </div>
     </main>
@@ -176,6 +176,7 @@
           if (cur) {
             box.append(el("div", cur.num, "num"), el("div", "نودي قبل " + mins(cur.at) + " دقيقة" + (cur.recalls ? " · أعيد النداء " + cur.recalls : ""), "muted"));
             if (cur.src === "kiosk") box.append(el("div", "أخذ الرقم من جهاز الاستقبال (بدون جوال): ناده بصوتك إذا ما انتبه", "kiosk"));
+            if (cur.src === "reception") box.append(el("div", "قسيمة من الاستقبال: تأكد من الرقم في ورقته، وناده بصوتك إذا ما انتبه", "kiosk"));
           }
           else box.append(el("div", board.waiting.length ? "اضغط «نداء التالي»" : "لا يوجد منتظرين الآن", "empty"));
           $("next").disabled = !win || busy;
@@ -185,7 +186,8 @@
           const wl = $("waitList"); wl.replaceChildren();
           if (!board.waiting.length) wl.append(el("span", "لا يوجد", "muted"));
           board.waiting.forEach((w) => { const m = mins(w.at); const c = el("span", null, "chip" + (m >= 20 ? " old" : "")); c.append(el("b", w.num), el("small", m + " د"));
-          if (w.src === "kiosk") c.append(el("small", "بدون جوال", "kiosk")); wl.append(c); });
+          if (w.src === "kiosk") c.append(el("small", "بدون جوال", "kiosk"));
+          if (w.src === "reception") c.append(el("small", "قسيمة", "kiosk")); wl.append(c); });
           const others = board.called.filter((c) => c.window !== win);
           $("others").textContent = others.length ? others.map((c) => "شباك " + c.window + ": " + c.num + " (" + (c.nurse || "") + ")").join(" · ") : "لا يوجد نداء في الشبابيك الأخرى";
         }
@@ -218,13 +220,13 @@
           if (r1.error || r2.error) return msg((r1.error || r2.error).message);
           const s = r1.data, pr = r2.data;
           const box = $("stats"); box.replaceChildren();
-          box.append(table("الملخص", ["أخذوا رقم", "منهم من جهاز الاستقبال", "تمت خدمتهم", "لم يحضر", "ألغوا", "متوسط الانتظار (د)", "أطول انتظار (د)", "متوسط مدة الخدمة (د)"],
+          box.append(table("الملخص", ["أخذوا رقم", "منهم بدون جوال (جهاز أو قسيمة)", "تمت خدمتهم", "لم يحضر", "ألغوا", "متوسط الانتظار (د)", "أطول انتظار (د)", "متوسط مدة الخدمة (د)"],
             [[s.total, s.kiosk, s.done, s.noshow, s.cancelled, s.avg_wait, s.max_wait, s.avg_service]]));
           box.append(table("إنتاجية الممرضين", ["الاسم", "تمت خدمتهم", "لم يحضر", "ساعات الشباك", "مراجع بالساعة", "متوسط مدة الخدمة (د)", "فراغ والدور فيه منتظرين (د)"],
             pr.nurses.map((x) => [x.name, x.served, x.noshow, x.hours, x.per_hour, x.avg_service, x.idle_min])));
           box.append(table("حسب الشباك", ["الشباك", "تمت خدمتهم"], s.by_window.map((x) => [x.window, x.served])));
           box.append(table("حسب الساعة", ["الساعة", "أخذوا رقم", "متوسط الانتظار (د)"], s.by_hour.map((x) => [x.hour + ":00", x.taken, x.avg_wait])));
-          box.append(table("حسب اليوم", ["اليوم", "أخذوا رقم", "من جهاز الاستقبال", "تمت خدمتهم", "متوسط الانتظار (د)"], s.by_day.map((x) => [x.day.split("-").reverse().join("-"), x.taken, x.kiosk, x.done, x.avg_wait])));
+          box.append(table("حسب اليوم", ["اليوم", "أخذوا رقم", "بدون جوال", "تمت خدمتهم", "متوسط الانتظار (د)"], s.by_day.map((x) => [x.day.split("-").reverse().join("-"), x.taken, x.kiosk, x.done, x.avg_wait])));
         };
 
         async function load() {
