@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>لوحة الانتظار · العلامات الحيوية | العيادات الخارجية</title>
+    <link rel="icon" href="../../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .svc-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+      .svc-head h2 { margin: 0; font-size: 19px; }
+      .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+      .kpi { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-align: center; background: var(--surface); }
+      .kpi b { display: block; font-size: 26px; color: var(--header); font-variant-numeric: tabular-nums; }
+      .kpi span { font-size: 13px; color: var(--ink-soft); }
+      .wins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+      @media (max-width: 720px) { .wins, .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .win { border: 1px solid var(--line); border-top: 4px solid var(--line-strong); border-radius: var(--radius); padding: 12px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+      .win.open { border-top-color: var(--ok-ink); }
+      .win.stuck { border-color: var(--danger); border-top-color: var(--danger); background: #fff6f5; }
+      .win .t { font-weight: 700; font-size: 16px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+      .pill { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 9px; }
+      .pill.on { color: var(--ok-ink); background: var(--ok-bg); }
+      .pill.off { color: var(--wait-ink); background: var(--wait-bg); }
+      .pill.bad { color: #fff; background: var(--danger); }
+      .win .num { font-size: 38px; font-weight: 700; color: var(--header); line-height: 1.1; font-variant-numeric: tabular-nums; }
+      .win .nm { font-size: 14px; }
+      .win button { min-height: 40px; margin-top: 6px; }
+      .links { display: flex; flex-wrap: wrap; gap: 8px; }
+      .links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); text-decoration: none; color: var(--ink); background: var(--surface); }
+      .links a.main { background: var(--action); color: #fff; border-color: transparent; font-weight: 600; }
+      .alert { background: #fdecea; color: var(--danger); border-right: 4px solid var(--danger); border-radius: var(--radius-sm); padding: 10px 12px; font-weight: 600; margin-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>لوحة الانتظار</h1>
+          <p>الشبابيك والمنتظرين لحظياً (تجربة)</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+
+      <section id="login" class="card hidden">
+        <h2>تسجيل الدخول</h2>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" autocomplete="email" dir="ltr" />
+        <button id="send" type="button">إرسال رمز الدخول</button>
+        <div id="verifyBox" class="hidden">
+          <label for="code" style="margin-top: 16px">رمز التحقق</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr" />
+          <button id="verify" type="button">تحقق</button>
+        </div>
+      </section>
+
+      <section id="noaccess" class="card hidden">
+        <h2>لا توجد صلاحية</h2>
+        <p>هذه اللوحة لمن عنده صلاحية من صلاحيات «العلامات الحيوية»، ويعطيها مدير العيادات الخارجية.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="links" id="links"></div>
+        </div>
+        <!-- خدمة انتظار واحدة الآن (العلامات الحيوية)؛ العيادات تنضاف هنا بنفس الشكل متى ما تفعّلت -->
+        <section class="card" aria-live="polite">
+          <div class="svc-head"><h2>العلامات الحيوية</h2><span class="muted" id="upd"></span></div>
+          <div class="kpis">
+            <div class="kpi"><b id="kWait">–</b><span>بالانتظار</span></div>
+            <div class="kpi"><b id="kOld">–</b><span>أقدم انتظار (دقيقة)</span></div>
+            <div class="kpi"><b id="kServed">–</b><span>تمت خدمتهم اليوم</span></div>
+            <div class="kpi"><b id="kAvg">–</b><span>متوسط الانتظار (دقيقة)</span></div>
+          </div>
+          <div id="alerts"></div>
+          <div class="wins" id="wins"></div>
+          <p class="muted" id="rule" style="margin: 10px 0 0"></p>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../../assets/supabase-2.57.0.js"></script>
+    <script src="../../assets/auth-otp.js?v=8"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const hide = (id, show) => $(id).classList.toggle("hidden", !show);
+        const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+        let timer = null, audio = null, stuckSeen = new Set(), isAdmin = false;
+
+        $("send").onclick = async () => {
+          const email = $("email").value.trim();
+          if (!email) return;
+          const { error } = await api.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) return msg(error.message);
+          hide("verifyBox", true); $("code").focus(); msg("تم إرسال رمز التحقق إلى بريدك الإلكتروني.");
+        };
+        $("verify").onclick = async () => {
+          const { error } = await api.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+          if (error) return msg(error.message);
+          msg(""); await load();
+        };
+        document.addEventListener("pointerdown", () => { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }, { once: true });
+        function beep() {
+          if (!audio) return;
+          [0, 0.4].forEach((t) => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 520; o.connect(g); g.connect(audio.destination);
+            g.gain.setValueAtTime(0.0001, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(0.4, audio.currentTime + t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.35); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.4); });
+        }
+
+        function draw(d) {
+          $("kWait").textContent = d.waiting; $("kOld").textContent = d.oldest_wait ?? "–";
+          $("kServed").textContent = d.served; $("kAvg").textContent = d.avg_wait ?? "–";
+          $("upd").textContent = "آخر تحديث " + new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date());
+          $("rule").textContent = "الشباك يصير «متوقف» ويتصعّد للمشرف إذا كان مفتوح والدور فيه منتظرين وما صار عليه أي إجراء " + d.stuck_minutes + " دقيقة.";
+          const al = $("alerts"); al.replaceChildren();
+          const stuck = d.windows.filter((w) => w.stuck);
+          if (!d.windows.some((w) => w.open) && d.waiting > 0) al.append(el("div", "فيه " + d.waiting + " بالانتظار وكل الشبابيك مقفلة", "alert"));
+          stuck.forEach((w) => al.append(el("div", "شباك " + w.window + " متوقف من " + w.idle_min + " دقيقة (" + (w.nurse || "") + ")" + (d.supervisor ? ": تواصل معه أو اقفل الشباك" : ": بلّغ المشرف"), "alert")));
+          const fresh = stuck.filter((w) => !stuckSeen.has(w.window));
+          if (fresh.length && d.supervisor) beep();
+          stuckSeen = new Set(stuck.map((w) => w.window));
+          $("wins").replaceChildren(...d.windows.map((w) => {
+            const c = el("div", null, "win" + (w.open ? " open" : "") + (w.stuck ? " stuck" : ""));
+            const t = el("div", null, "t"); t.append(el("span", "شباك " + w.window), el("span", w.stuck ? "متوقف" : w.open ? "مفتوح" : "مقفل", "pill " + (w.stuck ? "bad" : w.open ? "on" : "off")));
+            c.append(t);
+            if (w.open) {
+              c.append(el("div", w.nurse || "", "nm"));
+              c.append(el("div", w.current ? w.current.num : "–", "num"));
+              c.append(el("div", (w.current ? "عنده الآن · " : "ما عنده أحد · ") + "خدم " + w.served + " اليوم", "muted"));
+              if (w.idle_min >= 5) c.append(el("div", "آخر إجراء قبل " + w.idle_min + " دقيقة", "muted"));
+              if (d.supervisor) {
+                const b = el("button", "قفل الشباك", "alt"); b.type = "button";
+                b.onclick = async () => { const r = await api.rpc("opd_vq_window_close", { p_window: w.window }); if (r.error) msg(r.error.message); refresh(); };
+                c.append(b);
+              }
+            } else c.append(el("div", "خدم " + w.served + " اليوم", "muted"));
+            return c;
+          }));
+        }
+        async function refresh() {
+          const { data, error } = await api.rpc("opd_vq_overview");
+          if (error) return msg("تعذر التحديث: " + error.message);
+          msg(""); draw(data);
+        }
+
+        async function load() {
+          if (timer) clearInterval(timer);
+          const { data } = await api.auth.getUser();
+          const u = data?.user || null;
+          hide("login", !u); hide("app", false); hide("noaccess", false);
+          if (!u) return;
+          const [see, nurse, issue, adm] = await Promise.all([api.rpc("opd_vq_can_see"), api.rpc("opd_has_perm", { p: "vq_nurse" }), api.rpc("opd_has_perm", { p: "vq_issue" }), api.rpc("opd_kpi_is_admin")]);
+          if (see.error) return msg(see.error.message);
+          if (!see.data) return hide("noaccess", true);
+          isAdmin = adm.data === true;
+          const L = $("links"); L.replaceChildren();
+          const link = (txt, href, main) => { const a = el("a", txt, main ? "main" : ""); a.href = href; L.append(a); };
+          if (nurse.data) link("شباكي (فتح الشباك والنداء)", "../window/", true);
+          if (issue.data) link("إصدار رقم مطبوع", "../issue/", !nurse.data);
+          link("شاشة الصالة", "../screen/");
+          if (isAdmin) { link("الإحصائية", "../window/#adminBox"); link("جهاز الاستقبال", "../kiosk/"); link("ملصق الباركود", "../qr/"); }
+          hide("app", true);
+          await refresh();
+          timer = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+        }
+        load();
+        api.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(load, 0); });
+      })();
+    </script>
+    <script src="../../assets/nav-back.js?v=3"></script>
+  </body>
+</html>

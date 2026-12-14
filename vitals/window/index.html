@@ -18,6 +18,10 @@
       .win-pick { display: flex; gap: 8px; flex-wrap: wrap; }
       .win-pick button { flex: 1 1 60px; min-height: 48px; font-size: 17px; white-space: nowrap; padding: 0 6px; }
       .win-pick button[aria-pressed="false"] { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+      .win-pick button { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.3; min-height: 58px; }
+      .win-pick button small { font-size: 12px; font-weight: 500; }
+      .win-pick button:disabled { opacity: 0.75; }
+      .xfer { margin-inline-start: 8px; min-height: 34px; padding: 0 10px; font-size: 13px; }
       .now { text-align: center; }
       .now .num { font-size: 72px; font-weight: 700; color: var(--header); line-height: 1.1; font-variant-numeric: tabular-nums; }
       .now .empty { font-size: 18px; color: var(--ink-soft); padding: 14px 0; }
@@ -81,7 +85,7 @@
       <div id="app" class="hidden">
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
-          <p class="muted" style="margin: 0 0 6px">اختر شباكك:</p>
+          <p class="muted" style="margin: 0 0 6px">افتح شباكك باسمك قبل ما تبدأ، واقفله إذا بتطلع علشان ما يجيك رقم:</p>
           <div class="win-pick" id="winPick"></div>
         </div>
 
@@ -94,7 +98,8 @@
             <button id="noshow" class="alt" type="button">لم يحضر</button>
             <button id="done" class="alt" type="button">تم</button>
           </div>
-          <p class="muted" style="margin: 10px 0 0">«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر.</p>
+          <button id="closeWin" class="alt" type="button" style="width: 100%; margin-top: 10px">قفل الشباك (إذا بتطلع)</button>
+          <p class="muted" style="margin: 10px 0 0">«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر. إذا شباكك مفتوح وما صار عليه إجراء 15 دقيقة والدور فيه منتظرين، يتصعّد للمشرف.</p>
         </div>
 
         <div class="card">
@@ -142,8 +147,7 @@
         const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
         const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
         const mins = (iso) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-        let win = 0, board = null, timer = null, busy = false;
-        try { win = Number(localStorage.getItem("opd_vq_window")) || 0; } catch (e) {}
+        let win = 0, board = null, ov = null, timer = null, busy = false;
 
         $("send").onclick = async () => {
           const email = $("email").value.trim();
@@ -159,10 +163,17 @@
         };
         $("logout").onclick = async () => { await api.auth.signOut({ scope: "local" }); await load(); };
 
+        /* الشبابيك من لوحة المتابعة: المفتوح باسم غيري ما أقدر آخذه، والمقفل أفتحه باسمي */
         function drawPick() {
-          $("winPick").replaceChildren(...[1, 2, 3, 4].map((n) => {
-            const b = el("button", "شباك " + n); b.type = "button"; b.setAttribute("aria-pressed", String(n === win));
-            b.onclick = () => { win = n; try { localStorage.setItem("opd_vq_window", String(n)); } catch (e) {} drawPick(); draw(); };
+          if (!ov) return;
+          const my = ov.windows.find((w) => w.open && w.mine);
+          win = my ? my.window : 0;
+          $("winPick").replaceChildren(...ov.windows.map((w) => {
+            const b = el("button"); b.type = "button";
+            b.append(el("span", "شباك " + w.window), el("small", w.open ? (w.mine ? "شباكك" : w.nurse || "مفتوح") : "مقفل · افتحه"));
+            b.setAttribute("aria-pressed", String(!!(w.open && w.mine)));
+            b.disabled = busy || (w.open && !w.mine);
+            if (!w.open) b.onclick = () => act(() => api.rpc("opd_vq_window_open", { p_window: w.window }));
             return b;
           }));
         }
@@ -170,8 +181,10 @@
 
         function draw() {
           if (!board) return;
+          drawPick();
           const cur = mine();
-          $("nowLabel").textContent = win ? "شباك " + win + " · الرقم الحالي" : "اختر رقم شباكك أولاً";
+          $("nowLabel").textContent = win ? "شباك " + win + " · الرقم الحالي" : "افتح شباكك من فوق أولاً";
+          hide("closeWin", !!win); $("closeWin").disabled = busy;
           const box = $("nowBox"); box.replaceChildren();
           if (cur) {
             box.append(el("div", cur.num, "num"), el("div", "نودي قبل " + mins(cur.at) + " دقيقة" + (cur.recalls ? " · أعيد النداء " + cur.recalls : ""), "muted"));
@@ -188,20 +201,32 @@
           board.waiting.forEach((w) => { const m = mins(w.at); const c = el("span", null, "chip" + (m >= 20 ? " old" : "")); c.append(el("b", w.num), el("small", m + " د"));
           if (w.src === "kiosk") c.append(el("small", "بدون جوال", "kiosk"));
           if (w.src === "reception") c.append(el("small", "قسيمة", "kiosk")); wl.append(c); });
-          const others = board.called.filter((c) => c.window !== win);
-          $("others").textContent = others.length ? others.map((c) => "شباك " + c.window + ": " + c.num + " (" + (c.nurse || "") + ")").join(" · ") : "لا يوجد نداء في الشبابيك الأخرى";
+          /* الشبابيك الأخرى: إذا شباك متوقف وعنده رقم، وأنا فاضي، أحوّله لشباكي */
+          const ob = $("others"); ob.replaceChildren();
+          const others = (ov ? ov.windows : []).filter((w) => w.window !== win && w.open);
+          if (!others.length) ob.textContent = "لا يوجد شبابيك مفتوحة غير شباكك";
+          others.forEach((w) => {
+            const line = el("div", "شباك " + w.window + " (" + (w.nurse || "") + "): " + (w.current ? "عنده " + w.current.num : "فاضي") + (w.stuck ? " · متوقف " + w.idle_min + " د" : ""));
+            if (w.stuck && w.current && win && !cur) {
+              const x = el("button", "حوّله لشباكي", "alt xfer"); x.type = "button";
+              x.onclick = () => act(() => api.rpc("opd_vq_transfer", { p_id: w.current.id, p_to: win }));
+              line.append(x);
+            }
+            ob.append(line);
+          });
         }
 
         async function refresh() {
-          const { data, error } = await api.rpc("opd_vq_board");
-          if (error) return msg("تعذر التحديث: " + error.message);
-          board = data; draw();
+          const [b, o] = await Promise.all([api.rpc("opd_vq_board"), api.rpc("opd_vq_overview")]);
+          if (b.error || o.error) return msg("تعذر التحديث: " + (b.error || o.error).message);
+          board = b.data; ov = o.data; draw();
         }
         async function act(fn) {
           if (busy) return; busy = true; draw();
           try { const { error } = await fn(); if (error) msg(error.message); else msg(""); } finally { busy = false; await refresh(); }
         }
         $("next").onclick = () => act(() => api.rpc("opd_vq_next", { p_window: win }));
+        $("closeWin").onclick = () => { if (win) act(() => api.rpc("opd_vq_window_close", { p_window: win })); };
         $("recall").onclick = () => { const c = mine(); if (c) act(() => api.rpc("opd_vq_act", { p_id: c.id, p_action: "recall" })); };
         $("noshow").onclick = () => { const c = mine(); if (c) act(() => api.rpc("opd_vq_act", { p_id: c.id, p_action: "noshow" })); };
         $("done").onclick = () => { const c = mine(); if (c) act(() => api.rpc("opd_vq_act", { p_id: c.id, p_action: "done" })); };
@@ -239,7 +264,6 @@
           if (ok.error) return msg(ok.error.message);
           if (!ok.data) return hide("noaccess", true);
           hide("app", true);
-          drawPick();
           await refresh();
           $("identity").textContent = (board && board.me) || u.email;
           const adm = await api.rpc("opd_kpi_is_admin");
