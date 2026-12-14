@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co; object-src 'none'; base-uri 'self'" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>شاشة النداء · العلامات الحيوية</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../assets/portal.css?v=5" />
+    <style>
+      html, body { height: 100%; margin: 0; }
+      body { background: var(--header); color: #fff; display: flex; flex-direction: column; }
+      .top { display: flex; justify-content: space-between; align-items: center; padding: 2vh 3vw; }
+      .top h1 { margin: 0; font-size: 4vh; color: #fff; }
+      .top .en { direction: ltr; font-size: 2.4vh; color: var(--header-soft); }
+      .wait { font-size: 3vh; color: var(--header-soft); }
+      .last { margin: 0 3vw; background: var(--surface); color: var(--ink); border-radius: 2vh; padding: 2vh; text-align: center; }
+      .last .lbl { font-size: 3vh; color: var(--ink-soft); }
+      .last .num { font-size: 18vh; font-weight: 700; line-height: 1; color: var(--header); font-variant-numeric: tabular-nums; }
+      .last .to { font-size: 6vh; font-weight: 700; color: var(--ok-ink); }
+      .last.flash { animation: f 1s ease-in-out 4; }
+      @keyframes f { 50% { background: var(--ok-bg); } }
+      .grid { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vh; padding: 2vh 3vw 3vh; }
+      .w { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 2vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      .w .t { font-size: 3.4vh; color: var(--header-soft); }
+      .w .n { font-size: 11vh; font-weight: 700; font-variant-numeric: tabular-nums; }
+      .sound { position: fixed; bottom: 2vh; left: 2vw; }
+      .foot { position: fixed; bottom: 1vh; right: 2vw; font-size: 1.6vh; color: var(--header-soft); direction: ltr; }
+    </style>
+  </head>
+  <body>
+    <div class="top">
+      <div><h1>العلامات الحيوية</h1><div class="en">Vital Signs</div></div>
+      <div class="wait" id="wait"></div>
+    </div>
+    <div class="last" id="last" aria-live="assertive"></div>
+    <div class="grid" id="grid"></div>
+    <button class="sound" id="sound" type="button">تفعيل الصوت</button>
+    <div class="foot">Prepared by Khalid Rumayh Alrumayh</div>
+    <script src="../../assets/supabase-2.57.0.js"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
+        const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+        let audio = null, lastKey = null;
+        $("sound").onclick = () => { try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); $("sound").remove(); } catch (e) {} };
+        function chime() {
+          if (!audio) return;
+          [[660, 0], [880, 0.3]].forEach(([f, t]) => {
+            const o = audio.createOscillator(), g = audio.createGain();
+            o.frequency.value = f; o.connect(g); g.connect(audio.destination);
+            g.gain.setValueAtTime(0.0001, audio.currentTime + t);
+            g.gain.exponentialRampToValueAtTime(0.5, audio.currentTime + t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.5);
+            o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.55);
+          });
+        }
+        async function tick() {
+          const { data, error } = await api.rpc("opd_vq_display");
+          if (error || !data) return;
+          $("wait").textContent = "بالانتظار: " + data.waiting;
+          const L = $("last"); L.replaceChildren();
+          if (data.last) {
+            L.append(el("div", "الرقم", "lbl"), el("div", data.last.num, "num"), el("div", "إلى الشباك " + data.last.window, "to"));
+            const key = data.last.num + "/" + data.last.window + "/" + data.last.recalls + "/" + data.last.at;
+            if (lastKey && key !== lastKey) { L.classList.remove("flash"); void L.offsetWidth; L.classList.add("flash"); chime(); }
+            lastKey = key;
+          } else L.append(el("div", "لا يوجد نداء الآن", "lbl"));
+          const byW = Object.fromEntries((data.windows || []).map((w) => [w.window, w.num]));
+          $("grid").replaceChildren(...[1, 2, 3, 4].map((n) => { const w = el("div", null, "w"); w.append(el("div", "شباك " + n, "t"), el("div", byW[n] ?? "–", "n")); return w; }));
+        }
+        tick(); setInterval(tick, 3000);
+      })();
+    </script>
+  </body>
+</html>
