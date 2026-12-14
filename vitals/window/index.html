@@ -34,6 +34,7 @@
       .chip b, .chip small { display: inline-block; unicode-bidi: isolate; }
       .chip small { color: var(--ink-soft); margin-inline-start: 6px; }
       .chip.old { border-color: var(--danger); }
+      .kiosk { display: inline-block; font-size: 12px; font-weight: 700; color: var(--warn-ink); background: var(--warn-bg); border-radius: 99px; padding: 1px 8px; margin-inline-start: 6px; }
       table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
       table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 6px; text-align: right; }
       table.t th { color: var(--ink-soft); font-weight: 600; }
@@ -117,7 +118,7 @@
             <button id="loadStats" type="button">عرض</button>
           </div>
           <div id="stats"></div>
-          <p class="links muted"><a href="../screen/" target="_blank" rel="noopener">شاشة الصالة</a><a href="../qr/" target="_blank" rel="noopener">ملصق الباركود للطباعة</a><a href="../" target="_blank" rel="noopener">صفحة المراجع</a></p>
+          <p class="links muted"><a href="../screen/" target="_blank" rel="noopener">شاشة الصالة</a><a href="../qr/" target="_blank" rel="noopener">ملصق الباركود للطباعة</a><a href="../" target="_blank" rel="noopener">صفحة المراجع</a><a href="../kiosk/" target="_blank" rel="noopener">جهاز الاستقبال</a></p>
         </div>
       </div>
     </main>
@@ -172,7 +173,10 @@
           const cur = mine();
           $("nowLabel").textContent = win ? "شباك " + win + " · الرقم الحالي" : "اختر رقم شباكك أولاً";
           const box = $("nowBox"); box.replaceChildren();
-          if (cur) { box.append(el("div", cur.num, "num"), el("div", "نودي قبل " + mins(cur.at) + " دقيقة" + (cur.recalls ? " · أعيد النداء " + cur.recalls : ""), "muted")); }
+          if (cur) {
+            box.append(el("div", cur.num, "num"), el("div", "نودي قبل " + mins(cur.at) + " دقيقة" + (cur.recalls ? " · أعيد النداء " + cur.recalls : ""), "muted"));
+            if (cur.src === "kiosk") box.append(el("div", "أخذ الرقم من جهاز الاستقبال (بدون جوال): ناده بصوتك إذا ما انتبه", "kiosk"));
+          }
           else box.append(el("div", board.waiting.length ? "اضغط «نداء التالي»" : "لا يوجد منتظرين الآن", "empty"));
           $("next").disabled = !win || busy;
           ["recall", "noshow", "done"].forEach((id) => ($(id).disabled = !cur || busy));
@@ -180,7 +184,8 @@
           $("kAvg").textContent = board.avg_wait ?? "–";
           const wl = $("waitList"); wl.replaceChildren();
           if (!board.waiting.length) wl.append(el("span", "لا يوجد", "muted"));
-          board.waiting.forEach((w) => { const m = mins(w.at); const c = el("span", null, "chip" + (m >= 20 ? " old" : "")); c.append(el("b", w.num), el("small", m + " د")); wl.append(c); });
+          board.waiting.forEach((w) => { const m = mins(w.at); const c = el("span", null, "chip" + (m >= 20 ? " old" : "")); c.append(el("b", w.num), el("small", m + " د"));
+          if (w.src === "kiosk") c.append(el("small", "بدون جوال", "kiosk")); wl.append(c); });
           const others = board.called.filter((c) => c.window !== win);
           $("others").textContent = others.length ? others.map((c) => "شباك " + c.window + ": " + c.num + " (" + (c.nurse || "") + ")").join(" · ") : "لا يوجد نداء في الشبابيك الأخرى";
         }
@@ -209,15 +214,17 @@
           w.append(t); return w;
         }
         $("loadStats").onclick = async () => {
-          const { data: s, error } = await api.rpc("opd_vq_stats", { p_from: $("from").value, p_to: $("to").value });
-          if (error) return msg(error.message);
+          const [r1, r2] = await Promise.all([api.rpc("opd_vq_stats", { p_from: $("from").value, p_to: $("to").value }), api.rpc("opd_vq_productivity", { p_from: $("from").value, p_to: $("to").value })]);
+          if (r1.error || r2.error) return msg((r1.error || r2.error).message);
+          const s = r1.data, pr = r2.data;
           const box = $("stats"); box.replaceChildren();
-          box.append(table("الملخص", ["أخذوا رقم", "تمت خدمتهم", "لم يحضر", "ألغوا", "متوسط الانتظار (د)", "أطول انتظار (د)", "متوسط مدة الخدمة (د)"],
-            [[s.total, s.done, s.noshow, s.cancelled, s.avg_wait, s.max_wait, s.avg_service]]));
-          box.append(table("حسب الممرض/ة", ["الاسم", "تمت خدمتهم", "لم يحضر", "متوسط مدة الخدمة (د)"], s.by_nurse.map((x) => [x.nurse, x.served, x.noshow, x.avg_service])));
+          box.append(table("الملخص", ["أخذوا رقم", "منهم من جهاز الاستقبال", "تمت خدمتهم", "لم يحضر", "ألغوا", "متوسط الانتظار (د)", "أطول انتظار (د)", "متوسط مدة الخدمة (د)"],
+            [[s.total, s.kiosk, s.done, s.noshow, s.cancelled, s.avg_wait, s.max_wait, s.avg_service]]));
+          box.append(table("إنتاجية الممرضين", ["الاسم", "تمت خدمتهم", "لم يحضر", "ساعات الشباك", "مراجع بالساعة", "متوسط مدة الخدمة (د)", "فراغ والدور فيه منتظرين (د)"],
+            pr.nurses.map((x) => [x.name, x.served, x.noshow, x.hours, x.per_hour, x.avg_service, x.idle_min])));
           box.append(table("حسب الشباك", ["الشباك", "تمت خدمتهم"], s.by_window.map((x) => [x.window, x.served])));
           box.append(table("حسب الساعة", ["الساعة", "أخذوا رقم", "متوسط الانتظار (د)"], s.by_hour.map((x) => [x.hour + ":00", x.taken, x.avg_wait])));
-          box.append(table("حسب اليوم", ["اليوم", "أخذوا رقم", "تمت خدمتهم", "متوسط الانتظار (د)"], s.by_day.map((x) => [x.day.split("-").reverse().join("-"), x.taken, x.done, x.avg_wait])));
+          box.append(table("حسب اليوم", ["اليوم", "أخذوا رقم", "من جهاز الاستقبال", "تمت خدمتهم", "متوسط الانتظار (د)"], s.by_day.map((x) => [x.day.split("-").reverse().join("-"), x.taken, x.kiosk, x.done, x.avg_wait])));
         };
 
         async function load() {
