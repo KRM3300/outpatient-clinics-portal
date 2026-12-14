@@ -11,7 +11,9 @@
     <style>
       html, body { height: 100%; margin: 0; }
       body { background: var(--header); color: #fff; display: flex; flex-direction: column; }
-      .top { display: flex; justify-content: space-between; align-items: center; padding: 2vh 3vw; }
+      .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 2vh 3vw; }
+      .vq-back { color: var(--header-soft); font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+      .vq-back svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 2; }
       .top h1 { margin: 0; font-size: 4vh; color: #fff; }
       .top .en { direction: ltr; font-size: 2.4vh; color: var(--header-soft); }
       .wait { font-size: 3vh; color: var(--header-soft); }
@@ -27,19 +29,24 @@
       .w .n { font-size: 11vh; font-weight: 700; font-variant-numeric: tabular-nums; }
       .w.off { opacity: 0.45; }
       .w .c { font-size: 5vh; font-weight: 600; color: var(--header-soft); }
-      .ctl { position: fixed; bottom: 2vh; left: 2vw; display: flex; gap: 8px; }
+      .ctl { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 0 3vw 1vh; }
       .ctl button[aria-pressed="false"] { background: transparent; border: 1px solid var(--header-soft); color: var(--header-soft); }
-      .foot { position: fixed; bottom: 1vh; right: 2vw; font-size: 1.6vh; color: var(--header-soft); direction: ltr; }
+      .foot { text-align: center; padding: 0 3vw 1.5vh; font-size: 12px; color: var(--header-soft); direction: ltr; }
+      /* الجوال أو الشاشة الطولية: الشبابيك 2×2 والأرقام بحجم مناسب */
+      @media (orientation: portrait), (max-width: 700px) {
+        .grid { grid-template-columns: repeat(2, 1fr); }
+        .w .n { font-size: 9vh; } .w .c { font-size: 3.4vh; } .last .num { font-size: 12vh; } .last .to { font-size: 4vh; }
+      }
     </style>
   </head>
   <body>
     <div class="top">
       <div><h1>العلامات الحيوية</h1><div class="en">Vital Signs</div></div>
-      <div class="wait" id="wait"></div>
+      <div style="text-align: left"><div class="wait" id="wait"></div><a class="back vq-back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a></div>
     </div>
     <div class="last" id="last" aria-live="assertive"></div>
     <div class="grid" id="grid"></div>
-    <div class="ctl"><button id="sound" type="button" aria-pressed="false">التنبيه الصوتي</button><button id="voice" type="button" aria-pressed="false">النطق بالرقم</button></div>
+    <div class="ctl" id="ctl"><button id="sound" type="button" aria-pressed="false">التنبيه الصوتي</button><button id="voice" type="button" aria-pressed="false">النطق بالرقم</button></div>
     <div class="foot">Prepared by Khalid Rumayh Alrumayh</div>
     <script src="../../assets/supabase-2.57.0.js"></script>
     <script>
@@ -106,5 +113,6 @@
         tick(); setInterval(tick, 3000);
       })();
     </script>
+    <script src="../../assets/nav-back.js?v=3"></script>
   </body>
 </html>

@@ -18,7 +18,12 @@
       main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px; }
       .box { width: 100%; max-width: 560px; text-align: center; }
       #take { width: 100%; min-height: 38vh; font-size: clamp(30px, 7vw, 52px); font-weight: 700; border-radius: 22px; }
-      #take small { display: block; font-size: 0.45em; font-weight: 500; margin-top: 8px; }
+      #take { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+      #take small { display: block; font-size: 0.45em; font-weight: 500; margin-top: 8px; color: #fff; opacity: 0.9; }
+      .top { position: relative; overflow: hidden; }
+      .top h1 { clear: both; }
+      .vq-back { position: static; transform: none; float: left; margin: -8px -4px 0 0; color: var(--header-soft); font-size: 13px; text-decoration: none; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; }
+      .vq-back svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; }
       .ticket { background: var(--surface); border: 3px solid var(--header); border-radius: 22px; padding: 24px 16px; }
       .ticket .lbl { font-size: 22px; color: var(--ink-soft); }
       .ticket .num { font-size: clamp(110px, 30vw, 200px); line-height: 1; font-weight: 700; color: var(--header); font-variant-numeric: tabular-nums; }
@@ -29,7 +34,7 @@
     </style>
   </head>
   <body>
-    <div class="top"><h1>العلامات الحيوية · رقم الانتظار</h1><div class="en">Vital Signs · Waiting number</div></div>
+    <div class="top"><a class="back vq-back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>المنصة</span></a><h1>العلامات الحيوية · رقم الانتظار</h1><div class="en">Vital Signs · Waiting number</div></div>
     <main>
       <div class="box">
         <button id="take" type="button">خذ رقم<small>Get a number</small></button>
@@ -61,5 +66,6 @@
         $("ticket").onclick = () => { clearTimeout(back); reset(); };
       })();
     </script>
+    <script src="../../assets/nav-back.js?v=3"></script>
   </body>
 </html>

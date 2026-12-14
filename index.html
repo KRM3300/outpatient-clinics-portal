@@ -756,16 +756,6 @@
           <p class="desc">التعليمات والتعاميم التشغيلية، جداول الأطباء، والأدلة والخدمات المعتمدة للموظفين.</p>
           <a class="go" href="https://krm3300.github.io/opd-smart-guide/" rel="noopener noreferrer">فتح الخدمة</a>
         </article>
-        <article class="tile" data-group="trial" data-perm="vq_issue" data-search="إصدار رقم العلامات الحيوية طباعة قسيمة استقبال تسجيل وصول طابعة حرارية">
-          <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9V3h12v6" /><rect x="3" y="9" width="18" height="8" rx="2" /><path d="M6 14h12v7H6z" /></svg></span>
-          <div class="tile-top">
-            <h3>إصدار رقم العلامات الحيوية</h3>
-            <span class="state">تجربة</span>
-          </div>
-          <div class="en">Issue Vital Signs Number</div>
-          <p class="desc">لموظف الاستقبال: بعد تسجيل وصول المراجع يطبع له رقم الانتظار على الطابعة الحرارية، والقسيمة فيها باركود يتابع به رقمه من جواله.</p>
-          <a class="go" href="./vitals/issue/">فتح الخدمة</a>
-        </article>
         <article class="tile" id="vq-tile" data-group="trial" data-perm="vq_nurse vq_supervise vq_issue" data-search="العلامات الحيوية لوحة الانتظار شباك النداء رقم انتظار تفويج باركود تمريض">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6" /></svg></span>
           <div class="tile-top">
@@ -773,7 +763,7 @@
             <span class="state">تجربة</span>
           </div>
           <div class="en">Vital Signs Queue</div>
-          <p class="desc">لوحة الانتظار: كم واحد ينتظر، والشبابيك الأربعة (مفتوح أو مقفل، ومن فيه، وكم خدم)، وتصعيد الشباك المتوقف للمشرف. ومنها شباك النداء للممرض/ة.</p>
+          <p class="desc">لوحة الانتظار: كم واحد ينتظر، والشبابيك الأربعة وكم خدم كل شباك. ومنها شباك النداء للممرض/ة، وإصدار الرقم المطبوع للاستقبال.</p>
           <a class="go" href="./vitals/board/">فتح الخدمة</a>
         </article>
         <article class="tile" data-group="active" data-search="أرقام تواصل الأطباء جوال الأطباء هواتف الأطباء أرقام الأطباء اتصال واتساب">
@@ -1064,7 +1054,7 @@
         const CAT_OF = {
           "صفحتي": "day", "المهام": "day", "بوابة المتدرب": "day", "مستنداتي": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
           "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt",
-          "تنسيق العمليات": "pt", "برنامج الخلوع الولادية": "pt", "العلامات الحيوية": "pt", "إصدار رقم العلامات الحيوية": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
+          "تنسيق العمليات": "pt", "برنامج الخلوع الولادية": "pt", "العلامات الحيوية": "pt" "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
           "الأداء والمؤشرات": "data", "تقييم الأداء": "data", "إنتاجية الموظفين": "data", "رضا المريض": "data",
         };
         const CAT_ORDER = ["day", "pt", "data", "ref"];
