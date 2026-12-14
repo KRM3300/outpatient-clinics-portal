@@ -73,6 +73,7 @@
       </div>
     </footer>
 
+    <script src="../assets/vq-sound.js?v=1"></script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script>
       (() => {
@@ -91,18 +92,9 @@
         function save(t) { try { t ? localStorage.setItem(KEY, JSON.stringify(t)) : localStorage.removeItem(KEY); } catch (e) {} }
 
         /* صوت التنبيه: يتفعّل من ضغطة المراجع على «خذ رقم» */
-        function initAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
-        function beep() {
-          if (!audio) return;
-          [0, 0.35, 0.7].forEach((t) => {
-            const o = audio.createOscillator(), g = audio.createGain();
-            o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
-            g.gain.setValueAtTime(0.0001, audio.currentTime + t);
-            g.gain.exponentialRampToValueAtTime(0.4, audio.currentTime + t + 0.02);
-            g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.28);
-            o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.3);
-          });
-        }
+        let chimeCode = "dingdong";
+        function initAudio() { audio = VQSound.unlock(); }
+        function beep() { VQSound.play(chimeCode); setTimeout(() => VQSound.play(chimeCode), 1500); }
         async function keepAwake() { try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => (wake = null)); } } catch (e) {} }
 
         function render(s) {
@@ -174,6 +166,7 @@
           save({ token: qp.get("t"), num: Number(qp.get("n")) || "", day: today() });
           history.replaceState(null, "", location.pathname);
         }
+        VQSound.load(api).then((c) => (chimeCode = c));
         ticket = load();
         if (ticket) { show("ticketBox", true); start(); } else show("takeBox", true);
       })();

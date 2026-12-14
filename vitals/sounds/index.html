@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>صوت التنبيه · العلامات الحيوية | العيادات الخارجية</title>
+    <link rel="icon" href="../../assets/favicon.png" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .snd { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; padding: 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin-bottom: 8px; }
+      .snd.on { border-color: var(--ok-ink); background: var(--ok-bg); }
+      .snd b { font-size: 16px; }
+      .snd button { min-height: 44px; }
+      .tag { font-size: 12px; font-weight: 700; color: var(--ok-ink); margin-inline-start: 8px; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>صوت التنبيه</h1>
+          <p>استمع للنغمات واعتمد وحدة لشاشة الصالة وجوالات المراجعين</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للوحة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="noaccess" class="card hidden"><h2>للمدير فقط</h2><p>اعتماد صوت التنبيه من صلاحية مدير النظام. سجّل الدخول من المنصة أولاً.</p></section>
+      <section id="app" class="card hidden">
+        <p class="muted" style="margin-top: 0">اضغط «استمع» لكل نغمة، ثم «اعتماد» على اللي تعجبك. تتطبق على شاشة الصالة وجوال المراجع عند النداء. ارفع صوت الجهاز قبل التجربة.</p>
+        <div id="list"></div>
+      </section>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr"><span>Prepared by</span><strong>Khalid Rumayh Alrumayh</strong><span>Information Systems Specialist</span></div>
+    </footer>
+    <script src="../../assets/vq-sound.js?v=1"></script>
+    <script src="../../assets/supabase-2.57.0.js"></script>
+    <script src="../../assets/auth-otp.js?v=8"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+        let current = "dingdong";
+        function draw() {
+          $("list").replaceChildren(...Object.entries(VQSound.list).map(([code, c]) => {
+            const row = el("div", null, "snd" + (code === current ? " on" : ""));
+            const nm = el("b", c.name); if (code === current) nm.append(el("span", "المعتمدة", "tag"));
+            const play = el("button", "استمع", "alt"); play.type = "button"; play.onclick = () => VQSound.play(code);
+            const ok = el("button", code === current ? "معتمدة" : "اعتماد"); ok.type = "button"; ok.disabled = code === current;
+            ok.onclick = async () => { const r = await api.rpc("opd_vq_set_chime", { p_chime: code }); if (r.error) return msg(r.error.message); current = code; msg("تم اعتماد «" + c.name + "». الشاشات المفتوحة تاخذها بعد التحديث."); draw(); };
+            row.append(nm, play, ok); return row;
+          }));
+        }
+        (async () => {
+          const adm = await api.rpc("opd_kpi_is_admin");
+          if (adm.data !== true) return $("noaccess").classList.remove("hidden");
+          current = await VQSound.load(api);
+          $("app").classList.remove("hidden"); draw();
+        })();
+      })();
+    </script>
+    <script src="../../assets/nav-back.js?v=3"></script>
+  </body>
+</html>

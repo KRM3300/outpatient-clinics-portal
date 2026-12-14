@@ -185,7 +185,7 @@
           if (nurse.data) link("شباكي (فتح الشباك والنداء)", "../window/", true);
           if (issue.data) link("إصدار رقم مطبوع", "../issue/", !nurse.data);
           link("شاشة الصالة", "../screen/");
-          if (isAdmin) { link("الإحصائية", "../window/#adminBox"); link("جهاز الاستقبال", "../kiosk/"); link("ملصق الباركود", "../qr/"); }
+          if (isAdmin) { link("الإحصائية", "../window/#adminBox"); link("جهاز الاستقبال", "../kiosk/"); link("ملصق الباركود", "../qr/"); link("صوت التنبيه", "../sounds/"); }
           hide("app", true);
           await refresh();
           timer = setInterval(() => { if (!document.hidden) refresh(); }, 5000);
