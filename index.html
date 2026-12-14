@@ -756,6 +756,16 @@
           <p class="desc">التعليمات والتعاميم التشغيلية، جداول الأطباء، والأدلة والخدمات المعتمدة للموظفين.</p>
           <a class="go" href="https://krm3300.github.io/opd-smart-guide/" rel="noopener noreferrer">فتح الخدمة</a>
         </article>
+        <article class="tile" data-group="trial" data-perm="vq_nurse" data-search="العلامات الحيوية شباك النداء رقم انتظار تفويج باركود تمريض">
+          <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6" /></svg></span>
+          <div class="tile-top">
+            <h3>العلامات الحيوية</h3>
+            <span class="state">تجربة</span>
+          </div>
+          <div class="en">Vital Signs Queue</div>
+          <p class="desc">المراجع يمسح الباركود ويأخذ رقماً على جواله، والممرضة في الشباك تنادي «التالي». يسجّل وقت الانتظار ومدة الخدمة.</p>
+          <a class="go" href="./vitals/window/">فتح الخدمة</a>
+        </article>
         <article class="tile" data-group="active" data-search="أرقام تواصل الأطباء جوال الأطباء هواتف الأطباء أرقام الأطباء اتصال واتساب">
           <span class="tile-ico"
             ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
@@ -1033,6 +1043,7 @@
           filter = "all",
           isAdmin = false,
           isTrainee = false,
+          userPerms = new Set(),
           accountApproved = false;
         const serviceStatus = { emergency: "trial", followup: "trial" };
         function searchText(value) {
@@ -1043,7 +1054,7 @@
         const CAT_OF = {
           "صفحتي": "day", "المهام": "day", "بوابة المتدرب": "day", "مستنداتي": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
           "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt",
-          "تنسيق العمليات": "pt", "برنامج الخلوع الولادية": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
+          "تنسيق العمليات": "pt", "برنامج الخلوع الولادية": "pt", "العلامات الحيوية": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
           "الأداء والمؤشرات": "data", "تقييم الأداء": "data", "إنتاجية الموظفين": "data", "رضا المريض": "data",
         };
         const CAT_ORDER = ["day", "pt", "data", "ref"];
@@ -1063,7 +1074,9 @@
             const trial = t.dataset.group === "trial",
               approved = t.dataset.group === "active",
               previewRole = isAdmin ? view.value : null,
-              allowed = (isAdmin ? previewRole === "admin" || (!trial && previewRole !== "guest") : !trial && (!approved || accountApproved)) &&
+              /* خدمة بصلاحية (data-perm): تظهر للمدير، ولمن أعطاه المدير الصلاحية ولو كانت تجربة */
+              permOk = !t.dataset.perm || (accountApproved && userPerms.has(t.dataset.perm)),
+              allowed = (isAdmin ? previewRole === "admin" || (!trial && previewRole !== "guest") : (!trial || permOk) && (!approved || accountApproved) && permOk) &&
                 (!t.dataset.trainee || isAdmin || isTrainee);
             if (allowed) catHas[t.dataset.cat] = true;
             const ok =
@@ -1681,6 +1694,7 @@
           await api.auth.signOut({ scope: "local" });
           currentUser = null;
           isAdmin = false;
+          userPerms = new Set();
           accountApproved = false;
           viewWrap.classList.add("hidden");
           view.value = "admin";
@@ -1737,6 +1751,7 @@
           ["تنسيق العمليات", "ops_handle", "معالجة الطلبات", "تأجيل وإلغاء العمليات وحجز البرامج وسجل رسائل العمليات (فيها بيانات مرضى)"],
           ["تنسيق العمليات", "ops_supervisor", "مشرف", "المعالجة + تعديل الملاحظات الجاهزة", true],
           ["تنسيق العمليات", "prog_register", "برنامج الخلوع الولادية: تسجيل وتوثيق", "يدخل صفحة برنامج الخلوع فقط: يسجّل المريض في القائمة ويوثّق حالته بعد عيادة الاستشاري، ولا يشوف طلبات تنسيق العمليات (فيها بيانات مرضى)"],
+          ["العلامات الحيوية", "vq_nurse", "شباك النداء", "ينادي أرقام المراجعين في شبابيك العلامات الحيوية (1–4) ويسجّل «تم» أو «لم يحضر». الأرقام بدون أسماء مرضى", true],
           ["المهام وقوائم التحقق", "tasks_manage", "مشرف", "يكلّف أي موظف بمهام، ويدير قوائم التحقق وأحداث التقويم ويتابع الإنجاز", true],
         ];
         const PERM_NAME = Object.fromEntries(PERMS.map((p) => [p[1], p[0] + ": " + p[2]]));
@@ -1858,6 +1873,8 @@
             api.from("opd_perm_requests").select("perms,status,created_at,rejection_reason,decision_note").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(1),
           ]);
           const mine = (p.data || []).map((x) => x.perm);
+          userPerms = new Set(mine);
+          render();
           const last = r.data?.[0];
           const add = (tag, text, cls) => {
             const e = document.createElement(tag);

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>رقم الانتظار · العلامات الحيوية | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .q-wrap { max-width: 460px; margin: 0 auto; }
+      .q-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 22px 18px; text-align: center; }
+      .q-en { color: var(--ink-soft); font-size: 14px; direction: ltr; }
+      .q-take { width: 100%; min-height: 64px; font-size: 21px; font-weight: 700; margin-top: 14px; }
+      .q-label { color: var(--ink-soft); font-size: 15px; margin: 0; }
+      .q-num { font-size: 88px; line-height: 1.05; font-weight: 700; color: var(--header); font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+      .q-state { font-size: 19px; font-weight: 600; margin: 6px 0; }
+      .q-called { background: var(--ok-bg); border: 2px solid var(--ok-ink); border-radius: var(--radius); padding: 16px 12px; margin: 10px 0; }
+      .q-called .big { font-size: 28px; font-weight: 700; color: var(--ok-ink); }
+      .q-called.flash { animation: q-flash 1s ease-in-out 3; }
+      @keyframes q-flash { 50% { background: #c8ebd8; } }
+      @media (prefers-reduced-motion: reduce) { .q-called.flash { animation: none; } }
+      .q-note { color: var(--ink-soft); font-size: 14px; margin: 12px 0 0; }
+      .q-small { margin-top: 18px; }
+      .q-small button { min-height: 44px; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">مستشفى الرس العام · العيادات الخارجية</span>
+          <h1>العلامات الحيوية</h1>
+          <p>رقم الانتظار · Waiting number</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div class="q-wrap">
+        <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+
+        <section id="takeBox" class="q-card hidden">
+          <p class="q-state">خذ رقمك وانتظر النداء على جوالك</p>
+          <p class="q-en">Take your number and wait to be called on your phone</p>
+          <button id="take" class="q-take" type="button">خذ رقم<br /><small style="font-size:15px;font-weight:500">Get a number</small></button>
+          <p class="q-note">ما نطلب اسمك ولا رقم هويتك. خلّ هذي الصفحة مفتوحة وصوت الجوال شغّال.</p>
+          <p class="q-en">No name or ID needed. Keep this page open with sound on.</p>
+        </section>
+
+        <section id="ticketBox" class="q-card hidden" aria-live="assertive">
+          <p class="q-label">رقمك · Your number</p>
+          <div id="num" class="q-num"></div>
+          <div id="state"></div>
+          <p class="q-note">خلّ الصفحة مفتوحة، ولما يجي دورك يرن الجوال ويطلع لك رقم الشباك.</p>
+          <p class="q-en">Keep this page open. Your phone will ring with the window number.</p>
+          <div class="q-small"><button id="cancel" class="alt" type="button">إلغاء رقمي (Cancel)</button></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
+        const KEY = "opd_vq_ticket";
+        const msg = (t) => ($("message").textContent = t || "");
+        const show = (id, on) => $(id).classList.toggle("hidden", !on);
+        const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
+        let ticket = null, last = null, timer = null, audio = null, wake = null;
+
+        function load() {
+          try { const t = JSON.parse(localStorage.getItem(KEY) || "null"); if (t && t.day === today()) return t; } catch (e) {}
+          return null;
+        }
+        function save(t) { try { t ? localStorage.setItem(KEY, JSON.stringify(t)) : localStorage.removeItem(KEY); } catch (e) {} }
+
+        /* صوت التنبيه: يتفعّل من ضغطة المراجع على «خذ رقم» */
+        function initAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
+        function beep() {
+          if (!audio) return;
+          [0, 0.35, 0.7].forEach((t) => {
+            const o = audio.createOscillator(), g = audio.createGain();
+            o.frequency.value = 880; o.connect(g); g.connect(audio.destination);
+            g.gain.setValueAtTime(0.0001, audio.currentTime + t);
+            g.gain.exponentialRampToValueAtTime(0.4, audio.currentTime + t + 0.02);
+            g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.28);
+            o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.3);
+          });
+        }
+        async function keepAwake() { try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => (wake = null)); } } catch (e) {} }
+
+        function render(s) {
+          const box = $("state");
+          box.replaceChildren();
+          const p = (txt, cls) => { const e = document.createElement("p"); e.className = cls || "q-state"; e.textContent = txt; box.append(e); return e; };
+          $("num").textContent = ticket.num;
+          show("cancel", s.status === "waiting");
+          if (s.status === "waiting") {
+            p(s.ahead === 0 ? "أنت التالي" : "قبلك " + s.ahead + (s.ahead > 10 ? " مراجع" : s.ahead > 2 ? " مراجعين" : " مراجع"));
+            p(s.ahead === 0 ? "You are next" : s.ahead + " ahead of you", "q-en");
+            document.title = "رقمك " + ticket.num + " · بالانتظار";
+          } else if (s.status === "called") {
+            const c = document.createElement("div");
+            c.className = "q-called";
+            const b = document.createElement("div"); b.className = "big"; b.textContent = "تفضّل إلى الشباك " + s.window;
+            const e = document.createElement("div"); e.className = "q-en"; e.textContent = "Please go to window " + s.window;
+            c.append(b, e); box.append(c);
+            const key = s.status + s.window + "/" + s.recalls;
+            if (last !== key) { c.classList.add("flash"); beep(); try { navigator.vibrate && navigator.vibrate([500, 200, 500, 200, 500]); } catch (er) {} }
+            document.title = "دورك الآن · شباك " + s.window;
+          } else if (s.status === "done") {
+            p("انتهت خدمتك عند العلامات الحيوية، شكراً لك"); p("Done, thank you", "q-en");
+            stop(); save(null);
+          } else if (s.status === "noshow") {
+            p("فات دورك. راجع شباك العلامات الحيوية أو خذ رقماً جديداً"); p("You missed your turn. Please see the nurse or take a new number", "q-en");
+            stop(); save(null); show("takeBox", true);
+          } else {
+            p("تم إلغاء الرقم"); stop(); save(null); show("takeBox", true); show("ticketBox", false);
+          }
+          last = s.status + s.window + "/" + s.recalls;
+        }
+
+        async function poll() {
+          if (!ticket) return;
+          const { data, error } = await api.rpc("opd_vq_status", { p_token: ticket.token });
+          if (error) return msg("تعذر التحديث، تأكد من الإنترنت");
+          msg("");
+          if (!data) { save(null); ticket = null; stop(); show("ticketBox", false); show("takeBox", true); return; }
+          render(data);
+        }
+        function start() { stop(); poll(); timer = setInterval(poll, 5000); keepAwake(); }
+        function stop() { if (timer) clearInterval(timer); timer = null; }
+
+        $("take").onclick = async () => {
+          initAudio();
+          $("take").disabled = true; msg("");
+          const { data, error } = await api.rpc("opd_vq_take");
+          $("take").disabled = false;
+          if (error) return msg(error.message);
+          ticket = { token: data.token, num: data.num, day: data.day };
+          save(ticket);
+          show("takeBox", false); show("ticketBox", true);
+          start();
+        };
+        $("cancel").onclick = async () => {
+          if (!ticket) return;
+          await api.rpc("opd_vq_cancel", { p_token: ticket.token });
+          save(null); ticket = null; stop();
+          show("ticketBox", false); show("takeBox", true);
+          msg("تم إلغاء الرقم");
+        };
+        document.addEventListener("visibilitychange", () => { if (!document.hidden && ticket) { initAudio(); start(); } });
+        document.addEventListener("pointerdown", initAudio, { once: true });
+
+        ticket = load();
+        if (ticket) { show("ticketBox", true); start(); } else show("takeBox", true);
+      })();
+    </script>
+  </body>
+</html>
