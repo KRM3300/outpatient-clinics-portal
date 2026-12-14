@@ -25,7 +25,8 @@
       .w { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 2vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
       .w .t { font-size: 3.4vh; color: var(--header-soft); }
       .w .n { font-size: 11vh; font-weight: 700; font-variant-numeric: tabular-nums; }
-      .sound { position: fixed; bottom: 2vh; left: 2vw; }
+      .ctl { position: fixed; bottom: 2vh; left: 2vw; display: flex; gap: 8px; }
+      .ctl button[aria-pressed="false"] { background: transparent; border: 1px solid var(--header-soft); color: var(--header-soft); }
       .foot { position: fixed; bottom: 1vh; right: 2vw; font-size: 1.6vh; color: var(--header-soft); direction: ltr; }
     </style>
   </head>
@@ -36,7 +37,7 @@
     </div>
     <div class="last" id="last" aria-live="assertive"></div>
     <div class="grid" id="grid"></div>
-    <button class="sound" id="sound" type="button">تفعيل الصوت</button>
+    <div class="ctl"><button id="sound" type="button" aria-pressed="false">التنبيه الصوتي</button><button id="voice" type="button" aria-pressed="false">النطق بالرقم</button></div>
     <div class="foot">Prepared by Khalid Rumayh Alrumayh</div>
     <script src="../../assets/supabase-2.57.0.js"></script>
     <script>
@@ -45,7 +46,29 @@
         const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
         const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
         let audio = null, lastKey = null;
-        $("sound").onclick = () => { try { audio = new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); $("sound").remove(); } catch (e) {} };
+        /* التنبيه والنطق: يشغّلهما ويطفيهما الموظف حسب إمكانية الجهاز، والجهاز يتذكر الاختيار (يحتاج ضغطة بعد فتح الصفحة لأن المتصفح يمنع الصوت التلقائي) */
+        const pref = (k) => { try { return localStorage.getItem("opd_vq_" + k) === "1"; } catch (e) { return false; } };
+        const setPref = (k, v) => { try { localStorage.setItem("opd_vq_" + k, v ? "1" : "0"); } catch (e) {} };
+        let soundOn = false, voiceOn = false;
+        function paint() { $("sound").setAttribute("aria-pressed", String(soundOn)); $("voice").setAttribute("aria-pressed", String(voiceOn));
+          $("sound").textContent = "التنبيه الصوتي: " + (soundOn ? "يعمل" : "متوقف"); $("voice").textContent = "النطق بالرقم: " + (voiceOn ? "يعمل" : "متوقف"); }
+        function unlock() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) {} }
+        $("sound").onclick = () => { soundOn = !soundOn; setPref("sound", soundOn); if (soundOn) unlock(); paint(); };
+        $("voice").onclick = () => { voiceOn = !voiceOn; setPref("voice", voiceOn); if (voiceOn) speak("تم تشغيل النطق"); paint(); };
+        /* الاختيار المحفوظ يرجع بعد أول ضغطة على الشاشة */
+        const want = { sound: pref("sound"), voice: pref("voice") };
+        document.addEventListener("pointerdown", () => { if (want.sound && !soundOn) { soundOn = true; unlock(); } if (want.voice) voiceOn = true; paint(); }, { once: true });
+        paint();
+        function speak(text) {
+          try {
+            if (!("speechSynthesis" in window)) return;
+            const u = new SpeechSynthesisUtterance(text);
+            u.lang = "ar-SA"; u.rate = 0.9;
+            const v = speechSynthesis.getVoices().find((x) => /^ar/i.test(x.lang));
+            if (v) u.voice = v;
+            speechSynthesis.cancel(); speechSynthesis.speak(u);
+          } catch (e) {}
+        }
         function chime() {
           if (!audio) return;
           [[660, 0], [880, 0.3]].forEach(([f, t]) => {
@@ -65,7 +88,11 @@
           if (data.last) {
             L.append(el("div", "الرقم", "lbl"), el("div", data.last.num, "num"), el("div", "إلى الشباك " + data.last.window, "to"));
             const key = data.last.num + "/" + data.last.window + "/" + data.last.recalls + "/" + data.last.at;
-            if (lastKey && key !== lastKey) { L.classList.remove("flash"); void L.offsetWidth; L.classList.add("flash"); chime(); }
+            if (lastKey && key !== lastKey) {
+              L.classList.remove("flash"); void L.offsetWidth; L.classList.add("flash");
+              if (soundOn) chime();
+              if (voiceOn) setTimeout(() => speak("الرقم " + data.last.num + "، إلى الشباك " + data.last.window), soundOn ? 900 : 0);
+            }
             lastKey = key;
           } else L.append(el("div", "لا يوجد نداء الآن", "lbl"));
           const byW = Object.fromEntries((data.windows || []).map((w) => [w.window, w.num]));

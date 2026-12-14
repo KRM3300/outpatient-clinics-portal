@@ -130,6 +130,14 @@
           <div class="tw"><table class="recs" id="nc-table"></table></div>
         </section>
 
+        <section class="card hidden" id="vq-sec">
+          <h2>العلامات الحيوية (تجربة)</h2>
+          <div class="tiles" id="vq-tiles"></div>
+          <h3>إنتاجية الممرضين في شبابيك العلامات الحيوية</h3>
+          <div class="tw"><table class="recs" id="vq-table"></table></div>
+          <p class="muted">ساعات الشباك: من أول نداء إلى آخر إنهاء في كل يوم. الفراغ: الوقت بين إنهاء مراجع ونداء التالي والدور فيه منتظرين.</p>
+        </section>
+
         <section class="card">
           <h2>تنسيق العمليات</h2>
           <div class="tiles" id="ops-tiles"></div>
@@ -265,6 +273,7 @@
           msg("");
           draw(cur.data || {}, cmp ? prev.data || {} : null);
           drawOps(my);
+          drawVq(my, cmp ? pFrom : null, pTo);
         }
 
         const byName = (list) => new Map((list || []).map((r) => [r.name, r]));
@@ -363,6 +372,31 @@
             $("nc-table"),
             ["الموظف", "عدد التقارير"],
             (c.nc || []).map((r) => [r.name, [node("span", String(r.total)), pn && delta(r.total, pn.get(r.name)?.total || 0)]]),
+          );
+        }
+
+        /* العلامات الحيوية: يظهر القسم فقط إذا فيه أرقام في الفترة */
+        async function drawVq(my, pFrom, pTo) {
+          const [c, p] = await Promise.all([
+            api.rpc("opd_vq_productivity", { p_from: st.from, p_to: st.to }),
+            pFrom ? api.rpc("opd_vq_productivity", { p_from: pFrom, p_to: pTo }) : Promise.resolve({ data: null }),
+          ]);
+          if (my !== seq) return;
+          const d = c.data, q = p.data;
+          hide("vq-sec", !!d && !c.error && (d.total > 0 || (q && q.total > 0)));
+          if (!d || c.error) return;
+          tiles($("vq-tiles"), [
+            ["أخذوا رقم", d.total, q ? "السابقة: " + q.total : ""],
+            ["تمت خدمتهم", d.served, q ? "السابقة: " + q.served : ""],
+            ["من جهاز الاستقبال (بدون جوال)", d.kiosk, ""],
+            ["متوسط الانتظار", d.avg_wait === null ? "—" : d.avg_wait + " دقيقة", ""],
+          ]);
+          const pq = q ? byName(q.nurses) : null;
+          table(
+            $("vq-table"),
+            ["الممرض/ة", "تمت خدمتهم", "لم يحضر", "ساعات الشباك", "مراجع بالساعة", "متوسط مدة الخدمة", "فراغ والدور فيه منتظرين"],
+            d.nurses.map((r) => [r.name, [node("span", String(r.served)), pq && delta(r.served, pq.get(r.name)?.served || 0)], r.noshow, r.hours ?? "—", r.per_hour ?? "—",
+              r.avg_service === null ? "—" : r.avg_service + " د", r.idle_min + " د"]),
           );
         }
 
