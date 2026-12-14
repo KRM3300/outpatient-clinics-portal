@@ -111,3 +111,33 @@ begin
                'avg_wait', round(avg(extract(epoch from called_at - created_at)) filter (where called_at is not null) / 60.0, 1)) x
         from public.opd_vq_tickets where day between p_from and p_to group by day) s), '[]'::jsonb));
 end $fn$;
+
+-- ===== ساعات أخذ الرقم (14-12-2026): إعداد واحد يغيّره المدير بدون تعديل كود =====
+-- الآن: بدون تقييد (للتجربة). عند التشغيل: update public.opd_vq_settings set enforce_hours = true; (من 7 ص إلى 7 م)
+create table if not exists public.opd_vq_settings (
+  id smallint primary key default 1 check (id = 1),
+  enforce_hours boolean not null default false,
+  open_hour smallint not null default 7,
+  close_hour smallint not null default 19
+);
+insert into public.opd_vq_settings (id) values (1) on conflict (id) do nothing;
+alter table public.opd_vq_settings enable row level security;
+revoke all on table public.opd_vq_settings from public, anon, authenticated;
+
+create or replace function public.opd_vq_take(p_source text default 'phone') returns jsonb
+language plpgsql security definer set search_path = '' as $fn$
+declare v_day date := public.opd_vq_today(); v_h int := extract(hour from now() at time zone 'Asia/Riyadh'); v_num int; v_tok uuid;
+  v_src text := case when p_source = 'kiosk' then 'kiosk' else 'phone' end; s public.opd_vq_settings;
+begin
+  select * into s from public.opd_vq_settings where id = 1;
+  if s.enforce_hours and (v_h < s.open_hour or v_h >= s.close_hour) then
+    raise exception 'الخدمة متاحة من % صباحاً إلى % مساءً', s.open_hour, s.close_hour - 12;
+  end if;
+  if (select count(*) from public.opd_vq_tickets where created_at > now() - interval '1 minute') >= 40 then
+    raise exception 'ضغط عالٍ على الخدمة، حاول بعد دقيقة';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('opd_vq_' || v_day::text));
+  select coalesce(max(num), 0) + 1 into v_num from public.opd_vq_tickets where day = v_day;
+  insert into public.opd_vq_tickets (day, num, source) values (v_day, v_num, v_src) returning token into v_tok;
+  return jsonb_build_object('num', v_num, 'token', v_tok, 'day', v_day);
+end $fn$;
