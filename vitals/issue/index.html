@@ -36,6 +36,7 @@
         #slip .lbl { font-size: 9pt; }
         #slip .n { font-size: 56pt; font-weight: 700; line-height: 1; }
         #slip .two { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+        #slip .two.one { grid-template-columns: 1fr; }
         #slip .two div { border: 1.5px solid #000; border-radius: 2mm; padding: 1mm; font-size: 8.5pt; }
         #slip .two b { display: block; font-size: 13pt; }
         #slip .win { font-size: 9pt; margin-top: 2mm; }
@@ -92,7 +93,7 @@
             <div class="muted" id="lastMeta"></div>
           </div>
           <div class="row"><button id="reprint" class="alt" type="button" disabled>إعادة طباعة آخر رقم</button></div>
-          <p class="muted" style="margin: 10px 0 0">بعد ما تسجّل وصول المراجع، اضغط «إصدار رقم وطباعته» وأعطه القسيمة. فيها رقمه وكم قبله والانتظار المتوقع، وباركود خاص برقمه: إذا مسحه بجواله يتنبه عند دوره.</p>
+          <p class="muted" style="margin: 10px 0 0">بعد ما تسجّل وصول المراجع، اضغط «إصدار رقم وطباعته» وأعطه القسيمة. فيها رقمه وكم قبله، وباركود خاص برقمه: إذا مسحه بجواله يتنبه عند دوره.</p>
         </div>
         <div class="card">
           <h3 style="margin: 0 0 8px; font-size: 16px">الأرقام اللي أصدرتها اليوم</h3>
@@ -107,7 +108,7 @@
       <div class="org">مستشفى الرس العام · العيادات الخارجية</div>
       <div class="svc">العلامات الحيوية</div>
       <div class="nbox"><div class="lbl">رقمك</div><div class="n" id="sNum"></div></div>
-      <div class="two"><div>قبلك<b id="sAhead"></b></div><div>الانتظار المتوقع<b id="sEst"></b></div></div>
+      <div class="two one"><div>قبلك<b id="sAhead"></b></div></div>
       <div class="win">الشباك: يظهر على الشاشة عند النداء</div>
       <hr />
       <div class="txt">بعد الانتهاء من العلامات الحيوية توجّه لعيادتك، وانتظر حتى يتم نداؤك حسب موعدك.</div>
@@ -159,7 +160,6 @@
         function printSlip(t) {
           $("sNum").textContent = t.num;
           $("sAhead").textContent = t.ahead != null ? t.ahead : "–";
-          $("sEst").textContent = t.est != null ? (t.est <= 1 ? "دقيقة" : t.est + " د") : "–";
           $("sMeta").textContent = date(t.at) + " · " + time(t.at);
           const q = qrcode(0, "M");
           q.addData(PATIENT + "?t=" + encodeURIComponent(t.token) + "&n=" + t.num);
