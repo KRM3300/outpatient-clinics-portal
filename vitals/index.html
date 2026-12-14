@@ -168,6 +168,12 @@
         document.addEventListener("visibilitychange", () => { if (!document.hidden && ticket) { initAudio(); start(); } });
         document.addEventListener("pointerdown", initAudio, { once: true });
 
+        /* القادم من باركود القسيمة المطبوعة: يتابع نفس الرقم */
+        const qp = new URLSearchParams(location.search);
+        if (qp.get("t") && /^[0-9a-f-]{36}$/i.test(qp.get("t"))) {
+          save({ token: qp.get("t"), num: Number(qp.get("n")) || "", day: today() });
+          history.replaceState(null, "", location.pathname);
+        }
         ticket = load();
         if (ticket) { show("ticketBox", true); start(); } else show("takeBox", true);
       })();
