@@ -222,7 +222,7 @@ function emailError_(source, filename, details) {
 /* ===== جدول أطباء العيادات (بديل مهمة الخميس) =====
    يقرأ Weekly OPD Schedule: الصف 2 تواريخ الأسبوع، و15 عموداً تبدأ من عمود Sunday = 5 أيام × 3 فترات، A رقم الغرفة (مدمج أحياناً)، B العيادة.
    الإجازة من تبويب Doctors' Leaves for Clinic Closure فقط (الصفوف اللي «هل تم إقفال الجدول بالنظام» = تم)،
-   مطابقة بالرقم الوظيفي: Staff Names (Schedule Name → Full Name + Employee No). لون الخلية وملاحظتها لا يُعتمد عليهما. */
+   مطابقة بالرقم الوظيفي: Staff Names (Schedule Name → Full Name + Employee No). الإجازة لا تُؤخذ من لون الخلية؛ اللون يُقرأ فقط للفرز (برتقالي داخلي، سماوي خارجي). */
 function buildSchedule_() {
   DRIVE_SYNC_LAST_SOURCE = 'clinic_schedule';
   const ss = SpreadsheetApp.openById(DRIVE_SYNC.SCHEDULE_ID);
@@ -234,7 +234,11 @@ function buildSchedule_() {
   };
   const clean = v => String(v == null ? '' : v).trim();
   const emp = v => clean(v).replace(/\D/g, '').replace(/^0+/, '');
-  const V = byGid(DRIVE_SYNC.SCHEDULE_GID).getDataRange().getDisplayValues();
+  const schRange = byGid(DRIVE_SYNC.SCHEDULE_GID).getDataRange();
+  const V = schRange.getDisplayValues();
+  // لون الخلية: البرتقالي = فرز داخلي، السماوي = فرز خارجي (قاعدة الشيت كله). باقي الألوان لا تُقرأ.
+  const BG = schRange.getBackgrounds();
+  const TRIAGE = { '#ff9900': 'internal', '#9fc5e8': 'external' };
   // أعمدة الأيام تُحدد من صف العناوين (الأحد = بداية 15 عموداً: 5 أيام × 3 فترات)
   const head = (V[0] || []).map(clean);
   const sun = head.findIndex(x => /^sunday$/i.test(x)), thu = head.findIndex(x => /^thursday$/i.test(x));
@@ -277,6 +281,7 @@ function buildSchedule_() {
     return uniq.length === 1 ? uniq[0].v : null;
   };
   const doctorOf = (name, clinic) => {
+    name = String(name).replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); // «Dr. X (فرز)» = نفس الطبيب
     const k = name.toLowerCase();
     return exact[k + '|' + clinic.toLowerCase()] || family[k + '|' + fam(clinic)] || byName[k] || byTokens(name, clinic) || null;
   };
@@ -314,6 +319,8 @@ function buildSchedule_() {
       if (!name || /^available$/i.test(name)) continue;
       const day = Math.floor((c - sun) / 3), period = (c - sun) % 3, date = WEEK[day];
       const x = { name, clinic, room, day, period, date, leave: false };
+      const tri = TRIAGE[String((BG[r] || [])[c] || '').toLowerCase()];
+      if (tri) x.triage = tri;
       const d = doctorOf(name, clinic);
       if (d) x.fullName = d.full;
       if (d && d.emp) {
