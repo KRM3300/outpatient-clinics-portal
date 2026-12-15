@@ -4,6 +4,7 @@
 // - ops_supervisor: تعديل الملاحظات الجاهزة
 // - prod_view أو مشاهد المؤشرات: الإحصائية فقط (لصفحتي الإنتاجية والمؤشرات)
 // - برنامج الخلوع الولادية (ddh*): prog_register أو ops_handle أو ops_supervisor (9 ديسمبر 2026)
+// - تعديل بيانات مريض الخلوع وحذفه (ddhEdit / ddhDelete): ops_handle أو ops_supervisor فقط (15 ديسمبر 2026)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = {
@@ -13,7 +14,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["opsList", "opsUpdate", "opsMsg", "opsSearch", "opsStats", "opsNotesSave", "ddhList", "ddhCheck", "ddhRegister", "ddhCase"];
+const ACTIONS = ["opsList", "opsUpdate", "opsMsg", "opsSearch", "opsStats", "opsNotesSave", "ddhList", "ddhCheck", "ddhRegister", "ddhCase", "ddhEdit", "ddhDelete"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 function serviceKey(): string {
   try {
@@ -52,6 +53,9 @@ Deno.serve(async (req) => {
     if (!prod && !kpi) return json({ ok: false, error: "not_authorized" }, 403);
     statsOnly = !prod; // مشاهد المؤشرات بدون صلاحية الإنتاجية: بدون أسماء الموظفين
   }
+  if ((action === "ddhEdit" || action === "ddhDelete") && !staff) {
+    return json({ ok: false, error: "تعديل بيانات المريض وحذفه لمنسق العمليات فقط" }, 403);
+  }
   if (action === "opsNotesSave" && !sup) return json({ ok: false, error: "تعديل الملاحظات لمشرف تنسيق العمليات فقط" }, 403);
 
   const who = await sb.auth.getUser();
@@ -78,6 +82,7 @@ Deno.serve(async (req) => {
     catch { return json({ ok: false, error: "رد غير متوقع من سكربت الشيت (" + r.status + ")" }, 502); }
     if (out && out.ok && out.data) {
       out.data.sup = sup;
+      if (ddh) out.data.canEdit = staff;
       if (statsOnly) delete out.data.employees;
     }
     return json(out);

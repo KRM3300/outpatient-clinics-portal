@@ -35,6 +35,12 @@
       .reqs { font-size: 13px; color: var(--ink-soft); margin-top: 4px; }
       .empty { color: var(--ink-soft); padding: 10px 0; }
       h3 { margin: 18px 0 6px; font-size: 16px; }
+      .tools2 { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+      .tools2 button { margin: 0; min-height: 44px; }
+      button.danger-btn { background: #fff; color: var(--danger); border: 1px solid #e7a29a; }
+      .edit { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafcfd; }
+      .edit input { margin-bottom: 8px; }
+      .simw { margin: 6px 0 0; padding: 6px 10px; font-size: 13.5px; line-height: 1.7; }
       @media (max-width: 680px) { .grid2, .act { grid-template-columns: 1fr; } }
     </style>
   </head>
@@ -239,9 +245,10 @@
           if (!/^[12]\d{9}$/.test(nid)) return showCheck("danger", "رقم الهوية غير صحيح.");
           showCheck("muted", "جاري التحقق من القائمة…");
           try {
-            const c = await call({ action: "ddhCheck", nid });
+            const c = await call({ action: "ddhCheck", nid, name: $("rName").value, mobile: digits($("rMobile").value), dob: $("rDob").value });
             if (digits($("rNid").value) !== nid) return;
             checked = { nid, ...c };
+            if (!c.found && c.similar && c.similar.length) return showCheck("warn", "انتبه: " + simText(c.similar) + ". إذا هو نفس المريض لا تسجّله، واطلب من منسق العمليات تعديل رقم هويته.");
             if (!c.found) return showCheck("ok", "غير مسجّل في قائمة البرنامج. أكمل البيانات وسجّله.");
             if (c.closed) {
               hide("rReasonBox", true);
@@ -250,7 +257,9 @@
             showCheck("warn", c.name + " مسجّل في القائمة برقم " + c.firstRef + " منذ " + fmt(c.firstTs).split(", ")[0] + ". حالته: " + c.caseStatus + (c.count > 1 ? " · عدد الطلبات " + c.count : "") + ". لا يُسجَّل مرة ثانية.");
           } catch (e) { showCheck("danger", e.message); }
         }
+        const simText = (list) => list.map((x) => (x.sameName ? "نفس الاسم «" + x.name + "»" : "نفس الجوال وتاريخ الميلاد لـ «" + x.name + "»") + " مسجّل برقم هوية " + x.nid).join("، ");
         $("rNid").addEventListener("input", () => { dirty = true; checkNid(); });
+        ["rName", "rMobile", "rDob"].forEach((id) => $(id).addEventListener("change", () => { if (digits($("rNid").value).length === 10) checkNid(); }));
         ["rName", "rMobile", "rDob", "rFile", "rNote", "rReason"].forEach((id) => $(id).addEventListener("input", () => (dirty = true)));
         $("regForm").onsubmit = async (e) => {
           e.preventDefault();
@@ -267,7 +276,14 @@
           if (checked && checked.nid === v.nid && checked.closed && !v.reason) return fail("rReason", "اكتب سبب إعادة التسجيل.");
           $("rSave").disabled = true; msg("جاري التسجيل…");
           try {
-            const r = await call({ action: "ddhRegister", ...v });
+            let r;
+            try { r = await call({ action: "ddhRegister", ...v, confirmSimilar: false }); }
+            catch (err) {
+              if (!/^يوجد في القائمة/.test(err.message)) throw err;
+              showCheck("warn", err.message + ".");
+              if (!confirm(err.message + ".\n\nهل هو مريض مختلف وتبي تكمل التسجيل؟")) { msg("لم يُسجَّل المريض."); return; }
+              r = await call({ action: "ddhRegister", ...v, confirmSimilar: true });
+            }
             $("regForm").reset(); hide("rCheck", false); hide("rReasonBox", false); checked = null; dirty = false;
             await refresh(false);
             msg("تم تسجيل المريض في القائمة برقم " + r.ref + ". يظهر الطلب للمنسق في «تنسيق العمليات» للجدولة ورسالة الموعد.");
@@ -327,6 +343,7 @@
           it.append(head);
           it.append(meta([["الهوية", p.nid], ["الجوال", p.mobile], ["الميلاد", p.dob], ["الملف", p.fileNo], ["أول تسجيل", fmt(p.firstTs).split(", ")[0]], ["رقم الطلب", p.requests[0].ref]]));
           if (p.requests.length > 1) it.append(node("div", "الطلبات: " + p.requests.map((r) => r.ref + " " + fmt(r.ts).split(", ")[0] + (r.status ? " (" + r.status + ")" : " (معلق)")).join(" · "), "reqs"));
+          if (p.similar && p.similar.length) it.append(node("div", "اسم مكرر؟ " + simText(p.similar) + ". " + (data.canEdit ? "إذا نفس المريض احذف السجل الخاطئ أو عدّله." : "بلّغ منسق العمليات يراجعه."), "chk warn simw"));
           if (p.caseBy) it.append(node("div", "آخر توثيق: " + p.caseBy + (p.caseAt ? " · " + fmt(p.caseAt) : "") + (p.caseNote ? " · " + p.caseNote : ""), "muted"));
           const act = node("div", null, "act");
           const st = node("select"); st.setAttribute("aria-label", "حالة البرنامج");
@@ -348,9 +365,89 @@
           };
           act.append(st, nt, sv);
           it.append(act);
+          if (data.canEdit) it.append(editTools(p));
           return it;
         }
 
+        /* ===== تعديل البيانات والحذف: منسق العمليات ===== */
+        function field(label, value, attrs) {
+          const w = node("div"), id = "f" + Math.random().toString(36).slice(2, 8);
+          const l = node("label", label); l.htmlFor = id;
+          const i = node("input"); i.id = id; i.value = value || ""; i.autocomplete = "off";
+          Object.assign(i, attrs || {});
+          i.oninput = () => (dirty = true);
+          w.append(l, i);
+          return [w, i];
+        }
+        function editTools(p) {
+          const box = node("div");
+          const bar = node("div", null, "tools2");
+          const eb = node("button", "تعديل البيانات", "alt"); eb.type = "button";
+          const db = node("button", "حذف من القائمة", "danger-btn"); db.type = "button";
+          bar.append(eb, db);
+          const pane = node("div", null, "edit hidden");
+          box.append(bar, pane);
+          const close = () => { pane.classList.add("hidden"); pane.replaceChildren(); dirty = false; };
+          eb.onclick = () => {
+            if (!pane.classList.contains("hidden") && pane.dataset.mode === "edit") return close();
+            pane.replaceChildren(); pane.dataset.mode = "edit"; pane.classList.remove("hidden");
+            pane.append(node("strong", "تعديل بيانات " + p.name));
+            const g = node("div", null, "grid2");
+            const [w1, nid] = field("رقم الهوية", p.nid, { inputMode: "numeric", maxLength: 10, dir: "ltr" });
+            const [w2, nm] = field("الاسم الثلاثي", p.name, { maxLength: 120 });
+            const [w3, mo] = field("رقم الجوال", p.mobile, { inputMode: "tel", maxLength: 10, dir: "ltr" });
+            const [w4, dob] = field("تاريخ الميلاد", p.dob, { dir: "ltr" });
+            const [w5, fl] = field("رقم الملف (اختياري)", p.fileNo, { inputMode: "numeric", maxLength: 12, dir: "ltr" });
+            const [w6, rs] = field("سبب التعديل (اختياري)", "", { maxLength: 200 });
+            g.append(w1, w2, w3, w4, w5, w6);
+            const b = node("div", null, "tools2");
+            const save = node("button", "حفظ التعديل"); save.type = "button";
+            const cancel = node("button", "إلغاء", "alt"); cancel.type = "button"; cancel.onclick = close;
+            b.append(save, cancel);
+            pane.append(g, b);
+            nid.focus();
+            save.onclick = async () => {
+              const v = { nid: p.nid, newNid: digits(nid.value), name: nm.value.replace(/\s+/g, " ").trim(), mobile: digits(mo.value), dob: dob.value.trim(), fileNo: digits(fl.value), reason: rs.value.trim() };
+              if (!/^[12]\d{9}$/.test(v.newNid)) { nid.focus(); return msg("رقم الهوية غير صحيح."); }
+              if (v.name.split(" ").length < 3) { nm.focus(); return msg("اكتب الاسم ثلاثياً على الأقل."); }
+              if (!/^05\d{8}$/.test(v.mobile)) { mo.focus(); return msg("رقم الجوال غير صحيح (05XXXXXXXX)."); }
+              if (!/\d{4}/.test(digits(v.dob))) { dob.focus(); return msg("تاريخ الميلاد غير صحيح."); }
+              save.disabled = true; msg("جاري حفظ التعديل…");
+              try {
+                const r = await call({ action: "ddhEdit", ...v });
+                dirty = false;
+                await refresh(false);
+                msg("تم تعديل بيانات " + v.name + " (" + r.changed.join("، ") + ").");
+              } catch (e) { msg(e.message); save.disabled = false; }
+            };
+          };
+          db.onclick = () => {
+            if (!pane.classList.contains("hidden") && pane.dataset.mode === "del") return close();
+            pane.replaceChildren(); pane.dataset.mode = "del"; pane.classList.remove("hidden");
+            pane.append(node("strong", "حذف " + p.name + " من القائمة"));
+            pane.append(node("p", "يختفي من القائمة والأعداد، وطلبه المعلق في «تنسيق العمليات» يُقفل بدون رسالة للمراجع. السجل يبقى في الشيت مع السبب واسمك.", "muted"));
+            const [w, rs] = field("سبب الحذف", "", { maxLength: 200, placeholder: "مثال: إدخال خاطئ، مكرر برقم هوية آخر" });
+            const b = node("div", null, "tools2");
+            const go = node("button", "تأكيد الحذف", "danger-btn"); go.type = "button";
+            const cancel = node("button", "إلغاء", "alt"); cancel.type = "button"; cancel.onclick = close;
+            b.append(go, cancel);
+            pane.append(w, b);
+            rs.focus();
+            go.onclick = async () => {
+              const reason = rs.value.trim();
+              if (reason.length < 3) { rs.focus(); return msg("اكتب سبب الحذف."); }
+              if (!confirm("حذف " + p.name + " (هوية " + p.nid + ") من قائمة البرنامج؟")) return;
+              go.disabled = true; msg("جاري الحذف…");
+              try {
+                await call({ action: "ddhDelete", nid: p.nid, reason });
+                dirty = false;
+                await refresh(false);
+                msg("تم حذف " + p.name + " من القائمة.");
+              } catch (e) { msg(e.message); go.disabled = false; }
+            };
+          };
+          return box;
+        }
         api.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_OUT") location.reload(); });
         start();
       })();
