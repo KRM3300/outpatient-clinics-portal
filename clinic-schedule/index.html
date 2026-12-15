@@ -45,6 +45,12 @@
       .pill.now { background: var(--ok-bg); color: var(--ok-ink); border-color: #b6dfc5; }
       .slot.onleave .doc { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: rgba(122, 81, 0, 0.5); }
       .slot.isnow { background: #f2faf5; }
+      .pill.tri-in { background: #fff1dc; color: #7a4100; border-color: #ffb547; }
+      .pill.tri-ex { background: #e4f1fb; color: #1b5580; border-color: #9fc5e8; }
+      .slot.tri-in, .wk td .d.tri-in { border-inline-start: 4px solid #ff9900; background: #fff8ee; }
+      .slot.tri-ex, .wk td .d.tri-ex { border-inline-start: 4px solid #6fa8d6; background: #f1f8fd; }
+      .wk td .d.tri-in, .wk td .d.tri-ex { padding: 4px 6px; border-radius: 6px; }
+      .legend { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; font-size: 13px; }
       .leaves li { margin-bottom: 6px; }
       .leaves { padding-inline-start: 18px; margin: 6px 0 0; }
       .wk { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
@@ -133,6 +139,7 @@
               <button type="button" id="vWeek" data-t="vWeek">الأسبوع</button>
             </div>
           </div>
+          <div class="legend hidden" id="legend"></div>
         </section>
 
         <section id="results"></section>
@@ -186,7 +193,7 @@
             vClinic: "حسب العيادة", vWeek: "الأسبوع", leavesTitle: "إجازات هذا الأسبوع", lang: "English",
             search: "ابحث بالطبيب أو التخصص أو رقم الغرفة", allClinics: "كل التخصصات", allDays: "كل الأيام", today: "اليوم",
             days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"], period: ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"],
-            week: (a, b) => "أسبوع " + a + " إلى " + b, count: (n) => n + " فترة", room: "غرفة", noRoom: "الغرفة غير محددة", onLeave: "في إجازة", until: "حتى", now: "الآن",
+            week: (a, b) => "أسبوع " + a + " إلى " + b, count: (n) => n + " فترة", room: "غرفة", noRoom: "الغرفة غير محددة", onLeave: "في إجازة", until: "حتى", now: "الآن", triIn: "فرز داخلي", triEx: "فرز خارجي", legend: "الألوان:",
             empty: "ما فيه نتائج. جرّب كلمة ثانية أو اختر «كل الأيام».", noLeaves: "ما فيه إجازات هذا الأسبوع.", pickClinic: "اختر تخصصاً من القائمة لعرض أسبوعه كاملاً.",
             loadErr: "تعذّر تحميل الجدول. تأكد من الاتصال وحدّث الصفحة.", updated: "آخر تحديث للجدول: ", noClinic: "لا توجد عيادة",
             errName: "اكتب اسمك (3 أحرف على الأقل).", errEmp: "الرقم الوظيفي أرقام فقط (4 إلى 10).", errBusy: "حاول بعد شوي.", errGen: "تعذّر التسجيل، حاول مرة ثانية.",
@@ -200,7 +207,7 @@
             vClinic: "By clinic", vWeek: "Week", leavesTitle: "Leaves this week", lang: "عربي",
             search: "Search by doctor, specialty or room", allClinics: "All specialties", allDays: "All days", today: "Today",
             days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], period: ["Period 1", "Period 2", "Period 3"],
-            week: (a, b) => "Week of " + a + " to " + b, count: (n) => n + (n === 1 ? " session" : " sessions"), room: "Room", noRoom: "Room not set", onLeave: "On leave", until: "until", now: "Now",
+            week: (a, b) => "Week of " + a + " to " + b, count: (n) => n + (n === 1 ? " session" : " sessions"), room: "Room", noRoom: "Room not set", onLeave: "On leave", until: "until", now: "Now", triIn: "Internal triage", triEx: "External triage", legend: "Colors:",
             empty: "No results. Try another word or choose “All days”.", noLeaves: "No leaves this week.", pickClinic: "Choose a specialty to see its full week.",
             loadErr: "Could not load the schedule. Check your connection and refresh.", updated: "Schedule last updated: ", noClinic: "No clinic",
             errName: "Enter your name (at least 3 letters).", errEmp: "Employee number must be 4 to 10 digits.", errBusy: "Please try again shortly.", errGen: "Registration failed. Please try again.",
@@ -267,12 +274,24 @@
             (!q || x._s.includes(q)));
         }
         function slotNow(x) { const r = riyadh(); return WEEK[x.day] === r.date && r.min >= START[x.period] && r.min < END[x.period]; }
+        const shown = (n) => String(n || "").replace(/\s*\(\s*فرز\s*\)\s*/g, " ").trim(); // الشارة تغني عن «(فرز)» في الاسم
+        const triCls = (x) => x.triage === "internal" ? "tri-in" : x.triage === "external" ? "tri-ex" : "";
+        function fillLegend() {
+          const box = $("legend"), has = (k) => DATA.some((x) => x.triage === k);
+          box.replaceChildren();
+          if (!has("internal") && !has("external")) return box.classList.add("hidden");
+          box.classList.remove("hidden");
+          box.append(node("span", t("legend"), "muted"));
+          if (has("internal")) box.append(node("span", t("triIn"), "pill tri-in"));
+          if (has("external")) box.append(node("span", t("triEx"), "pill tri-ex"));
+        }
         function docBlock(x) {
           const d = node("div", null, "doc");
-          d.append(document.createTextNode(lang === "ar" ? docAr(x) : x.name));
-          if (lang === "ar") d.append(node("span", x.name, "en"));
+          d.append(document.createTextNode(shown(lang === "ar" ? docAr(x) : x.name)));
+          if (lang === "ar") d.append(node("span", shown(x.name), "en"));
           const meta = node("div", null, "meta");
           meta.append(node("span", x.room ? t("room") + " " + x.room : t("noRoom"), "pill"));
+          if (triCls(x)) meta.append(node("span", t(x.triage === "internal" ? "triIn" : "triEx"), "pill " + triCls(x)));
           if (x.leave) meta.append(node("span", t("onLeave") + (leaveEnd(x) ? " " + t("until") + " " + leaveEnd(x) : ""), "pill leave"));
           else if (slotNow(x)) meta.append(node("span", t("now"), "pill now"));
           const w = node("div"); w.append(d, meta); return w;
@@ -281,6 +300,7 @@
           const rows = filtered(), box = $("results");
           box.replaceChildren();
           $("count").textContent = t("count")(rows.length);
+          fillLegend();
           $("vClinic").setAttribute("aria-pressed", String(view === "clinic"));
           $("vWeek").setAttribute("aria-pressed", String(view === "week"));
           $("days").classList.toggle("hidden", view === "week");
@@ -295,7 +315,7 @@
             if (lang === "ar" && CLINIC_AR[c]) h.append(node("small", c));
             art.append(h);
             list.forEach((x) => {
-              const s = node("div", null, "slot" + (x.leave ? " onleave" : "") + (!x.leave && slotNow(x) ? " isnow" : ""));
+              const s = node("div", null, "slot" + (triCls(x) ? " " + triCls(x) : "") + (x.leave ? " onleave" : "") + (!x.leave && slotNow(x) ? " isnow" : ""));
               const w = node("div", null, "when");
               if (day === "all") w.append(node("b", t("days")[x.day] + " " + fmtD(WEEK[x.day])));
               w.append(node(day === "all" ? "span" : "b", t("period")[x.period]));
@@ -322,7 +342,7 @@
               const td = node("td"); td.dataset.day = t("days")[i] + " " + fmtD(d);
               const items = rows.filter((x) => x.day === i && x.period === p);
               if (!items.length) td.append(node("span", t("noClinic"), "empty"));
-              items.forEach((x) => { const b = docBlock(x); b.className = "d"; if (!$("clinic").value) b.prepend(node("div", clinicName(x.clinic), "muted")); td.append(b); });
+              items.forEach((x) => { const b = docBlock(x); b.className = "d" + (triCls(x) ? " " + triCls(x) : ""); if (!$("clinic").value) b.prepend(node("div", clinicName(x.clinic), "muted")); td.append(b); });
               tr.append(td);
             });
             tb.append(tr);
