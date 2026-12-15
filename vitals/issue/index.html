@@ -30,15 +30,21 @@
         body { background: #fff; margin: 0; }
         #slip, #slip * { visibility: visible; }
         #slip { display: block; position: absolute; top: 0; left: 0; width: 72mm; padding: 3mm 4mm 6mm; color: #000; text-align: center; font-family: var(--font); }
-        #slip .org { font-size: 11pt; font-weight: 600; }
-        #slip .svc { font-size: 12pt; font-weight: 700; margin-top: 1mm; }
-        #slip .lbl { font-size: 11pt; margin-top: 3mm; }
-        #slip .n { font-size: 60pt; font-weight: 700; line-height: 1; margin: 1mm 0 2mm; }
-        #slip .meta { font-size: 10pt; }
-        #slip .qr { width: 30mm; height: 30mm; margin: 3mm auto 1mm; }
+        #slip .org { font-size: 10pt; font-weight: 700; }
+        #slip .svc { font-size: 12pt; font-weight: 700; }
+        #slip .nbox { border: 3px solid #000; border-radius: 3mm; padding: 1mm 0 2mm; margin: 2mm 0; }
+        #slip .lbl { font-size: 9pt; }
+        #slip .n { font-size: 56pt; font-weight: 700; line-height: 1; }
+        #slip .two { display: grid; grid-template-columns: 1fr 1fr; gap: 2mm; }
+        #slip .two.one { grid-template-columns: 1fr; }
+        #slip .two div { border: 1.5px solid #000; border-radius: 2mm; padding: 1mm; font-size: 8.5pt; }
+        #slip .two b { display: block; font-size: 13pt; }
+        #slip .win { font-size: 9pt; margin-top: 2mm; }
+        #slip hr { border: 0; border-top: 1px dashed #000; margin: 2.5mm 0; }
+        #slip .txt { font-size: 8.5pt; line-height: 1.45; }
+        #slip .qr { width: 26mm; height: 26mm; margin: 1mm auto; }
         #slip .qr svg { width: 100%; height: 100%; }
-        #slip .hint { font-size: 9pt; }
-        #slip .ft { font-size: 7pt; margin-top: 3mm; direction: ltr; }
+        #slip .ft { font-size: 7pt; margin-top: 2mm; direction: ltr; }
       }
     </style>
   </head>
@@ -87,7 +93,7 @@
             <div class="muted" id="lastMeta"></div>
           </div>
           <div class="row"><button id="reprint" class="alt" type="button" disabled>إعادة طباعة آخر رقم</button></div>
-          <p class="muted" style="margin: 10px 0 0">بعد ما تسجّل وصول المراجع، اضغط «إصدار رقم وطباعته» وأعطه القسيمة. القسيمة فيها باركود: إذا كان معه جوال يمسحه ويتابع رقمه ويرن جواله عند النداء.</p>
+          <p class="muted" style="margin: 10px 0 0">بعد ما تسجّل وصول المراجع، اضغط «إصدار رقم وطباعته» وأعطه القسيمة. فيها رقمه وكم قبله، وباركود خاص برقمه: إذا مسحه بجواله يتنبه عند دوره.</p>
         </div>
         <div class="card">
           <h3 style="margin: 0 0 8px; font-size: 16px">الأرقام اللي أصدرتها اليوم</h3>
@@ -97,14 +103,21 @@
       </div>
     </main>
 
+    <!-- القسيمة: التصميم 5 المعتمد (14-12-2026) -->
     <div id="slip" aria-hidden="true">
       <div class="org">مستشفى الرس العام · العيادات الخارجية</div>
-      <div class="svc">العلامات الحيوية · Vital Signs</div>
-      <div class="lbl">رقمك · Your number</div>
-      <div class="n" id="sNum"></div>
-      <div class="meta" id="sMeta"></div>
+      <div class="svc">العلامات الحيوية</div>
+      <div class="nbox"><div class="lbl">رقمك</div><div class="n" id="sNum"></div></div>
+      <div class="two one"><div>قبلك<b id="sAhead"></b></div></div>
+      <div class="win">الشباك: يظهر على الشاشة عند النداء</div>
+      <hr />
+      <div class="txt">بعد الانتهاء من العلامات الحيوية توجّه لعيادتك، وانتظر حتى يتم نداؤك حسب موعدك.</div>
+      <hr />
       <div class="qr" id="sQr"></div>
-      <div class="hint">امسح الباركود بجوالك ليرن عند دورك (اختياري)<br />انتظر حتى يظهر رقمك على الشاشة</div>
+      <div class="txt">امسح الباركود لتنبيهك عند دورك (اختياري)</div>
+      <div class="txt">تجديد موعدك وتعديله وإلغاؤه والاستعلام عنه إلكترونياً، وباركود الخدمات متوفر في أكثر من مكان في العيادات.</div>
+      <div class="txt">أي ملاحظة نسعد برفعها عبر الخدمات الإلكترونية للعيادات الخارجية.</div>
+      <div class="txt" id="sMeta"></div>
       <div class="ft">Prepared by Khalid Rumayh Alrumayh</div>
     </div>
 
@@ -146,7 +159,8 @@
 
         function printSlip(t) {
           $("sNum").textContent = t.num;
-          $("sMeta").textContent = date(t.at) + " · " + time(t.at) + (t.ahead != null ? " · قبلك " + t.ahead : "");
+          $("sAhead").textContent = t.ahead != null ? t.ahead : "–";
+          $("sMeta").textContent = date(t.at) + " · " + time(t.at);
           const q = qrcode(0, "M");
           q.addData(PATIENT + "?t=" + encodeURIComponent(t.token) + "&n=" + t.num);
           q.make();

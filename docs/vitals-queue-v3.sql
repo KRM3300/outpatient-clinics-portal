@@ -236,3 +236,6 @@ begin
     execute 'grant execute on function public.' || f || ' to authenticated';
   end loop;
 end $$;
+
+-- ===== القسيمة (التصميم 5) =====
+-- opd_vq_estimate(ahead) = (ahead + 1) × متوسط مدة الخدمة اليوم (3 د افتراضياً) ÷ الشبابيك المفتوحة؛ opd_vq_issue يرجع est (داخلي، لا يُطبع حتى يقرر المدير).
