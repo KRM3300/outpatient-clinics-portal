@@ -277,6 +277,7 @@ function buildSchedule_() {
     return uniq.length === 1 ? uniq[0].v : null;
   };
   const doctorOf = (name, clinic) => {
+    name = String(name).replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim(); // «Dr. X (فرز)» = نفس الطبيب
     const k = name.toLowerCase();
     return exact[k + '|' + clinic.toLowerCase()] || family[k + '|' + fam(clinic)] || byName[k] || byTokens(name, clinic) || null;
   };
