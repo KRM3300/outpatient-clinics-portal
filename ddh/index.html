@@ -43,6 +43,9 @@
       .act { grid-template-columns: 230px 150px 1fr; }
       .act .plan { grid-column: 1 / -1; display: grid; gap: 4px; font-size: 14px; color: var(--ink-soft); font-weight: 500; }
       .act .plan textarea { width: 100%; min-height: 76px; margin: 0; resize: vertical; font-size: 16px; color: var(--ink); line-height: 1.6; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #fff; }
+      .print-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+      .print-bar button { min-height: 44px; }
+      .print-bar small { flex-basis: 100%; }
       .act .plan-count { justify-self: end; font-size: 12.5px; }
       .act > button { grid-column: 1 / -1; justify-self: start; min-height: 44px; }
       .item.closed { background: #f4f4f4; }
@@ -157,6 +160,11 @@
           <div class="bar">
             <input id="q" type="search" placeholder="بحث بالاسم أو الهوية أو الجوال" aria-label="بحث" />
           </div>
+          <div class="print-bar">
+            <button id="prPrint" type="button" class="secondary">طباعة القائمة</button>
+            <button id="prShare" type="button" class="secondary">إرسال PDF (واتساب / إيميل)</button>
+            <small class="muted">يطبع المرضى الظاهرين حسب الفلتر والبحث، من المنصة لحظة الضغط.</small>
+          </div>
           <div id="list"></div>
         </section>
 
@@ -203,6 +211,7 @@
           const h = Number(P.hour) % 24;
           return P.day + "/" + P.month + "/" + P.year + ", " + (h % 12 || 12) + ":" + P.minute + " " + (h < 12 ? "ص" : "م");
         };
+        let shown = [];
         let data = null, filter = "", busy = false, dirty = false, checked = null, timer = null;
         /* مسميات نتائج الزيارة كما في تعميم المنسق؛ القيم المحفوظة في الشيت لا تتغير */
         const LABEL = {
@@ -371,12 +380,41 @@
             (!q || p.name.includes(q) || (qd.length >= 3 && (p.nid.includes(qd) || p.mobile.includes(qd)))));
           const list = $("list");
           list.replaceChildren();
+          shown = rows;
           if (!rows.length) return list.append(node("p", P.length ? "لا توجد نتائج." : "لا يوجد مرضى في القائمة بعد.", "empty"));
+          shown = rows;
           rows.slice(0, 300).forEach((p) => list.append(item(p)));
           if (rows.length > 300) list.append(node("p", "يظهر أول 300 مريض؛ استخدم البحث.", "muted"));
           drawReports();
         }
         $("q").addEventListener("input", draw);
+
+        /* طباعة القائمة / إرسالها PDF: من بيانات المنصة الحالية، بنفس الفلتر والبحث */
+        function printRows() {
+          return [...shown].sort((a, b) => String(a.firstTs || "").localeCompare(String(b.firstTs || "")))
+            .map((p) => ({ name: p.name, fileNo: p.fileNo, mobile: p.mobile, age: window.DDHPrint.age(p.dob), status: lab(p.caseStatus) }));
+        }
+        function printOpts() {
+          const f = document.querySelector("#kpis button[aria-pressed='true'] span");
+          const fl = f ? f.textContent.trim() : "";
+          const q = $("q").value.trim();
+          return { title: "قائمة مرضى برنامج الخلوع الولادية", note: (fl && fl !== "الكل" ? "الفلتر: " + fl : "كل المرضى في القائمة") + (q ? " · بحث: " + q : "") + " · مرتبة حسب تاريخ التسجيل" };
+        }
+        $("prPrint").onclick = async () => {
+          if (!data || !window.DDHPrint) return;
+          const b = $("prPrint"); b.disabled = true; msg("جاري تجهيز الطباعة…");
+          try { await window.DDHPrint.print(printRows(), printOpts()); msg(""); } catch (e) { msg("تعذّرت الطباعة، حاول مرة ثانية."); }
+          b.disabled = false;
+        };
+        $("prShare").onclick = async () => {
+          if (!data || !window.DDHPrint) return;
+          const b = $("prShare"); b.disabled = true; msg("جاري تجهيز ملف PDF…");
+          try {
+            const r = await window.DDHPrint.share(printRows(), printOpts());
+            msg(r === "downloaded" ? "نزل ملف PDF على الجهاز؛ أرفقه في الواتساب أو الإيميل." : r === "cancelled" ? "" : "تم فتح المشاركة.");
+          } catch (e) { msg("تعذّر تجهيز الملف، حاول مرة ثانية."); }
+          b.disabled = false;
+        };
 
         function item(p) {
           const it = node("div", null, "item" + (p.closed ? " closed" : "") + (p.pendingDup.length ? " dup" : ""));
@@ -592,6 +630,7 @@
       })();
     </script>
       <script src="../assets/opd-aggregate-export.js?v=4"></script>
+      <script src="../assets/ddh-print.js?v=1"></script>
       <script src="../assets/nav-back.js?v=3"></script>
   </body>
 </html>
