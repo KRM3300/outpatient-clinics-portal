@@ -14,6 +14,8 @@
  * - (15 ديسمبر 2026) تعديل بيانات المريض وحذفه لمنسق العمليات فقط (ddhEdit / ddhDelete، الصلاحية تُفحص في دالة opscoord).
  *   الحذف لا يمسح الصف: «حالة البرنامج» = «محذوف» مع السبب، فيختفي من القائمة، وطلبه المعلق يُقفل «لم يتم».
  *   كل تعديل أو حذف يُكتب في عمود «سجل تعديل البيانات» بالاسم والتاريخ والقيم السابقة.
+ * - (16 ديسمبر 2026) نتائج زيارة العيادة (Clinic Outcomes): كل توثيق يُحفظ كسطر زيارة مستقل في تبويب «زيارات برنامج الخلوع»
+ *   (تاريخ الزيارة، النتيجة، الملاحظة، الموثّق). حالة المريض الحالية = نتيجة أحدث زيارة. القائمة ترجع سجل زيارات كل مريض.
  * - تنبيه الاسم المكرر: نفس الاسم (أو نفس الجوال والميلاد) برقم هوية مختلف يحتاج تأكيداً عند التسجيل، ويظهر في القائمة.
  ********************************************************/
 const DDH = {
@@ -24,7 +26,9 @@ const DDH = {
   DELETED: 'محذوف',
   LOG: 'سجل تعديل البيانات',
   COL: { status: 'حالة البرنامج', note: 'ملاحظة حالة البرنامج', by: 'موثّق حالة البرنامج', at: 'تاريخ حالة البرنامج' },
-  SRC: 'تسجيل عيادة الخلوع'
+  SRC: 'تسجيل عيادة الخلوع',
+  VISITS: 'زيارات برنامج الخلوع',
+  VISIT_HEAD: ['طابع زمني', 'تاريخ الزيارة', 'رقم الهوية', 'الاسم', 'نتيجة الزيارة', 'ملاحظة', 'موثّق بواسطة', 'رقم الطلب']
 };
 
 function ddhPortal_(req) {
@@ -108,9 +112,46 @@ function ddhSimilar_(list, nid, name, mobile, dob) {
   )).map(p => ({ nid: p.nid, name: p.name, ref: p.requests[0].ref, sameName: !!k && ddhNameKey_(p.name) === k }));
 }
 
+/* تبويب زيارات البرنامج (يُنشأ أول مرة) */
+function ddhVisitSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sh = ss.getSheetByName(DDH.VISITS);
+  if (sh) return sh;
+  sh = ss.insertSheet(DDH.VISITS);
+  sh.getRange(1, 1, 1, DDH.VISIT_HEAD.length).setValues([DDH.VISIT_HEAD]).setFontWeight('bold').setBackground('#0f3a57').setFontColor('#ffffff');
+  sh.setFrozenRows(1);
+  sh.setRightToLeft(true);
+  sh.getRange(2, 2, sh.getMaxRows() - 1, 2).setNumberFormat('@'); // تاريخ الزيارة ورقم الهوية نصاً
+  return sh;
+}
+
+/* زيارات كل مريض حسب رقم الهوية، الأحدث أولاً */
+function ddhVisits_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(DDH.VISITS);
+  const map = {};
+  if (!sh || sh.getLastRow() < 2) return map;
+  const t = opsRead_(sh, true), c = n => opsCol_(t.headers, n);
+  const col = { ts: c('طابع زمني'), date: c('تاريخ الزيارة'), nid: c('رقم الهوية'), outcome: c('نتيجة الزيارة'), note: c('ملاحظة'), by: c('موثّق بواسطة') };
+  t.data.forEach((r, i) => {
+    const g = k => (col[k] ? r[col[k] - 1] : '');
+    const nid = opsDigits_(g('nid'));
+    if (!nid) return;
+    const d = g('date') instanceof Date ? Utilities.formatDate(g('date'), 'Asia/Riyadh', 'yyyy-MM-dd') : opsClean_(g('date'), 10);
+    (map[nid] = map[nid] || []).push({ date: d, outcome: opsClean_(g('outcome'), 40), note: opsClean_(g('note'), 300),
+      by: opsClean_(g('by'), 80), at: opsIso_(g('ts')), row: t.start + i });
+  });
+  Object.keys(map).forEach(k => map[k].sort((a, b) => (a.date + a.at < b.date + b.at ? 1 : -1)));
+  return map;
+}
+
 function ddhList_() {
   const list = ddhPatients_().sort((a, b) => (a.firstTs < b.firstTs ? 1 : -1));
-  list.forEach(p => { p.similar = ddhSimilar_(list, p.nid, p.name, p.mobile, p.dob); });
+  const visits = ddhVisits_();
+  list.forEach(p => {
+    p.similar = ddhSimilar_(list, p.nid, p.name, p.mobile, p.dob);
+    p.visits = (visits[p.nid] || []).map(v => ({ date: v.date, outcome: v.outcome, note: v.note, by: v.by, at: v.at }));
+  });
   return { at: new Date().toISOString(), program: DDH.PROGRAM, statuses: DDH.STATUSES, closed: DDH.CLOSED, patients: list };
 }
 
@@ -176,8 +217,12 @@ function ddhCase_(req) {
   const nid = opsDigits_(req.nid);
   const status = opsClean_(req.status, 40);
   const note = opsClean_(req.note, 300);
+  const today = Utilities.formatDate(new Date(), 'Asia/Riyadh', 'yyyy-MM-dd');
+  const visitDate = opsClean_(req.visitDate || today, 10);
   if (!/^[12]\d{9}$/.test(nid)) throw new Error('رقم الهوية غير صحيح');
-  if (DDH.STATUSES.indexOf(status) === -1) throw new Error('اختر حالة البرنامج');
+  if (DDH.STATUSES.indexOf(status) === -1 || status === DDH.REGISTERED) throw new Error('اختر نتيجة الزيارة');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(visitDate) || visitDate > today) throw new Error('تاريخ الزيارة غير صحيح');
+  if ((new Date(today) - new Date(visitDate)) / 86400000 > 90) throw new Error('تاريخ الزيارة أقدم من 90 يوماً');
   if (note.charAt(0) === '=') throw new Error('ملاحظة غير صحيحة');
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(25000)) throw new Error('الشيت مشغول، حاول بعد لحظات');
@@ -189,11 +234,27 @@ function ddhCase_(req) {
     const h = getHeaders_(sh), c = n => opsCol_(h, n);
     const row = p.lastRow;
     if (opsDigits_(sh.getRange(row, c('رقم الهوية')).getValue()) !== nid) throw new Error('تغيّر الشيت، حدّث الصفحة وحاول مرة ثانية');
-    sh.getRange(row, c(DDH.COL.status)).setValue(status);
-    sh.getRange(row, c(DDH.COL.note)).setValue(note);
-    sh.getRange(row, c(DDH.COL.by)).setValue(actor);
-    sh.getRange(row, c(DDH.COL.at)).setValue(new Date().toISOString());
-    return { nid: nid, caseStatus: status, caseBy: actor };
+    const now = new Date().toISOString();
+    const prev = ddhVisits_()[nid] || [];
+    const vsh = ddhVisitSheet_();
+    const same = prev.filter(v => v.date === visitDate)[0];
+    if (same) {
+      // نفس اليوم: تصحيح نتيجة الزيارة نفسها بدل سطر ثاني
+      vsh.getRange(same.row, 1).setValue(now);
+      vsh.getRange(same.row, 5, 1, 3).setValues([[status, note, actor]]);
+    } else {
+      vsh.appendRow([now, "'" + visitDate, "'" + nid, p.name, status, note, actor, p.requests[p.requests.length - 1].ref]);
+    }
+    // الحالة الحالية = نتيجة أحدث زيارة (توثيق زيارة قديمة لا يغيّرها)
+    const latest = !prev.length || visitDate >= prev[0].date;
+    if (latest) {
+      sh.getRange(row, c(DDH.COL.status)).setValue(status);
+      sh.getRange(row, c(DDH.COL.note)).setValue(note);
+      sh.getRange(row, c(DDH.COL.by)).setValue(actor);
+      sh.getRange(row, c(DDH.COL.at)).setValue(now);
+    }
+    opsDropCache_();
+    return { nid: nid, caseStatus: latest ? status : p.caseStatus, caseBy: actor, visitDate: visitDate };
   } finally {
     lock.releaseLock();
   }
@@ -252,6 +313,13 @@ function ddhEdit_(req) {
       sh.getRange(r, c('تاريخ الميلاد')).setValue("'" + dob);
       if (c('رقم الملف')) sh.getRange(r, c('رقم الملف')).setValue(fileNo ? "'" + fileNo : '');
     });
+    const vs = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(DDH.VISITS);
+    if (vs && vs.getLastRow() >= 2) {
+      (ddhVisits_()[nid] || []).forEach(v => {
+        vs.getRange(v.row, 3).setValue("'" + newNid);
+        vs.getRange(v.row, 4).setValue(name);
+      });
+    }
     ddhLog_(sh, rows, new Date().toISOString() + ' تعديل بيانات بواسطة ' + actor + ': ' +
       changed.map(k => k + ' «' + (before[k] || '-') + '» ← «' + (after[k] || '-') + '»').join('، ') + (reason ? ' | السبب: ' + reason : ''));
     opsDropCache_();

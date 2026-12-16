@@ -28,7 +28,17 @@
       .k button[aria-pressed="true"] { border-color: var(--action); background: #e8f3fa; }
       .k b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
       .k span { color: var(--ink-soft); font-size: 13px; }
-      .act { display: grid; grid-template-columns: 200px 1fr auto; gap: 8px; align-items: start; margin-top: 6px; }
+      .act { display: grid; grid-template-columns: 230px 150px 1fr auto; gap: 8px; align-items: start; margin-top: 6px; }
+      .visits { margin-top: 6px; font-size: 13.5px; }
+      .visits summary { cursor: pointer; color: var(--action); min-height: 32px; display: flex; align-items: center; }
+      .visits ol { margin: 4px 0 0; padding-inline-start: 22px; line-height: 1.8; }
+      .today-ok { display: inline-block; margin-top: 6px; font-size: 13px; color: #1e6b3a; background: #e9f6ee; border-radius: 8px; padding: 2px 8px; }
+      .rep-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+      .rep-actions button { margin: 0; min-height: 44px; }
+      .tbl-wrap { overflow-x: auto; }
+      table.st { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+      table.st th, table.st td { border: 1px solid var(--line); padding: 6px 8px; text-align: center; white-space: nowrap; }
+      table.st th { background: #f2f6f9; }
       .act select, .act input { margin: 0; min-width: 0; max-width: 100%; }
       .item.closed { background: #f4f4f4; }
       .item.dup { border-inline-start: 4px solid #e69138; padding-inline-start: 10px; }
@@ -41,7 +51,7 @@
       .edit { margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fafcfd; }
       .edit input { margin-bottom: 8px; }
       .simw { margin: 6px 0 0; padding: 6px 10px; font-size: 13.5px; line-height: 1.7; }
-      @media (max-width: 680px) { .grid2, .act { grid-template-columns: 1fr; } }
+      @media (max-width: 760px) { .grid2, .act { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
@@ -136,13 +146,23 @@
 
         <section class="card" aria-labelledby="listTitle">
           <h2 id="listTitle">قائمة البرنامج</h2>
-          <p class="muted">كل مريض سطر واحد حسب رقم الهوية. الجدولة ورسالة الموعد من «تنسيق العمليات». حدّث حالة المريض بعد عيادة الاستشاري.</p>
+          <p class="muted">كل مريض سطر واحد حسب رقم الهوية. الجدولة ورسالة الموعد من «تنسيق العمليات». وثّق نتيجة زيارة كل مريض بعد عيادة الاستشاري؛ «لم يُوثّق اليوم» تبيّن المتبقين.</p>
           <div id="kpis" class="k"></div>
           <div id="dups"></div>
           <div class="bar">
             <input id="q" type="search" placeholder="بحث بالاسم أو الهوية أو الجوال" aria-label="بحث" />
           </div>
           <div id="list"></div>
+        </section>
+
+        <section class="card hidden" id="repCard" aria-labelledby="repTitle">
+          <h2 id="repTitle">إحصائيات وتقارير البرنامج</h2>
+          <p class="muted">أعداد مجمّعة من نتائج زيارات العيادة. تقرير PDF بدون بيانات المرضى، وقائمة المرضى لمنسق العمليات فقط.</p>
+          <div class="rep-actions">
+            <button id="repPdf" type="button">تقرير PDF</button>
+            <button id="repCsv" type="button" class="alt">تصدير قائمة المرضى (Excel)</button>
+          </div>
+          <div id="repBody"></div>
         </section>
       </div>
     </main>
@@ -177,6 +197,17 @@
           return d.toLocaleString("en-GB", { timeZone: "Asia/Riyadh", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
         };
         let data = null, filter = "", busy = false, dirty = false, checked = null, timer = null;
+        /* مسميات نتائج الزيارة كما في تعميم المنسق؛ القيم المحفوظة في الشيت لا تتغير */
+        const LABEL = {
+          "متابعة مع الاستشاري": "متابعة مع الاستشاري (Follow-up)",
+          "علاج طبيعي": "علاج طبيعي (Physiotherapy)",
+          "مركز متقدم": "تحويل لمركز متقدم (Referral)",
+          "عملية جراحية": "تدخل جراحي (Surgery)",
+          "انتهاء العلاج": "انتهاء الخطة العلاجية (Discharge)",
+        };
+        const lab = (s) => LABEL[s] || s;
+        const todayIso = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
+        const visitedOn = (p, d) => (p.visits || []).some((v) => v.date === d);
 
         async function call(body) {
           const { data: res, error } = await api.functions.invoke("opscoord", { body });
@@ -308,7 +339,10 @@
           k.replaceChildren();
           const counts = Object.fromEntries(data.statuses.map((s) => [s, 0]));
           P.forEach((p) => (counts[p.caseStatus] = (counts[p.caseStatus] || 0) + 1));
-          [["", "الكل", P.length], ...data.statuses.map((s) => [s, s, counts[s] || 0])].forEach(([key, label, n]) => {
+          const today = todayIso();
+          const notToday = P.filter((p) => !p.closed && !visitedOn(p, today)).length;
+          const doneToday = P.filter((p) => visitedOn(p, today)).length;
+          [["", "الكل", P.length], ["__todo", "لم يُوثّق اليوم", notToday], ["__done", "وُثّق اليوم", doneToday], ...data.statuses.map((s) => [s, lab(s), counts[s] || 0])].forEach(([key, label, n]) => {
             const b = node("button"); b.type = "button";
             b.setAttribute("aria-pressed", String(filter === key));
             b.append(node("b", String(n)), node("span", label));
@@ -325,13 +359,15 @@
             dupBox.append(d);
           }
           const q = $("q").value.trim(), qd = digits(q);
-          const rows = P.filter((p) => (!filter || p.caseStatus === filter) &&
+          const match = (p) => !filter || (filter === "__todo" ? !p.closed && !visitedOn(p, today) : filter === "__done" ? visitedOn(p, today) : p.caseStatus === filter);
+          const rows = P.filter((p) => match(p) &&
             (!q || p.name.includes(q) || (qd.length >= 3 && (p.nid.includes(qd) || p.mobile.includes(qd)))));
           const list = $("list");
           list.replaceChildren();
           if (!rows.length) return list.append(node("p", P.length ? "لا توجد نتائج." : "لا يوجد مرضى في القائمة بعد.", "empty"));
           rows.slice(0, 300).forEach((p) => list.append(item(p)));
           if (rows.length > 300) list.append(node("p", "يظهر أول 300 مريض؛ استخدم البحث.", "muted"));
+          drawReports();
         }
         $("q").addEventListener("input", draw);
 
@@ -339,35 +375,127 @@
           const it = node("div", null, "item" + (p.closed ? " closed" : "") + (p.pendingDup.length ? " dup" : ""));
           const head = node("div", null, "rec-head");
           head.append(node("strong", p.name || "بدون اسم"));
-          head.append(node("span", p.caseStatus, "badge " + (p.closed ? "draft" : p.caseStatus === data.statuses[0] ? "wait" : "")));
+          head.append(node("span", lab(p.caseStatus), "badge " + (p.closed ? "draft" : p.caseStatus === data.statuses[0] ? "wait" : "")));
           it.append(head);
           it.append(meta([["الهوية", p.nid], ["الجوال", p.mobile], ["الميلاد", p.dob], ["الملف", p.fileNo], ["أول تسجيل", fmt(p.firstTs).split(", ")[0]], ["رقم الطلب", p.requests[0].ref]]));
           if (p.requests.length > 1) it.append(node("div", "الطلبات: " + p.requests.map((r) => r.ref + " " + fmt(r.ts).split(", ")[0] + (r.status ? " (" + r.status + ")" : " (معلق)")).join(" · "), "reqs"));
           if (p.similar && p.similar.length) it.append(node("div", "اسم مكرر؟ " + simText(p.similar) + ". " + (data.canEdit ? "إذا نفس المريض احذف السجل الخاطئ أو عدّله." : "بلّغ منسق العمليات يراجعه."), "chk warn simw"));
-          if (p.caseBy) it.append(node("div", "آخر توثيق: " + p.caseBy + (p.caseAt ? " · " + fmt(p.caseAt) : "") + (p.caseNote ? " · " + p.caseNote : ""), "muted"));
+          const today = todayIso(), V = p.visits || [];
+          const vt = V.find((v) => v.date === today);
+          if (vt) it.append(node("span", "وُثّقت زيارة اليوم: " + lab(vt.outcome) + " · " + vt.by, "today-ok"));
+          else if (p.caseBy) it.append(node("div", "آخر توثيق: " + p.caseBy + (p.caseAt ? " · " + fmt(p.caseAt) : "") + (p.caseNote ? " · " + p.caseNote : ""), "muted"));
+          if (V.length) {
+            const d = node("details", null, "visits");
+            d.append(node("summary", "سجل الزيارات (" + V.length + ")"));
+            const ol = node("ol");
+            V.forEach((v) => ol.append(node("li", v.date.split("-").reverse().join("/") + " · " + lab(v.outcome) + (v.note ? " · " + v.note : "") + " · " + v.by)));
+            d.append(ol);
+            it.append(d);
+          }
           const act = node("div", null, "act");
-          const st = node("select"); st.setAttribute("aria-label", "حالة البرنامج");
-          st.append(...data.statuses.map((x) => new Option(x, x)));
-          st.value = p.caseStatus;
+          const st = node("select"); st.setAttribute("aria-label", "نتيجة الزيارة");
+          st.append(new Option("نتيجة الزيارة…", ""), ...data.statuses.filter((x) => x !== data.statuses[0]).map((x) => new Option(lab(x), x)));
+          if (vt) st.value = vt.outcome;
+          const dt = node("input"); dt.type = "date"; dt.value = today; dt.max = today; dt.setAttribute("aria-label", "تاريخ الزيارة");
           const nt = node("input"); nt.placeholder = "ملاحظة (اختياري)"; nt.maxLength = 300; nt.setAttribute("aria-label", "ملاحظة");
-          const sv = node("button", "حفظ الحالة"); sv.type = "button";
-          st.onchange = nt.oninput = () => (dirty = true);
+          if (vt) nt.value = vt.note || "";
+          const sv = node("button", vt ? "تصحيح توثيق اليوم" : "توثيق الزيارة"); sv.type = "button";
+          st.onchange = nt.oninput = dt.oninput = () => (dirty = true);
+          dt.onchange = () => { const v = V.find((x) => x.date === dt.value); sv.textContent = v ? "تصحيح توثيق " + dt.value.split("-").reverse().join("/") : "توثيق الزيارة"; };
           sv.onclick = async () => {
-            if (st.value === p.caseStatus && !nt.value.trim()) return msg("الحالة لم تتغير.");
-            if (st.value === data.closed && !confirm("توثيق «انتهاء العلاج» لـ " + p.name + " بناءً على توصية الاستشاري؟ أي طلب لاحق له يظهر عليه ذلك.")) return;
+            if (!st.value) { st.focus(); return msg("اختر نتيجة الزيارة."); }
+            if (!dt.value || dt.value > today) { dt.focus(); return msg("تاريخ الزيارة غير صحيح."); }
+            if (st.value === data.closed && !confirm("توثيق «" + lab(data.closed) + "» لـ " + p.name + " بناءً على توصية الاستشاري؟ أي طلب لاحق له يظهر عليه ذلك.")) return;
             sv.disabled = true; msg("جاري الحفظ…");
             try {
-              await call({ action: "ddhCase", nid: p.nid, status: st.value, note: nt.value.trim() });
+              await call({ action: "ddhCase", nid: p.nid, status: st.value, note: nt.value.trim(), visitDate: dt.value });
               dirty = false;
               await refresh(false);
-              msg("تم حفظ حالة " + p.name + ": " + st.value + ".");
+              msg("تم توثيق زيارة " + p.name + ": " + lab(st.value) + ".");
             } catch (e) { msg(e.message); sv.disabled = false; }
           };
-          act.append(st, nt, sv);
+          act.append(st, dt, nt, sv);
           it.append(act);
           if (data.canEdit) it.append(editTools(p));
           return it;
         }
+
+        /* ===== الإحصائيات والتقارير: منسق العمليات (أرقام مجمّعة) ===== */
+        const OUTS = () => data.statuses.filter((x) => x !== data.statuses[0]);
+        function stats() {
+          const P = data.patients, outs = OUTS(), months = {};
+          const cur = Object.fromEntries(data.statuses.map((s) => [s, 0]));
+          let visits = 0;
+          P.forEach((p) => {
+            cur[p.caseStatus] = (cur[p.caseStatus] || 0) + 1;
+            (p.visits || []).forEach((v) => {
+              const m = v.date.slice(0, 7);
+              months[m] = months[m] || Object.fromEntries(outs.map((o) => [o, 0]));
+              months[m][v.outcome] = (months[m][v.outcome] || 0) + 1;
+              visits++;
+            });
+          });
+          const mk = Object.keys(months).sort();
+          const thisMonth = todayIso().slice(0, 7);
+          const visited = P.filter((p) => (p.visits || []).length).length;
+          return { P, outs, cur, months, mk, visits, visited, thisMonthVisits: mk.includes(thisMonth) ? outs.reduce((n, o) => n + months[thisMonth][o], 0) : 0,
+            active: P.filter((p) => !p.closed).length, closed: P.filter((p) => p.closed).length };
+        }
+        function sections(S) {
+          return [
+            { title: "ملخص البرنامج", headers: ["المؤشر", "العدد"], rows: [
+              ["إجمالي المرضى في القائمة", S.P.length], ["مرضى نشطون", S.active], ["انتهت خطتهم العلاجية", S.closed],
+              ["مرضى لهم زيارة موثقة", S.visited], ["إجمالي الزيارات الموثقة", S.visits], ["زيارات هذا الشهر", S.thisMonthVisits]] },
+            { title: "الحالة الحالية للمرضى", headers: ["الحالة", "عدد المرضى"], rows: data.statuses.map((s) => [lab(s), S.cur[s] || 0]) },
+            { title: "نتائج الزيارات حسب الشهر", headers: ["الشهر", ...S.outs.map(lab), "الإجمالي"],
+              rows: S.mk.map((m) => [m, ...S.outs.map((o) => S.months[m][o] || 0), S.outs.reduce((n, o) => n + (S.months[m][o] || 0), 0)]) },
+          ].filter((x) => x.rows.length);
+        }
+        function drawReports() {
+          const card = $("repCard");
+          card.classList.toggle("hidden", !data.canEdit);
+          if (!data.canEdit) return;
+          const body = $("repBody");
+          body.replaceChildren();
+          sections(stats()).forEach((sec) => {
+            body.append(node("h3", sec.title));
+            const w = node("div", null, "tbl-wrap"), t = node("table", null, "st");
+            const tr = node("tr"); sec.headers.forEach((h) => tr.append(node("th", h)));
+            const th = node("thead"); th.append(tr); t.append(th);
+            const tb = node("tbody");
+            sec.rows.forEach((r) => { const row = node("tr"); r.forEach((c) => row.append(node("td", String(c)))); tb.append(row); });
+            t.append(tb); w.append(t); body.append(w);
+          });
+        }
+        $("repPdf").onclick = async () => {
+          const b = $("repPdf"); b.disabled = true; msg("جاري تجهيز تقرير PDF…");
+          try {
+            const S = stats();
+            await window.OPDExport.downloadPDF("تقرير برنامج الخلوع الولادية", sections(S), "حتى " + todayIso(), {
+              kpis: [{ label: "إجمالي المرضى", value: S.P.length }, { label: "نشطون", value: S.active }, { label: "الزيارات الموثقة", value: S.visits }, { label: "انتهت خطتهم", value: S.closed }],
+              required: "متابعة المرضى النشطين بدون زيارة موثقة، وجدولة المحالين للعلاج الطبيعي والتدخل الجراحي والمراكز المتقدمة.",
+            });
+            msg("تم تجهيز تقرير PDF.");
+          } catch (e) { msg(e.message); }
+          b.disabled = false;
+        };
+        $("repCsv").onclick = () => {
+          const esc = (v) => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+          const head = ["الاسم", "رقم الهوية", "الجوال", "تاريخ الميلاد", "رقم الملف", "أول تسجيل", "الحالة الحالية", "آخر زيارة", "عدد الزيارات", "آخر ملاحظة"];
+          const lines = [head.map(esc).join(",")];
+          data.patients.forEach((p) => {
+            const v = (p.visits || [])[0];
+            lines.push([p.name, "\t" + p.nid, "\t" + p.mobile, p.dob, p.fileNo ? "\t" + p.fileNo : "", fmt(p.firstTs).split(", ")[0], lab(p.caseStatus), v ? v.date : "", (p.visits || []).length, v ? v.note : p.caseNote].map(esc).join(","));
+          });
+          lines.push(esc("Prepared by Khalid Rumayh Alrumayh"));
+          const blob = new Blob(["\ufeff" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" });
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "قائمة_برنامج_الخلوع_" + todayIso() + ".csv";
+          document.body.append(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+          msg("تم تصدير قائمة المرضى. الملف فيه بيانات مرضى: احفظه في مكان آمن ولا ترسله خارج العمل.");
+        };
 
         /* ===== تعديل البيانات والحذف: منسق العمليات ===== */
         function field(label, value, attrs) {
@@ -452,6 +580,7 @@
         start();
       })();
     </script>
+      <script src="../assets/opd-aggregate-export.js?v=4"></script>
       <script src="../assets/nav-back.js?v=3"></script>
   </body>
 </html>
