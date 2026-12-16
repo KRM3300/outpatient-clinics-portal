@@ -111,6 +111,7 @@
               <div>
                 <label for="f-type">نوع الملاحظة *</label>
                 <select id="f-type" required></select>
+                <p class="muted" id="f-ref" style="margin: 4px 0 0; font-size: 0.85em"></p>
               </div>
               <div id="f-other-box" class="hidden">
                 <label for="f-other">نوع آخر — حدّده *</label>
@@ -165,6 +166,7 @@
           <div class="filters-note" id="v-filters"></div>
           <div class="tiles" id="v-tiles"></div>
           <div class="cols">
+            <div><h3>أكثر الإجراءات مخالفة</h3><div class="bars" id="v-ref"></div></div>
             <div><h3>حسب نوع الملاحظة</h3><div class="bars" id="v-type"></div></div>
             <div><h3>حسب طبيعة العمل</h3><div class="bars" id="v-nature"></div></div>
             <div><h3>حسب العيادة / القسم</h3><div class="bars" id="v-spec"></div></div>
@@ -233,7 +235,31 @@
         const CLINICS = window.OPD_UNIFIED_CLINICS || [],
           DEPTS = window.OPD_HOSPITAL_DEPTS || [];
         const SPEC_OTHER = "__other";
-        const TYPES = ["التأخر عن الحضور", "عدم حجز موعد متابعة", "عدم حجز المراجع المحول على النظام الإلكتروني (الطوارئ أو التنويم)", "الخروج قبل انتهاء وقت العمل", "عدم الالتزام بجدول العيادة", "مشكلة مع مراجع", "مشكلة مع زميل", "تقصير في العمل", "عدم صرف العلاج خلال مدة الموعد", "عدم تحويل المراجع على النظام الإلكتروني والاكتفاء بالتوثيق في الملاحظة الطبية", "عدم وجود طلب للتحاليل أو الأشعة على النظام الإلكتروني", "تحويل المراجع على النظام الإلكتروني دون توضيح الخطة أو مسار حجز الموعد", "عدم تسجيل خروج المراجع من النظام الإلكتروني (الطوارئ أو التنويم)"];
+        const TYPES = ["التأخر عن الحضور", "عدم حجز موعد متابعة", "عدم حجز المراجع المحول على النظام الإلكتروني (الطوارئ أو التنويم)", "الخروج قبل انتهاء وقت العمل", "عدم الالتزام بجدول العيادة", "مشكلة مع مراجع", "مشكلة مع زميل", "تقصير في العمل", "عدم صرف العلاج خلال مدة الموعد", "عدم تحويل المراجع على النظام الإلكتروني والاكتفاء بالتوثيق في الملاحظة الطبية", "عدم وجود طلب للتحاليل أو الأشعة على النظام الإلكتروني", "تحويل المراجع على النظام الإلكتروني دون توضيح الخطة أو مسار حجز الموعد", "عدم تسجيل خروج المراجع من النظام الإلكتروني (الطوارئ أو التنويم)", "إضافة فوق الحد (أكثر من 5 في الفترة) دون استثناء معتمد", "إضافة خارج وقت الإضافة أو خارج الأسباب المعتمدة", "إضافة لإعادة الصرف دون استثناء معتمد", "إرجاع المراجع للعيادة أكثر من مرة"];
+        /* المرجع المخالف (CR-003): الموظفة تختار الوصف، ورقم الإجراء والبند والإصدار مربوطة خلفه وتُحفظ وقت الرفع */
+        const REF = {
+          "التأخر عن الحضور": ["OPD-PRO-011", "ثانياً/5", "0.4"],
+          "عدم حجز موعد متابعة": ["OPD-PRO-001", "4/6 مآل الزيارة", "0.3"],
+          "عدم حجز المراجع المحول على النظام الإلكتروني (الطوارئ أو التنويم)": ["OPD-PRO-006", "", "0.4"],
+          "الخروج قبل انتهاء وقت العمل": ["UNCOVERED", "", ""],
+          "عدم الالتزام بجدول العيادة": ["OPD-PRO-002", "رابعاً", "0.6"],
+          "مشكلة مع مراجع": ["UNCOVERED", "", ""],
+          "مشكلة مع زميل": ["UNCOVERED", "", ""],
+          "تقصير في العمل": ["UNCOVERED", "", ""],
+          "عدم صرف العلاج خلال مدة الموعد": ["OPD-PRO-010", "3 المبادئ العامة", "0.5"],
+          "عدم تحويل المراجع على النظام الإلكتروني والاكتفاء بالتوثيق في الملاحظة الطبية": ["OPD-PRO-003", "", "0.4"],
+          "عدم وجود طلب للتحاليل أو الأشعة على النظام الإلكتروني": ["OPD-PRO-001", "5 نقاط الضبط", "0.3"],
+          "تحويل المراجع على النظام الإلكتروني دون توضيح الخطة أو مسار حجز الموعد": ["OPD-PRO-003", "", "0.4"],
+          "عدم تسجيل خروج المراجع من النظام الإلكتروني (الطوارئ أو التنويم)": ["OPD-PRO-006", "", "0.4"],
+          "إضافة فوق الحد (أكثر من 5 في الفترة) دون استثناء معتمد": ["OPD-PRO-009", "4 القاعدة الموحدة", "0.4"],
+          "إضافة خارج وقت الإضافة أو خارج الأسباب المعتمدة": ["OPD-PRO-009", "4 و5", "0.4"],
+          "إضافة لإعادة الصرف دون استثناء معتمد": ["OPD-PRO-010", "سادساً", "0.5"],
+          "إرجاع المراجع للعيادة أكثر من مرة": ["OPD-PRO-001", "5 نقاط الضبط", "0.3"],
+        };
+        const refOf = (t) => (REF[t] ? { ref_code: REF[t][0], ref_clause: REF[t][1] || null, ref_version: REF[t][2] || null } : { ref_code: null, ref_clause: null, ref_version: null });
+        const refLabel = (r) => (!r.ref_code ? "غير مصنف" : r.ref_code === "UNCOVERED" ? "غير مغطى بإجراء" : r.ref_code);
+        const refText = (t) => { const x = REF[t]; if (!x) return t === "أخرى" ? "المرجع: يُصنّف لاحقاً من إدارة العيادات" : ""; return x[0] === "UNCOVERED" ? "المرجع: غير مغطى بإجراء حالياً" : "المرجع: " + x[0] + (x[1] ? " · البند " + x[1] : "") + " · الإصدار " + x[2]; };
+
         let user = null, isAdmin = false, canView = false, canSubmit = false, ALL = [];
 
         const msg = (t) => ($("message").textContent = t || "");
@@ -258,7 +284,7 @@
           };
         }
         fill($("f-type"), TYPES.concat(["أخرى"]), "اختر");
-        $("f-type").onchange = () => hide("f-other-box", $("f-type").value === "أخرى");
+        $("f-type").onchange = () => { hide("f-other-box", $("f-type").value === "أخرى"); $("f-ref").textContent = refText($("f-type").value); };
 
         /* تعديل تقرير (المدير فقط) */
         fill($("e-nature"), NATURE, "اختر");
@@ -317,6 +343,7 @@
             occurred_at: new Date($("e-when").value).toISOString(),
             notes: $("e-notes").value.trim() || null,
           };
+          if (upd.observation_type !== editing.observation_type) Object.assign(upd, refOf($("e-type").value));
           $("e-save").disabled = true;
           const { data, error } = await api.from("opd_nc_reports").update(upd).eq("id", editing.id).select("id");
           $("e-save").disabled = false;
@@ -370,6 +397,7 @@
           const row = {
             employee_name: $("f-emp").value.trim(), work_nature: $("f-nature").value, specialty: ($("f-spec").value === SPEC_OTHER ? $("f-spec-other").value.trim() : $("f-spec").value) || null,
             observation_type: type, notes: $("f-notes").value.trim() || null, patient_file: $("f-file").value.trim() || null,
+            ...refOf($("f-type").value),
             reporter_name: $("f-rname").value.trim(), reporter_empno: $("f-rno").value.trim().length >= 2 ? $("f-rno").value.trim() : null, created_by: user.id,
           };
           if ($("f-when").value) row.occurred_at = new Date($("f-when").value).toISOString();
@@ -378,6 +406,7 @@
           if (error) return err(error);
           for (const id of ["f-emp", "f-notes", "f-file", "f-other", "f-when"]) $(id).value = "";
           for (const id of ["f-nature", "f-spec", "f-type"]) $(id).selectedIndex = 0;
+          $("f-ref").textContent = "";
           $("f-spec-other").value = "";
           hide("f-spec-other", false);
           hide("f-other-box", false);
@@ -411,7 +440,7 @@
         $("v-q").oninput = () => { st.q = $("v-q").value.trim(); render(); };
 
         const baseType = (t) => (t || "").replace(/^أخرى:.*/, "أخرى");
-        const match = (r) => (!st.f.type || baseType(r.observation_type) === st.f.type) && (!st.f.nature || r.work_nature === st.f.nature) && (!st.f.spec || (r.specialty || "غير محدد") === st.f.spec) && (!st.f.emp || r.employee_name === st.f.emp) &&
+        const match = (r) => (!st.f.type || baseType(r.observation_type) === st.f.type) && (!st.f.nature || r.work_nature === st.f.nature) && (!st.f.spec || (r.specialty || "غير محدد") === st.f.spec) && (!st.f.emp || r.employee_name === st.f.emp) && (!st.f.ref || refLabel(r) === st.f.ref) &&
           (!st.q || (r.employee_name + " " + (r.notes || "") + " " + r.observation_type).includes(st.q));
         const inRange = (a, b) => ALL.filter((r) => { const d = local(r.occurred_at); return d >= a && d <= b && match(r); });
 
@@ -450,13 +479,13 @@
           const cur = inRange(st.from, st.to), prev = cr ? inRange(cr[0], cr[1]) : null;
           $("v-period").textContent = "الفترة: " + fmt(st.from) + " – " + fmt(st.to) + (cr ? " · المقارنة مع " + cr[2] + " (" + fmt(cr[0]) + " – " + fmt(cr[1]) + ")" : "");
           const fl = $("v-filters"); fl.replaceChildren();
-          const names = { type: "النوع", nature: "طبيعة العمل", spec: "العيادة / القسم", emp: "الموظف" };
+          const names = { type: "النوع", nature: "طبيعة العمل", spec: "العيادة / القسم", emp: "الموظف", ref: "الإجراء" };
           for (const [k, v] of Object.entries(st.f)) if (v) { const b = node("button", names[k] + ": " + v + " ✕", "alt"); b.type = "button"; b.onclick = () => { st.f[k] = null; render(); }; fl.append(b); }
 
           const tiles = $("v-tiles"); tiles.replaceChildren();
           const tile = (l, v, p) => { const t = node("div", undefined, "tile-k"); t.append(node("div", l, "tl"), node("div", v.toLocaleString("en-US"), "tv")); if (p != null) { const d = v - p; t.append(node("div", (d > 0 ? "↑ +" : d < 0 ? "↓ " : "→ ") + (p ? Math.round((d / p) * 100) + "%" : d) + " مقابل " + p, "tc dl " + (d > 0 ? "up" : d < 0 ? "down" : "flat"))); } tiles.append(t); };
           tile("إجمالي الملاحظات", cur.length, prev ? prev.length : null);
-          const late = (l) => l.filter((r) => /تأخير بالحضور/.test(r.observation_type)).length;
+          const late = (l) => l.filter((r) => /تأخ/.test(r.observation_type)).length;
           tile("تأخير بالحضور", late(cur), prev ? late(prev) : null);
           const fu = (l) => l.filter((r) => /موعد متابعة/.test(r.observation_type)).length;
           tile("عدم حجز موعد متابعة", fu(cur), prev ? fu(prev) : null);
@@ -466,6 +495,7 @@
           tile("في أقسام المستشفى الأخرى", inDepts(cur), prev ? inDepts(prev) : null);
           tile("موظفون محل ملاحظة", new Set(cur.map((r) => r.employee_name)).size, prev ? new Set(prev.map((r) => r.employee_name)).size : null);
 
+          bars("v-ref", cur, prev, refLabel, "ref");
           bars("v-type", cur, prev, (r) => baseType(r.observation_type), "type");
           bars("v-nature", cur, prev, (r) => r.work_nature, "nature");
           bars("v-spec", cur, prev, (r) => r.specialty, "spec");
@@ -474,11 +504,11 @@
           const t = $("v-list"); t.replaceChildren();
           $("v-count").textContent = "(" + cur.length + ")";
           const hr = node("tr");
-          for (const h of ["التاريخ", "الموظف", "طبيعة العمل", "العيادة / القسم", "نوع الملاحظة", "ملاحظات", "رقم الملف", "المُعدّ"].concat(isAdmin ? [""] : [])) hr.append(node("th", h));
+          for (const h of ["التاريخ", "الموظف", "طبيعة العمل", "العيادة / القسم", "نوع الملاحظة", "الإجراء", "ملاحظات", "رقم الملف", "المُعدّ"].concat(isAdmin ? [""] : [])) hr.append(node("th", h));
           t.append(hr);
           for (const r of cur.slice(0, 300)) {
             const tr = node("tr");
-            tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.employee_name), node("td", r.work_nature), node("td", r.specialty || "—"), node("td", r.observation_type), node("td", r.notes || ""), node("td", r.patient_file || ""), node("td", r.reporter_name));
+            tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.employee_name), node("td", r.work_nature), node("td", r.specialty || "—"), node("td", r.observation_type), node("td", refLabel(r) + (r.ref_clause ? " · " + r.ref_clause : "") + (r.ref_version ? " · v" + r.ref_version : "")), node("td", r.notes || ""), node("td", r.patient_file || ""), node("td", r.reporter_name));
             if (isAdmin) {
               const td = node("td"), wrap = node("div", undefined, "rowact"), ed = node("button", "تعديل", "alt"), b = node("button", "حذف", "alt"); b.type = ed.type = "button";
               ed.onclick = () => openEdit(r);
