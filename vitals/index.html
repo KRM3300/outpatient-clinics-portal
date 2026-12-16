@@ -17,6 +17,9 @@
       .q-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 22px 18px; text-align: center; }
       .q-en { color: var(--ink-soft); font-size: 14px; direction: ltr; }
       .q-take { width: 100%; min-height: 64px; font-size: 21px; font-weight: 700; margin-top: 14px; }
+      .q-arm { width: 100%; min-height: 60px; font-size: 19px; font-weight: 700; margin: 12px 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.4; }
+      .q-arm small { color: inherit; opacity: .9; }
+      .q-armed { color: #1e6b3a; font-weight: 700; margin: 10px 0 0; }
       .q-label { color: var(--ink-soft); font-size: 15px; margin: 0; }
       .q-num { font-size: 88px; line-height: 1.05; font-weight: 700; color: var(--header); font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
       .q-state { font-size: 19px; font-weight: 600; margin: 6px 0; }
@@ -58,7 +61,9 @@
           <p class="q-label">رقمك · Your number</p>
           <div id="num" class="q-num"></div>
           <div id="state"></div>
-          <p class="q-note">خلّ الصفحة مفتوحة، ولما يجي دورك يرن الجوال ويطلع لك رقم الشباك.</p>
+          <button id="arm" class="q-arm hidden" type="button"><span>اضغط هنا لتفعيل التنبيه</span><small style="font-size:14px;font-weight:500">Tap to turn on the alert</small></button>
+          <p id="armed" class="q-armed hidden">التنبيه شغّال ✓ · Alert on</p>
+          <p class="q-note">خلّ الصفحة مفتوحة والشاشة شغالة، ولما يجي دورك يرن الجوال ويطلع لك رقم الشباك.</p>
           <p class="q-en">Keep this page open. Your phone will ring with the window number.</p>
           <div class="q-small"><button id="cancel" class="alt" type="button">إلغاء رقمي (Cancel)</button></div>
         </section>
@@ -93,7 +98,16 @@
 
         /* صوت التنبيه: يتفعّل من ضغطة المراجع على «خذ رقم» */
         let chimeCode = "dingdong";
+        let armed = false;
         function initAudio() { audio = VQSound.unlock(); }
+        /* القادم من الباركود ما ضغط أي زر: المتصفح يمنع الصوت والاهتزاز قبل أول لمسة، فنطلب لمسة صريحة ونسمعه جرس تجربة */
+        function setArmed(on) { armed = on; show("arm", !on); show("armed", on); }
+        $("arm").onclick = () => {
+          initAudio(); keepAwake();
+          setTimeout(() => VQSound.play(chimeCode), 100);
+          try { navigator.vibrate && navigator.vibrate(200); } catch (e) {}
+          setArmed(true);
+        };
         function beep() { VQSound.play(chimeCode); setTimeout(() => VQSound.play(chimeCode), 1500); }
         async function keepAwake() { try { if ("wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => (wake = null)); } } catch (e) {} }
 
@@ -147,7 +161,7 @@
           if (error) return msg(error.message);
           ticket = { token: data.token, num: data.num, day: data.day };
           save(ticket);
-          show("takeBox", false); show("ticketBox", true);
+          show("takeBox", false); show("ticketBox", true); setArmed(true);
           start();
         };
         $("cancel").onclick = async () => {
@@ -158,7 +172,7 @@
           msg("تم إلغاء الرقم");
         };
         document.addEventListener("visibilitychange", () => { if (!document.hidden && ticket) { initAudio(); start(); } });
-        document.addEventListener("pointerdown", initAudio, { once: true });
+        document.addEventListener("pointerdown", () => { initAudio(); if (ticket && !armed) setArmed(true); }, { once: true });
 
         /* القادم من باركود القسيمة المطبوعة: يتابع نفس الرقم */
         const qp = new URLSearchParams(location.search);
@@ -168,7 +182,7 @@
         }
         VQSound.load(api).then((c) => (chimeCode = c));
         ticket = load();
-        if (ticket) { show("ticketBox", true); start(); } else show("takeBox", true);
+        if (ticket) { show("ticketBox", true); setArmed(false); start(); } else show("takeBox", true);
       })();
     </script>
   </body>
