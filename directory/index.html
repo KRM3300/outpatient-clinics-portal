@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>دليل الأطباء والموظفين | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 13.5px; }
+      .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .filters input { flex: 2 1 240px; margin: 0; }
+      .filters select { flex: 1 1 160px; width: auto; margin: 0; }
+      .sec { margin-top: 18px; }
+      .sec h2 { font-size: 17px; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+      .sec h2 .en { font-size: 12.5px; color: var(--ink-soft); font-weight: 500; letter-spacing: 0.02em; }
+      .doc { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin-bottom: 6px; }
+      .doc .nm { font-weight: 600; overflow-wrap: anywhere; }
+      .doc .nen { color: var(--ink-soft); font-size: 13px; direction: ltr; text-align: right; overflow-wrap: anywhere; }
+      .doc .meta { color: var(--ink-soft); font-size: 13.5px; grid-column: 1; }
+      .doc .acts { grid-row: 1 / span 3; grid-column: 2; display: flex; gap: 8px; align-items: center; }
+      .doc .num { direction: ltr; font-variant-numeric: tabular-nums; font-size: 16px; font-weight: 600; }
+      .doc .cp { min-height: 36px; margin: 0; padding: 6px 12px; font-size: 14px; }
+      @media (max-width: 520px) {
+        .doc { grid-template-columns: minmax(0, 1fr); }
+        .doc .acts { grid-row: auto; grid-column: 1; justify-content: space-between; margin-top: 4px; }
+      }
+      .adm table.t td { vertical-align: middle; }
+      .adm tr.off td { opacity: .55; }
+      .adm .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; align-items: end; }
+      .adm .form label { margin: 0; }
+      .adm .form input { margin: 4px 0 0; }
+      .adm .form .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+      .adm .form .btns button { margin: 0; }
+      .adm .act { display: flex; gap: 6px; flex-wrap: nowrap; }
+      .adm .act button { margin: 0; padding: 7px 12px; }
+      .adm summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+    </style>
+  </head>
+  <body class="kit">
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>دليل الأطباء والموظفين</h1>
+          <p>الاسم بالعربي والإنجليزي، والتخصص أو القسم، والرقم الوظيفي</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+
+      <section id="login" class="card hidden">
+        <h2>تسجيل الدخول</h2>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" autocomplete="email" dir="ltr" />
+        <button id="send" type="button">إرسال رمز الدخول</button>
+        <div id="verifyBox" class="hidden">
+          <label for="code" style="margin-top: 16px">رمز التحقق</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr" />
+          <button id="verify" type="button">تحقق</button>
+          <p class="muted" style="margin: 8px 0 0">لم يصلك الرمز؟ تحقق من مجلد البريد غير المرغوب (Junk). وإذا طلبت الرمز أكثر من مرة فاكتب آخر رمز وصلك فقط.</p>
+        </div>
+      </section>
+
+      <section id="noaccess" class="card hidden">
+        <h2>لا توجد صلاحية</h2>
+        <p>هذه الخدمة تحتاج صلاحية «دليل الأطباء والموظفين». اطلبها من صفحة المنصة الرئيسية (صلاحياتي ← طلب صلاحية إضافية)، ويعتمدها مدير العيادات الخارجية.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <strong id="identity"></strong>
+            <button id="logout" class="alt" type="button">تسجيل الخروج</button>
+          </div>
+          <div class="filters">
+            <input id="q" type="search" placeholder="ابحث بالاسم أو التخصص أو الرقم" aria-label="بحث" />
+            <select id="sec" aria-label="التخصص أو القسم"><option value="">كل التخصصات والأقسام</option></select>
+            <select id="job" aria-label="المسمى الوظيفي"><option value="">كل المسميات</option></select>
+          </div>
+          <p class="muted" id="count" style="margin: 8px 0 0"></p>
+        </div>
+        <div id="list"></div>
+
+        <section id="admin" class="card adm hidden" style="margin-top: 20px">
+          <details>
+            <summary>إدارة الدليل (للمدير)</summary>
+            <p class="muted">الإضافة والتعديل والحذف تظهر مباشرة في الدليل، وكل تغيير يُسجَّل في سجل التدقيق. الرقم الوظيفي أرقام فقط. «إخفاء» يخفي السجل عن المستخدمين دون حذفه. ابحث في الخانة أعلاه ثم اضغط «تعديل» على السجل.</p>
+            <h3 id="formTitle" style="margin: 14px 0 8px">إضافة سجل</h3>
+            <div class="form">
+              <label>الاسم بالعربي<input id="f-name" /></label>
+              <label>الاسم بالإنجليزي<input id="f-name-en" dir="ltr" /></label>
+              <label>التخصص أو القسم بالعربي<input id="f-sec" list="secList" /></label>
+              <label>التخصص أو القسم بالإنجليزي<input id="f-sec-en" dir="ltr" /></label>
+              <label>المسمى بالعربي<input id="f-job" list="jobList" /></label>
+              <label>المسمى بالإنجليزي<input id="f-job-en" dir="ltr" /></label>
+              <label>الرقم الوظيفي<input id="f-no" inputmode="numeric" dir="ltr" /></label>
+              <label style="display: flex; gap: 8px; align-items: center"><input id="f-on" type="checkbox" checked style="width: 20px; margin: 0" /> ظاهر للمستخدمين</label>
+              <div class="btns">
+                <button id="f-save" type="button">إضافة</button>
+                <button id="f-cancel" class="alt hidden" type="button">إلغاء التعديل</button>
+              </div>
+            </div>
+            <datalist id="secList"></datalist>
+            <datalist id="jobList"></datalist>
+            <h3 style="margin: 18px 0 8px">السجلات <span class="muted" id="admCount"></span></h3>
+            <div class="tw"><table class="t" id="rows"></table></div>
+          </details>
+        </section>
+        <p class="muted" style="margin-top: 16px">الدليل للاستخدام الوظيفي داخل العمل فقط. الأسماء الإنجليزية مكتوبة نطقًا، وأي تصحيح يتم من قسم الإدارة.</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const hide = (id, show) => $(id).classList.toggle("hidden", !show);
+        const el = (t, txt, cls) => {
+          const e = document.createElement(t);
+          if (txt != null) e.textContent = txt;
+          if (cls) e.className = cls;
+          return e;
+        };
+        const norm = (s) =>
+          String(s || "")
+            .replace(/[أإآ]/g, "ا")
+            .replace(/ة/g, "ه")
+            .replace(/ى/g, "ي")
+            .replace(/[ً-ْ]/g, "")
+            .replace(/\s+/g, " ")
+            .trim()
+            .toLowerCase();
+        const keyOf = (x) => norm([x.name_ar, x.name_en, x.specialty_ar, x.specialty_en, x.job_ar, x.job_en, x.employee_no].join(" "));
+        let ROWS = [];
+        let ADM = [];
+        let IS_ADMIN = false;
+        let editId = null;
+
+        $("send").onclick = async () => {
+          const email = $("email").value.trim();
+          if (!email) return;
+          const { error } = await api.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) return msg(error.message);
+          hide("verifyBox", true);
+          $("code").focus();
+          msg("تم إرسال رمز التحقق إلى بريدك الإلكتروني.");
+        };
+        $("verify").onclick = async () => {
+          const { error } = await api.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+          if (error) return msg(error.message);
+          msg("");
+          await load();
+        };
+        $("logout").onclick = async () => {
+          await api.auth.signOut({ scope: "local" });
+          await load();
+        };
+
+        async function loadRows() {
+          const r = await api.from("opd_directory_people").select("name_ar,name_en,specialty_ar,specialty_en,job_ar,job_en,employee_no,sort").order("specialty_ar").order("sort");
+          if (r.error) return msg(r.error.message);
+          ROWS = r.data.map((x) => ({ ...x, key: keyOf(x) }));
+          const secs = [...new Set(ROWS.map((x) => x.specialty_ar))].sort((a, b) => a.localeCompare(b, "ar"));
+          const jobs = [...new Set(ROWS.map((x) => x.job_ar).filter(Boolean))];
+          const curSec = $("sec").value, curJob = $("job").value;
+          $("sec").replaceChildren(new Option("كل التخصصات والأقسام", ""), ...secs.map((s) => new Option(s, s)));
+          $("job").replaceChildren(new Option("كل المسميات", ""), ...jobs.map((j) => new Option(j, j)));
+          $("sec").value = secs.includes(curSec) ? curSec : "";
+          $("job").value = jobs.includes(curJob) ? curJob : "";
+        }
+
+        async function load() {
+          const { data } = await api.auth.getUser();
+          const u = data?.user || null;
+          hide("login", !u);
+          hide("app", false);
+          hide("noaccess", false);
+          if (!u) return;
+          const ok = await api.rpc("opd_has_perm", { p: "directory_view" });
+          if (ok.error) return msg(ok.error.message);
+          if (!ok.data) return hide("noaccess", true);
+          await loadRows();
+          $("identity").textContent = u.email;
+          hide("app", true);
+          draw();
+          const adm = await api.rpc("opd_kpi_is_admin");
+          IS_ADMIN = adm.data === true;
+          hide("admin", IS_ADMIN);
+          if (IS_ADMIN) await loadAdmin();
+        }
+
+        function draw() {
+          const q = norm($("q").value),
+            sec = $("sec").value,
+            job = $("job").value;
+          const words = q ? q.split(" ") : [];
+          const rows = ROWS.filter((x) => (!sec || x.specialty_ar === sec) && (!job || x.job_ar === job) && words.every((w) => x.key.includes(w)));
+          $("count").textContent = rows.length + " سجل";
+          const list = $("list");
+          list.replaceChildren();
+          if (!rows.length) list.append(el("p", "لا توجد نتائج مطابقة.", "muted"));
+          let cur = null,
+            box = null;
+          for (const x of rows) {
+            if (x.specialty_ar !== cur) {
+              cur = x.specialty_ar;
+              box = el("section", null, "sec");
+              const h = el("h2", x.specialty_ar);
+              if (x.specialty_en) h.append(el("span", x.specialty_en, "en"));
+              box.append(h);
+              list.append(box);
+            }
+            const d = el("div", null, "doc");
+            d.append(el("div", x.name_ar, "nm"));
+            const acts = el("div", null, "acts");
+            acts.append(el("span", x.employee_no, "num"));
+            const cp = el("button", "نسخ", "alt cp");
+            cp.type = "button";
+            cp.onclick = async () => {
+              try {
+                await navigator.clipboard.writeText(x.employee_no);
+                msg("تم نسخ الرقم الوظيفي " + x.employee_no + ".");
+              } catch (e) {
+                msg("تعذّر النسخ، انسخ الرقم يدويًا: " + x.employee_no);
+              }
+            };
+            acts.append(cp);
+            d.append(acts);
+            if (x.name_en) d.append(el("div", x.name_en, "nen"));
+            const job = [x.job_ar, x.job_en].filter(Boolean).join(" · ");
+            if (job) d.append(el("div", job, "meta"));
+            box.append(d);
+          }
+          if (IS_ADMIN) drawAdmin();
+        }
+
+        // ---- الإدارة ----
+        const val = (id) => $(id).value.trim();
+        function resetForm() {
+          editId = null;
+          ["f-name", "f-name-en", "f-sec", "f-sec-en", "f-job", "f-job-en", "f-no"].forEach((i) => ($(i).value = ""));
+          $("f-on").checked = true;
+          $("f-save").textContent = "إضافة";
+          $("formTitle").textContent = "إضافة سجل";
+          hide("f-cancel", false);
+        }
+        function fillForm(s) {
+          editId = s.id;
+          $("f-name").value = s.name_ar || "";
+          $("f-name-en").value = s.name_en || "";
+          $("f-sec").value = s.specialty_ar || "";
+          $("f-sec-en").value = s.specialty_en || "";
+          $("f-job").value = s.job_ar || "";
+          $("f-job-en").value = s.job_en || "";
+          $("f-no").value = s.employee_no || "";
+          $("f-on").checked = !!s.active;
+          $("f-save").textContent = "حفظ التعديل";
+          $("formTitle").textContent = "تعديل: " + s.name_ar;
+          hide("f-cancel", true);
+          $("formTitle").scrollIntoView({ block: "center" });
+        }
+        async function loadAdmin() {
+          const { data, error } = await api.rpc("opd_dir_admin_list");
+          if (error) return msg(error.message);
+          ADM = (data || []).map((x) => ({ ...x, key: keyOf(x) }));
+          const secs = [...new Map(ADM.map((x) => [x.specialty_ar, x.specialty_en])).entries()];
+          $("secList").replaceChildren(...secs.map(([ar]) => new Option(ar)));
+          $("jobList").replaceChildren(...[...new Set(ADM.map((x) => x.job_ar).filter(Boolean))].map((j) => new Option(j)));
+          drawAdmin();
+        }
+        function drawAdmin() {
+          const q = norm($("q").value),
+            sec = $("sec").value,
+            job = $("job").value;
+          const words = q ? q.split(" ") : [];
+          const rows = ADM.filter((x) => (!sec || x.specialty_ar === sec) && (!job || x.job_ar === job) && words.every((w) => x.key.includes(w)));
+          const shown = rows.slice(0, 40);
+          $("admCount").textContent = "(" + rows.length + (rows.length > shown.length ? "، المعروض أول 40، ضيّق البحث" : "") + ")";
+          const t = $("rows");
+          t.replaceChildren();
+          const h = el("tr");
+          ["الاسم", "التخصص أو القسم", "المسمى", "الرقم", "الحالة", ""].forEach((x) => h.append(el("th", x)));
+          t.append(h);
+          for (const s of shown) {
+            const tr = el("tr", null, s.active ? "" : "off");
+            const edit = el("button", "تعديل");
+            edit.type = "button";
+            edit.onclick = () => fillForm(s);
+            const del = el("button", "حذف", "alt");
+            del.type = "button";
+            del.onclick = async () => {
+              if (del.dataset.sure !== "1") {
+                del.dataset.sure = "1";
+                del.textContent = "تأكيد الحذف";
+                setTimeout(() => {
+                  del.dataset.sure = "";
+                  del.textContent = "حذف";
+                }, 4000);
+                return;
+              }
+              const { error } = await api.rpc("opd_dir_delete", { p_id: s.id });
+              if (error) return msg(error.message);
+              msg("تم حذف «" + s.name_ar + "».");
+              if (editId === s.id) resetForm();
+              await Promise.all([loadRows(), loadAdmin()]);
+              draw();
+            };
+            const act = el("div", null, "act");
+            act.append(edit, del);
+            const no = el("span", s.employee_no);
+            no.style.direction = "ltr";
+            [el("span", s.name_ar), el("span", s.specialty_ar), el("span", s.job_ar || "—"), no, el("span", s.active ? "ظاهر" : "مخفي"), act].forEach((c) => {
+              const td = el("td");
+              td.append(c);
+              tr.append(td);
+            });
+            t.append(tr);
+          }
+        }
+        $("f-sec").onchange = () => {
+          const m = ADM.find((x) => x.specialty_ar === val("f-sec") && x.specialty_en);
+          if (m && !val("f-sec-en")) $("f-sec-en").value = m.specialty_en;
+        };
+        $("f-job").onchange = () => {
+          const m = ADM.find((x) => x.job_ar === val("f-job") && x.job_en);
+          if (m && !val("f-job-en")) $("f-job-en").value = m.job_en;
+        };
+        $("f-cancel").onclick = resetForm;
+        $("f-save").onclick = async () => {
+          const b = $("f-save");
+          b.disabled = true;
+          const p = {
+            id: editId,
+            name_ar: val("f-name"),
+            name_en: val("f-name-en"),
+            specialty_ar: val("f-sec"),
+            specialty_en: val("f-sec-en"),
+            job_ar: val("f-job"),
+            job_en: val("f-job-en"),
+            employee_no: val("f-no"),
+            active: $("f-on").checked,
+          };
+          if (!editId) delete p.id;
+          const { error } = await api.rpc("opd_dir_save", { p });
+          b.disabled = false;
+          if (error) return msg(error.message);
+          msg((editId ? "تم حفظ «" : "تمت إضافة «") + p.name_ar + "».");
+          resetForm();
+          await Promise.all([loadRows(), loadAdmin()]);
+          draw();
+        };
+
+        $("q").oninput = draw;
+        $("sec").onchange = draw;
+        $("job").onchange = draw;
+
+        load();
+        api.auth.onAuthStateChange((event) => {
+          if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(load, 0);
+        });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
