@@ -384,6 +384,18 @@
         .services .tile .desc { display: none; }
         .tile-badge { top: -6px; left: -6px; border: 2px solid var(--paper); }
       }
+      /* قبل الدخول وقبل اعتماد الحساب: لا تُعرض قائمة الخدمات الداخلية */
+      .gate { display: none; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 22px 20px; margin: 0 0 14px; }
+      .gate h2 { margin: 0 0 6px; font-size: 20px; }
+      .gate p { margin: 0 0 12px; line-height: 1.9; color: var(--muted); }
+      .gate .gate-cta { min-height: 48px; padding: 0 22px; font-size: 16px; }
+      .gate .gate-steps { margin: 14px 0 0; padding-inline-start: 20px; line-height: 2; }
+      .gate .gate-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+      .gate .gate-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; font-weight: 600; }
+      body.guest #gate-guest, body.pending #gate-pending { display: block; }
+      body.guest #home-hero, body.guest .search, body.guest .intro, body.guest .chips, body.guest #services,
+      body.guest .accessbar, body.guest .data-note, body.pending .data-note,
+      body.pending #home-hero, body.pending .search, body.pending .intro, body.pending .chips, body.pending #services { display: none !important; }
     </style>
   </head>
   <body>
@@ -627,6 +639,28 @@
         <p id="auth-msg" class="msg" role="status"></p>
       </section>
 
+      <section class="gate" id="gate-guest" aria-labelledby="gate-guest-title">
+        <h2 id="gate-guest-title">منصة العيادات الخارجية</h2>
+        <p>منصة داخلية لمنسوبي العيادات الخارجية بمستشفى الرس العام، والممارسين والأقسام اللي تقدّم خدماتها داخل العيادات أو ترتبط بها. سجّل دخولك ببريدك الإلكتروني لعرض الخدمات المتاحة لك.</p>
+        <button type="button" class="gate-cta" id="gate-login">الدخول بالبريد الإلكتروني</button>
+        <ol class="gate-steps">
+          <li>أول مرة؟ اضغط «الدخول بالبريد الإلكتروني» واكتب بريدك، ويوصلك رمز دخول.</li>
+          <li>أكمل بياناتك (الاسم، الرقم الوظيفي، القسم).</li>
+          <li>يعتمد صاحب الصلاحية حسابك، وتظهر لك خدماتك حسب صلاحياتك.</li>
+        </ol>
+        <div class="gate-links" aria-label="روابط عامة">
+          <a href="https://script.google.com/macros/s/AKfycbyp2uiw3JgiLynK6h5x22deD83xFdGdpwZEGsvSCumAEMOA5I5MAw_tKUSEPfvAha7C/exec" target="_blank" rel="noopener">الخدمات الإلكترونية للمراجعين</a>
+          <a href="./about/">عن العيادات الخارجية</a>
+        </div>
+      </section>
+      <section class="gate" id="gate-pending" aria-labelledby="gate-pending-title">
+        <h2 id="gate-pending-title">حسابك بانتظار الاعتماد</h2>
+        <p>سجّلت دخولك بنجاح. بعد ما يعتمد صاحب الصلاحية حسابك، تظهر خدماتك هنا حسب صلاحياتك. تأكد إن بياناتك مكتملة وصحيحة.</p>
+        <button type="button" class="gate-cta alt" id="gate-profile">مراجعة بياناتي</button>
+        <div class="gate-links" aria-label="روابط عامة">
+          <a href="./about/">عن العيادات الخارجية</a>
+        </div>
+      </section>
       <section class="home-hero hidden" id="home-hero" aria-label="ملخص يومك">
         <div class="hh-top">
           <div><small>مستشفى الرس العام · العيادات الخارجية</small><strong id="hh-hello">مرحباً</strong></div>
@@ -1067,6 +1101,9 @@
         try { const c = localStorage.getItem("opd_home_tab"); if (c && (c === "all" || CAT_ORDER.includes(c))) cat = c; } catch (e) {}
         buttons.forEach((x) => { const on = x.dataset.cat === cat; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); });
         function render() {
+          /* بوابة: الزائر يشوف صفحة الدخول، والحساب غير المعتمد يشوف رسالة الانتظار؛ لا قائمة خدمات قبل الاعتماد */
+          document.body.classList.toggle("guest", !currentUser);
+          document.body.classList.toggle("pending", !!currentUser && !isAdmin && !accountApproved);
           let n = 0;
           const catHas = {};
           const term = searchText(q.value);
@@ -1256,6 +1293,16 @@
           "دخول المستخدمين وإدارة النظام": "User sign-in and administration",
           "سجّل دخولك بالبريد الإلكتروني لعرض صلاحياتك": "Sign in with email to view your access rights",
           "دخول / إدارة المستخدمين": "Sign in / Manage users",
+          "منصة العيادات الخارجية": "Outpatient Clinics Platform",
+          "منصة داخلية لمنسوبي العيادات الخارجية بمستشفى الرس العام، والممارسين والأقسام اللي تقدّم خدماتها داخل العيادات أو ترتبط بها. سجّل دخولك ببريدك الإلكتروني لعرض الخدمات المتاحة لك.": "An internal platform for Al Rass General Hospital outpatient staff, and for practitioners and departments that provide services in or connected to the clinics. Sign in with your email to see the services available to you.",
+          "الدخول بالبريد الإلكتروني": "Sign in with email",
+          "أول مرة؟ اضغط «الدخول بالبريد الإلكتروني» واكتب بريدك، ويوصلك رمز دخول.": "First time? Tap Sign in with email, enter your email and you will receive a sign-in code.",
+          "أكمل بياناتك (الاسم، الرقم الوظيفي، القسم).": "Complete your details (name, employee number, department).",
+          "يعتمد صاحب الصلاحية حسابك، وتظهر لك خدماتك حسب صلاحياتك.": "Once the authorized approver approves your account, your services appear based on your permissions.",
+          "الخدمات الإلكترونية للمراجعين": "Patient e-services",
+          "حسابك بانتظار الاعتماد": "Your account is awaiting approval",
+          "سجّلت دخولك بنجاح. بعد ما يعتمد صاحب الصلاحية حسابك، تظهر خدماتك هنا حسب صلاحياتك. تأكد إن بياناتك مكتملة وصحيحة.": "You are signed in. Once the authorized approver approves your account, your services will appear here. Make sure your details are complete and correct.",
+          "مراجعة بياناتي": "Review my details",
           "التصفح كـ": "Preview as",
           "اعرض الخدمات كـ": "Show services as",
           "بوابة المتدرب": "Trainee portal",
@@ -1515,6 +1562,12 @@
           panel.classList.toggle("hidden");
           if (!panel.classList.contains("hidden")) check();
         };
+        /* زر بوابة الدخول وزر «مراجعة بياناتي»: يفتحان لوحة الدخول وينزلان لها */
+        ["gate-login", "gate-profile"].forEach((id) => (byId(id).onclick = () => {
+          if (panel.classList.contains("hidden")) { panel.classList.remove("hidden"); check(); }
+          panel.scrollIntoView({ behavior: "smooth", block: "start" });
+          setTimeout(() => { const e = byId("auth-email"); if (e && e.offsetParent) e.focus(); }, 400);
+        }));
         byId("auth-send").onclick = async () => {
           const email = byId("auth-email").value.trim();
           if (!email.includes("@")) {
