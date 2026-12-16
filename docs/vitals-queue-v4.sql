@@ -14,9 +14,9 @@ create index if not exists opd_vq_tickets_svc_day_status on public.opd_vq_ticket
 
 -- قسم الخلوع الولادية (موقوف حتى يشغّله المدير)
 insert into public.opd_vq_services (code, name, windows, stuck_minutes, active, unit_word, prefix, sort)
-values ('ddh', 'عيادة الخلوع الولادية', 5, 15, false, 'عيادة', 'خ', 2)
+values ('ddh', 'عيادة الخلوع الولادية', 6, 15, false, 'عيادة', 'خ', 2)
 on conflict (code) do nothing;
-insert into public.opd_vq_windows (service, window_no) select 'ddh', g from generate_series(1, 5) g on conflict do nothing;
+insert into public.opd_vq_windows (service, window_no) select 'ddh', g from generate_series(1, 6) g on conflict do nothing;
 
 drop function if exists public.opd_vq_board();
 drop function if exists public.opd_vq_display();
