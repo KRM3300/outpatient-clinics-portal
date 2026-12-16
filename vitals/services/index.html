@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>إعدادات أقسام الانتظار | العيادات الخارجية</title>
+    <link rel="icon" href="../../assets/favicon.png" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .svc { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 14px; margin-bottom: 10px; }
+      .svc.off { background: var(--paper); }
+      .svc h3 { margin: 0 0 4px; font-size: 17px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .pill { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 9px; }
+      .pill.on { color: var(--ok-ink); background: var(--ok-bg); }
+      .pill.off { color: var(--ink-soft); background: var(--surface); border: 1px solid var(--line-strong); }
+      .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 10px; margin-top: 10px; }
+      .grid label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+      .grid input, .grid select { min-height: 44px; }
+      .chk { flex-direction: row !important; align-items: center; gap: 8px !important; min-height: 44px; }
+      .chk input { width: 22px; height: 22px; min-height: 0; }
+      .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+      .acts button { min-height: 44px; }
+      .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .links a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); text-decoration: none; color: var(--ink); font-size: 14px; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>إعدادات أقسام الانتظار</h1>
+          <p>العلامات الحيوية والعيادات اللي تشتغل بالأرقام والنداء</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للوحة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="noaccess" class="card hidden"><h2>للمدير فقط</h2><p>إعدادات الأقسام من صلاحية مدير النظام. سجّل الدخول من المنصة أولاً.</p></section>
+      <div id="app" class="hidden">
+        <section class="card">
+          <p class="muted" style="margin: 0">لكل قسم: اسمه، كلمة المكان اللي يُنادى له (شباك أو عيادة أو غرفة)، حرف قبل الرقم يميّز أرقامه عن باقي الأقسام، وعدد الشبابيك/العيادات. القسم «الموقوف» يختفي من الاستقبال وشباك النداء والمراجعين، ويبقى عندك هنا وفي اللوحة. الأرقام تبدأ من 1 كل يوم لكل قسم لحاله. الصلاحيات نفسها لكل الأقسام: شباك النداء، إصدار رقم، المشرف.</p>
+        </section>
+        <div id="list"></div>
+        <section class="card">
+          <h2 style="font-size: 18px; margin-top: 0">إضافة قسم جديد</h2>
+          <div id="newBox"></div>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr"><span>Prepared by</span><strong>Khalid Rumayh Alrumayh</strong><span>Information Systems Specialist</span></div>
+    </footer>
+    <script src="../../assets/supabase-2.57.0.js"></script>
+    <script src="../../assets/auth-otp.js?v=8"></script>
+    <script src="../../assets/vq-svc.js?v=1"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+        const UNITS = ["شباك", "عيادة", "غرفة"];
+        function field(label, input) { const l = el("label"); l.append(label, input); return l; }
+        function inp(v, attrs) { const i = el("input"); i.value = v ?? ""; Object.assign(i, attrs || {}); return i; }
+        /* نموذج قسم: نفس الحقول للتعديل والإضافة */
+        function form(s, isNew) {
+          const box = el("div");
+          const code = inp(s.code, { dir: "ltr", maxLength: 20, placeholder: "clinic_a", autocapitalize: "off" });
+          const name = inp(s.name, { maxLength: 60, placeholder: "مثال: عيادة الخلوع الولادية" });
+          const unit = el("select"); UNITS.forEach((u) => { const o = el("option", u); o.value = u; unit.append(o); }); unit.value = s.unit || "شباك";
+          const prefix = inp(s.prefix, { maxLength: 2, placeholder: "بدون" });
+          const count = inp(s.windows || 4, { type: "number", min: 1, max: 20, inputMode: "numeric" });
+          const stuck = inp(s.stuck_minutes || 15, { type: "number", min: 5, max: 120, inputMode: "numeric" });
+          const active = el("input"); active.type = "checkbox"; active.checked = isNew ? true : !!s.active;
+          const g = el("div", null, "grid");
+          if (isNew) g.append(field("رمز القسم بالإنجليزي (ثابت)", code));
+          g.append(field("اسم القسم", name), field("يُنادى إلى", unit), field("حرف قبل الرقم", prefix), field("العدد", count), field("التصعيد بعد (دقيقة)", stuck));
+          const chk = el("label", null, "chk"); chk.append(active, "مفعّل"); g.append(chk);
+          box.append(g);
+          const acts = el("div", null, "acts");
+          const save = el("button", isNew ? "إضافة القسم" : "حفظ"); save.type = "button";
+          save.onclick = async () => {
+            save.disabled = true; msg("");
+            const r = await api.rpc("opd_vq_service_save", { p_code: isNew ? code.value.trim().toLowerCase() : s.code, p_name: name.value.trim(), p_unit: unit.value,
+              p_prefix: prefix.value.trim(), p_windows: Number(count.value), p_active: active.checked, p_stuck: Number(stuck.value) });
+            save.disabled = false;
+            if (r.error) return msg(r.error.message);
+            msg("تم الحفظ: " + name.value.trim()); load();
+          };
+          acts.append(save); box.append(acts);
+          return box;
+        }
+        async function load() {
+          let list;
+          try { list = await VQ.list(api); } catch (e) { return msg(e.message); }
+          $("list").replaceChildren(...list.map((s) => {
+            const c = el("section", null, "svc" + (s.active ? "" : " off"));
+            const h = el("h3", s.name); h.append(el("span", s.active ? "مفعّل" : "موقوف", "pill " + (s.active ? "on" : "off")));
+            c.append(h, el("div", "الرقم يطلع مثل «" + VQ.label(s, 12) + "» ويُنادى إلى «" + VQ.unit(s) + " 3» · بالانتظار الآن " + s.waiting + " · مفتوح " + s.open + " من " + s.windows, "muted"));
+            c.append(form(s, false));
+            const L = el("div", null, "links");
+            [["شاشة الصالة", "../screen/"], ["ملصق الباركود", "../qr/"], ["جهاز الاستقبال", "../kiosk/"], ["صفحة المراجع", "../"]].forEach(([t, p]) => { const a = el("a", t); a.href = VQ.href(p, s.code); L.append(a); });
+            c.append(L);
+            return c;
+          }));
+          $("newBox").replaceChildren(form({ unit: "عيادة", windows: 4, stuck_minutes: 15 }, true));
+        }
+        (async () => {
+          const adm = await api.rpc("opd_kpi_is_admin");
+          if (adm.data !== true) return $("noaccess").classList.remove("hidden");
+          $("app").classList.remove("hidden"); load();
+        })();
+      })();
+    </script>
+    <script src="../../assets/nav-back.js?v=3"></script>
+  </body>
+</html>

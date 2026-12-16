@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0f3a57" />
     <meta name="robots" content="noindex" />
-    <title>إصدار رقم · العلامات الحيوية | العيادات الخارجية</title>
+    <title>إصدار رقم · التفويج والانتظار | العيادات الخارجية</title>
     <link rel="icon" href="../../assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -15,7 +15,10 @@
     <link rel="stylesheet" href="../../assets/portal.css?v=5" />
     <style>
       .muted { color: var(--ink-soft); font-size: 14px; }
-      #issue { width: 100%; min-height: 84px; font-size: 26px; font-weight: 700; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+      .tiles button { min-height: 96px; font-size: 22px; font-weight: 700; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; line-height: 1.3; padding: 10px; }
+      .tiles button small { font-size: 15px; font-weight: 500; color: #fff; }
+      .tiles.one button { min-height: 84px; font-size: 26px; }
       .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
       .row button { flex: 1 1 140px; min-height: 46px; }
       .last { text-align: center; margin-top: 12px; }
@@ -54,8 +57,8 @@
         <img class="site-logo" src="../../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
-          <h1>إصدار رقم · العلامات الحيوية</h1>
-          <p>رقم مطبوع للمراجع بعد تسجيل وصوله</p>
+          <h1>إصدار رقم</h1>
+          <p>رقم مطبوع للمراجع بعد تسجيل وصوله، لكل قسم مفعّل</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -80,20 +83,21 @@
 
       <section id="noaccess" class="card hidden">
         <h2>لا توجد صلاحية</h2>
-        <p>هذه الصفحة تحتاج صلاحية «العلامات الحيوية: إصدار رقم»، ويعطيها مدير العيادات الخارجية.</p>
+        <p>هذه الصفحة تحتاج صلاحية «التفويج والانتظار: إصدار رقم»، ويعطيها مدير العيادات الخارجية.</p>
       </section>
 
       <div id="app" class="hidden">
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
-          <button id="issue" type="button">إصدار رقم وطباعته</button>
+          <p class="muted" style="margin: 0 0 8px" id="tilesHint">اضغط على القسم اللي بيروح له المراجع، ويُطبع رقمه:</p>
+          <div class="tiles" id="tiles"></div>
           <div class="last hidden" id="lastBox" aria-live="polite">
             <div class="muted">آخر رقم أصدرته</div>
             <div class="num" id="lastNum"></div>
             <div class="muted" id="lastMeta"></div>
           </div>
           <div class="row"><button id="reprint" class="alt" type="button" disabled>إعادة طباعة آخر رقم</button></div>
-          <p class="muted" style="margin: 10px 0 0">بعد ما تسجّل وصول المراجع، اضغط «إصدار رقم وطباعته» وأعطه القسيمة. فيها رقمه وكم قبله، وباركود خاص برقمه: إذا مسحه بجواله يتنبه عند دوره.</p>
+          <p class="muted" style="margin: 10px 0 0">بعد ما تسجّل وصول المراجع، اضغط القسم وأعطه القسيمة. فيها رقمه وكم قبله، وباركود خاص برقمه: إذا مسحه بجواله يتنبه عند دوره.</p>
         </div>
         <div class="card">
           <h3 style="margin: 0 0 8px; font-size: 16px">الأرقام اللي أصدرتها اليوم</h3>
@@ -106,12 +110,12 @@
     <!-- القسيمة: التصميم 5 المعتمد (14-12-2026) -->
     <div id="slip" aria-hidden="true">
       <div class="org">مستشفى الرس العام · العيادات الخارجية</div>
-      <div class="svc">العلامات الحيوية</div>
+      <div class="svc" id="sSvc"></div>
       <div class="nbox"><div class="lbl">رقمك</div><div class="n" id="sNum"></div></div>
       <div class="two one"><div>قبلك<b id="sAhead"></b></div></div>
-      <div class="win">الشباك: يظهر على الشاشة عند النداء</div>
+      <div class="win" id="sWin"></div>
       <hr />
-      <div class="txt">بعد الانتهاء من العلامات الحيوية توجّه لعيادتك، وانتظر حتى يتم نداؤك حسب موعدك.</div>
+      <div class="txt" id="sTxt"></div>
       <hr />
       <div class="qr" id="sQr"></div>
       <div class="txt">امسح الباركود لتنبيهك عند دورك (اختياري)، واضغط «تفعيل التنبيه» وخلّ الصفحة مفتوحة</div>
@@ -132,6 +136,7 @@
     <script src="../../assets/vendor/qrcode-generator-1.4.4.min.js"></script>
     <script src="../../assets/supabase-2.57.0.js"></script>
     <script src="../../assets/auth-otp.js?v=8"></script>
+    <script src="../../assets/vq-svc.js?v=1"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -141,7 +146,8 @@
         const PATIENT = new URL("../", location.href).href;
         const time = (iso) => new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
         const date = (iso) => new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(iso)).replace(/\//g, "-");
-        let last = null;
+        let last = null, all = [], busy = false;
+        const svcOf = (t) => all.find((x) => x.code === t.service) || { code: t.service, name: t.name, unit: t.unit, prefix: t.prefix };
 
         $("send").onclick = async () => {
           const email = $("email").value.trim();
@@ -158,19 +164,25 @@
         $("logout").onclick = async () => { await api.auth.signOut({ scope: "local" }); await load(); };
 
         function printSlip(t) {
-          $("sNum").textContent = t.num;
+          const sv = svcOf(t), u = VQ.unit(sv);
+          $("sSvc").textContent = sv.name || "العلامات الحيوية";
+          $("sNum").textContent = VQ.label(sv, t.num);
+          const the = u === "شباك" ? "الشباك" : "ال" + u;
+          $("sWin").textContent = u === "شباك" ? "الشباك: يظهر على الشاشة عند النداء" : the + ": رقمها يظهر على الشاشة عند النداء";
+          $("sTxt").textContent = sv.code === "vitals" ? "بعد الانتهاء من العلامات الحيوية توجّه لعيادتك، وانتظر حتى يتم نداؤك حسب موعدك." : "انتظر في الصالة حتى يظهر رقمك على الشاشة مع رقم " + the + ".";
           $("sAhead").textContent = t.ahead != null ? t.ahead : "–";
           $("sMeta").textContent = date(t.at) + " · " + time(t.at);
           const q = qrcode(0, "M");
-          q.addData(PATIENT + "?t=" + encodeURIComponent(t.token) + "&n=" + t.num);
+          q.addData(PATIENT + "?t=" + encodeURIComponent(t.token) + "&n=" + t.num + (sv.code && sv.code !== "vitals" ? "&s=" + sv.code : ""));
           q.make();
           $("sQr").innerHTML = q.createSvgTag({ cellSize: 3, margin: 0, scalable: true });
           setTimeout(() => window.print(), 50);
         }
         function showLast(t) {
           last = t;
-          $("lastNum").textContent = t.num;
-          $("lastMeta").textContent = "الساعة " + time(t.at) + (t.ahead != null ? " · قبله " + t.ahead : "");
+          const sv = svcOf(t);
+          $("lastNum").textContent = VQ.label(sv, t.num);
+          $("lastMeta").textContent = (all.length > 1 ? sv.name + " · " : "") + "الساعة " + time(t.at) + (t.ahead != null ? " · قبله " + t.ahead : "");
           hide("lastBox", true); $("reprint").disabled = false;
         }
         async function loadMine() {
@@ -180,18 +192,36 @@
           if (!data.length) { const p = document.createElement("span"); p.className = "muted"; p.textContent = "لا يوجد بعد"; box.append(p); return; }
           data.forEach((t) => {
             const b = document.createElement("button"); b.type = "button";
-            b.textContent = t.num + " · " + time(t.at);
+            b.textContent = VQ.label(svcOf(t), t.num) + (all.length > 1 ? " · " + svcOf(t).name : "") + " · " + time(t.at);
             b.onclick = () => printSlip(t);
             box.append(b);
           });
         }
-        $("issue").onclick = async () => {
-          $("issue").disabled = true; msg("");
-          const { data, error } = await api.rpc("opd_vq_issue");
-          $("issue").disabled = false;
-          if (error) return msg(error.message);
-          showLast(data); printSlip(data); loadMine();
-        };
+        async function issue(code) {
+          if (busy) return; busy = true; drawTiles(); msg("");
+          const { data, error } = await api.rpc("opd_vq_issue", { p_service: code });
+          busy = false;
+          if (error) { drawTiles(); return msg(error.message); }
+          showLast(data); printSlip(data); loadMine(); loadTiles();
+        }
+        /* مربع لكل قسم مفعّل: اسمه وكم ينتظر الآن */
+        function drawTiles() {
+          const one = all.length === 1;
+          $("tiles").className = "tiles" + (one ? " one" : "");
+          $("tilesHint").classList.toggle("hidden", one);
+          $("tiles").replaceChildren(...all.map((x) => {
+            const b = document.createElement("button"); b.type = "button"; b.disabled = busy;
+            const n = document.createElement("span"); n.textContent = one ? "إصدار رقم وطباعته" : x.name;
+            const m = document.createElement("small"); m.textContent = (one ? x.name + " · " : "") + "بالانتظار " + x.waiting;
+            b.append(n, m); b.onclick = () => issue(x.code);
+            return b;
+          }));
+          if (!all.length) { const p = document.createElement("span"); p.className = "muted"; p.textContent = "لا يوجد قسم مفعّل الآن"; $("tiles").append(p); }
+        }
+        async function loadTiles() {
+          try { all = (await VQ.list(api)).filter((x) => x.active); } catch (e) { return msg(e.message); }
+          drawTiles();
+        }
         $("reprint").onclick = () => { if (last) printSlip(last); };
 
         async function load() {
@@ -205,7 +235,9 @@
           const me = await api.rpc("opd_my_full_name");
           $("identity").textContent = me.data || u.email;
           hide("app", true);
+          await loadTiles();
           loadMine();
+          if (!window.__vqT) window.__vqT = setInterval(() => { if (!document.hidden && !busy) loadTiles(); }, 15000);
         }
         load();
         api.auth.onAuthStateChange((event) => { if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(load, 0); });

@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0f3a57" />
     <meta name="robots" content="noindex" />
-    <title>لوحة الانتظار · العلامات الحيوية | العيادات الخارجية</title>
+    <title>لوحة الانتظار · التفويج والانتظار | العيادات الخارجية</title>
     <link rel="icon" href="../../assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -37,6 +37,10 @@
       .links { display: flex; flex-wrap: wrap; gap: 8px; }
       .links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); text-decoration: none; color: var(--ink); background: var(--surface); }
       .links a.main { background: var(--action); color: #fff; border-color: transparent; font-weight: 600; }
+      .slinks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+      .slinks a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: var(--radius-sm); border: 1px solid var(--line-strong); text-decoration: none; color: var(--ink); background: var(--surface); font-size: 14px; }
+      .slinks a.main { background: var(--action); color: #fff; border-color: transparent; font-weight: 600; }
+      .pill.off2 { color: var(--ink-soft); background: var(--paper); border: 1px solid var(--line-strong); }
       .alert { background: #fdecea; color: var(--danger); border-right: 4px solid var(--danger); border-radius: var(--radius-sm); padding: 10px 12px; font-weight: 600; margin-top: 10px; }
     </style>
   </head>
@@ -72,26 +76,14 @@
 
       <section id="noaccess" class="card hidden">
         <h2>لا توجد صلاحية</h2>
-        <p>هذه اللوحة لمن عنده صلاحية من صلاحيات «العلامات الحيوية»، ويعطيها مدير العيادات الخارجية.</p>
+        <p>هذه اللوحة لمن عنده صلاحية من صلاحيات «التفويج والانتظار»، ويعطيها مدير العيادات الخارجية.</p>
       </section>
 
       <div id="app" class="hidden">
-        <div class="card">
-          <div class="links" id="links"></div>
-        </div>
-        <!-- خدمة انتظار واحدة الآن (العلامات الحيوية)؛ العيادات تنضاف هنا بنفس الشكل متى ما تفعّلت -->
-        <section class="card" aria-live="polite">
-          <div class="svc-head"><h2>العلامات الحيوية</h2><span class="muted" id="upd"></span></div>
-          <div class="kpis">
-            <div class="kpi"><b id="kWait">–</b><span>بالانتظار</span></div>
-            <div class="kpi"><b id="kOld">–</b><span>أقدم انتظار (دقيقة)</span></div>
-            <div class="kpi"><b id="kServed">–</b><span>تمت خدمتهم اليوم</span></div>
-            <div class="kpi"><b id="kAvg">–</b><span>متوسط الانتظار (دقيقة)</span></div>
-          </div>
-          <div id="alerts"></div>
-          <div class="wins" id="wins"></div>
-          <p class="muted" id="rule" style="margin: 10px 0 0"></p>
-        </section>
+        <div class="card links" id="links"></div>
+        <!-- قسم لكل خدمة انتظار مفعّلة (العلامات الحيوية أولاً ثم العيادات)، والمدير يشوف الموقوف بعد -->
+        <p class="muted" id="upd" style="margin: 0 0 8px"></p>
+        <div id="svcs" aria-live="polite"></div>
       </div>
     </main>
 
@@ -105,6 +97,7 @@
 
     <script src="../../assets/supabase-2.57.0.js"></script>
     <script src="../../assets/auth-otp.js?v=8"></script>
+    <script src="../../assets/vq-svc.js?v=1"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -112,7 +105,7 @@
         const msg = (t) => ($("message").textContent = t || "");
         const hide = (id, show) => $(id).classList.toggle("hidden", !show);
         const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
-        let timer = null, audio = null, stuckSeen = new Set(), isAdmin = false;
+        let timer = null, audio = null, stuckSeen = new Set(), isAdmin = false, isNurse = false;
 
         $("send").onclick = async () => {
           const email = $("email").value.trim();
@@ -134,40 +127,60 @@
             g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.35); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.4); });
         }
 
-        function draw(d) {
-          $("kWait").textContent = d.waiting; $("kOld").textContent = d.oldest_wait ?? "–";
-          $("kServed").textContent = d.served; $("kAvg").textContent = d.avg_wait ?? "–";
-          $("upd").textContent = "آخر تحديث " + new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date());
-          $("rule").textContent = "الشباك يصير «متوقف» ويتصعّد للمشرف إذا كان مفتوح والدور فيه منتظرين وما صار عليه أي إجراء " + d.stuck_minutes + " دقيقة.";
-          const al = $("alerts"); al.replaceChildren();
+        /* بطاقة قسم: المؤشرات، التنبيهات، الشبابيك/العيادات، وروابط القسم */
+        function card(d, stuckNow) {
+          const sv = { name: d.service, unit: d.unit, prefix: d.prefix, code: d.code }, u = VQ.unit(sv), N = (n) => VQ.label(sv, n);
+          const sec = el("section", null, "card");
+          const head = el("div", null, "svc-head"); head.append(el("h2", d.service));
+          if (!d.active) head.append(el("span", "موقوف (يظهر للمدير فقط)", "pill off2"));
+          sec.append(head);
+          const k = el("div", null, "kpis");
+          [[d.waiting, "بالانتظار"], [d.oldest_wait ?? "–", "أقدم انتظار (دقيقة)"], [d.served, "تمت خدمتهم اليوم"], [d.avg_wait ?? "–", "متوسط الانتظار (دقيقة)"]]
+            .forEach(([v, t]) => { const x = el("div", null, "kpi"); x.append(el("b", v), el("span", t)); k.append(x); });
+          sec.append(k);
           const stuck = d.windows.filter((w) => w.stuck);
-          if (!d.windows.some((w) => w.open) && d.waiting > 0) al.append(el("div", "فيه " + d.waiting + " بالانتظار وكل الشبابيك مقفلة", "alert"));
-          stuck.forEach((w) => al.append(el("div", "شباك " + w.window + " متوقف من " + w.idle_min + " دقيقة (" + (w.nurse || "") + ")" + (d.supervisor ? ": تواصل معه أو اقفل الشباك" : ": بلّغ المشرف"), "alert")));
-          const fresh = stuck.filter((w) => !stuckSeen.has(w.window));
-          if (fresh.length && d.supervisor) beep();
-          stuckSeen = new Set(stuck.map((w) => w.window));
-          $("wins").replaceChildren(...d.windows.map((w) => {
+          if (!d.windows.some((w) => w.open) && d.waiting > 0) sec.append(el("div", "فيه " + d.waiting + " بالانتظار وكلها مقفلة", "alert"));
+          stuck.forEach((w) => { stuckNow.add(d.code + "/" + w.window); sec.append(el("div", u + " " + w.window + " متوقف من " + w.idle_min + " دقيقة (" + (w.nurse || "") + ")" + (d.supervisor ? ": تواصل معه أو اقفله" : ": بلّغ المشرف"), "alert")); });
+          const g = el("div", null, "wins");
+          g.append(...d.windows.map((w) => {
             const c = el("div", null, "win" + (w.open ? " open" : "") + (w.stuck ? " stuck" : ""));
-            const t = el("div", null, "t"); t.append(el("span", "شباك " + w.window), el("span", w.stuck ? "متوقف" : w.open ? "مفتوح" : "مقفل", "pill " + (w.stuck ? "bad" : w.open ? "on" : "off")));
+            const t = el("div", null, "t"); t.append(el("span", u + " " + w.window), el("span", w.stuck ? "متوقف" : w.open ? "مفتوح" : "مقفل", "pill " + (w.stuck ? "bad" : w.open ? "on" : "off")));
             c.append(t);
             if (w.open) {
               c.append(el("div", w.nurse || "", "nm"));
-              c.append(el("div", w.current ? w.current.num : "–", "num"));
+              c.append(el("div", w.current ? N(w.current.num) : "–", "num"));
               c.append(el("div", (w.current ? "عنده الآن · " : "ما عنده أحد · ") + "خدم " + w.served + " اليوم", "muted"));
               if (w.idle_min >= 5) c.append(el("div", "آخر إجراء قبل " + w.idle_min + " دقيقة", "muted"));
               if (d.supervisor) {
-                const b = el("button", "قفل الشباك", "alt"); b.type = "button";
-                b.onclick = async () => { const r = await api.rpc("opd_vq_window_close", { p_window: w.window }); if (r.error) msg(r.error.message); refresh(); };
+                const b = el("button", "قفل " + u, "alt"); b.type = "button";
+                b.onclick = async () => { const r = await api.rpc("opd_vq_window_close", { p_window: w.window, p_service: d.code }); if (r.error) msg(r.error.message); refresh(); };
                 c.append(b);
               }
             } else c.append(el("div", "خدم " + w.served + " اليوم", "muted"));
             return c;
           }));
+          sec.append(g);
+          const L = el("div", null, "slinks");
+          const link = (txt, path, main) => { const a = el("a", txt, main ? "main" : ""); a.href = VQ.href(path, d.code); L.append(a); };
+          if (isNurse && d.active) link("شباك النداء", "../window/", true);
+          link("شاشة الصالة", "../screen/");
+          if (isAdmin) { link("جهاز الاستقبال", "../kiosk/"); link("ملصق الباركود", "../qr/"); link("صفحة المراجع", "../"); }
+          sec.append(L);
+          sec.append(el("p", u + " يصير «متوقف» ويتصعّد للمشرف إذا كان مفتوح والدور فيه منتظرين وما صار عليه أي إجراء " + d.stuck_minutes + " دقيقة.", "muted"));
+          return sec;
         }
         async function refresh() {
-          const { data, error } = await api.rpc("opd_vq_overview");
-          if (error) return msg("تعذر التحديث: " + error.message);
-          msg(""); draw(data);
+          let list;
+          try { list = await VQ.list(api); } catch (e) { return msg("تعذر التحديث: " + e.message); }
+          const res = await Promise.all(list.map((x) => api.rpc("opd_vq_overview", { p_service: x.code })));
+          const bad = res.find((r) => r.error);
+          if (bad) return msg("تعذر التحديث: " + bad.error.message);
+          msg("");
+          const stuckNow = new Set();
+          $("svcs").replaceChildren(...res.map((r) => card(r.data, stuckNow)));
+          if ([...stuckNow].some((k) => !stuckSeen.has(k)) && res.some((r) => r.data.supervisor)) beep();
+          stuckSeen = stuckNow;
+          $("upd").textContent = "آخر تحديث " + new Intl.DateTimeFormat("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", hour: "numeric", minute: "2-digit", second: "2-digit" }).format(new Date());
         }
 
         async function load() {
@@ -179,13 +192,12 @@
           const [see, nurse, issue, adm] = await Promise.all([api.rpc("opd_vq_can_see"), api.rpc("opd_has_perm", { p: "vq_nurse" }), api.rpc("opd_has_perm", { p: "vq_issue" }), api.rpc("opd_kpi_is_admin")]);
           if (see.error) return msg(see.error.message);
           if (!see.data) return hide("noaccess", true);
-          isAdmin = adm.data === true;
+          isAdmin = adm.data === true; isNurse = nurse.data === true;
           const L = $("links"); L.replaceChildren();
           const link = (txt, href, main) => { const a = el("a", txt, main ? "main" : ""); a.href = href; L.append(a); };
-          if (nurse.data) link("شباكي (فتح الشباك والنداء)", "../window/", true);
-          if (issue.data) link("إصدار رقم مطبوع", "../issue/", !nurse.data);
-          link("شاشة الصالة", "../screen/");
-          if (isAdmin) { link("الإحصائية", "../window/#adminBox"); link("جهاز الاستقبال", "../kiosk/"); link("ملصق الباركود", "../qr/"); link("صوت التنبيه", "../sounds/"); }
+          if (issue.data) link("إصدار رقم مطبوع", "../issue/", true);
+          if (isAdmin) { link("الإحصائية", "../window/#adminBox"); link("إعدادات الأقسام", "../services/"); link("صوت التنبيه", "../sounds/"); }
+          hide("links", L.children.length > 0);
           hide("app", true);
           await refresh();
           timer = setInterval(() => { if (!document.hidden) refresh(); }, 5000);

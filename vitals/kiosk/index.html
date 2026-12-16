@@ -34,7 +34,7 @@
     </style>
   </head>
   <body>
-    <div class="top"><a class="back vq-back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>المنصة</span></a><h1>العلامات الحيوية · رقم الانتظار</h1><div class="en">Vital Signs · Waiting number</div></div>
+    <div class="top"><a class="back vq-back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>المنصة</span></a><h1 id="title">العلامات الحيوية · رقم الانتظار</h1><div class="en" id="en">Vital Signs · Waiting number</div></div>
     <main>
       <div class="box">
         <button id="take" type="button">خذ رقم<small>Get a number</small></button>
@@ -49,17 +49,19 @@
     </main>
     <div class="foot">Prepared by Khalid Rumayh Alrumayh</div>
     <script src="../../assets/supabase-2.57.0.js"></script>
+    <script src="../../assets/vq-svc.js?v=1"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
         const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
-        let back = null;
+        let back = null, svc = null;
+        if (VQ.code !== "vitals") VQ.list(api).then((l) => { svc = l.find((x) => x.code === VQ.code) || null; if (svc) { $("title").textContent = svc.name + " · رقم الانتظار"; $("en").textContent = "Waiting number"; document.title = svc.name + " · رقم الانتظار"; } }).catch(() => {});
         function reset() { $("ticket").classList.add("hidden"); $("take").classList.remove("hidden"); $("take").disabled = false; }
         $("take").onclick = async () => {
           $("take").disabled = true; $("msg").textContent = "";
-          const { data, error } = await api.rpc("opd_vq_take", { p_source: "kiosk" });
+          const { data, error } = await api.rpc("opd_vq_take", { p_source: "kiosk", p_service: VQ.code });
           if (error) { $("msg").textContent = error.message; $("take").disabled = false; return; }
-          $("num").textContent = data.num;
+          $("num").textContent = VQ.label(data, data.num);
           $("take").classList.add("hidden"); $("ticket").classList.remove("hidden");
           clearTimeout(back); back = setTimeout(reset, 10000);
         };

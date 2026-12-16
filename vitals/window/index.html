@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0f3a57" />
     <meta name="robots" content="noindex" />
-    <title>شباك النداء · العلامات الحيوية | العيادات الخارجية</title>
+    <title>شباك النداء · التفويج والانتظار | العيادات الخارجية</title>
     <link rel="icon" href="../../assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -45,6 +45,9 @@
       .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: end; }
       .row label { flex: 1 1 140px; }
       .links { display: flex; flex-wrap: wrap; gap: 8px; }
+      .svc-pick { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+      .svc-pick button { flex: 1 1 140px; min-height: 48px; }
+      .svc-pick button[aria-pressed="false"] { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
       .links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); text-decoration: none; color: var(--ink); }
     </style>
   </head>
@@ -54,8 +57,8 @@
         <img class="site-logo" src="../../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
-          <h1>شباك النداء · العلامات الحيوية</h1>
-          <p>نداء أرقام المراجعين في شبابيك العلامات الحيوية</p>
+          <h1 id="title">شباك النداء · العلامات الحيوية</h1>
+          <p>نداء أرقام المراجعين حسب القسم: العلامات الحيوية والعيادات المفعّلة</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -80,13 +83,14 @@
 
       <section id="noaccess" class="card hidden">
         <h2>لا توجد صلاحية</h2>
-        <p>هذه الصفحة تحتاج صلاحية «العلامات الحيوية: شباك النداء»، ويعطيها مدير العيادات الخارجية.</p>
+        <p>هذه الصفحة تحتاج صلاحية «التفويج والانتظار: شباك النداء»، ويعطيها مدير العيادات الخارجية.</p>
       </section>
 
       <div id="app" class="hidden">
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
-          <p class="muted" style="margin: 0 0 6px">افتح شباكك باسمك قبل ما تبدأ، واقفله إذا بتطلع علشان ما يجيك رقم:</p>
+          <div id="svcBox" class="hidden"><p class="muted" style="margin: 0 0 6px">القسم:</p><div class="svc-pick" id="svcPick"></div></div>
+          <p class="muted" style="margin: 0 0 6px" id="pickHint">افتح شباكك باسمك قبل ما تبدأ، واقفله إذا بتطلع علشان ما يجيك رقم:</p>
           <div class="win-pick" id="winPick"></div>
         </div>
 
@@ -100,7 +104,7 @@
             <button id="done" class="alt" type="button">تم</button>
           </div>
           <button id="closeWin" class="alt" type="button" style="width: 100%; margin-top: 10px">قفل الشباك (إذا بتطلع)</button>
-          <p class="muted" style="margin: 10px 0 0">«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر. إذا شباكك مفتوح وما صار عليه إجراء 15 دقيقة والدور فيه منتظرين، يتصعّد للمشرف.</p>
+          <p class="muted" style="margin: 10px 0 0" id="rule">«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر. إذا شباكك مفتوح وما صار عليه إجراء 15 دقيقة والدور فيه منتظرين، يتصعّد للمشرف.</p>
         </div>
 
         <div class="card">
@@ -112,7 +116,7 @@
           </div>
           <h3 style="margin: 14px 0 6px; font-size: 16px">الأرقام المنتظرة</h3>
           <div class="chips" id="waitList"></div>
-          <h3 style="margin: 14px 0 6px; font-size: 16px">الشبابيك الأخرى</h3>
+          <h3 style="margin: 14px 0 6px; font-size: 16px" id="othersH">الشبابيك الأخرى</h3>
           <div id="others" class="muted"></div>
         </div>
 
@@ -124,7 +128,7 @@
             <button id="loadStats" type="button">عرض</button>
           </div>
           <div id="stats"></div>
-          <p class="links muted"><a href="../screen/" target="_blank" rel="noopener">شاشة الصالة</a><a href="../qr/" target="_blank" rel="noopener">ملصق الباركود للطباعة</a><a href="../" target="_blank" rel="noopener">صفحة المراجع</a><a href="../kiosk/" target="_blank" rel="noopener">جهاز الاستقبال</a><a href="../issue/" target="_blank" rel="noopener">إصدار رقم مطبوع</a></p>
+          <p class="links muted"><a data-p="../screen/" href="../screen/" target="_blank" rel="noopener">شاشة الصالة</a><a data-p="../qr/" href="../qr/" target="_blank" rel="noopener">ملصق الباركود للطباعة</a><a data-p="../" href="../" target="_blank" rel="noopener">صفحة المراجع</a><a data-p="../kiosk/" href="../kiosk/" target="_blank" rel="noopener">جهاز الاستقبال</a><a href="../issue/" target="_blank" rel="noopener">إصدار رقم مطبوع</a><a href="../services/">إعدادات الأقسام</a></p>
         </div>
       </div>
     </main>
@@ -139,6 +143,7 @@
 
     <script src="../../assets/supabase-2.57.0.js"></script>
     <script src="../../assets/auth-otp.js?v=8"></script>
+    <script src="../../assets/vq-svc.js?v=1"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -148,7 +153,9 @@
         const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
         const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
         const mins = (iso) => Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-        let win = 0, board = null, ov = null, timer = null, busy = false;
+        let win = 0, board = null, ov = null, timer = null, busy = false, svc = null, all = [];
+        const U = () => VQ.unit(svc), N = (n) => VQ.label(svc, n), P = () => ({ p_service: VQ.code });
+        const LAST = "opd_vq_window_svc";
 
         $("send").onclick = async () => {
           const email = $("email").value.trim();
@@ -171,10 +178,10 @@
           win = my ? my.window : 0;
           $("winPick").replaceChildren(...ov.windows.map((w) => {
             const b = el("button"); b.type = "button";
-            b.append(el("span", "شباك " + w.window), el("small", w.open ? (w.mine ? "شباكك" : w.nurse || "مفتوح") : "مقفل · افتحه"));
+            b.append(el("span", U() + " " + w.window), el("small", w.open ? (w.mine ? "باسمك" : w.nurse || "مفتوح") : "مقفل · افتحه"));
             b.setAttribute("aria-pressed", String(!!(w.open && w.mine)));
             b.disabled = busy || (w.open && !w.mine);
-            if (!w.open) b.onclick = () => act(() => api.rpc("opd_vq_window_open", { p_window: w.window }));
+            if (!w.open) b.onclick = () => act(() => api.rpc("opd_vq_window_open", { p_window: w.window, ...P() }));
             return b;
           }));
         }
@@ -184,11 +191,11 @@
           if (!board) return;
           drawPick();
           const cur = mine();
-          $("nowLabel").textContent = win ? "شباك " + win + " · الرقم الحالي" : "افتح شباكك من فوق أولاً";
+          $("nowLabel").textContent = win ? U() + " " + win + " · الرقم الحالي" : "اختر رقم " + U() + " وافتحه باسمك من فوق أولاً";
           hide("closeWin", !!win); $("closeWin").disabled = busy;
           const box = $("nowBox"); box.replaceChildren();
           if (cur) {
-            box.append(el("div", cur.num, "num"), el("div", "نودي قبل " + mins(cur.at) + " دقيقة" + (cur.recalls ? " · أعيد النداء " + cur.recalls : ""), "muted"));
+            box.append(el("div", N(cur.num), "num"), el("div", "نودي قبل " + mins(cur.at) + " دقيقة" + (cur.recalls ? " · أعيد النداء " + cur.recalls : ""), "muted"));
             if (cur.src === "kiosk") box.append(el("div", "أخذ الرقم من جهاز الاستقبال (بدون جوال): ناده بصوتك إذا ما انتبه", "kiosk"));
             if (cur.src === "reception") box.append(el("div", "قسيمة من الاستقبال: تأكد من الرقم في ورقته، وناده بصوتك إذا ما انتبه", "kiosk"));
           }
@@ -199,17 +206,17 @@
           $("kAvg").textContent = board.avg_wait ?? "–";
           const wl = $("waitList"); wl.replaceChildren();
           if (!board.waiting.length) wl.append(el("span", "لا يوجد", "muted"));
-          board.waiting.forEach((w) => { const m = mins(w.at); const c = el("span", null, "chip" + (m >= 20 ? " old" : "")); c.append(el("b", w.num), el("small", m + " د"));
+          board.waiting.forEach((w) => { const m = mins(w.at); const c = el("span", null, "chip" + (m >= 20 ? " old" : "")); c.append(el("b", N(w.num)), el("small", m + " د"));
           if (w.src === "kiosk") c.append(el("small", "بدون جوال", "kiosk"));
           if (w.src === "reception") c.append(el("small", "قسيمة", "kiosk")); wl.append(c); });
           /* الشبابيك الأخرى: إذا شباك متوقف وعنده رقم، وأنا فاضي، أحوّله لشباكي */
           const ob = $("others"); ob.replaceChildren();
           const others = (ov ? ov.windows : []).filter((w) => w.window !== win && w.open);
-          if (!others.length) ob.textContent = "لا يوجد شبابيك مفتوحة غير شباكك";
+          if (!others.length) ob.textContent = "لا يوجد غيرك مفتوح الآن";
           others.forEach((w) => {
-            const line = el("div", "شباك " + w.window + " (" + (w.nurse || "") + "): " + (w.current ? "عنده " + w.current.num : "فاضي") + (w.stuck ? " · متوقف " + w.idle_min + " د" : ""));
+            const line = el("div", U() + " " + w.window + " (" + (w.nurse || "") + "): " + (w.current ? "عنده " + N(w.current.num) : "فاضي") + (w.stuck ? " · متوقف " + w.idle_min + " د" : ""));
             if (w.stuck && w.current && win && !cur) {
-              const x = el("button", "حوّله لشباكي", "alt xfer"); x.type = "button";
+              const x = el("button", "حوّله لي", "alt xfer"); x.type = "button";
               x.onclick = () => act(() => api.rpc("opd_vq_transfer", { p_id: w.current.id, p_to: win }));
               line.append(x);
             }
@@ -217,17 +224,40 @@
           });
         }
 
+        /* القسم: من الرابط أو آخر قسم اختاره الموظف على هذا الجهاز */
+        function setSvc(code) {
+          svc = all.find((x) => x.code === code) || all[0] || null;
+          if (!svc) return;
+          VQ.setCode(svc.code);
+          try { localStorage.setItem(LAST, svc.code); } catch (e) {}
+          const u = U();
+          $("title").textContent = "شباك النداء · " + svc.name;
+          document.title = "شباك النداء · " + svc.name + " | العيادات الخارجية";
+          $("pickHint").textContent = "افتح " + u + " باسمك قبل ما تبدأ، واقفله إذا بتطلع علشان ما يجيك رقم:";
+          $("closeWin").textContent = "قفل " + u + " (إذا بتطلع)";
+          $("othersH").textContent = u === "شباك" ? "الشبابيك الأخرى" : "العيادات الأخرى في القسم";
+          $("rule").textContent = "«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر في " + svc.name + ". إذا كان " + u + " مفتوح وما صار عليه إجراء " + svc.stuck_minutes + " دقيقة والدور فيه منتظرين، يتصعّد للمشرف.";
+          document.querySelectorAll("[data-p]").forEach((a) => (a.href = VQ.href(a.dataset.p, svc.code)));
+          hide("svcBox", all.length > 1);
+          $("svcPick").replaceChildren(...all.map((x) => {
+            const b = el("button", x.name + (x.waiting ? " (" + x.waiting + ")" : "")); b.type = "button";
+            b.setAttribute("aria-pressed", String(x.code === svc.code));
+            b.onclick = async () => { if (x.code === svc.code || busy) return; board = ov = null; setSvc(x.code); await refresh(); };
+            return b;
+          }));
+        }
         async function refresh() {
-          const [b, o] = await Promise.all([api.rpc("opd_vq_board"), api.rpc("opd_vq_overview")]);
+          const [b, o] = await Promise.all([api.rpc("opd_vq_board", P()), api.rpc("opd_vq_overview", P())]);
           if (b.error || o.error) return msg("تعذر التحديث: " + (b.error || o.error).message);
           board = b.data; ov = o.data; draw();
+          if (all.length > 1) VQ.list(api).then((l) => { all = l.filter((x) => x.active); const c = svc && svc.code; svc = all.find((x) => x.code === c) || svc; $("svcPick").querySelectorAll("button").forEach((btn, i) => { const x = all[i]; if (x) btn.textContent = x.name + (x.waiting ? " (" + x.waiting + ")" : ""); }); }).catch(() => {});
         }
         async function act(fn) {
           if (busy) return; busy = true; draw();
           try { const { error } = await fn(); if (error) msg(error.message); else msg(""); } finally { busy = false; await refresh(); }
         }
-        $("next").onclick = () => act(() => api.rpc("opd_vq_next", { p_window: win }));
-        $("closeWin").onclick = () => { if (win) act(() => api.rpc("opd_vq_window_close", { p_window: win })); };
+        $("next").onclick = () => act(() => api.rpc("opd_vq_next", { p_window: win, ...P() }));
+        $("closeWin").onclick = () => { if (win) act(() => api.rpc("opd_vq_window_close", { p_window: win, ...P() })); };
         $("recall").onclick = () => { const c = mine(); if (c) act(() => api.rpc("opd_vq_act", { p_id: c.id, p_action: "recall" })); };
         $("noshow").onclick = () => { const c = mine(); if (c) act(() => api.rpc("opd_vq_act", { p_id: c.id, p_action: "noshow" })); };
         $("done").onclick = () => { const c = mine(); if (c) act(() => api.rpc("opd_vq_act", { p_id: c.id, p_action: "done" })); };
@@ -242,15 +272,15 @@
           w.append(t); return w;
         }
         $("loadStats").onclick = async () => {
-          const [r1, r2] = await Promise.all([api.rpc("opd_vq_stats", { p_from: $("from").value, p_to: $("to").value }), api.rpc("opd_vq_productivity", { p_from: $("from").value, p_to: $("to").value })]);
+          const [r1, r2] = await Promise.all([api.rpc("opd_vq_stats", { p_from: $("from").value, p_to: $("to").value, ...P() }), api.rpc("opd_vq_productivity", { p_from: $("from").value, p_to: $("to").value })]);
           if (r1.error || r2.error) return msg((r1.error || r2.error).message);
           const s = r1.data, pr = r2.data;
           const box = $("stats"); box.replaceChildren();
           box.append(table("الملخص", ["أخذوا رقم", "منهم بدون جوال (جهاز أو قسيمة)", "تمت خدمتهم", "لم يحضر", "ألغوا", "متوسط الانتظار (د)", "أطول انتظار (د)", "متوسط مدة الخدمة (د)"],
             [[s.total, s.kiosk, s.done, s.noshow, s.cancelled, s.avg_wait, s.max_wait, s.avg_service]]));
-          box.append(table("إنتاجية الممرضين", ["الاسم", "تمت خدمتهم", "لم يحضر", "ساعات الشباك", "مراجع بالساعة", "متوسط مدة الخدمة (د)", "فراغ والدور فيه منتظرين (د)"],
+          box.append(table("إنتاجية الموظفين (كل الأقسام)", ["الاسم", "تمت خدمتهم", "لم يحضر", "ساعات الفتح", "مراجع بالساعة", "متوسط مدة الخدمة (د)", "فراغ والدور فيه منتظرين (د)"],
             pr.nurses.map((x) => [x.name, x.served, x.noshow, x.hours, x.per_hour, x.avg_service, x.idle_min])));
-          box.append(table("حسب الشباك", ["الشباك", "تمت خدمتهم"], s.by_window.map((x) => [x.window, x.served])));
+          box.append(table("حسب " + U(), [U(), "تمت خدمتهم"], s.by_window.map((x) => [x.window, x.served])));
           box.append(table("حسب الساعة", ["الساعة", "أخذوا رقم", "متوسط الانتظار (د)"], s.by_hour.map((x) => [x.hour + ":00", x.taken, x.avg_wait])));
           box.append(table("حسب اليوم", ["اليوم", "أخذوا رقم", "بدون جوال", "تمت خدمتهم", "متوسط الانتظار (د)"], s.by_day.map((x) => [x.day.split("-").reverse().join("-"), x.taken, x.kiosk, x.done, x.avg_wait])));
         };
@@ -264,6 +294,11 @@
           const ok = await api.rpc("opd_has_perm", { p: "vq_nurse" });
           if (ok.error) return msg(ok.error.message);
           if (!ok.data) return hide("noaccess", true);
+          try { all = (await VQ.list(api)).filter((x) => x.active); } catch (e) { return msg(e.message); }
+          if (!all.length) return msg("لا يوجد قسم مفعّل");
+          let pick = new URLSearchParams(location.search).get("s");
+          if (!pick) { try { pick = localStorage.getItem(LAST); } catch (e) {} }
+          setSvc(pick || "vitals");
           hide("app", true);
           await refresh();
           $("identity").textContent = (board && board.me) || u.email;

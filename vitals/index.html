@@ -39,7 +39,7 @@
         <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
         <div class="site-titles">
           <span class="crumb">مستشفى الرس العام · العيادات الخارجية</span>
-          <h1>العلامات الحيوية</h1>
+          <h1 id="title">العلامات الحيوية</h1>
           <p>رقم الانتظار · Waiting number</p>
         </div>
       </div>
@@ -63,8 +63,8 @@
           <div id="state"></div>
           <button id="arm" class="q-arm hidden" type="button"><span>اضغط هنا لتفعيل التنبيه</span><small style="font-size:14px;font-weight:500">Tap to turn on the alert</small></button>
           <p id="armed" class="q-armed hidden">التنبيه شغّال ✓ · Alert on</p>
-          <p class="q-note">خلّ الصفحة مفتوحة والشاشة شغالة، ولما يجي دورك يرن الجوال ويطلع لك رقم الشباك.</p>
-          <p class="q-en">Keep this page open. Your phone will ring with the window number.</p>
+          <p class="q-note" id="keepNote">خلّ الصفحة مفتوحة والشاشة شغالة، ولما يجي دورك يرن الجوال ويطلع لك رقم الشباك.</p>
+          <p class="q-en">Keep this page open. Your phone will ring with the room number.</p>
           <div class="q-small"><button id="cancel" class="alt" type="button">إلغاء رقمي (Cancel)</button></div>
         </section>
       </div>
@@ -80,11 +80,22 @@
 
     <script src="../assets/vq-sound.js?v=1"></script>
     <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/vq-svc.js?v=1"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
         const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
-        const KEY = "opd_vq_ticket";
+        /* رقم لكل قسم على نفس الجوال (العلامات الحيوية بنفس المفتاح القديم) */
+        const qp0 = new URLSearchParams(location.search);
+        const KEY = "opd_vq_ticket" + (VQ.code === "vitals" ? "" : "_" + VQ.code);
+        let svc = { code: VQ.code, name: VQ.code === "vitals" ? "العلامات الحيوية" : "", unit: "شباك", prefix: "" };
+        const U = () => VQ.unit(svc), THE = () => (U() === "شباك" ? "الشباك" : "ال" + U());
+        function setSvc(x) {
+          if (!x || !x.name) return;
+          svc = { code: x.service || x.code || svc.code, name: x.name, unit: x.unit, prefix: x.prefix };
+          $("title").textContent = svc.name; document.title = "رقم الانتظار · " + svc.name + " | العيادات الخارجية";
+          $("keepNote").textContent = "خلّ الصفحة مفتوحة والشاشة شغالة، ولما يجي دورك يرن الجوال ويطلع لك رقم " + THE() + ".";
+        }
         const msg = (t) => ($("message").textContent = t || "");
         const show = (id, on) => $(id).classList.toggle("hidden", !on);
         const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
@@ -115,26 +126,26 @@
           const box = $("state");
           box.replaceChildren();
           const p = (txt, cls) => { const e = document.createElement("p"); e.className = cls || "q-state"; e.textContent = txt; box.append(e); return e; };
-          $("num").textContent = ticket.num;
+          setSvc(s); $("num").textContent = VQ.label(svc, s.num ?? ticket.num);
           show("cancel", s.status === "waiting");
           if (s.status === "waiting") {
             p(s.ahead === 0 ? "أنت التالي" : "قبلك " + s.ahead + (s.ahead > 10 ? " مراجع" : s.ahead > 2 ? " مراجعين" : " مراجع"));
             p(s.ahead === 0 ? "You are next" : s.ahead + " ahead of you", "q-en");
-            document.title = "رقمك " + ticket.num + " · بالانتظار";
+            document.title = "رقمك " + VQ.label(svc, ticket.num) + " · بالانتظار";
           } else if (s.status === "called") {
             const c = document.createElement("div");
             c.className = "q-called";
-            const b = document.createElement("div"); b.className = "big"; b.textContent = "تفضّل إلى الشباك " + s.window;
-            const e = document.createElement("div"); e.className = "q-en"; e.textContent = "Please go to window " + s.window;
+            const b = document.createElement("div"); b.className = "big"; b.textContent = "تفضّل إلى " + THE() + " " + s.window;
+            const e = document.createElement("div"); e.className = "q-en"; e.textContent = "Please go to " + (U() === "شباك" ? "window " : "room ") + s.window;
             c.append(b, e); box.append(c);
             const key = s.status + s.window + "/" + s.recalls;
             if (last !== key) { c.classList.add("flash"); beep(); try { navigator.vibrate && navigator.vibrate([500, 200, 500, 200, 500]); } catch (er) {} }
-            document.title = "دورك الآن · شباك " + s.window;
+            document.title = "دورك الآن · " + U() + " " + s.window;
           } else if (s.status === "done") {
-            p("انتهت خدمتك عند العلامات الحيوية، شكراً لك"); p("Done, thank you", "q-en");
+            p("انتهت خدمتك عند " + (svc.name || "القسم") + "، شكراً لك"); p("Done, thank you", "q-en");
             stop(); save(null);
           } else if (s.status === "noshow") {
-            p("فات دورك. راجع شباك العلامات الحيوية أو خذ رقماً جديداً"); p("You missed your turn. Please see the nurse or take a new number", "q-en");
+            p("فات دورك. راجع " + (svc.name || "القسم") + " أو خذ رقماً جديداً"); p("You missed your turn. Please see the nurse or take a new number", "q-en");
             stop(); save(null); show("takeBox", true);
           } else {
             p("تم إلغاء الرقم"); stop(); save(null); show("takeBox", true); show("ticketBox", false);
@@ -156,10 +167,10 @@
         $("take").onclick = async () => {
           initAudio();
           $("take").disabled = true; msg("");
-          const { data, error } = await api.rpc("opd_vq_take");
+          const { data, error } = await api.rpc("opd_vq_take", { p_service: VQ.code });
           $("take").disabled = false;
           if (error) return msg(error.message);
-          ticket = { token: data.token, num: data.num, day: data.day };
+          ticket = { token: data.token, num: data.num, day: data.day }; setSvc(data); $("num").textContent = VQ.label(svc, data.num);
           save(ticket);
           show("takeBox", false); show("ticketBox", true); setArmed(true);
           start();
@@ -175,11 +186,13 @@
         document.addEventListener("pointerdown", () => { initAudio(); if (ticket && !armed) setArmed(true); }, { once: true });
 
         /* القادم من باركود القسيمة المطبوعة: يتابع نفس الرقم */
-        const qp = new URLSearchParams(location.search);
+        const qp = qp0;
         if (qp.get("t") && /^[0-9a-f-]{36}$/i.test(qp.get("t"))) {
           save({ token: qp.get("t"), num: Number(qp.get("n")) || "", day: today() });
-          history.replaceState(null, "", location.pathname);
+          history.replaceState(null, "", VQ.href(location.pathname, VQ.code));
         }
+        /* اسم القسم قبل ما ياخذ رقم (لصفحة القسم من الملصق) */
+        if (VQ.code !== "vitals") VQ.list(api).then((l) => { const x = l.find((y) => y.code === VQ.code); if (x) setSvc(x); else if (!ticket) { msg("هذا القسم غير مفعّل حالياً"); show("takeBox", false); } }).catch(() => {});
         VQSound.load(api).then((c) => (chimeCode = c));
         ticket = load();
         if (ticket) { show("ticketBox", true); setArmed(false); start(); } else show("takeBox", true);

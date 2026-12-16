@@ -41,8 +41,8 @@
   </head>
   <body>
     <div class="top">
-      <div><h1>العلامات الحيوية</h1><div class="en">Vital Signs</div></div>
-      <div style="text-align: left"><div class="wait" id="wait"></div><a class="back vq-back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a></div>
+      <div><h1 id="title">العلامات الحيوية</h1><div class="en" id="en">Vital Signs</div></div>
+      <div style="text-align: left"><div class="wait" id="wait"></div><a class="back vq-back" href="../board/" id="backLink"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a></div>
     </div>
     <div class="last" id="last" aria-live="assertive"></div>
     <div class="grid" id="grid"></div>
@@ -50,12 +50,13 @@
     <div class="foot">Prepared by Khalid Rumayh Alrumayh</div>
     <script src="../../assets/vq-sound.js?v=1"></script>
     <script src="../../assets/supabase-2.57.0.js"></script>
+    <script src="../../assets/vq-svc.js?v=1"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
         const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
         const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
-        let audio = null, lastKey = null;
+        let audio = null, lastKey = null, named = false;
         /* التنبيه والنطق: يشغّلهما ويطفيهما الموظف حسب إمكانية الجهاز، والجهاز يتذكر الاختيار (يحتاج ضغطة بعد فتح الصفحة لأن المتصفح يمنع الصوت التلقائي) */
         const pref = (k) => { try { return localStorage.getItem("opd_vq_" + k) === "1"; } catch (e) { return false; } };
         const setPref = (k, v) => { try { localStorage.setItem("opd_vq_" + k, v ? "1" : "0"); } catch (e) {} };
@@ -82,23 +83,26 @@
         let chimeCode = "dingdong";
         function chime() { VQSound.play(chimeCode); }
         async function tick() {
-          const { data, error } = await api.rpc("opd_vq_display");
+          const { data, error } = await api.rpc("opd_vq_display", { p_service: VQ.code });
           if (error || !data) return;
+          const u = VQ.unit(data), N = (n) => VQ.label(data, n);
+          if (!named) { named = true; $("title").textContent = data.name; document.title = "شاشة النداء · " + data.name; $("en").textContent = data.service === "vitals" ? "Vital Signs" : "Waiting & calling"; }
           $("wait").textContent = "بالانتظار: " + data.waiting;
           const L = $("last"); L.replaceChildren();
           if (data.last) {
-            L.append(el("div", "الرقم", "lbl"), el("div", data.last.num, "num"), el("div", "إلى الشباك " + data.last.window, "to"));
+            L.append(el("div", "الرقم", "lbl"), el("div", N(data.last.num), "num"), el("div", "إلى " + (u === "شباك" ? "الشباك" : "ال" + u) + " " + data.last.window, "to"));
             const key = data.last.num + "/" + data.last.window + "/" + data.last.recalls + "/" + data.last.at;
             if (lastKey && key !== lastKey) {
               L.classList.remove("flash"); void L.offsetWidth; L.classList.add("flash");
               if (soundOn) chime();
-              if (voiceOn) setTimeout(() => speak("الرقم " + data.last.num + "، إلى الشباك " + data.last.window), soundOn ? 900 : 0);
+              if (voiceOn) setTimeout(() => speak("الرقم " + (data.prefix ? data.prefix + " " : "") + data.last.num + "، إلى " + (u === "شباك" ? "الشباك" : "ال" + u) + " " + data.last.window), soundOn ? 900 : 0);
             }
             lastKey = key;
           } else L.append(el("div", "لا يوجد نداء الآن", "lbl"));
+          $("grid").style.gridTemplateColumns = (data.windows || []).length > 4 && !matchMedia("(orientation: portrait), (max-width: 700px)").matches ? "repeat(" + Math.min(data.windows.length, 6) + ", 1fr)" : "";
           $("grid").replaceChildren(...(data.windows || []).map((x) => {
             const w = el("div", null, "w" + (x.open ? "" : " off"));
-            w.append(el("div", "شباك " + x.window, "t"), el("div", x.open ? (x.num ?? "–") : "مغلق", x.open ? "n" : "c"));
+            w.append(el("div", u + " " + x.window, "t"), el("div", x.open ? (x.num != null ? N(x.num) : "–") : "مغلق", x.open ? "n" : "c"));
             return w;
           }));
         }

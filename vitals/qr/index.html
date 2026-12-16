@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
   <head>
     <meta charset="utf-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; object-src 'none'; base-uri 'self'" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self'; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co; object-src 'none'; base-uri 'self'" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="robots" content="noindex" />
     <title>ملصق رقم الانتظار · العلامات الحيوية</title>
@@ -16,7 +16,7 @@
       h1 { margin: 0; font-size: 40px; color: var(--header); }
       .en { direction: ltr; color: var(--ink-soft); font-size: 20px; max-width: 100%; overflow-wrap: anywhere; }
       .qr { width: min(110mm, 80vw); height: min(110mm, 80vw); border: 3px solid var(--header); border-radius: 12px; padding: 4mm; box-sizing: border-box; background: #fff; }
-      .qr img { width: 100%; height: 100%; display: block; }
+      .qr img, .qr svg { width: 100%; height: 100%; display: block; }
       ol { text-align: right; font-size: 20px; line-height: 1.9; margin: 0; padding-inline-start: 1.2em; }
       .note { font-size: 16px; color: var(--ink-soft); }
       .foot { margin-top: auto; width: 100%; text-align: center; direction: ltr; font-size: 12px; color: var(--ink-soft); }
@@ -30,18 +30,34 @@
     <div class="bar"><a class="back vq-back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a><button type="button" onclick="window.print()">طباعة الملصق</button></div>
     <div class="sheet">
       <div class="org">مستشفى الرس العام · العيادات الخارجية</div>
-      <h1>العلامات الحيوية</h1>
-      <div class="en">Vital Signs · Take a waiting number</div>
-      <div class="qr"><img src="qr.svg" alt="باركود صفحة رقم الانتظار" /></div>
+      <h1 id="title">العلامات الحيوية</h1>
+      <div class="en" id="en">Vital Signs · Take a waiting number</div>
+      <div class="qr" id="qr"><img src="qr.svg" alt="باركود صفحة رقم الانتظار" /></div>
       <ol>
         <li>امسح الباركود بكاميرا الجوال</li>
         <li>اضغط «خذ رقم»</li>
-        <li>انتظر في الصالة، ولما يجي دورك يرن جوالك ويطلع لك رقم الشباك</li>
+        <li id="step3">انتظر في الصالة، ولما يجي دورك يرن جوالك ويطلع لك رقم الشباك</li>
       </ol>
-      <div class="en">Scan · Tap "Get a number" · Wait, your phone will ring with the window number</div>
+      <div class="en">Scan · Tap "Get a number" · Wait, your phone will ring with the window/room number</div>
       <div class="note">ما نطلب اسمك ولا رقم هويتك. خلّ الصفحة مفتوحة وصوت الجوال شغّال.</div>
       <div class="foot">Prepared by Khalid Rumayh Alrumayh</div>
     </div>
+    <script src="../../assets/vendor/qrcode-generator-1.4.4.min.js"></script>
+    <script src="../../assets/supabase-2.57.0.js"></script>
+    <script src="../../assets/vq-svc.js?v=1"></script>
+    <script>
+      /* ملصق قسم غير العلامات الحيوية: الباركود يُولَّد لرابط صفحة المراجع مع ?s= */
+      (() => {
+        if (VQ.code === "vitals") return;
+        const $ = (id) => document.getElementById(id);
+        const q = qrcode(0, "M"); q.addData(new URL(VQ.href("../", VQ.code), location.href).href); q.make();
+        $("qr").innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true });
+        $("en").textContent = "Take a waiting number";
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
+        VQ.list(api).then((l) => { const x = l.find((y) => y.code === VQ.code); if (!x) return; $("title").textContent = x.name; document.title = "ملصق رقم الانتظار · " + x.name;
+          $("step3").textContent = "انتظر في الصالة، ولما يجي دورك يرن جوالك ويطلع لك رقم " + (VQ.unit(x) === "شباك" ? "الشباك" : "ال" + VQ.unit(x)); }).catch(() => {});
+      })();
+    </script>
     <script src="../../assets/nav-back.js?v=3"></script>
   </body>
 </html>
