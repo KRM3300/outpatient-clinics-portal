@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>المراسلات والتوصيات | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+      .kpi { display: block; width: 100%; text-align: right; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-top: 4px solid var(--header); border-radius: var(--radius); padding: 10px 12px; min-height: 84px; box-shadow: none; }
+      .kpi:hover { background: var(--surface-alt); color: var(--ink); }
+      .kpi b { display: block; font-size: 26px; line-height: 1.3; }
+      .kpi span { font-size: 14px; color: var(--ink-soft); font-weight: 500; }
+      .kpi.k-wait { border-top-color: var(--warn-ink); } .kpi.k-wait b { color: var(--warn-ink); }
+      .kpi.k-late { border-top-color: var(--danger); } .kpi.k-late b { color: var(--danger); }
+      .kpi.k-ok { border-top-color: var(--ok-ink); } .kpi.k-ok b { color: var(--ok-ink); }
+      .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+      .chips button { flex: none; min-height: 40px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: none; font-weight: 500; padding: 0 14px; }
+      .chips button[aria-pressed="true"] { background: var(--header); color: #fff; border-color: var(--header); }
+      .rec { display: block; width: 100%; text-align: right; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 8px; box-shadow: none; font-weight: 400; min-height: 44px; }
+      .rec:hover { background: var(--surface-alt); color: var(--ink); }
+      .rec .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+      .rec .t { font-size: 15.5px; font-weight: 600; line-height: 1.6; }
+      .rec .m { font-size: 13.5px; color: var(--ink-soft); margin-top: 2px; }
+      .rec .n { font-size: 13.5px; color: var(--ink); margin-top: 4px; }
+      .rec.late { border-inline-start: 4px solid var(--danger); }
+      .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+      .filters input { flex: 2 1 220px; margin: 0; }
+      .filters select { flex: 1 1 150px; width: auto; margin: 0; }
+      .sec-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 18px 0 8px; }
+      .sec-h h2 { margin: 0; font-size: 17px; color: var(--header); }
+      .meet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
+      .meet .hd { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+      .bar { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 8px 0 4px; }
+      .bar i { display: block; height: 100%; background: var(--ok-ink); }
+      .meet .acts { margin-top: 10px; }
+      .meet .acts .rec { background: var(--paper); }
+      dialog { border: 0; border-radius: 14px; padding: 0; width: min(600px, 94vw); max-height: 90vh; }
+      dialog::backdrop { background: rgba(15, 58, 87, 0.5); }
+      dialog .in { padding: 18px; overflow: auto; max-height: 86vh; }
+      dialog h2 { margin: 0 0 10px; font-size: 18px; color: var(--header); }
+      dialog .row2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+      dialog .btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+      dialog dl { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; font-size: 14.5px; }
+      dialog dt { color: var(--ink-soft); }
+      dialog dd { margin: 0; }
+      .chk { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+      .chk input { width: auto; margin: 0; }
+      @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } dialog .row2 { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>المراسلات والتوصيات</h1>
+          <p>سجل الخطابات والردود والاجتماعات وتوصياتها وما تم فيها</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+
+      <section id="login" class="card hidden">
+        <h2>تسجيل الدخول</h2>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" autocomplete="email" dir="ltr" />
+        <button id="send" type="button">إرسال رمز الدخول</button>
+        <div id="verifyBox" class="hidden">
+          <label for="code" style="margin-top: 16px">رمز التحقق</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr" />
+          <button id="verify" type="button">تحقق</button>
+          <p class="muted" style="margin: 8px 0 0">لم يصلك الرمز؟ تحقق من مجلد البريد غير المرغوب (Junk). وإذا طلبت الرمز أكثر من مرة فاكتب آخر رمز وصلك فقط.</p>
+        </div>
+      </section>
+
+      <section id="noaccess" class="card hidden">
+        <h2>لا توجد صلاحية</h2>
+        <p>هذه الخدمة تحتاج صلاحية «المراسلات والتوصيات» ويمنحها مدير العيادات الخارجية فقط.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <strong id="identity"></strong>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <button id="addLetter" class="hidden" type="button">خطاب جديد</button>
+              <button id="addMeeting" class="alt hidden" type="button">اجتماع جديد</button>
+              <button id="logout" class="alt" type="button">تسجيل الخروج</button>
+            </div>
+          </div>
+          <nav class="tabs" aria-label="أقسام الصفحة">
+            <button type="button" class="alt" data-tab="home">المتابعة</button>
+            <button type="button" class="alt" data-tab="letters">الخطابات</button>
+            <button type="button" class="alt" data-tab="meetings">الاجتماعات والتوصيات</button>
+            <button type="button" class="alt" data-tab="archive">الأرشيف</button>
+          </nav>
+        </div>
+
+        <section id="tab-home">
+          <div class="kpis" id="kpis"></div>
+          <div class="sec-h"><h2>يحتاج متابعتك</h2><span class="muted" id="followCount"></span></div>
+          <div id="follow"></div>
+        </section>
+
+        <section id="tab-letters" class="hidden">
+          <div class="chips" id="groups" role="group" aria-label="الجهة"></div>
+          <div class="filters">
+            <input id="q" type="search" placeholder="ابحث بالموضوع أو الجهة أو رقم القيد" aria-label="بحث في الخطابات" />
+            <select id="fStatus" aria-label="الحالة"></select>
+            <select id="fYear" aria-label="السنة"></select>
+          </div>
+          <p class="muted" id="lCount" style="margin: 8px 0"></p>
+          <div id="letters"></div>
+        </section>
+
+        <section id="tab-meetings" class="hidden">
+          <div class="chips" id="mFilter" role="group" aria-label="عرض التوصيات"></div>
+          <div id="meetings" style="margin-top: 10px"></div>
+        </section>
+
+        <section id="tab-archive" class="hidden">
+          <p class="muted">ما أُغلق قبل أكثر من 90 يوماً. لا يُحذف شيء من السجل.</p>
+          <div id="archive"></div>
+        </section>
+
+        <p class="muted" style="margin-top: 16px">المرفقات تبقى في الدرايف أو «بين»، والسجل يحفظ الرابط ورقم القيد فقط. لا تُكتب بيانات مرضى في السجل.</p>
+      </div>
+      <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const hide = (id, show) => $(id).classList.toggle("hidden", !show);
+        const el = (t, txt, cls) => {
+          const e = document.createElement(t);
+          if (txt != null) e.textContent = txt;
+          if (cls) e.className = cls;
+          return e;
+        };
+        const norm = (s) => String(s || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ً-ْ]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+        const ltr = (t) => (t ? "\u2066" + t + "\u2069" : t);
+        const fmt = (d) => (d ? d.split("-").reverse().join("-") : "");
+        const today = new Date().toISOString().slice(0, 10);
+        const daysSince = (d) => Math.floor((Date.parse(today) - Date.parse(d)) / 864e5);
+        const GROUPS = ["المدير الطبي", "مدير المستشفى", "الموارد البشرية", "الإدارات والأقسام", "رؤساء الأقسام الطبية", "موظفو العيادات", "جهات خارجية"];
+        const L_STATUS = ["مسودة", "مُرسل", "بانتظار رد", "وصل الرد", "مغلق"];
+        const A_STATUS = ["مفتوحة", "قيد التنفيذ", "منفذة"];
+        const KINDS = ["خطاب", "تعميم", "رد", "تكليف", "مذكرة"];
+        let LET = [], MEET = [], ACT = [], canEdit = false, tab = "home", group = "", mView = "open";
+
+        function badge(st, late) {
+          const b = el("span", late ? "متأخر" : st, "badge");
+          if (late) b.classList.add("danger");
+          else if (st === "بانتظار رد" || st === "مفتوحة") b.classList.add("warn");
+          else if (st === "مسودة" || st === "مُرسل" || st === "قيد التنفيذ") b.classList.add("wait");
+          return b;
+        }
+        /* المتأخر: موعد رد أو تنفيذ مضى، أو بانتظار رد بلا موعد أكثر من 14 يوماً */
+        const lateL = (l) => l.overdue || (l.status === "بانتظار رد" && !l.reply_due && daysSince(l.letter_date) > 14);
+        const lateA = (a) => a.overdue;
+
+        $("send").onclick = async () => {
+          const email = $("email").value.trim();
+          if (!email) return;
+          const { error } = await api.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) return msg(error.message);
+          hide("verifyBox", true);
+          $("code").focus();
+          msg("تم إرسال رمز التحقق إلى بريدك الإلكتروني.");
+        };
+        $("verify").onclick = async () => {
+          const { error } = await api.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+          if (error) return msg(error.message);
+          msg("");
+          await load();
+        };
+        $("logout").onclick = async () => {
+          await api.auth.signOut({ scope: "local" });
+          await load();
+        };
+
+        async function load() {
+          const { data } = await api.auth.getUser();
+          const u = data?.user || null;
+          hide("login", !u);
+          hide("app", false);
+          hide("noaccess", false);
+          if (!u) return;
+          const [v, e] = await Promise.all([api.rpc("opd_has_perm", { p: "corr_view" }), api.rpc("opd_has_perm", { p: "corr_edit" })]);
+          if (v.error || e.error) return msg((v.error || e.error).message);
+          canEdit = !!e.data;
+          if (!v.data && !canEdit) return hide("noaccess", true);
+          $("identity").textContent = u.email;
+          hide("addLetter", canEdit);
+          hide("addMeeting", canEdit);
+          await refresh();
+          hide("app", true);
+        }
+
+        async function refresh() {
+          const [l, m, a] = await Promise.all([
+            api.from("opd_corr_letters_v").select("*").order("letter_date", { ascending: false }),
+            api.from("opd_corr_meetings").select("*").order("meet_date", { ascending: false }),
+            api.from("opd_corr_actions_v").select("*").order("seq"),
+          ]);
+          const err = l.error || m.error || a.error;
+          if (err) return msg(err.message);
+          LET = l.data.map((x) => ({ ...x, key: norm([x.subject, x.party, x.party_group, x.bain_ref, x.internal_no, x.done_note].join(" ")) }));
+          MEET = m.data;
+          ACT = a.data;
+          fillFilters();
+          draw();
+        }
+
+        function fillFilters() {
+          const st = $("fStatus").value, yr = $("fYear").value;
+          $("fStatus").replaceChildren(new Option("كل الحالات", ""), new Option("المتأخر فقط", "late"), ...L_STATUS.map((s) => new Option(s, s)));
+          const years = [...new Set(LET.map((x) => x.letter_date.slice(0, 4)))].sort().reverse();
+          $("fYear").replaceChildren(new Option("كل السنوات", ""), ...years.map((y) => new Option(y, y)));
+          $("fStatus").value = st;
+          $("fYear").value = yr;
+        }
+
+        function letterRec(x) {
+          const late = lateL(x);
+          const b = el("button", null, "rec" + (late ? " late" : ""));
+          b.type = "button";
+          const top = el("div", null, "top");
+          top.append(el("div", x.subject, "t"), badge(x.status, late));
+          const meta = [x.kind === "خطاب" ? null : x.kind, x.party, fmt(x.letter_date), x.bain_ref ? "قيد " + ltr(x.bain_ref) : x.internal_no ? "رقم " + x.internal_no : null];
+          if (x.needs_reply && x.reply_due) meta.push("الرد قبل " + fmt(x.reply_due));
+          b.append(top, el("div", meta.filter(Boolean).join(" · "), "m"));
+          if (x.done_note) b.append(el("div", "ما تم: " + x.done_note, "n"));
+          b.onclick = () => openLetter(x);
+          return b;
+        }
+        function actionRec(x) {
+          const late = lateA(x);
+          const b = el("button", null, "rec" + (late ? " late" : ""));
+          b.type = "button";
+          const top = el("div", null, "top");
+          top.append(el("div", x.body, "t"), badge(x.status, late));
+          const mt = MEET.find((m) => m.id === x.meeting_id);
+          const src = mt ? mt.committee : (LET.find((l) => l.id === x.letter_id) || {}).subject;
+          b.append(top, el("div", [x.owner_text, src, x.due ? "الموعد " + fmt(x.due) : null].filter(Boolean).join(" · "), "m"));
+          if (x.done_note) b.append(el("div", "ما تم: " + x.done_note, "n"));
+          b.onclick = () => openAction(x);
+          return b;
+        }
+
+        function draw() {
+          document.querySelectorAll("[data-tab]").forEach((t) => (t.getAttribute("data-tab") === tab ? t.setAttribute("aria-current", "page") : t.removeAttribute("aria-current")));
+          for (const t of ["home", "letters", "meetings", "archive"]) hide("tab-" + t, t === tab);
+          const liveL = LET.filter((x) => !x.archived), liveA = ACT.filter((x) => !x.archived);
+          const month = today.slice(0, 7);
+          const kp = [
+            ["k-wait", liveL.filter((x) => x.status === "بانتظار رد").length, "بانتظار رد", () => go("letters", "بانتظار رد")],
+            ["k-late", liveL.filter(lateL).length + liveA.filter(lateA).length, "متأخر", () => go("letters", "late")],
+            ["", liveA.filter((x) => x.status !== "منفذة").length, "توصيات مفتوحة", () => { mView = "open"; go("meetings"); }],
+            ["k-ok", LET.filter((x) => (x.closed_at || "").startsWith(month)).length + ACT.filter((x) => (x.closed_at || "").startsWith(month)).length, "أُغلق هذا الشهر", () => go("letters", "مغلق")],
+          ];
+          $("kpis").replaceChildren(...kp.map(([c, n, t, f]) => { const b = el("button", null, "kpi " + c); b.type = "button"; b.append(el("b", String(n)), el("span", t)); b.onclick = f; return b; }));
+          /* يحتاج متابعتك: المتأخر، ثم المسودات، ثم بانتظار رد الأقدم، ثم التوصيات المفتوحة المتأخرة */
+          const fl = [
+            ...liveL.filter(lateL).map((x) => [0, x.letter_date, letterRec(x)]),
+            ...liveA.filter(lateA).map((x) => [0, x.due, actionRec(x)]),
+            ...liveL.filter((x) => x.status === "مسودة").map((x) => [1, x.letter_date, letterRec(x)]),
+          ].sort((a, b) => a[0] - b[0] || String(a[1]).localeCompare(String(b[1])));
+          $("followCount").textContent = fl.length ? fl.length + " بنداً" : "";
+          $("follow").replaceChildren(...(fl.length ? fl.map((x) => x[2]) : [el("p", "لا يوجد متأخر ولا مسودات.", "muted")]));
+
+          const counts = Object.fromEntries(GROUPS.map((g) => [g, liveL.filter((x) => x.party_group === g).length]));
+          const gb = [["", "الكل " + liveL.length], ...GROUPS.filter((g) => counts[g]).map((g) => [g, g + " " + counts[g]])];
+          $("groups").replaceChildren(...gb.map(([g, t]) => { const b = el("button", t); b.type = "button"; b.setAttribute("aria-pressed", String(g === group)); b.onclick = () => { group = g; draw(); }; return b; }));
+          const words = norm($("q").value).split(" ").filter(Boolean), st = $("fStatus").value, yr = $("fYear").value;
+          const rows = liveL.filter((x) => (!group || x.party_group === group) && (!st || (st === "late" ? lateL(x) : x.status === st)) && (!yr || x.letter_date.startsWith(yr)) && words.every((w) => x.key.includes(w)));
+          $("lCount").textContent = rows.length + " خطاباً، منها " + rows.filter((x) => x.status === "بانتظار رد").length + " بانتظار رد و" + rows.filter(lateL).length + " متأخر";
+          $("letters").replaceChildren(...(rows.length ? rows.map(letterRec) : [el("p", "لا توجد نتائج مطابقة.", "muted")]));
+
+          const mv = [["open", "التوصيات المفتوحة " + liveA.filter((x) => x.status !== "منفذة").length], ["late", "المتأخرة " + liveA.filter(lateA).length], ["all", "كل الاجتماعات " + MEET.length]];
+          $("mFilter").replaceChildren(...mv.map(([k, t]) => { const b = el("button", t); b.type = "button"; b.setAttribute("aria-pressed", String(k === mView)); b.onclick = () => { mView = k; draw(); }; return b; }));
+          const mBox = [];
+          for (const m of MEET) {
+            const acts = ACT.filter((a) => a.meeting_id === m.id);
+            const shown = acts.filter((a) => !a.archived && (mView === "all" || (mView === "late" ? lateA(a) : a.status !== "منفذة")));
+            if (mView !== "all" && !shown.length) continue;
+            const done = acts.filter((a) => a.status === "منفذة").length;
+            const card = el("article", null, "meet");
+            const hd = el("div", null, "hd");
+            const md = el("span", fmt(m.meet_date), "muted"); md.style.whiteSpace = "nowrap"; hd.append(el("strong", m.committee), md);
+            const bar = el("div", null, "bar");
+            const fill = el("i");
+            fill.style.width = (acts.length ? Math.round((done / acts.length) * 100) : 0) + "%";
+            bar.append(fill);
+            card.append(hd, bar, el("div", acts.length + " توصيات · " + done + " منفذة · " + (acts.length - done) + " مفتوحة", "muted"));
+            const tools = el("div", null, "toolbar");
+            tools.style.marginTop = "8px";
+            const info = el("button", "تفاصيل الاجتماع", "alt");
+            info.type = "button";
+            info.onclick = () => openMeeting(m);
+            tools.append(info);
+            if (canEdit) { const add = el("button", "إضافة توصية", "alt"); add.type = "button"; add.onclick = () => openAction({ meeting_id: m.id, status: "مفتوحة" }); tools.append(add); }
+            card.append(tools);
+            const box = el("div", null, "acts");
+            box.append(...shown.map(actionRec));
+            card.append(box);
+            mBox.push(card);
+          }
+          $("meetings").replaceChildren(...(mBox.length ? mBox : [el("p", "لا توجد توصيات في هذا العرض.", "muted")]));
+
+          const arch = [...LET.filter((x) => x.archived).map(letterRec), ...ACT.filter((x) => x.archived).map(actionRec)];
+          $("archive").replaceChildren(...(arch.length ? arch : [el("p", "لا يوجد شيء في الأرشيف بعد.", "muted")]));
+        }
+        function go(t, st) {
+          tab = t;
+          if (t === "letters") { group = ""; $("fStatus").value = st || ""; }
+          draw();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.getAttribute("data-tab"); draw(); }));
+        $("q").oninput = draw;
+        $("fStatus").onchange = draw;
+        $("fYear").onchange = draw;
+
+        /* النوافذ: عرض لمن عنده اطلاع، وتعديل لمن عنده corr_edit */
+        const dlg = $("dlg");
+        function field(label, node) { const w = el("div"); const l = el("label", label); l.htmlFor = node.id = "f" + Math.random().toString(36).slice(2, 8); w.append(l, node); return w; }
+        function inp(type, val) { const i = el("input"); i.type = type; i.value = val || ""; return i; }
+        function sel(opts, val) { const s = el("select"); s.append(...opts.map((o) => new Option(o, o))); s.value = val || opts[0]; return s; }
+        function area(val) { const t = el("textarea"); t.rows = 3; t.value = val || ""; return t; }
+        function link(url, txt) { const a = el("a", txt || "فتح"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
+        function view(title, pairs) {
+          const dl = el("dl");
+          for (const [k, v] of pairs) if (v) { dl.append(el("dt", k)); const dd = el("dd"); typeof v === "string" ? (dd.textContent = v) : dd.append(v); dl.append(dd); }
+          return [el("h2", title), dl];
+        }
+        function buttons(onSave) {
+          const w = el("div", null, "btns");
+          if (onSave) { const s = el("button", "حفظ"); s.type = "button"; s.onclick = onSave; w.append(s); }
+          const c = el("button", "إغلاق", "alt"); c.type = "button"; c.onclick = () => dlg.close(); w.append(c);
+          return w;
+        }
+        async function save(table, id, row) {
+          const q = id ? api.from(table).update(row).eq("id", id) : api.from(table).insert(row);
+          const { error } = await q;
+          if (error) {
+            if (/corr_action_close_needs_proof/.test(error.message)) return alert("التوصية ما تُغلق «منفذة» إلا إذا كُتب ما تم أو أُرفق رابط إثبات.");
+            return alert(error.message);
+          }
+          dlg.close();
+          msg("تم الحفظ.");
+          await refresh();
+        }
+
+        function openLetter(x) {
+          const box = $("dlgIn");
+          if (!canEdit) {
+            box.replaceChildren(...view(x.subject, [["الجهة", x.party], ["النوع", x.kind + " · " + x.direction], ["التاريخ", fmt(x.letter_date)], ["رقم القيد", ltr(x.bain_ref)], ["الرقم الداخلي", x.internal_no], ["الحالة", x.status], ["موعد الرد", fmt(x.reply_due)], ["المسؤول", x.owner_text], ["ما تم", x.done_note], ["الخطاب", x.drive_url ? link(x.drive_url, "فتح الملف") : null]]), buttons());
+            return dlg.showModal();
+          }
+          const f = {
+            subject: inp("text", x.subject), party: inp("text", x.party), party_group: sel(GROUPS, x.party_group), kind: sel(KINDS, x.kind), direction: sel(["صادر", "وارد"], x.direction),
+            letter_date: inp("date", x.letter_date || today), bain_ref: inp("text", x.bain_ref), status: sel(L_STATUS, x.status || "مُرسل"), reply_due: inp("date", x.reply_due),
+            owner_text: inp("text", x.owner_text || "مدير العيادات الخارجية"), done_note: area(x.done_note), drive_url: inp("url", x.drive_url),
+          };
+          const nr = inp("checkbox"); nr.checked = !!x.needs_reply;
+          const chk = el("label", null, "chk"); chk.append(nr, document.createTextNode("يحتاج رداً"));
+          const g1 = el("div", null, "row2"); g1.append(field("الجهة المجمّعة", f.party_group), field("الجهة كما في الخطاب", f.party));
+          const g2 = el("div", null, "row2"); g2.append(field("النوع", f.kind), field("صادر أو وارد", f.direction));
+          const g3 = el("div", null, "row2"); g3.append(field("التاريخ", f.letter_date), field("رقم القيد في بين", f.bain_ref));
+          const g4 = el("div", null, "row2"); g4.append(field("الحالة", f.status), field("موعد الرد المتوقع", f.reply_due));
+          const head = el("h2", x.id ? "تعديل خطاب" : "خطاب جديد");
+          const parts = [head, field("الموضوع", f.subject), g1, g2, g3, g4, chk, field("المسؤول", f.owner_text), field("ما تم", f.done_note), field("رابط الخطاب في الدرايف", f.drive_url)];
+          if (x.drive_url) parts.push(link(x.drive_url, "فتح الخطاب"));
+          box.replaceChildren(...parts, buttons(() => {
+            if (!f.subject.value.trim() || !f.party.value.trim()) return alert("اكتب الموضوع والجهة.");
+            save("opd_corr_letters", x.id, {
+              subject: f.subject.value.trim(), party: f.party.value.trim(), party_group: f.party_group.value, kind: f.kind.value, direction: f.direction.value,
+              letter_date: f.letter_date.value || today, bain_ref: f.bain_ref.value.trim() || null, status: f.status.value, needs_reply: nr.checked, reply_due: f.reply_due.value || null,
+              owner_text: f.owner_text.value.trim() || null, done_note: f.done_note.value.trim() || null, drive_url: f.drive_url.value.trim() || null, ...(x.id ? {} : { source: "المنصة" }),
+            });
+          }));
+          dlg.showModal();
+        }
+
+        function openAction(x) {
+          const box = $("dlgIn");
+          if (!canEdit) {
+            box.replaceChildren(...view("توصية", [["التوصية", x.body], ["المسؤول", x.owner_text], ["الموعد", fmt(x.due)], ["الحالة", x.status], ["ما تم", x.done_note], ["الإثبات", x.evidence_url ? link(x.evidence_url) : null]]), buttons());
+            return dlg.showModal();
+          }
+          const f = { body: area(x.body), owner_text: inp("text", x.owner_text), due: inp("date", x.due), status: sel(A_STATUS, x.status), done_note: area(x.done_note), evidence_url: inp("url", x.evidence_url) };
+          const g = el("div", null, "row2"); g.append(field("المسؤول", f.owner_text), field("الموعد", f.due));
+          box.replaceChildren(el("h2", x.id ? "تحديث توصية" : "توصية جديدة"), field("التوصية", f.body), g, field("الحالة", f.status), field("ما تم", f.done_note), field("رابط الإثبات", f.evidence_url),
+            el("p", "«منفذة» تحتاج كتابة ما تم أو رابط إثبات.", "muted"),
+            buttons(() => {
+              if (!f.body.value.trim()) return alert("اكتب نص التوصية.");
+              save("opd_corr_actions", x.id, { ...(x.id ? {} : { meeting_id: x.meeting_id || null, letter_id: x.letter_id || null }), body: f.body.value.trim(), owner_text: f.owner_text.value.trim() || null, due: f.due.value || null, status: f.status.value, done_note: f.done_note.value.trim() || null, evidence_url: f.evidence_url.value.trim() || null });
+            }));
+          dlg.showModal();
+        }
+
+        function openMeeting(m) {
+          const box = $("dlgIn");
+          if (!canEdit) {
+            box.replaceChildren(...view(m.committee, [["التاريخ", fmt(m.meet_date)], ["الحضور", m.attendees], ["الملخص", m.summary], ["المحضر", m.minutes_url ? link(m.minutes_url, "فتح المحضر") : null]]), buttons());
+            return dlg.showModal();
+          }
+          const f = { committee: inp("text", m.committee), meet_date: inp("date", m.meet_date || today), attendees: area(m.attendees), summary: area(m.summary), minutes_url: inp("url", m.minutes_url) };
+          const g = el("div", null, "row2"); g.append(field("الاجتماع أو اللجنة", f.committee), field("التاريخ", f.meet_date));
+          const parts = [el("h2", m.id ? "تعديل اجتماع" : "اجتماع جديد"), g, field("الحضور", f.attendees), field("الملخص", f.summary), field("رابط المحضر في الدرايف", f.minutes_url)];
+          if (m.minutes_url) parts.push(link(m.minutes_url, "فتح المحضر"));
+          box.replaceChildren(...parts, buttons(() => {
+            if (!f.committee.value.trim()) return alert("اكتب اسم الاجتماع.");
+            save("opd_corr_meetings", m.id, { committee: f.committee.value.trim(), meet_date: f.meet_date.value || today, attendees: f.attendees.value.trim() || null, summary: f.summary.value.trim() || null, minutes_url: f.minutes_url.value.trim() || null });
+          }));
+          dlg.showModal();
+        }
+        $("addLetter").onclick = () => openLetter({ direction: "صادر", kind: "خطاب", party_group: "المدير الطبي", status: "مُرسل" });
+        $("addMeeting").onclick = () => openMeeting({});
+
+        load();
+        api.auth.onAuthStateChange((event) => {
+          if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(load, 0);
+        });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
