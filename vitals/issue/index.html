@@ -26,10 +26,10 @@
       #slip { display: none; }
       @media print {
         @page { size: 80mm auto; margin: 0; }
-        body * { visibility: hidden; }
-        body { background: #fff; margin: 0; }
-        #slip, #slip * { visibility: visible; }
-        #slip { display: block; position: absolute; top: 0; left: 0; width: 72mm; padding: 3mm 4mm 6mm; color: #000; text-align: center; font-family: var(--font); }
+        /* يُطبع الإيصال وحده بطول محتواه (إخفاء الباقي بـ display لا visibility، وإلا طلعت الصفحة كلها عدة أوراق) */
+        body > *:not(#slip) { display: none !important; }
+        html, body { background: #fff; margin: 0; padding: 0; height: auto; min-height: 0; }
+        #slip { display: block; position: static; width: 72mm; padding: 3mm 4mm 6mm; color: #000; text-align: center; font-family: var(--font); }
         #slip .org { font-size: 10pt; font-weight: 700; }
         #slip .svc { font-size: 12pt; font-weight: 700; }
         #slip .nbox { border: 3px solid #000; border-radius: 3mm; padding: 1mm 0 2mm; margin: 2mm 0; }
