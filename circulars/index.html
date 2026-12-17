@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>التعاميم | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .circ { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 14px 16px; margin-bottom: 10px; }
+      .circ.unread { border-color: var(--action); box-shadow: inset 4px 0 0 var(--action); }
+      .circ h3 { margin: 0 0 4px; font-size: 17px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .circ .body { white-space: pre-wrap; line-height: 1.8; margin: 8px 0; font-size: 16px; overflow-wrap: anywhere; }
+      .pill { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 9px; }
+      .pill.new { color: #fff; background: var(--action); }
+      .pill.off { color: var(--ink-soft); background: var(--paper); border: 1px solid var(--line-strong); }
+      .circ button { min-height: 44px; }
+      .form { display: grid; gap: 10px; }
+      .form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+      .form input, .form textarea, .form select { min-height: 44px; font-size: 16px; }
+      .form textarea { min-height: 140px; resize: vertical; line-height: 1.7; }
+      .aud { display: flex; flex-wrap: wrap; gap: 8px; }
+      .aud label { flex-direction: row; align-items: center; gap: 6px; min-height: 44px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 0 12px; }
+      .aud input { width: 20px; height: 20px; min-height: 0; }
+      .row { display: flex; gap: 8px; flex-wrap: wrap; }
+      .row > * { flex: 1 1 180px; }
+      details.who { margin-top: 8px; font-size: 14px; }
+      details.who summary { cursor: pointer; min-height: 40px; display: flex; align-items: center; font-weight: 600; }
+      .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+      .tabs button { min-height: 44px; }
+      .tabs button[aria-pressed="false"] { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>التعاميم</h1>
+          <p>تعاميم وتعليمات العيادات الخارجية</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="noaccess" class="card hidden"><h2>سجّل الدخول أولاً</h2><p>التعاميم لمنسوبي العيادات الخارجية. سجّل الدخول من المنصة ثم ارجع لهذه الصفحة.</p><p><a href="../">الذهاب للمنصة</a></p></section>
+      <div id="app" class="hidden">
+        <div class="tabs hidden" id="tabs">
+          <button type="button" data-t="mine" aria-pressed="true">تعاميمي</button>
+          <button type="button" data-t="admin" aria-pressed="false">إدارة التعاميم</button>
+        </div>
+        <section id="mineBox">
+          <div id="list"></div>
+        </section>
+        <section id="adminBox" class="hidden">
+          <section class="card">
+            <h2 style="font-size: 18px; margin-top: 0" id="formTitle">تعميم جديد</h2>
+            <div class="form">
+              <label>العنوان<input id="fTitle" maxlength="150" /></label>
+              <label>النص<textarea id="fBody" maxlength="6000"></textarea></label>
+              <div><div class="muted" style="margin-bottom: 4px">يوصل لـ:</div>
+                <div class="aud" id="fAud">
+                  <label><input type="checkbox" value="all" />الكل</label>
+                  <label><input type="checkbox" value="opd" />موظفو العيادات الخارجية</label>
+                  <label><input type="checkbox" value="carelink" />كير لينك</label>
+                  <label><input type="checkbox" value="doctors" />الأطباء</label>
+                  <label><input type="checkbox" value="others" />الأقسام الأخرى (تنسيق العمليات، تجربة المريض…)</label>
+                </div>
+              </div>
+              <div class="row">
+                <label>ينتهي ظهوره (اختياري)<input type="date" id="fExp" /></label>
+                <label>الحالة<select id="fActive"><option value="1">منشور</option><option value="0">موقوف</option></select></label>
+              </div>
+              <div class="row"><button type="button" id="fSave">نشر التعميم</button><button type="button" class="alt hidden" id="fCancel">إلغاء التعديل</button></div>
+            </div>
+          </section>
+          <div id="adminList"></div>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr"><span>Prepared by</span><strong>Khalid Rumayh Alrumayh</strong><span>Information Systems Specialist</span></div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+        const fmt = (iso) => iso ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso)) : "";
+        const AUD = { all: "الكل", opd: "العيادات الخارجية", carelink: "كير لينك", doctors: "الأطباء", others: "الأقسام الأخرى" };
+        let isAdmin = false, editId = null;
+        async function loadMine() {
+          const { data, error } = await api.rpc("opd_circulars_mine");
+          if (error) return msg(error.message);
+          const L = data || [];
+          $("list").replaceChildren(...(L.length ? L.map((c) => {
+            const s = el("section", null, "circ" + (c.read ? "" : " unread"));
+            const h = el("h3", c.title); if (!c.read) h.append(el("span", "جديد", "pill new"));
+            s.append(h, el("div", (c.by ? c.by + " · " : "") + fmt(c.at), "muted"), el("div", c.body, "body"));
+            if (c.read) s.append(el("div", "اطلعت عليه " + fmt(c.read_at), "muted"));
+            else {
+              const b = el("button", "اطلعت"); b.type = "button";
+              b.onclick = async () => { b.disabled = true; const r = await api.rpc("opd_circular_ack", { p_id: c.id }); if (r.error) { b.disabled = false; return msg(r.error.message); } loadMine(); };
+              s.append(b);
+            }
+            return s;
+          }) : [el("p", "لا توجد تعاميم حالياً.", "muted")]));
+        }
+        function fill(c) {
+          editId = c ? c.id : null;
+          $("formTitle").textContent = c ? "تعديل التعميم" : "تعميم جديد";
+          $("fTitle").value = c ? c.title : ""; $("fBody").value = c ? c.body : "";
+          $("fExp").value = c && c.expires_on ? c.expires_on : ""; $("fActive").value = c && !c.active ? "0" : "1";
+          const aud = c ? c.audience : ["opd"];
+          $("fAud").querySelectorAll("input").forEach((i) => (i.checked = aud.includes(i.value)));
+          $("fSave").textContent = c ? "حفظ التعديل" : "نشر التعميم";
+          $("fCancel").classList.toggle("hidden", !c);
+        }
+        async function loadAdmin() {
+          const { data, error } = await api.rpc("opd_circulars_admin");
+          if (error) return msg(error.message);
+          $("adminList").replaceChildren(...(data || []).map((c) => {
+            const s = el("section", null, "circ");
+            const h = el("h3", c.title); if (!c.active) h.append(el("span", "موقوف", "pill off"));
+            s.append(h, el("div", "لـ " + c.audience.map((a) => AUD[a] || a).join("، ") + " · " + fmt(c.at) + (c.expires_on ? " · ينتهي " + c.expires_on : ""), "muted"), el("div", c.body, "body"));
+            s.append(el("div", "اطلع " + c.read.length + " · ما اطلع " + c.unread.length, "muted"));
+            const d1 = el("details", null, "who"); d1.append(el("summary", "من اطلع (" + c.read.length + ")"), el("div", c.read.map((x) => x.name + " (" + fmt(x.at) + ")").join("، ") || "لا أحد"));
+            const d2 = el("details", null, "who"); d2.append(el("summary", "من ما اطلع (" + c.unread.length + ")"), el("div", c.unread.join("، ") || "الكل اطلع"));
+            const b = el("button", "تعديل", "alt"); b.type = "button"; b.onclick = () => { fill(c); window.scrollTo({ top: 0, behavior: "smooth" }); };
+            s.append(d1, d2, b);
+            return s;
+          }));
+        }
+        $("fCancel").onclick = () => fill(null);
+        $("fSave").onclick = async () => {
+          const aud = [...$("fAud").querySelectorAll("input:checked")].map((i) => i.value);
+          if (editId == null && !confirm("نشر التعميم الآن؟ يظهر لكل الفئات المختارة.")) return;
+          $("fSave").disabled = true; msg("");
+          const r = await api.rpc("opd_circular_save", { p_id: editId, p_title: $("fTitle").value, p_body: $("fBody").value, p_audience: aud,
+            p_active: $("fActive").value === "1", p_expires: $("fExp").value || null });
+          $("fSave").disabled = false;
+          if (r.error) return msg(r.error.message);
+          msg(editId ? "حُفظ التعديل." : "نُشر التعميم.");
+          fill(null); loadAdmin(); loadMine();
+        };
+        function tab(t) {
+          $("tabs").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+          $("mineBox").classList.toggle("hidden", t !== "mine"); $("adminBox").classList.toggle("hidden", t !== "admin");
+          if (t === "admin") loadAdmin();
+        }
+        $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => tab(b.dataset.t)));
+        (async () => {
+          const { data: s } = await api.auth.getSession();
+          if (!s.session) return $("noaccess").classList.remove("hidden");
+          isAdmin = (await api.rpc("opd_kpi_is_admin")).data === true;
+          $("app").classList.remove("hidden");
+          $("tabs").classList.toggle("hidden", !isAdmin);
+          fill(null);
+          await loadMine();
+          if (isAdmin && location.hash === "#admin") tab("admin");
+        })();
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
