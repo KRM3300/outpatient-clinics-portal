@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>كير لينك | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .tabs, .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+      .tabs button, .chips button { min-height: 44px; }
+      .tabs button[aria-pressed="false"], .chips button[aria-pressed="false"] { background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+      .chips button b { margin-inline-start: 6px; }
+      .item { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; margin-bottom: 10px; }
+      .item.split { border-color: #b7791f; box-shadow: inset 4px 0 0 #b7791f; }
+      .item.off { background: var(--paper); }
+      .item.esc { border-color: #b42318; box-shadow: inset 4px 0 0 #b42318; }
+      .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+      .head strong { font-size: 17px; }
+      .pill { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 9px; background: var(--paper); border: 1px solid var(--line-strong); }
+      .pill.warn { background: #fff4e5; border-color: #f0c27a; color: #7a4b00; }
+      .pill.bad { background: #fdecea; border-color: #f2b8b5; color: #8a1c14; }
+      .pill.ok { background: var(--ok-bg); border-color: transparent; color: var(--ok-ink); }
+      .meta { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; color: var(--ink-soft); margin: 6px 0; }
+      .meta a { color: var(--action); }
+      .appts { font-size: 14px; margin: 6px 0; display: grid; gap: 2px; }
+      .form { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+      .form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+      .form .wide { grid-column: 1 / -1; }
+      .form input, .form select, .form textarea { min-height: 44px; font-size: 16px; }
+      .form textarea { min-height: 80px; resize: vertical; }
+      .cats { display: flex; flex-wrap: wrap; gap: 6px; }
+      .cats label { flex-direction: row; align-items: center; gap: 6px; min-height: 44px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); padding: 0 10px; }
+      .cats input { width: 20px; height: 20px; min-height: 0; }
+      .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+      .acts button { min-height: 44px; }
+      details.sub { margin-top: 8px; }
+      details.sub summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; color: var(--action); }
+      .logs { font-size: 14px; display: grid; gap: 4px; margin-top: 6px; }
+      .logs div { border-top: 1px dashed var(--line); padding-top: 4px; }
+      .search { width: 100%; min-height: 44px; font-size: 16px; margin-bottom: 10px; }
+      .pre { white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>كير لينك</h1>
+          <p>تنسيق مرضى الأولوية، وتنبيهات الإجراءات، والتقارير الدورية</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="noaccess" class="card hidden"><h2>ما عندك صلاحية</h2><p>هذه الصفحة لفريق كير لينك. سجّل الدخول من المنصة، واطلب صلاحية «كير لينك» إذا ما عندك.</p><p><a href="../">الذهاب للمنصة</a></p></section>
+      <div id="app" class="hidden">
+        <div class="tabs" id="tabs">
+          <button type="button" data-t="pts" aria-pressed="true">مرضى الأولوية</button>
+          <button type="button" data-t="docs" aria-pressed="false">تنبيهات الأطباء</button>
+          <button type="button" data-t="reps" aria-pressed="false">التقارير الدورية</button>
+        </div>
+
+        <section id="t-pts">
+          <p class="muted" id="ptsNote">كبار السن (80+) وذوي الإعاقة والتأهيل ومرضى الطب المنزلي واللي جايين من خارج الرس. «مواعيد متفرقة» = موعدين أو أكثر في أيام مختلفة خلال 14 يوماً، ونحاول نجمعها في يوم واحد.</p>
+          <div class="chips" id="chips"></div>
+          <input class="search" id="q" type="search" placeholder="ابحث بالاسم أو الهوية أو الجوال" />
+          <details class="card sub" id="addBox"><summary>إضافة مريض</summary><div id="addForm"></div></details>
+          <div id="ptsList"></div>
+        </section>
+
+        <section id="t-docs" class="hidden">
+          <section class="card">
+            <h2 style="font-size: 18px; margin-top: 0">تنبيه طبيب على إجراء</h2>
+            <p class="muted" style="margin-top: 0">أول مرة يتسجل «تنبيه» وتنبّه الطبيب. إذا تكرر لنفس الطبيب خلال 90 يوماً يصير «تصعيد» ويطلع للمدير يرفعه للإدارة الطبية.</p>
+            <div class="form">
+              <label>اسم الطبيب<input id="dDoc" list="docList" maxlength="120" /></label>
+              <datalist id="docList"></datalist>
+              <label>العيادة<input id="dClinic" maxlength="120" /></label>
+              <label>الإجراء<select id="dProc"><option value="">اختر</option><option>حجز موعد من الطوارئ</option><option>متابعة مرضى التنويم</option><option>حجز موعد المتابعة</option><option>التحويل بين العيادات</option><option>الإحالة لجهة خارجية</option><option>إجراءات العيادة</option><option>أخرى</option></select></label>
+              <label class="wide">التفاصيل (بدون اسم أو هوية مريض)<textarea id="dDet" maxlength="1000"></textarea></label>
+            </div>
+            <div class="acts"><button type="button" id="dSave">تسجيل التنبيه</button></div>
+          </section>
+          <div id="docsList"></div>
+        </section>
+
+        <section id="t-reps" class="hidden">
+          <section class="card">
+            <h2 style="font-size: 18px; margin-top: 0">تقرير الفترة</h2>
+            <p class="muted" style="margin-top: 0">ترفعينه للمشرفة، والمشرفة تراجعه وتكتب ملاحظتها فيرتفع للمدير.</p>
+            <div class="form">
+              <label>من<input type="date" id="rFrom" /></label>
+              <label>إلى<input type="date" id="rTo" /></label>
+              <label class="wide">وش سويتي في الفترة<textarea id="rDone" maxlength="4000"></textarea></label>
+              <label class="wide">مشاكل لاحظتيها (اختياري)<textarea id="rIssues" maxlength="4000"></textarea></label>
+              <label class="wide">اقتراحات (اختياري)<textarea id="rSug" maxlength="4000"></textarea></label>
+            </div>
+            <div class="acts"><button type="button" id="rSave">رفع التقرير</button></div>
+          </section>
+          <div id="repsList"></div>
+        </section>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr"><span>Prepared by</span><strong>Khalid Rumayh Alrumayh</strong><span>Information Systems Specialist</span></div>
+    </footer>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+        const digits = (s) => String(s || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
+        const fmtD = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
+        const fmt = (iso) => (iso ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso)) : "");
+        const WD = (iso) => new Intl.DateTimeFormat("ar-SA", { weekday: "long", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
+        let role = null, data = null, filter = "", busy = false;
+
+        async function call(body) {
+          const { data: res, error } = await api.functions.invoke("carelink", { body });
+          if (error) {
+            let m = error.message;
+            try { const j = await error.context.json(); m = j.error || m; } catch {}
+            if (m === "not_authorized") m = "لا توجد صلاحية «كير لينك»";
+            throw new Error(m);
+          }
+          if (!res || !res.ok) throw new Error((res && res.error) || "تعذر الاتصال");
+          return res.data;
+        }
+
+        /* ===== مرضى الأولوية (من الشيت) ===== */
+        function patientForm(p, onSave) {
+          const f = el("div");
+          const g = el("div", null, "form");
+          const inp = (label, val, attrs, wide) => { const l = el("label", null, wide ? "wide" : ""); const i = el(attrs && attrs.tag === "textarea" ? "textarea" : "input"); i.value = val || ""; Object.assign(i, attrs || {}); l.append(label, i); g.append(l); return i; };
+          const name = inp("الاسم الثلاثي", p && p.name, { maxLength: 120 });
+          const nid = inp("رقم الهوية", p && p.nid, { inputMode: "numeric", maxLength: 10 });
+          const mob = inp("الجوال (اختياري)", p && p.mobile, { inputMode: "tel", maxLength: 10 });
+          const file = inp("رقم الملف (اختياري)", p && p.fileNo, { inputMode: "numeric", maxLength: 12 });
+          const dob = inp("تاريخ الميلاد (اختياري)", p && p.dob, { maxLength: 20, placeholder: "1940 أو 1360/05/01" });
+          const city = inp("المدينة / المركز (اختياري)", p && p.city, { maxLength: 60 });
+          const cl = el("div", null, "wide"); cl.append(el("div", "الفئة", "muted"));
+          const cats = el("div", null, "cats");
+          (data ? data.cats : []).forEach((c) => { const l = el("label"); const i = el("input"); i.type = "checkbox"; i.value = c; i.checked = !!(p && p.cats.includes(c)); l.append(i, c); cats.append(l); });
+          cl.append(cats); g.append(cl);
+          const note = inp("ملاحظة (اختياري)", p && p.note, { tag: "textarea", maxLength: 500 }, true);
+          let st = null;
+          if (p) { const l = el("label"); st = el("select"); data.statuses.forEach((s) => st.append(new Option(s, s))); st.value = p.status; l.append("الحالة", st); g.append(l); }
+          f.append(g);
+          const b = el("button", p ? "حفظ التعديل" : "إضافة المريض"); b.type = "button";
+          b.onclick = async () => {
+            b.disabled = true; msg("");
+            try {
+              await call({ action: p ? "clEdit" : "clAdd", ref: p && p.ref, name: name.value.trim(), nid: digits(nid.value), mobile: digits(mob.value), fileNo: digits(file.value),
+                dob: dob.value.trim(), city: city.value.trim(), note: note.value.trim(), cats: [...cats.querySelectorAll("input:checked")].map((i) => i.value), status: st && st.value });
+              msg(p ? "حُفظ التعديل." : "أُضيف المريض."); onSave && onSave(); await loadPts();
+            } catch (e) { msg(e.message); }
+            b.disabled = false;
+          };
+          const a = el("div", null, "acts"); a.append(b); f.append(a);
+          return f;
+        }
+        function drawPts() {
+          const P = data.patients, act = P.filter((p) => p.status === "نشط");
+          const counts = [["", "النشطون", act.length], ["__split", "مواعيد متفرقة", act.filter((p) => p.split).length],
+            ...data.cats.map((c) => [c, c, act.filter((p) => p.cats.includes(c)).length]), ["__off", "موقوف", P.length - act.length]];
+          $("chips").replaceChildren(...counts.map(([k, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(filter === k)); b.append(l, el("b", String(n))); b.onclick = () => { filter = k; drawPts(); }; return b; }));
+          $("ptsNote").title = data.apptsLoadedAt ? "آخر تحميل للمواعيد " + fmt(data.apptsLoadedAt) : "";
+          const q = $("q").value.trim(), qd = digits(q);
+          const rows = P.filter((p) => (filter === "__off" ? p.status !== "نشط" : p.status === "نشط" && (!filter || (filter === "__split" ? p.split : p.cats.includes(filter)))) &&
+            (!q || p.name.includes(q) || (qd.length >= 3 && (p.nid.includes(qd) || p.mobile.includes(qd)))));
+          $("ptsList").replaceChildren(...(rows.length ? rows.map(ptItem) : [el("p", data.patients.length ? "لا يوجد مرضى في هذا التصنيف." : "ما فيه مرضى مسجلين للحين. ابدئي من «إضافة مريض».", "muted")]));
+        }
+        function ptItem(p) {
+          const it = el("div", null, "item" + (p.split ? " split" : "") + (p.status !== "نشط" ? " off" : ""));
+          const h = el("div", null, "head"); h.append(el("strong", p.name));
+          const pills = el("span"); p.cats.forEach((c) => pills.append(el("span", c, "pill"), " "));
+          if (p.split) pills.append(el("span", "مواعيد متفرقة (" + p.splitDays + " أيام)", "pill warn"));
+          if (p.status !== "نشط") pills.append(el("span", p.status, "pill"));
+          h.append(pills); it.append(h);
+          const m = el("div", null, "meta");
+          m.append(el("span", "الهوية " + p.nid));
+          if (p.mobile) { const a = el("a", p.mobile); a.href = "tel:" + p.mobile; m.append(a); }
+          if (p.fileNo) m.append(el("span", "الملف " + p.fileNo));
+          if (p.city) m.append(el("span", p.city));
+          m.append(el("span", p.ref));
+          it.append(m);
+          if (p.note) it.append(el("div", p.note, "muted"));
+          const ap = el("div", null, "appts");
+          ap.append(el("b", p.appts.length ? "المواعيد القادمة:" : "ما فيه مواعيد قادمة محمّلة"));
+          p.appts.forEach((a) => ap.append(el("div", WD(a.date) + " " + fmtD(a.date) + (a.time ? " " + a.time : "") + " · " + (a.clinic || "") + (a.doctor ? " · " + a.doctor : "") + (a.source ? " (" + a.source + ")" : ""))));
+          it.append(ap);
+          if (p.logs.length) { const lg = el("div", null, "logs"); p.logs.slice(0, 3).forEach((l) => lg.append(el("div", fmt(l.at) + " · " + l.type + (l.date ? " (اليوم الموحّد " + fmtD(l.date) + ")" : "") + ": " + l.details + " · " + l.by))); it.append(lg); }
+          const d1 = el("details", null, "sub"); d1.append(el("summary", "تسجيل متابعة"));
+          const g = el("div", null, "form");
+          const tl = el("label"); const ty = el("select"); data.logTypes.forEach((t) => ty.append(new Option(t, t))); tl.append("النوع", ty);
+          const dl = el("label"); const dt = el("input"); dt.type = "date"; dl.append("اليوم الموحّد (لتوحيد المواعيد)", dt);
+          const xl = el("label", null, "wide"); const dx = el("textarea"); dx.maxLength = 500; xl.append("التفاصيل", dx);
+          g.append(tl, dl, xl); d1.append(g);
+          const sb = el("button", "حفظ المتابعة"); sb.type = "button";
+          sb.onclick = async () => { sb.disabled = true; msg(""); try { await call({ action: "clLog", ref: p.ref, type: ty.value, details: dx.value.trim(), date: dt.value }); msg("حُفظت المتابعة."); await loadPts(); } catch (e) { msg(e.message); } sb.disabled = false; };
+          const a1 = el("div", null, "acts"); a1.append(sb); d1.append(a1);
+          const d2 = el("details", null, "sub"); d2.append(el("summary", "تعديل البيانات"));
+          d2.addEventListener("toggle", () => { if (d2.open && d2.children.length === 1) d2.append(patientForm(p)); });
+          it.append(d1, d2);
+          return it;
+        }
+        async function loadPts() {
+          if (busy) return; busy = true;
+          try { data = await call({ action: "clList" }); role = data.role || role; drawPts(); if (!$("addForm").children.length) $("addForm").append(patientForm(null, () => ($("addBox").open = false))); }
+          catch (e) { msg(e.message); }
+          busy = false;
+        }
+        $("q").oninput = () => data && drawPts();
+
+        /* ===== تنبيهات الأطباء (المنصة) ===== */
+        async function loadDocs() {
+          const [l, n] = await Promise.all([api.rpc("opd_cl_notes_list"), $("docList").children.length ? { data: null } : api.rpc("opd_cl_doctor_names")]);
+          if (l.error) return msg(l.error.message);
+          if (n.data) $("docList").replaceChildren(...n.data.map((d) => { const o = el("option"); o.value = d.name; o.label = d.clinic || ""; return o; }));
+          const L = l.data || [];
+          $("docsList").replaceChildren(...(L.length ? L.map((x) => {
+            const it = el("div", null, "item" + (x.stage === "escalated" ? " esc" : ""));
+            const h = el("div", null, "head"); h.append(el("strong", x.doctor));
+            h.append(el("span", x.stage === "escalated" ? "تصعيد · " + x.count90 + " مرات خلال 90 يوماً" : "تنبيه", "pill " + (x.stage === "escalated" ? "bad" : "warn")));
+            it.append(h, el("div", [x.procedure, x.clinic].filter(Boolean).join(" · ") + " · " + fmt(x.at) + " · " + (x.by || ""), "meta"));
+            if (x.details) it.append(el("div", x.details, "pre"));
+            if (x.admin_note) it.append(el("div", "إجراء المدير: " + x.admin_note + " (" + fmt(x.admin_at) + ")", "muted"));
+            if (role === "admin" && x.stage === "escalated") {
+              const d = el("details", null, "sub"); d.append(el("summary", x.admin_note ? "تعديل الإجراء" : "تسجيل الإجراء (رفع للإدارة الطبية…)"));
+              const t = el("textarea"); t.value = x.admin_note || ""; t.maxLength = 500; t.style.width = "100%"; t.style.minHeight = "70px";
+              const b = el("button", "حفظ"); b.type = "button";
+              b.onclick = async () => { const r = await api.rpc("opd_cl_note_admin", { p_id: x.id, p_note: t.value }); if (r.error) return msg(r.error.message); msg("حُفظ."); loadDocs(); };
+              const a = el("div", null, "acts"); a.append(b); d.append(t, a); it.append(d);
+            }
+            return it;
+          }) : [el("p", "ما فيه تنبيهات للحين.", "muted")]));
+        }
+        $("dSave").onclick = async () => {
+          $("dSave").disabled = true; msg("");
+          const r = await api.rpc("opd_cl_note_add", { p_doctor: $("dDoc").value, p_clinic: $("dClinic").value, p_procedure: $("dProc").value, p_details: $("dDet").value });
+          $("dSave").disabled = false;
+          if (r.error) return msg(r.error.message);
+          msg(r.data.stage === "escalated" ? "سُجّل. هذي المرة رقم " + r.data.count + " لنفس الطبيب خلال 90 يوماً، فصار تصعيد للمدير." : "سُجّل التنبيه. نبّهي الطبيب على الإجراء.");
+          ["dDoc", "dClinic", "dDet"].forEach((i) => ($(i).value = "")); $("dProc").value = "";
+          loadDocs();
+        };
+        $("dDoc").onchange = () => { const o = [...$("docList").options].find((x) => x.value === $("dDoc").value); if (o && o.label && !$("dClinic").value) $("dClinic").value = o.label; };
+
+        /* ===== التقارير الدورية (المنصة) ===== */
+        async function loadReps() {
+          const r = await api.rpc("opd_cl_reports_list");
+          if (r.error) return msg(r.error.message);
+          const L = r.data || [];
+          $("repsList").replaceChildren(...(L.length ? L.map((x) => {
+            const it = el("div", null, "item");
+            const h = el("div", null, "head"); h.append(el("strong", (x.author || "") + " · " + fmtD(x.from) + " إلى " + fmtD(x.to)));
+            h.append(el("span", x.status === "reviewed" ? "راجعته المشرفة" : "بانتظار المشرفة", "pill " + (x.status === "reviewed" ? "ok" : "warn")));
+            it.append(h, el("div", "رُفع " + fmt(x.at), "meta"));
+            it.append(el("b", "ما تم:"), el("div", x.done, "pre"));
+            if (x.issues) it.append(el("b", "المشاكل:"), el("div", x.issues, "pre"));
+            if (x.suggestions) it.append(el("b", "الاقتراحات:"), el("div", x.suggestions, "pre"));
+            if (x.sup_note || x.status === "reviewed") it.append(el("div", "ملاحظة المشرفة (" + (x.sup_by || "") + "): " + (x.sup_note || "بدون ملاحظة"), "muted"));
+            if ((role === "supervisor" || role === "admin") && !x.mine && x.status !== "reviewed") {
+              const t = el("textarea"); t.maxLength = 1000; t.placeholder = "ملاحظتك على التقرير"; t.style.width = "100%"; t.style.minHeight = "70px";
+              const b = el("button", "مراجعة ورفع للمدير"); b.type = "button";
+              b.onclick = async () => { const rr = await api.rpc("opd_cl_report_review", { p_id: x.id, p_note: t.value }); if (rr.error) return msg(rr.error.message); msg("رُفع للمدير."); loadReps(); };
+              const a = el("div", null, "acts"); a.append(b); it.append(t, a);
+            }
+            return it;
+          }) : [el("p", "ما فيه تقارير للحين.", "muted")]));
+        }
+        $("rSave").onclick = async () => {
+          $("rSave").disabled = true; msg("");
+          const r = await api.rpc("opd_cl_report_add", { p_from: $("rFrom").value || null, p_to: $("rTo").value || null, p_done: $("rDone").value, p_issues: $("rIssues").value, p_suggestions: $("rSug").value });
+          $("rSave").disabled = false;
+          if (r.error) return msg(r.error.message);
+          msg("رُفع التقرير للمشرفة."); ["rDone", "rIssues", "rSug"].forEach((i) => ($(i).value = "")); loadReps();
+        };
+
+        function tab(t) {
+          $("tabs").querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+          ["pts", "docs", "reps"].forEach((k) => $("t-" + k).classList.toggle("hidden", k !== t));
+          msg("");
+          if (t === "pts") loadPts(); else if (t === "docs") loadDocs(); else loadReps();
+          try { localStorage.setItem("opd_cl_tab", t); } catch (e) {}
+        }
+        $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => tab(b.dataset.t)));
+        (async () => {
+          const { data: s } = await api.auth.getSession();
+          if (!s.session) return $("noaccess").classList.remove("hidden");
+          role = (await api.rpc("opd_cl_role")).data;
+          if (!role) return $("noaccess").classList.remove("hidden");
+          $("app").classList.remove("hidden");
+          const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
+          $("rTo").value = today;
+          let t = "pts"; try { t = localStorage.getItem("opd_cl_tab") || "pts"; } catch (e) {}
+          tab(["pts", "docs", "reps"].includes(t) ? t : "pts");
+        })();
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
