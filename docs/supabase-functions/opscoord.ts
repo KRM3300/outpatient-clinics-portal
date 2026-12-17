@@ -85,6 +85,7 @@ Deno.serve(async (req) => {
     if (out && out.ok && out.data) {
       out.data.sup = sup;
       if (ddh) out.data.canEdit = staff;
+      if (ddh && !staff) delete out.data.outside; // طلبات المرضى خارج القائمة للمنسق فقط
       if (statsOnly) delete out.data.employees;
     }
     return json(out);
