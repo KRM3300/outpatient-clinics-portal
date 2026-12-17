@@ -41,6 +41,10 @@
       table.st th { background: #f2f6f9; }
       .act select, .act input { margin: 0; min-width: 0; max-width: 100%; }
       .act { grid-template-columns: 230px 150px 1fr; }
+      .outside { margin-top: 8px; }
+      .outside summary { cursor: pointer; font-weight: 700; min-height: 44px; display: flex; align-items: center; }
+      .out-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); }
+      .out-row button { min-height: 44px; }
       .act .plan { grid-column: 1 / -1; display: grid; gap: 4px; font-size: 14px; color: var(--ink-soft); font-weight: 500; }
       .act .plan textarea { width: 100%; min-height: 76px; margin: 0; resize: vertical; font-size: 16px; color: var(--ink); line-height: 1.6; padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: #fff; }
       .print-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
@@ -157,6 +161,7 @@
           <p class="muted">كل مريض سطر واحد حسب رقم الهوية. الجدولة ورسالة الموعد من «تنسيق العمليات». وثّق نتيجة زيارة كل مريض بعد عيادة الاستشاري؛ «لم يُوثّق اليوم» تبيّن المتبقين.</p>
           <div id="kpis" class="k"></div>
           <div id="dups"></div>
+          <div id="outside"></div>
           <div class="bar">
             <input id="q" type="search" placeholder="بحث بالاسم أو الهوية أو الجوال" aria-label="بحث" />
           </div>
@@ -374,6 +379,28 @@
             d.append(document.createTextNode(dups.map((p) => p.name + " (" + p.pendingDup.join("، ") + ")").join(" · ") + ". تُقفل من «تنسيق العمليات» بملاحظة «الطلب مكرر.»"));
             dupBox.append(d);
           }
+          /* طلبات المرضى لبرنامج الخلوع من «حجز البرامج» وأصحابها مو في القائمة: المنسق يضيفهم */
+          const ob = $("outside");
+          ob.replaceChildren();
+          const O = (data.canEdit && data.outside) || [];
+          if (O.length) {
+            const d = node("details", null, "chk outside");
+            d.append(node("summary", "طلبات حجز للبرنامج وأصحابها مو في القائمة (" + O.length + ")"));
+            d.append(node("p", "المريض يدخل القائمة بعد ما تتأكد إنه مقبول في البرنامج. الطلب نفسه يبقى في «تنسيق العمليات» للحجز والرسالة.", "muted"));
+            O.forEach((o) => {
+              const row = node("div", null, "out-row");
+              row.append(node("span", o.name + " · " + o.ref + " · " + fmt(o.ts).split(", ")[0] + (o.status ? " · " + o.status : " · معلق")));
+              const b = node("button", "إضافة لقائمة الخلوع", "alt"); b.type = "button";
+              b.onclick = async () => {
+                if (!confirm("إضافة " + o.name + " لقائمة برنامج الخلوع؟")) return;
+                b.disabled = true;
+                try { await call({ action: "ddhAdd", ref: o.ref }); msg("أُضيف " + o.name + " للقائمة"); await refresh(); }
+                catch (e) { b.disabled = false; msg(e.message); }
+              };
+              row.append(b); d.append(row);
+            });
+            ob.append(d);
+          }
           const q = $("q").value.trim(), qd = digits(q);
           const match = (p) => !filter || (filter === "__todo" ? !p.closed && !visitedOn(p, today) : filter === "__done" ? visitedOn(p, today) : p.caseStatus === filter);
           const rows = P.filter((p) => match(p) &&
@@ -422,8 +449,9 @@
           head.append(node("strong", p.name || "بدون اسم"));
           head.append(node("span", lab(p.caseStatus), "badge " + (p.closed ? "draft" : p.caseStatus === data.statuses[0] ? "wait" : "")));
           it.append(head);
-          it.append(meta([["الهوية", p.nid], ["الجوال", p.mobile], ["الميلاد", p.dob], ["الملف", p.fileNo], ["أول تسجيل", fmt(p.firstTs).split(", ")[0]], ["رقم الطلب", p.requests[0].ref]]));
-          if (p.requests.length > 1) it.append(node("div", "الطلبات: " + p.requests.map((r) => r.ref + " " + fmt(r.ts).split(", ")[0] + (r.status ? " (" + r.status + ")" : " (معلق)")).join(" · "), "reqs"));
+          it.append(meta([["الهوية", p.nid], ["الجوال", p.mobile], ["الميلاد", p.dob], ["الملف", p.fileNo], ["أول تسجيل", fmt(p.firstTs).split(", ")[0]], ["رقم القائمة", p.listRef || p.requests[0].ref]]));
+          const bk = p.requests.filter((r) => r.ref !== p.listRef);
+          if (bk.length) it.append(node("div", "طلبات الحجز: " + bk.map((r) => r.ref + " " + fmt(r.ts).split(", ")[0] + (r.status ? " (" + r.status + ")" : " (معلق عند المنسق)")).join(" · "), "reqs"));
           if (p.similar && p.similar.length) it.append(node("div", "اسم مكرر؟ " + simText(p.similar) + ". " + (data.canEdit ? "إذا نفس المريض احذف السجل الخاطئ أو عدّله." : "بلّغ منسق العمليات يراجعه."), "chk warn simw"));
           const today = todayIso(), V = p.visits || [];
           const vt = V.find((v) => v.date === today);
@@ -457,10 +485,10 @@
             if (st.value === data.closed && !confirm("توثيق «" + lab(data.closed) + "» لـ " + p.name + " بناءً على توصية الاستشاري؟ أي طلب لاحق له يظهر عليه ذلك.")) return;
             sv.disabled = true; msg("جاري الحفظ…");
             try {
-              await call({ action: "ddhCase", nid: p.nid, status: st.value, note: nt.value.trim(), visitDate: dt.value });
+              const r = await call({ action: "ddhCase", nid: p.nid, status: st.value, note: nt.value.trim(), visitDate: dt.value });
               dirty = false;
               await refresh(false);
-              msg("تم توثيق زيارة " + p.name + ": " + lab(st.value) + ".");
+              msg("تم توثيق زيارة " + p.name + ": " + lab(st.value) + "." + (r && r.followRef ? " وطلب حجز المتابعة عند منسق العمليات برقم " + r.followRef + "." : ""));
             } catch (e) { msg(e.message); sv.disabled = false; }
           };
           act.append(st, dt, ntBox, sv);

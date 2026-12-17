@@ -406,6 +406,7 @@
           it.append(head);
           if (r.service === "prog") {
             it.append(meta([["رقم الطلب", r.ref], ["التاريخ", fmt(r.ts)], ["البرنامج", r.detail], ["الهوية", r.nid], ["الميلاد", r.dob], ["الجوال", r.mobile], ["الملف", r.fileNo], ["العمر", r.age], ["الجنس", r.gender]]));
+            if (r.notes) it.append(meta([["الخطة / الملاحظة", r.notes]]));
           } else {
             it.append(meta([["رقم الطلب", r.ref], ["التاريخ", fmt(r.ts)], ["الطلب", r.detail], ["الملف/الهوية", r.fileNo], ["الجوال", r.mobile], ["التخصص", r.specialty], ["الطبيب", r.doctor]]));
             it.append(meta([["السبب", r.reason], ["ملاحظات المراجع", r.notes]]));
