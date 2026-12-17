@@ -393,8 +393,17 @@
       .gate .gate-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
       .gate .gate-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--line); border-radius: 10px; text-decoration: none; font-weight: 600; }
       body.guest #gate-guest, body.pending #gate-pending { display: block; }
+      .circ-card { border: 2px solid var(--action); background: var(--surface); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0; }
+      .circ-card .cc-head { display: flex; justify-content: space-between; gap: 8px; color: var(--action); font-size: 14px; }
+      .circ-card h2 { font-size: 18px; margin: 6px 0 2px; }
+      .circ-card .cc-meta { color: var(--ink-soft); font-size: 13px; }
+      .circ-card .cc-body { white-space: pre-wrap; line-height: 1.8; margin: 8px 0; max-height: 40vh; overflow: auto; overflow-wrap: anywhere; }
+      .circ-card .cc-act { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+      .circ-card .cc-act button { min-height: 44px; min-width: 120px; }
+      .circ-card .cc-act a { min-height: 44px; display: inline-flex; align-items: center; }
       body.guest #home-hero, body.guest .search, body.guest .intro, body.guest .chips, body.guest #services,
       body.guest .accessbar, body.guest .data-note, body.pending .data-note,
+      body.guest #circ-card, body.pending #circ-card,
       body.pending #home-hero, body.pending .search, body.pending .intro, body.pending .chips, body.pending #services { display: none !important; }
     </style>
   </head>
@@ -667,6 +676,13 @@
         </div>
         <div class="hh-stats" id="hh-stats"></div>
       </section>
+      <section class="circ-card hidden" id="circ-card" aria-live="polite">
+        <div class="cc-head"><strong>تعميم جديد</strong><span id="cc-count"></span></div>
+        <h2 id="cc-title"></h2>
+        <div class="cc-meta" id="cc-meta"></div>
+        <div class="cc-body" id="cc-body"></div>
+        <div class="cc-act"><button type="button" id="cc-ack">اطلعت</button><a href="./circulars/">كل التعاميم</a></div>
+      </section>
       <div class="view-as-bar hidden" id="view-as-bar" role="status">
         <span id="view-as-now"></span>
         <button type="button" class="alt" id="view-as-reset">رجوع لعرض المدير</button>
@@ -789,6 +805,16 @@
           <div class="en">OPD Smart Guide</div>
           <p class="desc">التعليمات والتعاميم التشغيلية، جداول الأطباء، والأدلة والخدمات المعتمدة للموظفين.</p>
           <a class="go" href="https://krm3300.github.io/opd-smart-guide/" rel="noopener noreferrer">فتح الخدمة</a>
+        </article>
+        <article class="tile" id="circ-tile" data-group="active" data-search="التعاميم تعميم تعليمات اطلعت إعلان">
+          <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-5v12L3 14v-3z" /><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6" /></svg></span>
+          <div class="tile-top">
+            <h3>التعاميم</h3>
+            <span class="state">خدمة معتمدة</span>
+          </div>
+          <div class="en">Circulars</div>
+          <p class="desc">تعاميم وتعليمات العيادات الخارجية. التعميم الجديد يطلع أعلى الرئيسية حتى تضغط «اطلعت»، ويبقى هنا للرجوع له.</p>
+          <a class="go" href="./circulars/">فتح الخدمة</a>
         </article>
         <article class="tile" id="vq-tile" data-group="active" data-perm="vq_nurse vq_supervise vq_issue" data-search="العلامات الحيوية لوحة الانتظار شباك النداء رقم انتظار تفويج باركود تمريض عيادة الخلوع الولادية نداء العيادات">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6" /></svg></span>
@@ -1115,9 +1141,9 @@
         const cardText = new Map(tiles.map((tile) => [tile, searchText(tile.dataset.search + " " + tile.textContent)]));
         /* تصنيف الخدمات حسب الشغل (التبويبات)، وترتيبها: عملي اليومي، المراجعين، الأداء، مراجع */
         const CAT_OF = {
-          "صفحتي": "day", "المهام": "day", "المراسلات والتوصيات": "day", "بوابة المتدرب": "day", "مستنداتي": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
+          "صفحتي": "day", "التعاميم": "day", "المهام": "day", "المراسلات والتوصيات": "day", "بوابة المتدرب": "day", "مستنداتي": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
           "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt",
-          "تنسيق العمليات": "pt", "برنامج الخلوع الولادية": "pt", "العلامات الحيوية": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
+          "تنسيق العمليات": "pt", "برنامج الخلوع الولادية": "pt", "التفويج والانتظار": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
           "الأداء والمؤشرات": "data", "تقييم الأداء": "data", "إنتاجية الموظفين": "data", "رضا المريض": "data",
         };
         const CAT_ORDER = ["day", "pt", "data", "ref"];
@@ -1961,6 +1987,25 @@
           if (!r.error && r.data !== null) tile.querySelector(".state").textContent = "بالانتظار: " + r.data;
           if (!vqTimer) vqTimer = setInterval(() => { if (!document.hidden) vqCount(); }, 30000);
         }
+        /* التعاميم: أول تعميم غير مقروء بطاقة أعلى الرئيسية، والعدد في بطاقة «التعاميم» */
+        async function circCheck() {
+          const card = document.getElementById("circ-card"), tile = document.getElementById("circ-tile");
+          if (!currentUser || (!isAdmin && !accountApproved)) { card.classList.add("hidden"); return; }
+          const r = await api.rpc("opd_circulars_mine");
+          if (r.error) return;
+          const L = r.data || [], unread = L.filter((c) => !c.read);
+          if (tile) tile.querySelector(".state").textContent = unread.length ? "غير مقروء: " + unread.length : "خدمة معتمدة";
+          const c = unread[0];
+          card.classList.toggle("hidden", !c);
+          if (!c) return;
+          byId("cc-title").textContent = c.title;
+          byId("cc-meta").textContent = (c.by ? c.by + " · " : "") + new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(c.at));
+          byId("cc-body").textContent = c.body;
+          byId("cc-count").textContent = unread.length > 1 ? "1 من " + unread.length : "";
+          const b = byId("cc-ack");
+          b.disabled = false;
+          b.onclick = async () => { b.disabled = true; const a = await api.rpc("opd_circular_ack", { p_id: c.id }); if (a.error) { b.disabled = false; return; } circCheck(); };
+        }
         async function myPerms(status) {
           const root = byId("auth-myperms");
           root.replaceChildren();
@@ -1972,6 +2017,7 @@
           userPerms = new Set(mine);
           render();
           vqCount();
+          circCheck();
           const last = r.data?.[0];
           const add = (tag, text, cls) => {
             const e = document.createElement(tag);
