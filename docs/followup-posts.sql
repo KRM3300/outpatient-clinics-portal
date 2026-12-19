@@ -1,5 +1,6 @@
 -- مواعيد لم تُحجز، المرحلة 2 (20 ديسمبر 2026): مناصب يعيّنها المدير، تنبيه داخل المنصة، واستقبال من المراجعين بمفتاح يفتحه المدير.
 -- المناصب: decider = المشرف الفني بالعيادات، cl_supervisor = مشرف/ة كير لينك، manager = نائب مدير العيادات.
+-- التنبيه الأول لكل طلب جديد: المشرف الفني ومشرف/ة كير لينك معاً، والمشرف الفني يقدر يقرر مباشرة بدون انتظار الفرز.
 -- الفرز والحجز: من عنده صلاحية «الخدمات الإلكترونية» أو مشرف/ة كير لينك. لا توجد صلاحيات fu_* في قائمة الصلاحيات؛ المنصب يكفي.
 create table public.opd_fu_posts (
   role text not null references public.opd_fu_contacts(role),
@@ -21,6 +22,7 @@ $$;
 create or replace function public.opd_fu_ok(p text) returns boolean language sql stable security definer set search_path = public as $$
   select public.opd_kpi_is_admin() or ((select live from public.opd_fu_settings where id = 1) and case p
     when 'fu_decide' then public.opd_fu_is('decider')
+    when 'fu_triage' then public.opd_has_perm('eservices') or public.opd_fu_is('cl_supervisor') or public.opd_fu_is('decider')
     when 'fu_follow' then public.opd_fu_is('cl_supervisor') or public.opd_fu_is('manager')
     else public.opd_has_perm('eservices') or public.opd_fu_is('cl_supervisor') end)
 $$;
@@ -59,8 +61,8 @@ declare s public.opd_fu_settings; t date := (now() at time zone 'Asia/Riyadh')::
 begin
   if not public.opd_fu_any() then return jsonb_build_object('access', false, 'n', 0); end if;
   select * into s from public.opd_fu_settings where id = 1;
-  tr := s.live and public.opd_fu_ok('fu_triage'); de := s.live and public.opd_fu_can_decide(); bo := s.live and public.opd_fu_ok('fu_book');
-  if public.opd_kpi_is_admin() then tr := public.opd_fu_is('cl_supervisor'); de := public.opd_fu_is('decider'); bo := tr; end if;
+  tr := s.live and (public.opd_fu_is('cl_supervisor') or (public.opd_fu_is('decider') and not public.opd_fu_away())); de := s.live and public.opd_fu_can_decide(); bo := s.live and public.opd_fu_ok('fu_book');
+  if public.opd_kpi_is_admin() then de := public.opd_fu_is('decider'); bo := public.opd_fu_is('cl_supervisor'); end if;
   lv := least(case when public.opd_fu_is('cl_supervisor') then 1 else 9 end, case when public.opd_fu_is('manager') then 2 else 9 end, case when public.opd_kpi_is_admin() then 3 else 9 end);
   select jsonb_build_object('access', true, 'n', count(*) filter (where a or b or d or e), 'triage', count(*) filter (where a), 'decide', count(*) filter (where b), 'book', count(*) filter (where d), 'late', count(*) filter (where e), 'last', max(x.id))
   into r from (select c.id, tr and c.state = 'triage' a, de and c.state = 'decide' b, bo and c.state = 'book' d, floor(public.opd_fu_hours_of(c) / s.step_hours) >= lv e
@@ -127,7 +129,7 @@ begin
   end if;
   need := case c.state when 'triage' then 'fu_triage' when 'decide' then 'fu_decide' when 'book' then 'fu_book' end;
   if need is null then raise exception 'الحالة منتهية'; end if;
-  if not (case when need = 'fu_decide' then public.opd_fu_can_decide() else public.opd_fu_ok(need) end) then raise exception 'Not authorized'; end if;
+  if not (case when need = 'fu_decide' or p_action = 'decide' then public.opd_fu_can_decide() else public.opd_fu_ok(need) end) then raise exception 'Not authorized'; end if;
   if p_action = 'release' then
     if c.claimed_by is distinct from auth.uid() and not public.opd_kpi_is_admin() then raise exception 'الحالة عند موظف آخر'; end if;
     update public.opd_fu_cases set claimed_by = null, claimed_at = null where id = p_id; lbl := 'ترك الحالة'; st := c.state;
@@ -138,7 +140,7 @@ begin
     elsif p_action = 'found' and c.state = 'triage' then
       if n is null then raise exception 'اكتب تاريخ الموعد الموجود'; end if; st := 'done'; lbl := 'الموعد موجود';
     elsif p_action = 'duplicate' and c.state = 'triage' then st := 'closed'; lbl := 'طلب مكرر';
-    elsif p_action = 'decide' and c.state = 'decide' then
+    elsif p_action = 'decide' and c.state in ('triage','decide') then
       if p_decision is null or p_decision not in ('book','refer','visit','none') then raise exception 'اختر القرار'; end if;
       if p_decision in ('refer','none') and n is null then raise exception 'اكتب العيادة أو السبب'; end if;
       st := case when p_decision in ('book','refer') then 'book' else 'done' end;
