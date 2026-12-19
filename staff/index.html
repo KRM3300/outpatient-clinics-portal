@@ -532,10 +532,42 @@
               b = el("button", "إلغاء الإجازة", "alt");
             b.type = "button";
             b.onclick = () => decide(r, "rejected", "أُلغيت بعد الاعتماد");
+            /* [2026-12-19] قطع الإجازة: تقصير نهايتها لآخر يوم فعلي (الأيام تنحسب تلقائياً) */
+            if (r.end_date > r.start_date) {
+              const cut = el("button", "قطع الإجازة", "alt");
+              cut.type = "button";
+              cut.onclick = () => cutForm(box, r);
+              act.append(cut);
+            }
             act.append(b);
             box.append(act);
           }
           return box;
+        }
+        function cutForm(box, r) {
+          const old = box.querySelector(".cut-form");
+          if (old) return old.remove();
+          const f = el("div", null, "actions cut-form"), lb = el("label", "آخر يوم إجازة فعلي"), d = el("input"), info = el("span", "", "muted"), go = el("button", "اعتماد القطع");
+          d.type = "date"; d.dir = "ltr"; d.min = r.start_date; d.max = add(r.end_date, -1);
+          d.value = today() >= r.start_date && today() < r.end_date ? today() : r.start_date;
+          lb.htmlFor = d.id = "cut-" + r.id;
+          go.type = "button";
+          const show = () => { info.textContent = d.value ? "تصير " + ((D(d.value) - D(r.start_date)) / 864e5 + 1) + " يوم بدل " + r.days + "، ويرجع للجدول يوم " + dm(add(d.value, 1)) + "." : ""; };
+          d.oninput = show;
+          show();
+          go.onclick = async () => {
+            const v = d.value;
+            if (!v || v < r.start_date || v >= r.end_date) return err({ message: "اختر يوم بين " + dmy(r.start_date) + " و" + dmy(add(r.end_date, -1)) });
+            go.disabled = true;
+            const note = (r.manager_note ? r.manager_note + " · " : "") + "قُطعت: آخر يوم " + dmy(v) + " (كانت إلى " + dmy(r.end_date) + ")";
+            const { error } = await api.from("opd_team_leaves").update({ end_date: v, manager_note: note }).eq("id", r.id);
+            go.disabled = false;
+            if (error) return err(error);
+            msg("قُطعت إجازة " + staffName(r.staff_id) + ": آخر يوم " + dmy(v) + "، ويرجع للجدول يوم " + dm(add(v, 1)) + ".");
+            await refresh();
+          };
+          f.append(lb, d, info, go);
+          box.append(f);
         }
         async function decide(r, status, note) {
           const { error } = await api
