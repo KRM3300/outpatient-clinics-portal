@@ -868,7 +868,7 @@
           <p class="desc">سجل الخطابات والردود حسب الجهة، والاجتماعات وتوصياتها وما تم فيها، مع تنبيه المتأخر والأرشيف. تظهر للمدير ولمن يمنحه صلاحية «المراسلات والتوصيات».</p>
           <a class="go" href="./correspondence/">فتح الخدمة</a>
         </article>
-        <article class="tile" data-group="trial" data-perm="fu_triage fu_decide fu_book fu_follow" data-search="مواعيد لم تحجز متابعة تحويل الطبيب ما حجز ما حول احجز بعد شهر موعد انحذف بالغلط ناجي كير لينك تصعيد">
+        <article class="tile" data-group="trial" data-perm="fu_any" data-search="مواعيد لم تحجز متابعة تحويل الطبيب ما حجز ما حول احجز بعد شهر المشرف الفني كير لينك تصعيد">
           <span class="tile-ico"
             ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M4 5h16v15H4z" /><path d="M4 10h16M8 3v4M16 3v4M12 13v3M12 18h.01" /></svg
@@ -878,7 +878,7 @@
             <span class="state draft">تجربة</span>
           </div>
           <div class="en">Unbooked Follow-ups &amp; Referrals</div>
-          <p class="desc">تحويل أو متابعة قالها الطبيب وما انحجزت، أو موعد انحذف بالغلط: فرز، قرار طبي، حجز، وتصعيد المتأخر. تظهر للمدير وقت التجربة.</p>
+          <p class="desc">تحويل أو متابعة قالها الطبيب وما انحجزت: فرز، قرار المشرف الفني، حجز، وتصعيد المتأخر. رقم على البطاقة يبيّن اللي ينتظرك.</p>
           <a class="go" href="./follow-up/">فتح الخدمة</a>
         </article>
         <article class="tile" data-group="trial" data-perm="bot_review" data-search="مراجعة ردود المساعد واتساب قاموس اعتماد رد تعديل أسئلة بلا إجابة استفسار خدمة">
@@ -1159,6 +1159,8 @@
           isAdmin = false,
           isTrainee = false,
           userPerms = new Set(),
+          fuAccess = false,
+          fuTimer = null,
           accountApproved = false;
         const serviceStatus = { emergency: "trial", followup: "trial" };
         function searchText(value) {
@@ -1168,7 +1170,7 @@
         /* تصنيف الخدمات حسب الشغل (التبويبات)، وترتيبها: عملي اليومي، المراجعين، الأداء، مراجع */
         const CAT_OF = {
           "صفحتي": "day", "التعاميم": "day", "المهام": "day", "المراسلات والتوصيات": "day", "بوابة المتدرب": "day", "مستنداتي": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
-          "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt",
+          "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt", "مواعيد لم تُحجز": "pt",
           "تنسيق العمليات": "pt", "برنامج الخلوع الولادية": "pt", "التفويج والانتظار": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
           "الأداء والمؤشرات": "data", "تقييم الأداء": "data", "إنتاجية الموظفين": "data", "رضا المريض": "data",
         };
@@ -1808,6 +1810,20 @@
               el.textContent = String(n);
               el.setAttribute("aria-label", n + " معلق");
             };
+            /* تنبيه «مواعيد لم تُحجز»: عدد ما ينتظر صاحب الحساب، يتحدث كل دقيقتين */
+            const fuCheck = async () => {
+              const { data: f } = await api.rpc("opd_fu_alerts");
+              if (!f || !accountApproved) return;
+              if (f.access !== fuAccess) { fuAccess = f.access; if (f.access) userPerms.add("fu_any"); else userPerms.delete("fu_any"); render(); }
+              badge("./follow-up/", f.n || 0);
+              let a = box.querySelector('a.hh-stat[href="./follow-up/"]');
+              if (!f.n) { if (a) a.remove(); return; }
+              if (!a) { a = document.createElement("a"); a.className = "hh-stat"; a.href = "./follow-up/"; a.append(document.createElement("b"), document.createElement("span")); a.lastChild.textContent = "مواعيد لم تُحجز تنتظرك"; box.prepend(a); }
+              a.firstChild.textContent = String(f.n);
+            };
+            fuCheck();
+            clearInterval(fuTimer);
+            fuTimer = setInterval(() => { if (!document.hidden) fuCheck(); }, 120000);
             badge("./tasks/", s.tasks_open || 0);
             if (s.admin) badge("./performance/", s.perf_new || 0);
             hero.classList.remove("hidden");
@@ -1828,6 +1844,7 @@
           await api.auth.signOut({ scope: "local" });
           currentUser = null;
           isAdmin = false;
+          fuAccess = false; clearInterval(fuTimer);
           userPerms = new Set();
           accountApproved = false;
           viewWrap.classList.add("hidden");
@@ -2041,7 +2058,7 @@
             api.from("opd_perm_requests").select("perms,status,created_at,rejection_reason,decision_note").eq("user_id", currentUser.id).order("created_at", { ascending: false }).limit(1),
           ]);
           const mine = (p.data || []).map((x) => x.perm);
-          userPerms = new Set(mine);
+          userPerms = new Set(fuAccess ? [...mine, "fu_any"] : mine);
           render();
           vqCount();
           circCheck();
