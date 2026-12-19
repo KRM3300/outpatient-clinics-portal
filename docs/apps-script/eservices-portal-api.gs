@@ -202,7 +202,8 @@ function portalApptOk_(note) {
   const mins = h * 60 + Number(m[7]);
   return mins >= 450 && mins <= 1170;
 }
-function portalNoteOptions_(sh) {
+/* raw=true يرجّع نصوص القائمة كما هي في الشيت (بمسافاتها) لأن التحقق في الخلية يقارن حرفياً */
+function portalNoteOptions_(sh, raw) {
   try {
     const col = findColTrim_(getHeaders_(sh), 'ملاحظات موظف الاستقبال');
     if (!col) return [];
@@ -213,7 +214,7 @@ function portalNoteOptions_(sh) {
     let list = [];
     if (type === SpreadsheetApp.DataValidationCriteria.VALUE_IN_LIST) list = vals[0] || [];
     else if (type === SpreadsheetApp.DataValidationCriteria.VALUE_IN_RANGE) list = vals[0].getValues().reduce((a, r) => a.concat(r), []);
-    return list.map(v => String(v).trim()).filter(Boolean);
+    return list.map(v => raw ? String(v) : String(v).trim()).filter(v => String(v).trim());
   } catch (err) {
     console.log('noteOptions ' + sh.getName() + ': ' + err);
     return [];
@@ -284,7 +285,7 @@ function portalUpdate_(req) {
   if (!status) throw new Error('اختر الحالة: تم أو لم يتم');
   if (OPD.STATUS_LIST.indexOf(status) === -1) throw new Error('حالة غير صحيحة');
   const employee = portalActor_(req.actor);
-  const note = portalClean_(req.staffNote, 500);
+  let note = portalClean_(req.staffNote, 500);
   const row = Number(req.row);
   if (!(row >= 2)) throw new Error('رقم الصف غير صحيح');
 
@@ -294,7 +295,11 @@ function portalUpdate_(req) {
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const sh = ss.getSheetByName(name);
     // الملاحظة من القائمة فقط (نفس قائمة الشيت)، والاستعلام يقبل أيضاً صيغة الموعد الموحدة
-    const options = sh ? portalNoteOptions_(sh) : [];
+    const rawOptions = sh ? portalNoteOptions_(sh, true) : [];
+    const options = rawOptions.map(v => v.trim());
+    // المنصة تنظّف المسافات الزايدة، فنطابق بعد التنظيف ونحفظ نص القائمة الأصلي كما هو
+    const matched = rawOptions.find(o => portalClean_(o, 500) === note);
+    if (matched !== undefined) note = matched;
     const isInquiry = name === OPD.SHEET_INQUIRY;
     // تجديد/تعديل الموعد: «يوجد موعد قائم» يرسل الموعد بالصيغة الموحدة مع «لم يتم» فيُقبل ويذهب لسجل الرسائل كرد استعلام
     const convertOk = (name === OPD.SHEET_RENEW || name === OPD.SHEET_MODIFY) && status === 'لم يتم' && portalApptOk_(note);
@@ -302,7 +307,7 @@ function portalUpdate_(req) {
     const writeNote = options.length > 0 || isInquiry;
     const noteCol = sh ? findColTrim_(getHeaders_(sh), 'ملاحظات موظف الاستقبال') : 0;
     const current = noteCol && row <= sh.getLastRow() ? portalClean_(sh.getRange(row, noteCol).getValue(), 500) : '';
-    if (note && writeNote && options.indexOf(note) === -1 && !apptOk && note !== current) throw new Error('اختر الملاحظة من القائمة');
+    if (note && writeNote && options.indexOf(note) === -1 && rawOptions.indexOf(note) === -1 && !apptOk && note !== current) throw new Error('اختر الملاحظة من القائمة');
     if (!sh || row > sh.getLastRow()) throw new Error('الطلب غير موجود');
     const h = getHeaders_(sh);
     const rawCol = getHeaderCol_(h, OPD.TECH_RAW_ROW);
