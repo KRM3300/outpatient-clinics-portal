@@ -18,3 +18,8 @@ create policy team_cover_admin on public.opd_team_cover for all to authenticated
   using (public.opd_kpi_is_admin()) with check (public.opd_kpi_is_admin());
 revoke all on public.opd_team_cover from anon;
 grant select, insert, delete on public.opd_team_cover to authenticated;
+
+-- 19 ديسمبر 2026: السحب أسبوعي (الأحد إلى الخميس) ويُحسب دور واحد. cover_date = أحد الأسبوع، والساعات يومية.
+alter table public.opd_team_cover add constraint opd_team_cover_sunday check (extract(dow from cover_date) = 0);
+comment on column public.opd_team_cover.cover_date is 'أحد الأسبوع: السحب يغطي الأحد إلى الخميس';
+comment on column public.opd_team_cover.hours is 'ساعات يومياً';
