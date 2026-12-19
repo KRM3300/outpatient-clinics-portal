@@ -196,8 +196,8 @@
               <option value="rejected">المرفوضة</option>
             </select>
           </div>
-          <div id="reqList"></div>
-          <form class="addrow" id="admLeave" novalidate>
+          <button type="button" id="admToggle" aria-expanded="false" aria-controls="admLeave">تسجيل إجازة لموظف</button>
+          <form class="addrow hidden" id="admLeave" novalidate>
             <span class="addlbl">تسجيل إجازة لموظف (تُسجَّل معتمدة مباشرة)</span>
             <select id="admWho" aria-label="الموظف"></select>
             <select id="admType" aria-label="نوع الإجازة"><option>اعتيادية</option><option>مرضية</option><option>تعويضية</option></select>
@@ -206,6 +206,7 @@
             <input id="admNote" maxlength="300" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة" />
             <button type="submit" id="admSave">تسجيل الإجازة</button>
           </form>
+          <div id="reqList"></div>
         </section>
 
         <section class="card hidden" id="tab-week">
@@ -392,6 +393,7 @@
           hide("app", true);
           $("identity").textContent = u.email;
           await refresh();
+          await openFromHash();
         }
         async function refresh() {
           const [s, l, ro, cv] = await Promise.all([
@@ -422,6 +424,23 @@
           if (tab === "week") await drawWeek();
           if (tab === "staff") drawStaff();
           if (tab === "cover") drawCover();
+        }
+        function admOpen(open) {
+          hide("admLeave", open);
+          $("admToggle").setAttribute("aria-expanded", String(open));
+          $("admToggle").textContent = open ? "إخفاء نموذج تسجيل الإجازة" : "تسجيل إجازة لموظف";
+          if (open) { fillAdmWho(); $("admWho").focus(); }
+        }
+        $("admToggle").onclick = () => admOpen($("admLeave").classList.contains("hidden"));
+        /* [2026-12-20] روابط مباشرة من دليل الموظف: #week جدول، #move نقل موظف، #leave تسجيل إجازة، #cover تغطية */
+        async function openFromHash() {
+          const h = location.hash.slice(1);
+          if (!["week", "move", "leave", "cover", "staff", "req"].includes(h)) return;
+          tab = h === "move" ? "week" : h === "leave" ? "req" : h;
+          await draw();
+          if (h === "move") $("mvOpen").click();
+          if (h === "leave") { admOpen(true); $("admToggle").scrollIntoView({ block: "start" }); }
+          history.replaceState(null, "", location.pathname);
         }
         for (const b of document.querySelectorAll("[data-tab]"))
           b.onclick = () => {
