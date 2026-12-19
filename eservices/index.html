@@ -678,6 +678,9 @@
           const head = node("div", null, "rec-head");
           head.append(node("strong", r.name || "بدون اسم"));
           head.append(node("span", pend ? (r.status ? "لم يتم بدون ملاحظة" : "معلق") + " · " + Math.round(h) + " ساعة" : r.status, "badge " + (pend ? (h > RED_H ? "danger" : h >= GREEN_H ? "warn" : "wait") : r.status === "تم" ? "" : "warn")));
+          // «موعد ملغي بالغلط» يصل مع طلبات التجديد، وتعرفه المنصة من بداية الملاحظات
+          const DEL = "موعد ملغي بالغلط", wasDeleted = sheet === "تجديد الموعد" && String(r.notes || "").trim().startsWith(DEL);
+          if (wasDeleted) head.append(node("span", DEL, "badge danger"));
           it.append(head);
           if (r.status === "" && window.OPDClaim && OPDClaim.on) it.append(OPDClaim.el("es", sheet + "#" + String(r.raw || "r" + r.row)));
           if (sheet === "إثبات المراجعة") {
@@ -687,7 +690,8 @@
           } else {
           it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الجوال", r.mobile], ["العيادة", r.clinic], ["الفترة", r.period], ["الطبيب", r.doctor]]));
           const otherReason = sheet === "تجديد الموعد" && /^أخرى/.test(String(r.reason || ""));
-          it.append(meta([
+          if (wasDeleted) it.append(meta([["نوع الطلب", DEL + "، المطلوب إرجاعه"], ["تفاصيل الموعد المحذوف", String(r.notes).trim().slice(DEL.length).replace(/^[\s-]+/, "") || "لم يكتبها المريض"]]));
+          else it.append(meta([
             [sheet === "تجديد الموعد" ? "سبب عدم الحضور" : "الغرض من التعديل", otherReason ? "أخرى" : r.reason],
             [otherReason ? "السبب الذي كتبه المريض" : "ملاحظات المريض", otherReason ? r.notes || "لم يكتب المريض السبب" : r.notes],
             ["تاريخ الموعد", fmtDate(r.apptDate)],
