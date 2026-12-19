@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>مراجعة ردود المساعد | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+      .chips button { min-height: 44px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: none; font-weight: 500; padding: 0 14px; }
+      .chips button[aria-pressed="true"] { background: var(--header); color: #fff; border-color: var(--header); }
+      .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+      .filters input { flex: 2 1 220px; margin: 0; }
+      .filters select { flex: 1 1 130px; width: auto; margin: 0; }
+      .q { font-size: 20px; font-weight: 700; line-height: 1.6; margin: 10px 0 2px; overflow-wrap: anywhere; }
+      .bub { background: var(--wait-bg); border-radius: 14px 4px 14px 14px; padding: 12px 14px; white-space: pre-wrap; overflow-wrap: anywhere; max-width: 620px; }
+      .lbl { font-size: 13.5px; color: var(--ink-soft); margin: 12px 0 4px; }
+      .ask { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 8px 12px; margin-top: 10px; }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+      .acts button { flex: 1 1 110px; min-height: 46px; }
+      .acts .no { background: var(--surface); color: var(--danger); border: 1px solid var(--danger); }
+      .metarow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; color: var(--ink-soft); }
+      .metarow .pos { margin-inline-start: auto; }
+      textarea { width: 100%; min-height: 150px; line-height: 1.7; }
+      textarea.cm { min-height: 60px; margin-top: 8px; }
+      details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; }
+      summary { cursor: pointer; padding: 12px; min-height: 44px; font-weight: 600; display: flex; justify-content: space-between; gap: 10px; }
+      details .body { padding: 0 12px 12px; }
+      .rec { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; width: 100%; text-align: right; background: var(--surface); color: var(--ink); border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 4px; box-shadow: none; font-weight: 400; min-height: 44px; }
+      .rec:hover { background: var(--surface-alt); color: var(--ink); }
+      .rec span:first-child { overflow-wrap: anywhere; }
+      .rec .badge { flex: none; }
+      .send { position: sticky; bottom: 0; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius) var(--radius) 0 0; padding: 10px 12px; margin-top: 16px; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+      .send button { margin: 0; }
+      dialog { border: 0; border-radius: 14px; padding: 0; width: min(640px, 94vw); max-height: 90vh; }
+      dialog::backdrop { background: rgba(15, 58, 87, 0.5); }
+      dialog .in { padding: 18px; overflow: auto; max-height: 86vh; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>مراجعة ردود المساعد</h1>
+          <p>اعتماد ردود واتساب العيادات وتعديلها، وأرشيف المعتمد حسب النوع</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden">
+        <h2>لا توجد صلاحية</h2>
+        <p>هذه الخدمة تحتاج صلاحية «مراجعة ردود المساعد» ويمنحها مدير العيادات الخارجية فقط.</p>
+      </section>
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
+          <nav class="tabs" id="tabs" aria-label="أقسام الصفحة"></nav>
+        </div>
+        <section id="importBox" class="card hidden">
+          <h2>تحميل القاموس الحالي</h2>
+          <p class="muted">مرة وحدة: اختر ملف القاموس، ويتوزع تلقائياً بين المنتظر والمعتمد.</p>
+          <input id="importFile" type="file" accept="application/json,.json" aria-label="ملف القاموس" />
+        </section>
+        <div class="filters">
+          <input id="search" type="search" placeholder="ابحث في السؤال أو الرد" aria-label="بحث" />
+          <select id="topic" aria-label="الرد"></select>
+          <select id="status" aria-label="الحالة"></select>
+        </div>
+        <div class="chips" id="kinds" role="group" aria-label="النوع"></div>
+        <div id="view"></div>
+        <div id="sendBar" class="send hidden"><span id="sendTxt"></span><button id="send" type="button">إرسال القرارات</button></div>
+        <p class="muted" style="margin-top: 16px">ما يتغير شيء في المساعد إلا بعد أمر المدير بالتركيب. لا تُكتب أسماء مرضى ولا أرقامهم في الملاحظات.</p>
+      </div>
+      <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, fmtDate } = window.OPDKit;
+        const KINDS = ["خدمة", "استفسار", "متابعة وشكوى", "أقسام وأماكن", "تقارير وإجازات", "تحية وسياق"];
+        const ST = { pending: ["ينتظر المراجعة", "wait"], draft: ["لم يُرسل", "warn"], owner: ["عند المدير", "warn"], approved: ["معتمد، ينتظر التركيب", "ok"], in_bot: ["موجود في المساعد", "ok"], rejected: ["مرفوض", "danger"] };
+        const TABS = { review: ["للمراجعة", ["pending"]], mine: ["لم يُرسل", ["draft"]], owner: ["عند المدير", ["owner"]], archive: ["المعتمد والأرشيف", ["in_bot", "approved", "rejected"]] };
+        const norm = (s) => String(s || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+        let items = [], admin = false, tab = "review", kind = "", cur = null, editing = null, busy = false;
+        const text = (i) => (i.decision === "edited" ? i.final_text : i.reply) || "";
+        const btn = (t, f, cls) => { const b = node("button", t, cls); b.type = "button"; b.onclick = f; return b; };
+
+        /* نص الرد كما يصل: *عريض* وروابط، بدون إدخال HTML */
+        function bubble(t) {
+          const b = node("div", null, "bub");
+          String(t).split(/(https?:\/\/\S+|\*[^*\n]+\*)/).forEach((p) => {
+            if (/^https?:/.test(p)) { const a = node("a", p.length > 48 ? p.slice(0, 46) + "…" : p); a.href = p; a.target = "_blank"; a.rel = "noopener"; b.append(a); }
+            else if (/^\*.+\*$/.test(p)) b.append(node("strong", p.slice(1, -1)));
+            else b.append(p);
+          });
+          return b;
+        }
+        const badge = (i) => node("span", ST[i.state][0], "badge " + ST[i.state][1]);
+        const inTab = (i) => TABS[tab][1].includes(i.state);
+        function found(skipKind) {
+          const w = norm($("search").value).split(/\s+/).filter(Boolean), tp = $("topic").value, st = $("status").value;
+          return items.filter((i) => inTab(i) && (skipKind || !kind || i.kind === kind) && (!tp || i.topic === tp) && (tab !== "archive" || !st || i.state === st) && w.every((x) => i.key.includes(x)));
+        }
+
+        function details(i) {
+          const f = document.createDocumentFragment();
+          const m = node("div", null, "metarow");
+          m.append(badge(i), node("span", i.kind + " · " + i.topic));
+          if (i.asked_on) m.append(node("span", fmtDate(i.asked_on)));
+          f.append(m, node("p", "«" + i.q + "»", "q"));
+          if (i.intent && i.intent !== i.topic) f.append(node("div", "المقصود: " + i.intent, "muted"));
+          if (text(i)) f.append(node("div", i.decision === "edited" ? "الرد بعد التعديل" : "الرد اللي يوصل للمراجع", "lbl"), bubble(text(i)));
+          if (i.confirm) f.append(node("div", "يحتاج تأكيد المدير: " + i.confirm, "ask"));
+          else if (i.needs_owner && i.state === "pending" && !admin) f.append(node("div", "هذا الرد جديد أو فيه رقم أو وقت، فيروح للمدير بعد إرسالك.", "ask"));
+          if (i.note) f.append(node("div", "ملاحظة: " + i.note, "muted"));
+          if (i.comment) f.append(node("div", "ملاحظة المراجع: " + i.comment, "muted"));
+          if (i.by && i.source !== "base") f.append(node("div", "القرار: " + i.by + " · " + window.OPDKit.fmt(i.decided_at), "muted"));
+          return f;
+        }
+        function editor(i, done) {
+          const w = node("div");
+          const t = node("textarea"), c = node("textarea", null, "cm");
+          t.value = text(i); t.setAttribute("aria-label", "نص الرد"); c.value = i.comment || ""; c.placeholder = "ملاحظة (اختياري)"; c.setAttribute("aria-label", "ملاحظة"); c.maxLength = 1000;
+          const a = node("div", null, "acts");
+          a.append(btn("حفظ التعديل", () => (t.value.trim() ? decide(i, "edited", t.value, c.value, done) : msg("اكتب نص الرد أولاً."))), btn("إلغاء", () => { editing = null; done(); }, "alt"));
+          w.append(node("div", "عدّل نص الرد", "lbl"), t, c, a);
+          return w;
+        }
+        function actions(i, done) {
+          const a = node("div", null, "acts");
+          const can = admin || i.state === "pending" || (i.state === "draft" && i.mine);
+          if (!can) return a;
+          if (i.state !== "in_bot" && i.state !== "approved") a.append(btn("اعتماد", () => decide(i, "approved", null, null, done)));
+          a.append(btn("تعديل", () => { editing = i.id; done(true); }, "alt"));
+          if (i.state !== "rejected") a.append(btn("رفض", () => decide(i, "rejected", null, null, done), "no"));
+          if (i.state === "draft" || (admin && i.state === "rejected")) a.append(btn("تراجع", () => decide(i, null, null, null, done), "alt"));
+          return a;
+        }
+        async function decide(i, d, t, c, done) {
+          if (busy) return;
+          busy = true;
+          const L = found(), k = L.findIndex((x) => x.id === i.id), next = L[k + 1] || L[k - 1];
+          const { error } = await api.rpc("opd_bot_decide", { p_id: i.id, p_decision: d, p_text: t, p_comment: c });
+          busy = false;
+          if (error) return msg("ما انحفظ القرار: " + error.message);
+          msg(""); editing = null; cur = next ? next.id : null;
+          await refresh(); done();
+        }
+
+        function open(id) {
+          const i = items.find((x) => x.id === id), box = $("dlgIn");
+          if (!i) return $("dlg").close();
+          const redo = () => open(id);
+          box.replaceChildren(details(i), editing === id ? editor(i, redo) : actions(i, redo));
+          const f = node("div", null, "acts"); f.append(btn("إغلاق", () => { editing = null; $("dlg").close(); }, "alt")); box.append(f);
+          if (!$("dlg").open) $("dlg").showModal();
+        }
+        $("dlg").addEventListener("close", () => { editing = null; draw(); });
+
+        function drawCard(L) {
+          let k = L.findIndex((x) => x.id === cur); if (k < 0) k = 0;
+          const i = L[k]; cur = i.id;
+          const card = node("article", null, "card");
+          card.append(details(i));
+          card.querySelector(".metarow").append(node("span", k + 1 + " من " + L.length, "pos"));
+          card.append(editing === i.id ? editor(i, draw) : actions(i, draw));
+          const nav = node("div", null, "acts");
+          const go = (n) => { cur = L[n].id; editing = null; draw(); };
+          const p = btn("السابق", () => go(k - 1), "alt"), n = btn("التالي", () => go(k + 1), "alt");
+          p.disabled = !k; n.disabled = k === L.length - 1;
+          nav.append(p, n); card.append(nav);
+          return card;
+        }
+        /* المعتمد: مفهرس حسب الرد، وتحت كل رد صيغ المراجعين */
+        function drawIndex(L) {
+          const by = new Map(), open1 = L.length <= 40;
+          L.forEach((i) => { const g = i.kind + "|" + i.topic; if (!by.has(g)) by.set(g, []); by.get(g).push(i); });
+          return [...by.values()].sort((a, b) => KINDS.indexOf(a[0].kind) - KINDS.indexOf(b[0].kind) || b.length - a.length).map((g) => {
+            const d = node("details"), s = node("summary"); d.open = open1;
+            s.append(node("span", g[0].topic), node("span", (kind ? "" : g[0].kind + " · ") + g.length, "muted"));
+            const b = node("div", null, "body");
+            g.forEach((i) => { const r = btn("", () => open(i.id), "rec"); r.append(node("span", i.q), badge(i)); b.append(r); });
+            d.append(s, b); return d;
+          });
+        }
+        function draw() {
+          const count = (t) => items.filter((i) => TABS[t][1].includes(i.state)).length;
+          $("tabs").replaceChildren(...Object.keys(TABS).map((t) => { const b = btn(TABS[t][0] + " " + count(t), () => { tab = t; kind = ""; cur = null; editing = null; $("topic").value = ""; $("status").value = ""; draw(); }, "alt"); if (t === tab) b.setAttribute("aria-current", "page"); return b; }));
+          hide("importBox", admin && !items.length);
+          hide("status", tab === "archive");
+          const tp = $("topic").value, pool = items.filter((i) => inTab(i) && (!kind || i.kind === kind));
+          $("topic").replaceChildren(new Option("كل الردود", ""), ...[...new Set(pool.map((i) => i.topic))].sort((a, b) => a.localeCompare(b, "ar")).map((t) => new Option(t, t)));
+          $("topic").value = [...$("topic").options].some((o) => o.value === tp) ? tp : "";
+          const all = found(true);
+          $("kinds").replaceChildren(...["", ...KINDS].map((k) => [k, all.filter((i) => !k || i.kind === k).length]).filter(([k, n]) => !k || n || k === kind).map(([k, n]) => { const b = btn((k || "الكل") + " " + n, () => { kind = k; cur = null; draw(); }); b.setAttribute("aria-pressed", String(k === kind)); return b; }));
+          const L = found();
+          if (!L.length) $("view").replaceChildren(node("p", $("search").value || kind || $("topic").value ? "لا توجد نتائج مطابقة." : { review: "ما فيه ردود تنتظر المراجعة.", mine: "ما فيه قرارات غير مرسلة.", owner: "ما فيه ردود عند المدير.", archive: "الأرشيف فاضي." }[tab], "muted"));
+          else if (tab === "archive") $("view").replaceChildren(...drawIndex(L));
+          else $("view").replaceChildren(drawCard(L));
+          const dr = items.filter((i) => i.state === "draft" && i.mine).length;
+          hide("sendBar", dr > 0); $("sendTxt").textContent = dr + " قرار لم يُرسل";
+        }
+        async function refresh() {
+          const { data, error } = await api.rpc("opd_bot_list");
+          if (error) return msg("تعذر تحميل الردود: " + error.message);
+          items = (data || []).map((i) => ({ ...i, key: norm([i.q, i.intent, i.topic, i.reply, i.final_text, i.note].join(" ")) }));
+        }
+        $("status").replaceChildren(new Option("كل الحالات", ""), ...TABS.archive[1].map((s) => new Option(ST[s][0], s)));
+        $("search").oninput = $("topic").onchange = $("status").onchange = () => { cur = null; draw(); };
+        $("send").onclick = async () => {
+          $("send").disabled = true;
+          const { data, error } = await api.rpc("opd_bot_submit");
+          $("send").disabled = false;
+          if (error) return msg("ما انرسلت القرارات: " + error.message);
+          await refresh(); draw();
+          msg("انرسل " + data.sent + " قرار" + (data.owner ? "، منها " + data.owner + " تنتظر المدير." : "."));
+        };
+        $("importFile").onchange = async (e) => {
+          const f = e.target.files[0]; if (!f) return;
+          let p; try { p = JSON.parse(await f.text()); } catch { return msg("الملف غير صالح."); }
+          msg("جاري التحميل…");
+          const { data, error } = await api.rpc("opd_bot_import", { p });
+          if (error) return msg("تعذر تحميل القاموس: " + error.message);
+          await refresh(); draw(); msg("تم تحميل " + data + " صيغة.");
+        };
+        window.OPDKit.start({ perm: "bot_review", onReady: async () => { admin = (await api.rpc("opd_kpi_is_admin")).data === true; await refresh(); if (admin && items.some((i) => i.state === "owner")) tab = "owner"; draw(); } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
