@@ -442,6 +442,7 @@
           if (h === "leave") { admOpen(true); $("admToggle").scrollIntoView({ block: "start" }); }
           history.replaceState(null, "", location.pathname);
         }
+        window.addEventListener("hashchange", () => user && openFromHash());
         for (const b of document.querySelectorAll("[data-tab]"))
           b.onclick = () => {
             tab = b.dataset.tab;
