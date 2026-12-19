@@ -26,6 +26,9 @@
       details { margin-top: 10px; font-size: 14px; } summary { cursor: pointer; min-height: 36px; color: var(--action); }
       .ev { padding: 6px 0; border-top: 1px solid var(--line); }
       .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; } .form .w { grid-column: 1 / -1; } .form input, .form select, .form textarea { width: 100%; }
+      .acts a.go { flex: 1 1 130px; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; background: var(--action); color: #fff; border-radius: 10px; font-weight: 600; text-decoration: none; padding: 0 14px; }
+      .alertbar { background: var(--danger); color: #fff; border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; font-weight: 600; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .chips button { min-height: 44px; }
       .ct { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
       @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }
     </style>
@@ -50,7 +53,8 @@
       <section id="login" class="card hidden"></section>
       <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة تحت التجربة، وتظهر بعد ما يفعّلها مدير العيادات الخارجية ويمنحك صلاحيتها.</p></section>
       <div id="app" class="hidden">
-        <div id="trial" class="trial hidden">تجربة تظهر للمدير فقط. اكتب بيانات وهمية، وما يوصل أي تنبيه لأحد.</div>
+        <div id="trial" class="trial hidden">تجربة تظهر للمدير فقط. اكتب بيانات وهمية. إذا حطيت المناصب، افتحها للمراجعين من «الإعدادات».</div>
+        <div id="alert" class="alertbar hidden" role="status"></div>
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="add" type="button">حالة جديدة</button></div>
           <nav class="tabs" id="tabs" aria-label="مراحل الحالات"></nav>
@@ -74,16 +78,19 @@
       (() => {
         const { api, $, node, msg, hide, fmtDate, fmt, today } = window.OPDKit;
         const KIND = { followup: "متابعة قالها الطبيب وما انحجزت", referral: "تحويل قاله الطبيب وما انحجز", later: "الطبيب قال احجز بعد مدة" };
-        const ROLE = { decider: "صاحب القرار (المشرف الفني)", cl_supervisor: "مشرف كير لينك (بعد 24 ساعة)", manager: "مدير الواجهة (بعد 24 ساعة ثانية)" };
+        const ROLE = { decider: "المشرف الفني بالعيادات", cl_supervisor: "مشرف/ة كير لينك", manager: "نائب مدير العيادات" };
+        const DUTY = { decider: "يفتح الملف ويقرر: يُحجز، يُحوّل، أو ما يحتاج.", cl_supervisor: "يتابع الفرز والحجز، وتوصله الحالة إذا تأخرت أول مرة.", manager: "توصله الحالة إذا تأخرت مرة ثانية." };
+        const SRC = { bot: "المساعد", eservices: "رابط الخدمات الإلكترونية", staff: "موظف" };
         const DEC = { book: "يُحجز موعد متابعة", refer: "يُحوّل لعيادة ثانية", visit: "يحتاج مراجعة الطبيب", none: "ما يحتاج موعد" };
-        const TABS = { triage: "فرز كير لينك", decide: "قرار الطبيب", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", how: "كيف تمشي", settings: "الإعدادات" };
-        let D = null, tab = "triage", busy = false;
+        const TABS = { triage: "فرز كير لينك", decide: "قرار المشرف الفني", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", how: "كيف تمشي", settings: "الإعدادات" };
+        let D = null, tab = "triage", busy = false, start = true, members = [];
+        const TITLE = document.title;
         const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
         const ended = (c) => c.state === "done" || c.state === "closed";
         const pick = { triage: (c) => c.state === "triage" && !c.waiting, decide: (c) => c.state === "decide", book: (c) => c.state === "book", late: (c) => c.level > 0, wait: (c) => c.waiting && !ended(c), done: ended };
-        const who = (r) => (D.contacts.find((x) => x.role === r) || {}).name;
-        const decider = () => D.decider_on_leave ? (who("cl_supervisor") || "مشرف كير لينك") + "، ثم " + (who("manager") || "مدير الواجهة") : who("decider") || "المشرف الفني";
-        const LEVEL = () => ["", "تأخرت: عند " + (who("cl_supervisor") || "مشرف كير لينك"), "تأخرت: عند " + (who("manager") || "مدير الواجهة"), "تأخرت: عند المدير"];
+        const who = (r) => ((D.contacts.find((x) => x.role === r) || {}).users || []).map((u) => u.name).join("، ");
+        const decider = () => D.decider_on_leave ? (who("cl_supervisor") || "مشرف كير لينك") + "، ثم " + (who("manager") || "نائب مدير العيادات") : who("decider") || "المشرف الفني";
+        const LEVEL = () => ["", "تأخرت: عند " + (who("cl_supervisor") || "مشرف كير لينك"), "تأخرت: عند " + (who("manager") || "نائب مدير العيادات"), "تأخرت: عند المدير"];
         const months = (n) => (n === 1 ? "شهر" : n === 2 ? "شهرين" : n <= 10 ? n + " أشهر" : n + " شهر");
 
         async function call(fn, args, ok) {
@@ -106,27 +113,43 @@
           row("تاريخ الزيارة", fmtDate(c.visit_date));
           if (c.months) row("المدة", "بعد " + months(c.months));
           if (c.waiting) row("تظهر للفرز", fmtDate(c.show_on));
-          row("كلام المريض", c.patient_note);
+          row("كلام المريض", c.patient_note); row("وصلت من", SRC[c.source]);
           if (c.decision) row("القرار", DEC[c.decision] + (c.decision_note ? ": " + c.decision_note : ""));
           if (c.result_note) row("النتيجة", c.result_note);
           if (!ended(c) && !c.waiting) row("مفتوحة من", c.hours + " ساعة عمل");
           a.append(top, node("h3", c.patient_name), dl);
           if (!ended(c) && !c.waiting) acts(c, a);
+          if (c.state === "done" && D.me.book) tell(c, a);
           const d = node("details"), s = node("summary", "السجل (" + c.events.length + ")"); d.append(s);
           c.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by || "") + " · " + fmt(e.at), "ev")));
           a.append(d);
           return a;
         }
+        /* رسالة جاهزة للمريض: الموظف يفتح واتساب ويرسلها بنفسه، ثم يسجّل أنها انرسلت */
+        function tell(c, a) {
+          const end = { book: "تم حجز موعدكم: " + c.result_note, refer: "تم حجز موعدكم: " + c.result_note, visit: "نحتاج مراجعتكم للعيادة قبل حجز الموعد.", none: "اطّلع المشرف الفني على طلبكم، ولا يلزم حجز موعد حالياً." }[c.decision] || "موعدكم محجوز مسبقاً: " + c.result_note;
+          const t = "السلام عليكم، بخصوص طلبكم رقم " + c.id + " في العيادات الخارجية بمستشفى الرس العام:\n" + end + "\nنتمنى لكم دوام الصحة والعافية.";
+          const r = node("div", null, "acts"), w = node("a", "إرسال النتيجة 📲", "go");
+          w.href = "https://wa.me/966" + c.mobile.slice(1) + "?text=" + encodeURIComponent(t); w.target = "_blank"; w.rel = "noopener";
+          r.append(w);
+          if (c.notified_at) r.append(node("span", "انرسلت " + fmt(c.notified_at), "badge ok"));
+          else r.append(btn("تم إبلاغ المريض", () => call("opd_fu_act", { p_id: c.id, p_action: "notified" }, "تم التسجيل للحالة " + c.id + "."), "alt"));
+          a.append(r);
+        }
+        function follow(c, a) {
+          const n = node("textarea"), r = node("div", null, "acts"); n.maxLength = 500; n.placeholder = "ملاحظة متابعة"; n.setAttribute("aria-label", "ملاحظة متابعة");
+          r.append(btn("حفظ الملاحظة", () => call("opd_fu_act", { p_id: c.id, p_action: "note", p_note: n.value }, "انحفظت الملاحظة للحالة " + c.id + "."), "alt")); a.append(n, r);
+        }
         function acts(c, a) {
           const can = { triage: D.me.triage, decide: D.me.decide, book: D.me.book }[c.state];
-          if (!can) return;
+          if (!can) return follow(c, a);
           const go = (action, t, dec) => call("opd_fu_act", { p_id: c.id, p_action: action, p_note: t || null, p_decision: dec || null }, "تم تسجيل الإجراء للحالة " + c.id + ".");
           const held = c.claimer && Date.now() - Date.parse(c.claimed_at) < 18e5;
           if (!c.mine) { if (!held) { const r = node("div", null, "acts"); r.append(btn("استلمها", () => go("claim"))); a.append(r); } return; }
           const n = node("textarea"); n.maxLength = 500; n.setAttribute("aria-label", "ملاحظة");
           n.placeholder = { triage: "إذا الموعد موجود اكتب تاريخه ووقته", decide: "العيادة المحوّل لها أو السبب أو متى يُحجز", book: "تاريخ الموعد ووقته" }[c.state];
           const r = node("div", null, "acts");
-          if (c.state === "triage") r.append(btn("البيانات صحيحة، للطبيب", () => go("to_doctor", n.value)), btn("الموعد موجود", () => go("found", n.value), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
+          if (c.state === "triage") r.append(btn("البيانات صحيحة، للمشرف الفني", () => go("to_doctor", n.value)), btn("الموعد موجود", () => go("found", n.value), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
           if (c.state === "decide") Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => go("decide", n.value, k), i ? "alt" : "")));
           if (c.state === "book") r.append(btn("تم الحجز", () => go("booked", n.value)));
           if (c.state !== "triage") r.append(btn("إرجاع للمرحلة السابقة", () => go("back", n.value), "alt"));
@@ -156,22 +179,29 @@
           c.append(r); return c;
         }
         function settings() {
-          const c = node("section", null, "card"); c.append(node("h2", "مسؤولو الحالات"), node("p", "إذا حطيت إجازة لصاحب القرار، يتحول القرار لمشرف كير لينك ثم مدير الواجهة تلقائياً لين يرجع. الأرقام ما يشوفها إلا المدير.", "muted"));
+          const c = node("section", null, "card"); c.append(node("h2", "فتح الخدمة للمراجعين"));
+          const open = D.settings.live && D.settings.intake, o = node("div", null, "acts");
+          o.append(btn(open ? "إيقاف الطلبات الجديدة" : "فتح الخدمة للمراجعين", () => { if (confirm(open ? "إيقاف استقبال الطلبات الجديدة؟ الحالات المفتوحة تبقى." : "فتح الخدمة في رابط المراجعين والمساعد؟")) call("opd_fu_set_open", { p: !open }, open ? "توقف استقبال الطلبات الجديدة." : "الخدمة مفتوحة للمراجعين."); }, open ? "alt" : ""));
+          c.append(node("p", open ? "مفتوحة: المراجع يرفع من الرابط أو المساعد." : "مقفلة: ما تظهر للمراجعين ولا للموظفين. حط المناصب أول، ثم افتحها. عند الفتح تنحفظ بيانات المريض (الاسم والهوية والجوال والعيادة) في قاعدة بيانات المنصة، وما يشوفها إلا أصحاب المناصب وموظفو الخدمات الإلكترونية.", "muted"), o, Object.assign(node("h2", "المناصب"), { style: "margin-top:18px" }), node("p", "اختر الشخص لكل منصب وتقدر تغيّره في أي وقت. المنصب يعطيه الصلاحية مباشرة، والتنبيه يطلع له في الرئيسية. اللي ما له اسم في القائمة يسجّل في المنصة وتعتمد حسابه أول. وإذا حطيت إجازة للمشرف الفني، يروح القرار لمشرف كير لينك ثم نائب المدير لين يرجع.", "muted"));
           const C = Object.keys(ROLE).map((role) => {
-            const x = D.contacts.find((y) => y.role === role) || {}, b = node("div", null, "ct"), g = node("div", null, "form"); b.append(node("strong", ROLE[role]), g);
-            const e = { name: input("text", { value: x.name || "", maxLength: 120 }), phone: input("tel", { value: x.phone || "", dir: "ltr", maxLength: 10, placeholder: "05" }), leave_from: input("date", { value: x.leave_from || "" }), leave_to: input("date", { value: x.leave_to || "" }) };
-            g.append(field(role + "-n", "الاسم", e.name), field(role + "-p", "الجوال", e.phone), field(role + "-f", "إجازة من", e.leave_from), field(role + "-t", "إلى", e.leave_to)); c.append(b);
-            return [role, e];
+            const x = D.contacts.find((y) => y.role === role) || {}, b = node("div", null, "ct"), g = node("div", null, "form"); b.append(node("strong", ROLE[role]), node("p", DUTY[role], "muted"));
+            const users = new Map((x.users || []).map((u) => [u.id, u.name])), chips = node("div", null, "chips"), sel = node("select");
+            sel.append(new Option("أضف شخصاً للمنصب", ""), ...members.map((m) => new Option(m.full_name, m.user_id)));
+            const chipsDraw = () => chips.replaceChildren(...(users.size ? [...users].map(([id, nm]) => { const t = btn(nm + " ✕", () => { users.delete(id); chipsDraw(); }, "alt"); t.setAttribute("aria-label", "شيل " + nm); return t; }) : [node("span", "ما فيه أحد", "muted")]));
+            sel.onchange = () => { if (sel.value) users.set(sel.value, sel.selectedOptions[0].text); sel.value = ""; chipsDraw(); }; chipsDraw();
+            const e = { leave_from: input("date", { value: x.leave_from || "" }), leave_to: input("date", { value: x.leave_to || "" }) };
+            b.append(chips, field(role + "-u", "الشخص", sel), g); if (role === "decider") g.append(field(role + "-f", "إجازة من", e.leave_from), field(role + "-t", "إلى", e.leave_to)); c.append(b);
+            return [role, e, users];
           });
           const S = { step_hours: ["ساعات كل خطوة تصعيد (بدون الجمعة والسبت)", D.settings.step_hours], accept_days: ["آخر مدة لقبول الطلب بعد الزيارة (يوم)", D.settings.accept_days], early_days: ["«احجز بعد مدة»: تظهر قبل وقتها بـ (يوم)", D.settings.early_days] };
           const g = node("div", null, "form"), E = {}; for (const [k, [l, v]] of Object.entries(S)) g.append(field("s-" + k, l, (E[k] = input("number", { value: v, min: 0 })), true));
           const r = node("div", null, "acts");
-          r.append(btn("حفظ", () => call("opd_fu_save_settings", { p: { ...Object.fromEntries(Object.entries(E).map(([k, e]) => [k, e.value])), contacts: C.map(([role, e]) => ({ role, ...Object.fromEntries(Object.entries(e).map(([k, i]) => [k, i.value.trim()])) })) } }, "تم الحفظ.")));
-          c.append(node("h2", "الأوقات"), g, r); return c;
+          r.append(btn("حفظ", () => call("opd_fu_save_settings", { p: { ...Object.fromEntries(Object.entries(E).map(([k, e]) => [k, e.value])), contacts: C.map(([role, e, users]) => ({ role, users: [...users.keys()], ...Object.fromEntries(Object.entries(e).map(([k, i]) => [k, i.value.trim()])) })) } }, "تم الحفظ.")));
+          r.style.marginBottom = "8px"; c.append(node("h2", "الأوقات"), g, r); return c;
         }
         function how() {
           const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "كيف تمشي الحالة"), o);
-          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد.", "كير لينك يستلمها ويتأكد: البيانات صحيحة؟ الموعد موجود أصلاً؟ مكررة؟", decider() + " يفتح الملف ويقرر: يُحجز، يُحوّل، يراجع الطبيب، أو ما يحتاج.", "موظف الخدمات الإلكترونية يحجز ويكتب تاريخ الموعد، وتوصل النتيجة للمريض.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا.", "إذا ما انحلت خلال " + D.settings.step_hours + " ساعة: " + (who("cl_supervisor") || "مشرف كير لينك") + "، وبعد مثلها: " + (who("manager") || "مدير الواجهة") + "، وبعد مثلها: المدير. الجمعة والسبت ما تُحسب."].forEach((t) => o.append(node("li", t)));
+          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد.", "موظف كير لينك (صلاحية الخدمات الإلكترونية) يستلمها ويتأكد: البيانات صحيحة؟ الموعد موجود أصلاً؟ مكررة؟", decider() + " يفتح الملف ويقرر: يُحجز، يُحوّل، يراجع الطبيب، أو ما يحتاج.", "موظف الخدمات الإلكترونية يحجز ويكتب تاريخ الموعد، ثم يضغط «إرسال النتيجة» ويبلّغ المريض بالواتساب.", "اللي ينتظر إجراءك يطلع لك رقمه على البطاقة في الرئيسية.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا.", "إذا ما انحلت خلال " + D.settings.step_hours + " ساعة: " + (who("cl_supervisor") || "مشرف كير لينك") + "، وبعد مثلها: " + (who("manager") || "نائب مدير العيادات") + "، وبعد مثلها: المدير. الجمعة والسبت ما تُحسب."].forEach((t) => o.append(node("li", t)));
           return c;
         }
         function draw() {
@@ -186,9 +216,14 @@
           v.push(...(L.length ? L.map(card) : [node("p", "ما فيه حالات هنا.", "muted")]));
           $("view").replaceChildren(...v);
         }
-        async function refresh() { const { data, error } = await api.rpc("opd_fu_list"); if (error) return msg("تعذر تحميل الحالات: " + error.message); D = data; }
+        async function refresh() { const { data, error } = await api.rpc("opd_fu_list"); if (error) return msg("تعذر تحميل الحالات: " + error.message); D = data;
+          const a = (await api.rpc("opd_fu_alerts")).data || {}, p = [["triage", "للفرز"], ["decide", "تنتظر قرارك"], ["book", "للحجز"], ["late", "متأخرة عندك"]].filter(([k]) => a[k]).map(([k, t]) => a[k] + " " + t);
+          hide("alert", p.length > 0); $("alert").textContent = p.join(" · "); document.title = (a.n ? "(" + a.n + ") " : "") + TITLE;
+          if (start) { start = false; tab = a.decide ? "decide" : a.triage ? "triage" : a.book ? "book" : a.late ? "late" : tab; } }
+        /* تحديث كل دقيقتين إذا الموظف ما يكتب */
+        setInterval(async () => { const f = document.activeElement; if (busy || !D || document.hidden || tab === "add" || tab === "settings" || (f && f.tagName === "TEXTAREA") || [...document.querySelectorAll("#view textarea")].some((t) => t.value)) return; await refresh(); draw(); }, 120000);
         $("add").onclick = () => { tab = "add"; msg(""); draw(); };
-        window.OPDKit.start({ onReady: async () => { await refresh(); if (!D) { msg(""); hide("app", false); hide("noaccess", true); return; } draw(); } });
+        window.OPDKit.start({ onReady: async () => { await refresh(); if (D && D.me.admin) members = await window.OPDKit.memberNames(); if (!D) { msg(""); hide("app", false); hide("noaccess", true); return; } draw(); } });
       })();
     </script>
     <script src="../assets/nav-back.js?v=3"></script>
