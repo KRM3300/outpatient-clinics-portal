@@ -37,7 +37,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>مواعيد لم تُحجز</h1>
-          <p>تحويل أو متابعة ما انحجزت، أو موعد انحذف بالغلط: من الطلب إلى الحجز</p>
+          <p>تحويل أو متابعة قالها الطبيب وما انحجزت: من الطلب إلى الحجز</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -73,7 +73,7 @@
     <script>
       (() => {
         const { api, $, node, msg, hide, fmtDate, fmt, today } = window.OPDKit;
-        const KIND = { followup: "متابعة قالها الطبيب وما انحجزت", referral: "تحويل قاله الطبيب وما انحجز", later: "الطبيب قال احجز بعد مدة", deleted: "موعد انحذف بالغلط" };
+        const KIND = { followup: "متابعة قالها الطبيب وما انحجزت", referral: "تحويل قاله الطبيب وما انحجز", later: "الطبيب قال احجز بعد مدة" };
         const ROLE = { decider: "صاحب القرار (المشرف الفني)", cl_supervisor: "مشرف كير لينك (بعد 24 ساعة)", manager: "مدير الواجهة (بعد 24 ساعة ثانية)" };
         const DEC = { book: "يُحجز موعد متابعة", refer: "يُحوّل لعيادة ثانية", visit: "يحتاج مراجعة الطبيب", none: "ما يحتاج موعد" };
         const TABS = { triage: "فرز كير لينك", decide: "قرار الطبيب", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", how: "كيف تمشي", settings: "الإعدادات" };
@@ -103,7 +103,7 @@
           top.append(node("span", "رقم " + c.id, "ref"));
           const dl = node("dl"), row = (k, v) => { if (v) dl.append(node("dt", k), node("dd", v)); };
           row("الهوية", c.nid); row("الجوال", c.mobile); row("العيادة", c.clinic); row("الطبيب", c.doctor); row("التحويل إلى", c.to_clinic);
-          row(c.kind === "deleted" ? "الموعد المحذوف" : "تاريخ الزيارة", fmtDate(c.visit_date));
+          row("تاريخ الزيارة", fmtDate(c.visit_date));
           if (c.months) row("المدة", "بعد " + months(c.months));
           if (c.waiting) row("تظهر للفرز", fmtDate(c.show_on));
           row("كلام المريض", c.patient_note);
@@ -142,7 +142,7 @@
           const F = { patient_name: ["اسم المريض", input("text", { maxLength: 120 })], nid: ["رقم الهوية أو الإقامة", input("text", { inputMode: "numeric", maxLength: 10, dir: "ltr" })], mobile: ["الجوال", input("tel", { maxLength: 10, dir: "ltr", placeholder: "05" })], clinic: ["العيادة اللي راجعها", input("text", { maxLength: 80 })], doctor: ["الطبيب (اختياري)", input("text", { maxLength: 80 })], visit_date: ["تاريخ الزيارة", input("date")], to_clinic: ["العيادة المحوّل لها", input("text", { maxLength: 80 })], months: ["المدة اللي حددها الطبيب", mo], patient_note: ["وش قال له الطبيب؟ (اختياري)", Object.assign(node("textarea"), { maxLength: 500 }), true] };
           f.append(field("f-kind", "نوع الحالة", k, true));
           const W = {}; for (const [n, [l, e, w]] of Object.entries(F)) f.append((W[n] = field("f-" + n, l, e, w)));
-          const sync = () => { W.to_clinic.classList.toggle("hidden", k.value !== "referral"); W.months.classList.toggle("hidden", k.value !== "later"); W.visit_date.querySelector("label").textContent = k.value === "deleted" ? "تاريخ الموعد المحذوف (إن عرفه)" : "تاريخ الزيارة"; F.visit_date[1].max = k.value === "deleted" ? "" : today(); };
+          const sync = () => { W.to_clinic.classList.toggle("hidden", k.value !== "referral"); W.months.classList.toggle("hidden", k.value !== "later"); F.visit_date[1].max = today(); };
           k.onchange = sync; sync();
           const r = node("div", null, "acts");
           r.append(btn("رفع الحالة", async () => {
@@ -150,7 +150,7 @@
             p.nid = p.nid.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)); p.mobile = p.mobile.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
             if (p.patient_name.length < 5) return msg("اكتب اسم المريض كاملاً."); if (!/^\d{10}$/.test(p.nid)) return msg("رقم الهوية 10 أرقام."); if (!/^05\d{8}$/.test(p.mobile)) return msg("الجوال يبدأ بـ 05 وهو 10 أرقام."); if (p.clinic.length < 2) return msg("اكتب العيادة.");
             if (p.kind !== "referral") p.to_clinic = ""; if (p.kind !== "later") p.months = "";
-            tab = p.kind === "deleted" ? "book" : p.kind === "later" ? "wait" : "triage";
+            tab = p.kind === "later" ? "wait" : "triage";
             if (!(await call("opd_fu_add", { p }, "تم رفع الحالة."))) tab = "add";
           }), btn("إلغاء", () => { tab = "triage"; draw(); }, "alt"));
           c.append(r); return c;
@@ -171,7 +171,7 @@
         }
         function how() {
           const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "كيف تمشي الحالة"), o);
-          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد.", "كير لينك يستلمها ويتأكد: البيانات صحيحة؟ الموعد موجود أصلاً؟ مكررة؟", decider() + " يفتح الملف ويقرر: يُحجز، يُحوّل، يراجع الطبيب، أو ما يحتاج.", "موظف الخدمات الإلكترونية يحجز ويكتب تاريخ الموعد، وتوصل النتيجة للمريض.", "«موعد انحذف بالغلط» يروح مباشرة لموظف الحجز.", "إذا ما انحلت خلال " + D.settings.step_hours + " ساعة: " + (who("cl_supervisor") || "مشرف كير لينك") + "، وبعد مثلها: " + (who("manager") || "مدير الواجهة") + "، وبعد مثلها: المدير. الجمعة والسبت ما تُحسب."].forEach((t) => o.append(node("li", t)));
+          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد.", "كير لينك يستلمها ويتأكد: البيانات صحيحة؟ الموعد موجود أصلاً؟ مكررة؟", decider() + " يفتح الملف ويقرر: يُحجز، يُحوّل، يراجع الطبيب، أو ما يحتاج.", "موظف الخدمات الإلكترونية يحجز ويكتب تاريخ الموعد، وتوصل النتيجة للمريض.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا.", "إذا ما انحلت خلال " + D.settings.step_hours + " ساعة: " + (who("cl_supervisor") || "مشرف كير لينك") + "، وبعد مثلها: " + (who("manager") || "مدير الواجهة") + "، وبعد مثلها: المدير. الجمعة والسبت ما تُحسب."].forEach((t) => o.append(node("li", t)));
           return c;
         }
         function draw() {
