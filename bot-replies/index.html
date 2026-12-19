@@ -30,6 +30,13 @@
       .acts .no { background: var(--surface); color: var(--danger); border: 1px solid var(--danger); }
       .metarow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13.5px; color: var(--ink-soft); }
       .metarow .pos { margin-inline-start: auto; }
+      .chat { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-alt); padding: 10px; margin-top: 12px; }
+      .chat .older { display: block; margin: 0 auto 8px; min-height: 40px; }
+      .msg { width: fit-content; max-width: 85%; padding: 7px 11px; margin-bottom: 6px; border-radius: 12px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14.5px; line-height: 1.6; }
+      .msg small { display: block; font-size: 12px; color: var(--ink-soft); }
+      .msg.u { background: var(--ok-bg); margin-inline-end: auto; }
+      .msg.a { background: var(--surface); border: 1px solid var(--line); margin-inline-start: auto; }
+      .msg.miss { border: 2px solid var(--warn-ink); background: var(--warn-bg); margin-bottom: 0; }
       textarea { width: 100%; min-height: 150px; line-height: 1.7; }
       textarea.cm { min-height: 60px; margin-top: 8px; }
       details { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 8px; }
@@ -123,6 +130,16 @@
           });
           return b;
         }
+        /* سياق المحادثة: آخر 5 رسائل، و«عرض الأقدم» لباقي العشر */
+        const older = new Set();
+        function chat(i) {
+          const w = node("div", null, "chat"), L = i.context, n = older.has(i.id) ? L.length : 5;
+          if (L.length > n) { const b = btn("عرض الأقدم (" + (L.length - n) + ")", () => { older.add(i.id); w.replaceWith(chat(i)); }, "alt older"); w.append(b); }
+          const one = (r, t, cls) => { const m = node("div", null, "msg " + cls); m.append(node("small", r === "u" ? "المراجع" : "المساعد")); String(t).split(/(\*[^*\n]+\*)/).forEach((p) => m.append(/^\*.+\*$/.test(p) ? node("strong", p.slice(1, -1)) : p)); return m; };
+          L.slice(-n).forEach((m) => w.append(one(m.r, m.t, m.r === "u" ? "u" : "a")));
+          w.append(one("u", i.q, "u miss"));
+          return w;
+        }
         const badge = (i) => node("span", ST[i.state][0], "badge " + ST[i.state][1]);
         const inTab = (i) => TABS[tab][1].includes(i.state);
         function found(skipKind) {
@@ -137,6 +154,7 @@
           if (i.asked_on) m.append(node("span", fmtDate(i.asked_on)));
           f.append(m, node("p", "«" + i.q + "»", "q"));
           if (i.intent && i.intent !== i.topic) f.append(node("div", "المقصود: " + i.intent, "muted"));
+          if ((i.context || []).length) f.append(node("div", "سياق المحادثة (المميّز هو اللي ما فهمه المساعد)", "lbl"), chat(i));
           if (text(i)) f.append(node("div", i.decision === "edited" ? "الرد بعد التعديل" : "الرد اللي يوصل للمراجع", "lbl"), bubble(text(i)));
           if (i.confirm) f.append(node("div", "يحتاج تأكيد المدير: " + i.confirm, "ask"));
           else if (i.needs_owner && i.state === "pending" && !admin) f.append(node("div", "هذا الرد جديد أو فيه رقم أو وقت، فيروح للمدير بعد إرسالك.", "ask"));
