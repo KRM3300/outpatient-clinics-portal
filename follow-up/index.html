@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>مواعيد لم تُحجز | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .trial { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
+      .case { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+      .case.l1, .case.l2 { border-inline-start: 5px solid var(--warn-ink); } .case.l3 { border-inline-start: 5px solid var(--danger); }
+      .case h3 { margin: 6px 0 2px; font-size: 17px; overflow-wrap: anywhere; }
+      .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .top .ref { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
+      .case dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 14.5px; } .case dt { color: var(--ink-soft); } .case dd { margin: 0; overflow-wrap: anywhere; }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .acts button { flex: 1 1 130px; min-height: 46px; }
+      .case textarea, .case input { width: 100%; margin-top: 10px; } .case textarea { min-height: 64px; }
+      details { margin-top: 10px; font-size: 14px; } summary { cursor: pointer; min-height: 36px; color: var(--action); }
+      .ev { padding: 6px 0; border-top: 1px solid var(--line); }
+      .form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; } .form .w { grid-column: 1 / -1; } .form input, .form select, .form textarea { width: 100%; }
+      .ct { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
+      @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>مواعيد لم تُحجز</h1>
+          <p>تحويل أو متابعة ما انحجزت، أو موعد انحذف بالغلط: من الطلب إلى الحجز</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة تحت التجربة، وتظهر بعد ما يفعّلها مدير العيادات الخارجية ويمنحك صلاحيتها.</p></section>
+      <div id="app" class="hidden">
+        <div id="trial" class="trial hidden">تجربة تظهر للمدير فقط. اكتب بيانات وهمية، وما يوصل أي تنبيه لأحد.</div>
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="add" type="button">حالة جديدة</button></div>
+          <nav class="tabs" id="tabs" aria-label="مراحل الحالات"></nav>
+        </div>
+        <div id="view"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, fmtDate, fmt, today } = window.OPDKit;
+        const KIND = { followup: "متابعة قالها الطبيب وما انحجزت", referral: "تحويل قاله الطبيب وما انحجز", later: "الطبيب قال احجز بعد مدة", deleted: "موعد انحذف بالغلط" };
+        const ROLE = { decider: "صاحب القرار (المشرف الفني)", cl_supervisor: "مشرف كير لينك (بعد 24 ساعة)", manager: "مدير الواجهة (بعد 24 ساعة ثانية)" };
+        const DEC = { book: "يُحجز موعد متابعة", refer: "يُحوّل لعيادة ثانية", visit: "يحتاج مراجعة الطبيب", none: "ما يحتاج موعد" };
+        const TABS = { triage: "فرز كير لينك", decide: "قرار الطبيب", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", how: "كيف تمشي", settings: "الإعدادات" };
+        let D = null, tab = "triage", busy = false;
+        const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
+        const ended = (c) => c.state === "done" || c.state === "closed";
+        const pick = { triage: (c) => c.state === "triage" && !c.waiting, decide: (c) => c.state === "decide", book: (c) => c.state === "book", late: (c) => c.level > 0, wait: (c) => c.waiting && !ended(c), done: ended };
+        const who = (r) => (D.contacts.find((x) => x.role === r) || {}).name;
+        const decider = () => D.decider_on_leave ? (who("cl_supervisor") || "مشرف كير لينك") + "، ثم " + (who("manager") || "مدير الواجهة") : who("decider") || "المشرف الفني";
+        const LEVEL = () => ["", "تأخرت: عند " + (who("cl_supervisor") || "مشرف كير لينك"), "تأخرت: عند " + (who("manager") || "مدير الواجهة"), "تأخرت: عند المدير"];
+        const months = (n) => (n === 1 ? "شهر" : n === 2 ? "شهرين" : n <= 10 ? n + " أشهر" : n + " شهر");
+
+        async function call(fn, args, ok) {
+          if (busy) return false;
+          busy = true;
+          const { error } = await api.rpc(fn, args);
+          busy = false;
+          if (error) { msg(error.message); $("message").scrollIntoView({ block: "center" }); return false; }
+          await refresh(); draw(); msg(ok || ""); return true;
+        }
+        function card(c) {
+          const a = node("article", null, "case l" + c.level);
+          const top = node("div", null, "top");
+          top.append(node("span", KIND[c.kind], "badge wait"));
+          if (c.level) top.append(node("span", LEVEL()[c.level], "badge " + (c.level === 3 ? "danger" : "warn")));
+          if (c.claimer) top.append(node("span", "مستلمها: " + c.claimer, "badge ok"));
+          top.append(node("span", "رقم " + c.id, "ref"));
+          const dl = node("dl"), row = (k, v) => { if (v) dl.append(node("dt", k), node("dd", v)); };
+          row("الهوية", c.nid); row("الجوال", c.mobile); row("العيادة", c.clinic); row("الطبيب", c.doctor); row("التحويل إلى", c.to_clinic);
+          row(c.kind === "deleted" ? "الموعد المحذوف" : "تاريخ الزيارة", fmtDate(c.visit_date));
+          if (c.months) row("المدة", "بعد " + months(c.months));
+          if (c.waiting) row("تظهر للفرز", fmtDate(c.show_on));
+          row("كلام المريض", c.patient_note);
+          if (c.decision) row("القرار", DEC[c.decision] + (c.decision_note ? ": " + c.decision_note : ""));
+          if (c.result_note) row("النتيجة", c.result_note);
+          if (!ended(c) && !c.waiting) row("مفتوحة من", c.hours + " ساعة عمل");
+          a.append(top, node("h3", c.patient_name), dl);
+          if (!ended(c) && !c.waiting) acts(c, a);
+          const d = node("details"), s = node("summary", "السجل (" + c.events.length + ")"); d.append(s);
+          c.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by || "") + " · " + fmt(e.at), "ev")));
+          a.append(d);
+          return a;
+        }
+        function acts(c, a) {
+          const can = { triage: D.me.triage, decide: D.me.decide, book: D.me.book }[c.state];
+          if (!can) return;
+          const go = (action, t, dec) => call("opd_fu_act", { p_id: c.id, p_action: action, p_note: t || null, p_decision: dec || null }, "تم تسجيل الإجراء للحالة " + c.id + ".");
+          const held = c.claimer && Date.now() - Date.parse(c.claimed_at) < 18e5;
+          if (!c.mine) { if (!held) { const r = node("div", null, "acts"); r.append(btn("استلمها", () => go("claim"))); a.append(r); } return; }
+          const n = node("textarea"); n.maxLength = 500; n.setAttribute("aria-label", "ملاحظة");
+          n.placeholder = { triage: "إذا الموعد موجود اكتب تاريخه ووقته", decide: "العيادة المحوّل لها أو السبب أو متى يُحجز", book: "تاريخ الموعد ووقته" }[c.state];
+          const r = node("div", null, "acts");
+          if (c.state === "triage") r.append(btn("البيانات صحيحة، للطبيب", () => go("to_doctor", n.value)), btn("الموعد موجود", () => go("found", n.value), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
+          if (c.state === "decide") Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => go("decide", n.value, k), i ? "alt" : "")));
+          if (c.state === "book") r.append(btn("تم الحجز", () => go("booked", n.value)));
+          if (c.state !== "triage") r.append(btn("إرجاع للمرحلة السابقة", () => go("back", n.value), "alt"));
+          r.append(btn("اتركها لغيري", () => go("release"), "alt"));
+          a.append(n, r);
+        }
+        function field(id, label, el, wide) { const w = node("div", null, wide ? "w" : ""), l = node("label", label); l.htmlFor = el.id = id; w.append(l, el); return w; }
+        const input = (type, extra) => Object.assign(node("input"), { type, ...extra });
+        function form() {
+          const c = node("section", null, "card"), f = node("div", null, "form"); c.append(node("h2", "حالة جديدة"), f);
+          const k = node("select"); k.append(...Object.keys(KIND).map((x) => new Option(KIND[x], x)));
+          const mo = node("select"); mo.append(new Option("اختر المدة", ""), ...[1, 2, 3, 4, 5, 6, 9, 12].map((x) => new Option("بعد " + months(x), x)));
+          const F = { patient_name: ["اسم المريض", input("text", { maxLength: 120 })], nid: ["رقم الهوية أو الإقامة", input("text", { inputMode: "numeric", maxLength: 10, dir: "ltr" })], mobile: ["الجوال", input("tel", { maxLength: 10, dir: "ltr", placeholder: "05" })], clinic: ["العيادة اللي راجعها", input("text", { maxLength: 80 })], doctor: ["الطبيب (اختياري)", input("text", { maxLength: 80 })], visit_date: ["تاريخ الزيارة", input("date")], to_clinic: ["العيادة المحوّل لها", input("text", { maxLength: 80 })], months: ["المدة اللي حددها الطبيب", mo], patient_note: ["وش قال له الطبيب؟ (اختياري)", Object.assign(node("textarea"), { maxLength: 500 }), true] };
+          f.append(field("f-kind", "نوع الحالة", k, true));
+          const W = {}; for (const [n, [l, e, w]] of Object.entries(F)) f.append((W[n] = field("f-" + n, l, e, w)));
+          const sync = () => { W.to_clinic.classList.toggle("hidden", k.value !== "referral"); W.months.classList.toggle("hidden", k.value !== "later"); W.visit_date.querySelector("label").textContent = k.value === "deleted" ? "تاريخ الموعد المحذوف (إن عرفه)" : "تاريخ الزيارة"; F.visit_date[1].max = k.value === "deleted" ? "" : today(); };
+          k.onchange = sync; sync();
+          const r = node("div", null, "acts");
+          r.append(btn("رفع الحالة", async () => {
+            const p = { kind: k.value }; for (const n of Object.keys(F)) p[n] = F[n][1].value.trim();
+            p.nid = p.nid.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)); p.mobile = p.mobile.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
+            if (p.patient_name.length < 5) return msg("اكتب اسم المريض كاملاً."); if (!/^\d{10}$/.test(p.nid)) return msg("رقم الهوية 10 أرقام."); if (!/^05\d{8}$/.test(p.mobile)) return msg("الجوال يبدأ بـ 05 وهو 10 أرقام."); if (p.clinic.length < 2) return msg("اكتب العيادة.");
+            if (p.kind !== "referral") p.to_clinic = ""; if (p.kind !== "later") p.months = "";
+            tab = p.kind === "deleted" ? "book" : p.kind === "later" ? "wait" : "triage";
+            if (!(await call("opd_fu_add", { p }, "تم رفع الحالة."))) tab = "add";
+          }), btn("إلغاء", () => { tab = "triage"; draw(); }, "alt"));
+          c.append(r); return c;
+        }
+        function settings() {
+          const c = node("section", null, "card"); c.append(node("h2", "مسؤولو الحالات"), node("p", "إذا حطيت إجازة لصاحب القرار، يتحول القرار لمشرف كير لينك ثم مدير الواجهة تلقائياً لين يرجع. الأرقام ما يشوفها إلا المدير.", "muted"));
+          const C = Object.keys(ROLE).map((role) => {
+            const x = D.contacts.find((y) => y.role === role) || {}, b = node("div", null, "ct"), g = node("div", null, "form"); b.append(node("strong", ROLE[role]), g);
+            const e = { name: input("text", { value: x.name || "", maxLength: 120 }), phone: input("tel", { value: x.phone || "", dir: "ltr", maxLength: 10, placeholder: "05" }), leave_from: input("date", { value: x.leave_from || "" }), leave_to: input("date", { value: x.leave_to || "" }) };
+            g.append(field(role + "-n", "الاسم", e.name), field(role + "-p", "الجوال", e.phone), field(role + "-f", "إجازة من", e.leave_from), field(role + "-t", "إلى", e.leave_to)); c.append(b);
+            return [role, e];
+          });
+          const S = { step_hours: ["ساعات كل خطوة تصعيد (بدون الجمعة والسبت)", D.settings.step_hours], accept_days: ["آخر مدة لقبول الطلب بعد الزيارة (يوم)", D.settings.accept_days], early_days: ["«احجز بعد مدة»: تظهر قبل وقتها بـ (يوم)", D.settings.early_days] };
+          const g = node("div", null, "form"), E = {}; for (const [k, [l, v]] of Object.entries(S)) g.append(field("s-" + k, l, (E[k] = input("number", { value: v, min: 0 })), true));
+          const r = node("div", null, "acts");
+          r.append(btn("حفظ", () => call("opd_fu_save_settings", { p: { ...Object.fromEntries(Object.entries(E).map(([k, e]) => [k, e.value])), contacts: C.map(([role, e]) => ({ role, ...Object.fromEntries(Object.entries(e).map(([k, i]) => [k, i.value.trim()])) })) } }, "تم الحفظ.")));
+          c.append(node("h2", "الأوقات"), g, r); return c;
+        }
+        function how() {
+          const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "كيف تمشي الحالة"), o);
+          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد.", "كير لينك يستلمها ويتأكد: البيانات صحيحة؟ الموعد موجود أصلاً؟ مكررة؟", decider() + " يفتح الملف ويقرر: يُحجز، يُحوّل، يراجع الطبيب، أو ما يحتاج.", "موظف الخدمات الإلكترونية يحجز ويكتب تاريخ الموعد، وتوصل النتيجة للمريض.", "«موعد انحذف بالغلط» يروح مباشرة لموظف الحجز.", "إذا ما انحلت خلال " + D.settings.step_hours + " ساعة: " + (who("cl_supervisor") || "مشرف كير لينك") + "، وبعد مثلها: " + (who("manager") || "مدير الواجهة") + "، وبعد مثلها: المدير. الجمعة والسبت ما تُحسب."].forEach((t) => o.append(node("li", t)));
+          return c;
+        }
+        function draw() {
+          const keys = Object.keys(TABS).filter((t) => t !== "settings" || D.me.admin);
+          $("tabs").replaceChildren(...keys.map((t) => { const b = btn(TABS[t] + (pick[t] ? " " + D.cases.filter(pick[t]).length : ""), () => { tab = t; msg(""); draw(); }, "alt"); if (t === tab) b.setAttribute("aria-current", "page"); return b; }));
+          hide("trial", !D.settings.live); hide("add", D.me.triage && tab !== "add");
+          if (tab === "add") return $("view").replaceChildren(form());
+          if (tab === "settings") return $("view").replaceChildren(settings());
+          if (tab === "how") return $("view").replaceChildren(how());
+          const L = D.cases.filter(pick[tab]), v = [];
+          if (tab === "decide") v.push(node("p", "القرار عند: " + decider() + (D.decider_on_leave ? " (المشرف الفني في إجازة)" : ""), "muted"));
+          v.push(...(L.length ? L.map(card) : [node("p", "ما فيه حالات هنا.", "muted")]));
+          $("view").replaceChildren(...v);
+        }
+        async function refresh() { const { data, error } = await api.rpc("opd_fu_list"); if (error) return msg("تعذر تحميل الحالات: " + error.message); D = data; }
+        $("add").onclick = () => { tab = "add"; msg(""); draw(); };
+        window.OPDKit.start({ onReady: async () => { await refresh(); if (!D) { msg(""); hide("app", false); hide("noaccess", true); return; } draw(); } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
