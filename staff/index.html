@@ -76,6 +76,27 @@
   table.rg td.edit:hover, table.rg td.edit:focus-visible { background: #eef6fc; outline: 2px solid var(--act); outline-offset: -2px; }
   .monthbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 12px; }
   .monthbar strong { font-size: 16px; margin-inline: 4px; }
+      dialog#mvEd { border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 18px; width: min(520px, calc(100vw - 32px)); }
+      dialog#mvEd::backdrop { background: rgba(15, 30, 45, 0.35); }
+      dialog#mvEd h3 { margin: 0 0 4px; }
+      dialog#mvEd .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      dialog#mvEd label { margin: 8px 0 2px; font-size: 14px; }
+      dialog#mvEd select, dialog#mvEd input { margin: 0; }
+      /* عرض الجوال: يوم واحد بالبطاقات */
+      .dv-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 0 10px; }
+      .dv-days button { min-height: 52px; min-width: 0; width: 100%; padding: 4px 2px; font-size: 14px; line-height: 1.3; }
+      @media (max-width: 480px) { dialog#mvEd .grid2 { grid-template-columns: 1fr; } }
+      .dv-days button[aria-pressed="true"] { background: var(--act); color: #fff; border-color: var(--act); }
+      .dv-days button.today:not([aria-pressed="true"]) { box-shadow: inset 0 -3px 0 var(--act); }
+      .dv-shift { border: 1px solid var(--line); border-radius: var(--radius-lg); margin: 0 0 10px; overflow: hidden; }
+      .dv-shift > h4 { margin: 0; padding: 8px 12px; background: #e8f0f6; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .dv-shift > h4 small { font-weight: 500; color: var(--soft); }
+      .dv-role { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-top: 1px solid var(--line); }
+      .dv-role .rn { flex: 0 0 92px; color: var(--ink-soft); font-size: 14px; }
+      .dv-role .ps { flex: 1; font-weight: 600; font-size: 15px; line-height: 1.6; }
+      .dv-role .ps .lbl { font-weight: 400; font-style: italic; color: var(--soft); }
+      .dv-role button { min-height: 40px; padding: 4px 12px; font-size: 14px; }
+      .dv-leave { background: var(--leave-bg); color: var(--leave); border-radius: var(--radius); padding: 8px 12px; font-weight: 600; margin: 0 0 10px; }
       dialog#cellEd { border: 1px solid var(--line-strong); border-radius: var(--radius-lg); padding: 18px; width: min(520px, calc(100vw - 32px)); }
       dialog#cellEd::backdrop { background: rgba(15, 30, 45, 0.35); }
       dialog#cellEd h3 { margin: 0 0 4px; }
@@ -193,11 +214,28 @@
             <strong id="wTitle"></strong>
             <button class="alt" type="button" id="wNext">الأسابيع التالية</button>
             <button class="alt" type="button" id="wNow">من هذا الأسبوع</button>
+            <button type="button" id="mvOpen">نقل موظف بين الشفتات</button>
+            <button class="alt hidden" type="button" id="wFull">عرض الجدول كامل</button>
           </div>
           <p class="edit-hint" id="editHint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg><span>الجدول قابل للتعديل: اضغط أي خانة (عليها ✎) لإضافة موظف، أو إزالته، أو <b>نقله لشفت آخر</b>، ليوم واحد أو كل الأيام أو لفترة محددة.</span></p>
           <p class="muted">الجدول يستمر كما هو حتى تغيّره، والإجازة المعتمدة تنقل الموظف لعمود «الإجازات» في أيامها فقط.</p>
           <div class="rgwrap" id="weekGrid"></div>
         </section>
+        <dialog id="mvEd" aria-labelledby="mvTitle">
+          <h3 id="mvTitle">نقل موظف بين الشفتات</h3>
+          <p class="muted">ينتهي في خانته من يوم البداية ويبدأ في الجديدة. وإذا حددت تاريخ نهاية يرجع لخانته بعدها تلقائياً.</p>
+          <label for="mvWho">الموظف</label>
+          <select id="mvWho"></select>
+          <p class="muted" id="mvNow" style="margin: 4px 0 0"></p>
+          <div class="grid2">
+            <div><label for="mvShift">الشفت الجديد</label><select id="mvShift"></select></div>
+            <div><label for="mvRole">الدور</label><select id="mvRole"></select></div>
+            <div><label for="mvFrom">من تاريخ</label><input type="date" id="mvFrom" dir="ltr" /></div>
+            <div><label for="mvTo">إلى تاريخ (فاضي = دائم)</label><input type="date" id="mvTo" dir="ltr" /></div>
+          </div>
+          <div class="ed-actions"><button type="button" id="mvGo">نقل</button><button type="button" class="alt" id="mvClose">إغلاق</button></div>
+          <p class="muted" id="mvMsg" role="status"></p>
+        </dialog>
         <dialog id="cellEd" aria-labelledby="edTitle">
           <h3 id="edTitle"></h3>
           <p class="muted" id="edSub"></p>
@@ -596,8 +634,74 @@
           $("wTitle").textContent = "من " + dm(from) + " إلى " + dm(add(from, 27));
           const named = ROSTER.map((x) => ({ ...x, name: x.staff_id ? staffName(x.staff_id) : null }));
           const lv = LEAVES.filter((l) => l.status === "approved").map((l) => ({ staff_id: l.staff_id, name: staffName(l.staff_id), start: l.start_date, end: l.end_date }));
-          $("weekGrid").replaceChildren(rosterGrid(from, named, lv, openCell));
+          const phone = window.matchMedia("(max-width: 700px)").matches;
+          hide("wFull", phone);
+          for (const id of ["wPrev", "wNext", "wNow", "wTitle"]) hide(id, !phone || fullGrid);
+          const hs = $("editHint").querySelector("span");
+          if (phone && !fullGrid) hs.textContent = "اختر اليوم، ثم «تعديل» جنب الدور لإضافة موظف أو إزالته أو نقله لشفت آخر. ولنقل موظف مباشرة: «نقل موظف بين الشفتات».";
+          else hs.innerHTML = EDIT_HINT;
+          $("wFull").textContent = fullGrid ? "عرض يوم بيوم" : "عرض الجدول كامل";
+          if (phone && !fullGrid) {
+            if (!dvDay || dvDay < from || dvDay > add(from, 27)) {
+              const t0 = D(today()).getDay() >= 5 ? sundayOf(add(today(), 2)) : today();
+              dvDay = t0 >= from && t0 <= add(from, 27) ? t0 : from;
+            }
+            if (D(dvDay).getDay() === 5) dvDay = add(dvDay, 1);
+            $("weekGrid").replaceChildren(dayView(dvDay, named, lv));
+          } else $("weekGrid").replaceChildren(rosterGrid(from, named, lv, openCell));
         }
+        /* [2026-12-19] الجوال: يوم واحد بالبطاقات بدل الجدول العريض. نفس البيانات ونفس نافذة التعديل */
+        const EDIT_HINT = $("editHint").querySelector("span").innerHTML; /* نص ثابت من الصفحة نفسها */
+        let dvDay = null,
+          fullGrid = false;
+        function dayView(d, roster, leaves) {
+          const box = el("div"), sun = sundayOf(d), now = today();
+          const nav = el("div", null, "monthbar");
+          const pw = el("button", "الأسبوع السابق", "alt"), nw = el("button", "الأسبوع التالي", "alt");
+          pw.type = nw.type = "button";
+          pw.onclick = () => { dvDay = add(sun, -7); if (dvDay < from) from = sundayOf(dvDay); drawWeek(); };
+          nw.onclick = () => { dvDay = add(sun, 7); if (dvDay > add(from, 27)) from = sundayOf(dvDay); drawWeek(); };
+          nav.append(pw, el("strong", dm(sun) + " – " + dm(add(sun, 6))), nw);
+          const days = el("div", null, "dv-days");
+          for (const i of [0, 1, 2, 3, 4, 6]) {
+            const x = add(sun, i), b = el("button", null, "alt");
+            b.type = "button";
+            b.append(el("b", DAYS[D(x).getDay()]), el("br"), el("span", dm(x)));
+            b.setAttribute("aria-pressed", String(x === d));
+            if (x === now) b.classList.add("today");
+            b.onclick = () => { dvDay = x; drawWeek(); };
+            days.append(b);
+          }
+          box.append(nav, days);
+          const away = leaves.filter((l) => l.start <= d && l.end >= d);
+          const awayIds = new Set(away.map((l) => l.staff_id));
+          box.append(el("h3", DAYS[D(d).getDay()] + " " + dmy(d)));
+          if (away.length) box.append(el("div", "في إجازة: " + away.map((l) => l.name).join("، "), "dv-leave"));
+          let ci = 0;
+          for (const [g, time, n] of GROUPS) {
+            const sec = el("section", null, "dv-shift"), h = el("h4", g);
+            h.append(el("small", time));
+            sec.append(h);
+            for (const [shift, role] of COLS.slice(ci, ci + n)) {
+              const all = roster.filter((r) => r.shift === shift && r.role === role && applies(r, d));
+              const row = el("div", null, "dv-role"), ps = el("div", null, "ps");
+              const shown = all.filter((r) => !(r.staff_id && awayIds.has(r.staff_id)));
+              if (!shown.length) ps.append(el("span", "—", "lbl"));
+              shown.forEach((r, i) => { if (i) ps.append("، "); ps.append(el("span", r.name || r.label, r.staff_id ? "" : "lbl")); });
+              const ed = el("button", "تعديل", "alt");
+              ed.type = "button";
+              ed.setAttribute("aria-label", "تعديل " + ROLE_NAMES[role] + " " + g);
+              ed.onclick = () => openCell(d, shift, role, all, awayIds);
+              row.append(el("span", ROLE_NAMES[role], "rn"), ps, ed);
+              sec.append(row);
+            }
+            ci += n;
+            box.append(sec);
+          }
+          return box;
+        }
+        $("wFull").onclick = () => { fullGrid = !fullGrid; drawWeek(); };
+        { let mqT; window.matchMedia("(max-width: 700px)").addEventListener("change", () => { clearTimeout(mqT); mqT = setTimeout(() => tab === "week" && drawWeek(), 150); }); }
         $("wPrev").onclick = () => {
           from = add(from, -28);
           drawWeek();
@@ -721,21 +825,80 @@
             if (sh.value === x.shift && ro.value === x.role) return ($("edMsg").textContent = "اختر شفتاً أو دوراً مختلفاً");
             go.disabled = true;
             const name = x.staff_id ? staffName(x.staff_id) : x.label;
-            const base = { staff_id: x.staff_id, label: x.label, weekday: x.weekday, one_day: false };
-            // 1) ينتهي في الخانة الحالية قبل يوم البداية (أو تُحذف إن كانت تبدأ من نفس اليوم)
-            const endOld = x.valid_from >= from ? api.from("opd_team_roster").delete().eq("id", x.id) : api.from("opd_team_roster").update({ valid_to: add(from, -1) }).eq("id", x.id);
-            let r = await endOld;
-            if (r.error) { go.disabled = false; return ($("edMsg").textContent = r.error.message); }
-            const rows = [Object.assign({}, base, { shift: sh.value, role: ro.value, valid_from: from, valid_to: to, sort: ROSTER.filter((z) => z.shift === sh.value && z.role === ro.value).length + 1 })];
-            // 2) فترة مؤقتة: يرجع لخانته بعدها (بنفس نهايتها الأصلية إن وُجدت)
-            if (to && (!x.valid_to || x.valid_to > to)) rows.push(Object.assign({}, base, { shift: x.shift, role: x.role, valid_from: add(to, 1), valid_to: x.valid_to || null, sort: x.sort || 1 }));
-            r = await api.from("opd_team_roster").insert(rows);
+            const e2 = await moveRows([x], x.staff_id, sh.value, ro.value, from, to);
             go.disabled = false;
-            if (r.error) return ($("edMsg").textContent = r.error.message);
+            if (e2) return ($("edMsg").textContent = e2.message);
             afterEdit("نُقل " + name + " إلى " + ROLES[ro.value] + " بالشفت " + SHIFT_NAME[sh.value] + " من " + dm(from) + (to ? " إلى " + dm(to) + "، ويرجع لخانته بعدها" : " فصاعداً") + ".");
           };
           row.append(f);
         }
+
+        /* نقل خانات موظف: ينهي كل خانة قبل يوم البداية (أو تُحذف إن كانت تبدأ منه)، ويضيف الجديدة،
+           ومع تاريخ نهاية يرجع لخانته بعدها بنفس نهايتها الأصلية. xs فاضية = إضافة بدون خانة سابقة */
+        async function moveRows(xs, staffId, shift, role, from2, to) {
+          for (const x of xs) {
+            const r = x.valid_from >= from2 ? await api.from("opd_team_roster").delete().eq("id", x.id) : await api.from("opd_team_roster").update({ valid_to: add(from2, -1) }).eq("id", x.id);
+            if (r.error) return r.error;
+          }
+          const rows = [];
+          const sort = ROSTER.filter((z) => z.shift === shift && z.role === role).length + 1;
+          for (const x of xs.length ? xs : [{ staff_id: staffId, label: null, weekday: null }]) {
+            const base = { staff_id: x.staff_id, label: x.label || null, weekday: x.weekday ?? null, one_day: false };
+            rows.push(Object.assign({}, base, { shift, role, valid_from: from2, valid_to: to, sort }));
+            if (x.id && to && (!x.valid_to || x.valid_to > to)) rows.push(Object.assign({}, base, { shift: x.shift, role: x.role, valid_from: add(to, 1), valid_to: x.valid_to || null, sort: x.sort || 1 }));
+          }
+          const r = await api.from("opd_team_roster").insert(rows);
+          return r.error || null;
+        }
+        /* خانات الموظف السارية في يوم (غير «هذا اليوم فقط») */
+        const slotsOn = (staffId, d) => ROSTER.filter((x) => x.staff_id === staffId && !x.one_day && x.valid_from <= d && (!x.valid_to || x.valid_to >= d));
+        async function reloadRoster() {
+          const ro = await api.from("opd_team_roster").select("*").order("sort").limit(5000);
+          if (!ro.error) ROSTER = ro.data;
+        }
+
+        /* [2026-12-19] زر «نقل موظف بين الشفتات» فوق الجدول */
+        function mvFillRoles() {
+          const cur = $("mvRole").value;
+          $("mvRole").replaceChildren(...SHIFTS.find((z) => z[0] === $("mvShift").value)[3].map((r) => new Option(ROLES[r], r)));
+          if ([...$("mvRole").options].some((o) => o.value === cur)) $("mvRole").value = cur;
+        }
+        function mvShowNow() {
+          const id = $("mvWho").value, d = $("mvFrom").value;
+          const cur = id && d ? slotsOn(id, d) : [];
+          if (cur.length && [...$("mvRole").options].some((o) => o.value === cur[0].role)) $("mvRole").value = cur[0].role;
+          $("mvNow").textContent = !id ? "" : cur.length ? "خانته يوم " + dm(d) + ": " + cur.map((x) => ROLES[x.role] + " بالشفت " + SHIFT_NAME[x.shift] + (x.weekday == null ? "" : " (كل " + DAYS[x.weekday] + ")")).join("، ") : "ما له خانة في الجدول يوم " + dm(d) + "، فبيُضاف في الخانة الجديدة.";
+        }
+        $("mvOpen").onclick = () => {
+          $("mvWho").replaceChildren(new Option("— اختر الموظف —", ""), ...STAFF.filter((x) => x.active).map((x) => new Option(x.name, x.id)));
+          $("mvShift").replaceChildren(...SHIFTS.map(([k, n, t]) => new Option(n + " (" + t + ")", k)));
+          mvFillRoles();
+          const d0 = today() >= from && today() <= add(from, 27) ? today() : from;
+          $("mvFrom").value = D(d0).getDay() >= 5 ? sundayOf(add(d0, 2)) : d0;
+          $("mvTo").value = "";
+          $("mvMsg").textContent = $("mvNow").textContent = "";
+          $("mvEd").showModal();
+        };
+        $("mvShift").onchange = mvFillRoles;
+        $("mvWho").onchange = mvShowNow;
+        $("mvFrom").onchange = mvShowNow;
+        $("mvClose").onclick = () => $("mvEd").close();
+        $("mvGo").onclick = async () => {
+          const id = $("mvWho").value, f = $("mvFrom").value, t = $("mvTo").value || null, sh = $("mvShift").value, ro = $("mvRole").value;
+          if (!id) return ($("mvMsg").textContent = "اختر الموظف.");
+          if (!f) return ($("mvMsg").textContent = "اختر تاريخ البداية.");
+          if (t && t < f) return ($("mvMsg").textContent = "تاريخ النهاية قبل البداية.");
+          const cur = slotsOn(id, f);
+          if (cur.length && cur.every((x) => x.shift === sh && x.role === ro)) return ($("mvMsg").textContent = "هو أصلاً في هذي الخانة. اختر شفتاً أو دوراً مختلفاً.");
+          $("mvGo").disabled = true;
+          const e2 = await moveRows(cur.filter((x) => !(x.shift === sh && x.role === ro)), id, sh, ro, f, t);
+          $("mvGo").disabled = false;
+          if (e2) return ($("mvMsg").textContent = e2.message);
+          await reloadRoster();
+          drawWeek();
+          $("mvEd").close();
+          msg("نُقل " + staffName(id) + " إلى " + ROLES[ro] + " بالشفت " + SHIFT_NAME[sh] + " من " + dm(f) + (t ? " إلى " + dm(t) + "، ويرجع لخانته بعدها" : " فصاعداً") + ".");
+        };
 
         /* الموظفون والإحصاء */
         function drawStaff() {
@@ -936,7 +1099,8 @@
               const r = await api.from("opd_team_cover").delete().eq("id", c.id);
               if (r.error) { del.disabled = false; return err(r.error); }
               COVER = COVER.filter((x) => x.id !== c.id);
-              msg("تم حذف التسجيل.");
+              const e2 = c.outcome === "pulled" ? await coverUnmove(c) : null;
+              msg(e2 ? "تم حذف التسجيل، لكن الجدول ما رجع: " + e2.message : "تم حذف التسجيل" + (c.outcome === "pulled" ? " ورجع الجدول مثل ما كان." : "."));
               drawCover();
             };
             li.append(del);
@@ -969,9 +1133,41 @@
           $("cvNote").value = "";
           $("cvWho").value = "";
           document.querySelector('input[name="cvOut"][value="pulled"]').checked = true;
-          msg("تم التسجيل: " + staffName(staff_id) + " (" + OUT[row.outcome] + ").");
+          let extra = "";
+          if (row.outcome === "pulled") {
+            const e2 = await coverMove(staff_id, coverDay, row.to_shift);
+            extra = e2 ? " ما انتقل في الجدول: " + e2.message : " وانتقل في الجدول للشفت " + SHIFT_NAME[row.to_shift] + " من " + dm(coverDay) + " إلى " + dm(add(coverDay, 4)) + "، ويرجع لشفته بعدها.";
+          }
+          msg("تم التسجيل: " + staffName(staff_id) + " (" + OUT[row.outcome] + ")." + extra);
           drawCover();
         };
+        /* [2026-12-19] «سُحب» ينقله في الجدول من الأحد للخميس للشفت المختار (بدوره إن وُجد فيه، وإلا الاستقبال) ويرجع بعدها */
+        async function coverMove(staffId, sun, shift) {
+          const thu = add(sun, 4);
+          const cur = slotsOn(staffId, sun).filter((x) => x.shift !== shift);
+          if (slotsOn(staffId, sun).some((x) => x.shift === shift && (!x.valid_to || x.valid_to >= thu))) return null;
+          const roles = SHIFTS.find((z) => z[0] === shift)[3];
+          const role = cur.length && roles.includes(cur[0].role) ? cur[0].role : "reception";
+          const e2 = await moveRows(cur, staffId, shift, role, sun, thu);
+          await reloadRoster();
+          return e2;
+        }
+        /* حذف «سُحب»: يرجّع الجدول مثل ما كان (يحذف خانة الأسبوع ويوصل خانته الأصلية) */
+        async function coverUnmove(c) {
+          const sun = c.cover_date, thu = add(sun, 4), fri = add(sun, 5);
+          const tmp = ROSTER.filter((x) => x.staff_id === c.staff_id && x.shift === c.to_shift && x.valid_from === sun && x.valid_to === thu && !x.one_day);
+          if (!tmp.length) return null;
+          for (const t of tmp) { const r = await api.from("opd_team_roster").delete().eq("id", t.id); if (r.error) return r.error; }
+          for (const back of ROSTER.filter((x) => x.staff_id === c.staff_id && x.valid_from === fri && !x.one_day && x.shift !== c.to_shift)) {
+            const orig = ROSTER.find((x) => x.staff_id === c.staff_id && x.shift === back.shift && x.role === back.role && (x.weekday ?? null) === (back.weekday ?? null) && x.valid_to === add(sun, -1));
+            const r = orig
+              ? (await api.from("opd_team_roster").update({ valid_to: back.valid_to }).eq("id", orig.id), await api.from("opd_team_roster").delete().eq("id", back.id))
+              : await api.from("opd_team_roster").update({ valid_from: sun }).eq("id", back.id);
+            if (r.error) return r.error;
+          }
+          await reloadRoster();
+          return null;
+        }
         function coverSections() {
           const rows = coverFiltered();
           const byStaff = {};
