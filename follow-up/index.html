@@ -147,10 +147,10 @@
           const held = c.claimer && Date.now() - Date.parse(c.claimed_at) < 18e5;
           if (!c.mine) { if (!held) { const r = node("div", null, "acts"); r.append(btn("استلمها", () => go("claim"))); a.append(r); } return; }
           const n = node("textarea"); n.maxLength = 500; n.setAttribute("aria-label", "ملاحظة");
-          n.placeholder = { triage: "إذا الموعد موجود اكتب تاريخه ووقته", decide: "العيادة المحوّل لها أو السبب أو متى يُحجز", book: "تاريخ الموعد ووقته" }[c.state];
+          n.placeholder = { triage: D.me.decide ? "العيادة المحوّل لها أو السبب، أو تاريخ الموعد إذا كان موجوداً" : "إذا الموعد موجود اكتب تاريخه ووقته", decide: "العيادة المحوّل لها أو السبب أو متى يُحجز", book: "تاريخ الموعد ووقته" }[c.state];
           const r = node("div", null, "acts");
-          if (c.state === "triage") r.append(btn("البيانات صحيحة، للمشرف الفني", () => go("to_doctor", n.value)), btn("الموعد موجود", () => go("found", n.value), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
-          if (c.state === "decide") Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => go("decide", n.value, k), i ? "alt" : "")));
+          if (c.state === "triage") r.append(...(D.me.decide ? [] : [btn("البيانات صحيحة، للمشرف الفني", () => go("to_doctor", n.value))]), btn("الموعد موجود", () => go("found", n.value), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
+          if (c.state === "decide" || (c.state === "triage" && D.me.decide)) Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => go("decide", n.value, k), i ? "alt" : "")));
           if (c.state === "book") r.append(btn("تم الحجز", () => go("booked", n.value)));
           if (c.state !== "triage") r.append(btn("إرجاع للمرحلة السابقة", () => go("back", n.value), "alt"));
           r.append(btn("اتركها لغيري", () => go("release"), "alt"));
@@ -201,7 +201,7 @@
         }
         function how() {
           const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "كيف تمشي الحالة"), o);
-          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد.", "موظف كير لينك (صلاحية الخدمات الإلكترونية) يستلمها ويتأكد: البيانات صحيحة؟ الموعد موجود أصلاً؟ مكررة؟", decider() + " يفتح الملف ويقرر: يُحجز، يُحوّل، يراجع الطبيب، أو ما يحتاج.", "موظف الخدمات الإلكترونية يحجز ويكتب تاريخ الموعد، ثم يضغط «إرسال النتيجة» ويبلّغ المريض بالواتساب.", "اللي ينتظر إجراءك يطلع لك رقمه على البطاقة في الرئيسية.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا.", "إذا ما انحلت خلال " + D.settings.step_hours + " ساعة: " + (who("cl_supervisor") || "مشرف كير لينك") + "، وبعد مثلها: " + (who("manager") || "نائب مدير العيادات") + "، وبعد مثلها: المدير. الجمعة والسبت ما تُحسب."].forEach((t) => o.append(node("li", t)));
+          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد.", "موظف كير لينك (صلاحية الخدمات الإلكترونية) يستلمها ويتأكد: البيانات صحيحة؟ الموعد موجود أصلاً؟ مكررة؟", decider() + " يفتح الملف ويقرر: يُحجز، يُحوّل، يراجع الطبيب، أو ما يحتاج.", "موظف الخدمات الإلكترونية يحجز ويكتب تاريخ الموعد، ثم يضغط «إرسال النتيجة» ويبلّغ المريض بالواتساب.", "أول ما يوصل الطلب يتنبه المشرف الفني ومشرف/ة كير لينك مع بعض، والمشرف الفني يقدر يقرر مباشرة. وبعد القرار يتنبه موظفو الحجز.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا.", "إذا ما انحلت خلال " + D.settings.step_hours + " ساعة: " + (who("cl_supervisor") || "مشرف كير لينك") + "، وبعد مثلها: " + (who("manager") || "نائب مدير العيادات") + "، وبعد مثلها: المدير. الجمعة والسبت ما تُحسب."].forEach((t) => o.append(node("li", t)));
           return c;
         }
         function draw() {
@@ -217,7 +217,7 @@
           $("view").replaceChildren(...v);
         }
         async function refresh() { const { data, error } = await api.rpc("opd_fu_list"); if (error) return msg("تعذر تحميل الحالات: " + error.message); D = data;
-          const a = (await api.rpc("opd_fu_alerts")).data || {}, p = [["triage", "للفرز"], ["decide", "تنتظر قرارك"], ["book", "للحجز"], ["late", "متأخرة عندك"]].filter(([k]) => a[k]).map(([k, t]) => a[k] + " " + t);
+          const a = (await api.rpc("opd_fu_alerts")).data || {}, p = [["triage", "طلبات جديدة"], ["decide", "تنتظر قرارك"], ["book", "للحجز"], ["late", "متأخرة عندك"]].filter(([k]) => a[k]).map(([k, t]) => a[k] + " " + t);
           hide("alert", p.length > 0); $("alert").textContent = p.join(" · "); document.title = (a.n ? "(" + a.n + ") " : "") + TITLE;
           if (start) { start = false; tab = a.decide ? "decide" : a.triage ? "triage" : a.book ? "book" : a.late ? "late" : tab; } }
         /* تحديث كل دقيقتين إذا الموظف ما يكتب */
