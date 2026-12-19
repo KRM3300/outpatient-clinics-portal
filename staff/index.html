@@ -98,6 +98,22 @@
       .ed-move select, .ed-move input { margin: 0; }
       .until { display: inline-flex; gap: 6px; align-items: center; flex-wrap: wrap; }
       .until input { width: auto !important; }
+      /* تغطية المسائي */
+      .cv-next { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; padding: 12px 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-lg); background: var(--surface-alt); margin: 10px 0; }
+      .cv-next strong { font-size: 20px; }
+      .cv-list { list-style: none; padding: 0; margin: 8px 0 0; }
+      .cv-list li { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 14.5px; }
+      .cv-list li .nm { flex: 1 1 180px; font-weight: 600; }
+      .cv-list li .nm small { font-weight: 400; color: var(--ink-soft); margin-inline-start: 6px; }
+      .cv-list li .ct { color: var(--ink-soft); font-size: 13.5px; }
+      .cv-list li button { min-height: 40px; padding: 4px 12px; font-size: 14px; }
+      .cv-out { display: flex; gap: 14px; flex: 1 1 100%; flex-wrap: wrap; font-size: 15px; }
+      .cv-out label { display: flex; gap: 6px; align-items: center; margin: 0; min-height: 40px; }
+      .cv-out input { width: auto; min-height: 0; flex: 0 0 auto; }
+      .cv-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0; }
+      .cv-bar select, .cv-bar input { width: auto; margin: 0; min-height: 40px; }
+      .cv-bar button { min-height: 40px; }
+      @media (max-width: 520px) { #cvWho, #cvTo { flex-basis: 100%; } }
     </style>
   </head>
   <body>
@@ -146,6 +162,7 @@
             <button type="button" class="alt" data-tab="req">طلبات الإجازة <span id="pendingCount"></span></button>
             <button type="button" class="alt" data-tab="week">الجدول الشهري</button>
             <button type="button" class="alt" data-tab="staff">الموظفون والإحصاء</button>
+            <button type="button" class="alt" data-tab="cover">تغطية المسائي</button>
           </nav>
         </div>
 
@@ -211,6 +228,37 @@
             <button type="button" id="addStaff">إضافة موظف</button>
           </div>
         </section>
+
+        <section class="card hidden" id="tab-cover">
+          <div class="toolbar">
+            <h2 style="margin: 0">تغطية الفترة المسائية بالدور</h2>
+            <label class="muted" style="display: flex; gap: 6px; align-items: center; margin: 0">اليوم <input type="date" id="cvDate" dir="ltr" style="width: auto; margin: 0" /></label>
+          </div>
+          <p class="muted">الدور على موظفي الشفت الأول في الجدول لهذا اليوم، واللي عنده إجازة معتمدة ما يدخل. الترتيب: الأقل سحباً واعتذاراً، وإذا تساووا الأطول من آخر مرة. الاعتذار يأخذ دوره.</p>
+          <div id="cvNext"></div>
+          <form class="addrow" id="cvForm" novalidate>
+            <span class="addlbl">تسجيل سحب لهذا اليوم</span>
+            <select id="cvWho" aria-label="الموظف"></select>
+            <select id="cvTo" aria-label="الفترة"><option value="B">للشفت الثاني (11:30 ص – 7:30 م)</option><option value="C">للشفت الثالث (3:30 م – 11:30 م)</option></select>
+            <input id="cvHours" type="number" inputmode="decimal" min="0.5" max="12" step="0.5" placeholder="عدد الساعات (اختياري)" aria-label="عدد الساعات" />
+            <div class="cv-out" role="radiogroup" aria-label="النتيجة">
+              <label><input type="radio" name="cvOut" value="pulled" checked /> سُحب</label>
+              <label><input type="radio" name="cvOut" value="excused" /> اعتذر (ينتقل الدور للي بعده)</label>
+            </div>
+            <input id="cvNote" maxlength="300" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة" />
+            <button type="submit" id="cvSave">حفظ</button>
+          </form>
+          <h3 style="margin: 18px 0 4px">ترتيب الدور</h3>
+          <ul class="cv-list" id="cvRank"></ul>
+          <h3 style="margin: 18px 0 4px">السجل</h3>
+          <div class="cv-bar">
+            <select id="cvMonth" aria-label="الشهر"></select>
+            <select id="cvStaff" aria-label="الموظف"></select>
+            <button type="button" class="alt" id="cvPdf">تحميل PDF</button>
+            <button type="button" class="alt" id="cvXls">تحميل Excel</button>
+          </div>
+          <ul class="cv-list" id="cvLog"></ul>
+        </section>
       </div>
     </main>
 
@@ -263,6 +311,8 @@
           STAFF = [],
           LEAVES = [],
           ROSTER = [],
+          COVER = [],
+          coverDay = null,
           tab = "req",
           week = sundayOf(today()),
           year = today().slice(0, 4);
@@ -306,12 +356,14 @@
           await refresh();
         }
         async function refresh() {
-          const [s, l, ro] = await Promise.all([
+          const [s, l, ro, cv] = await Promise.all([
             api.from("opd_team").select("id,name,employee_no,active,user_id,auto_created").order("name"),
             api.from("opd_team_leaves").select("*").order("start_date", { ascending: false }).limit(3000),
             api.from("opd_team_roster").select("*").order("sort").limit(5000),
+            api.from("opd_team_cover").select("*").order("cover_date", { ascending: false }).order("created_at", { ascending: false }).limit(5000),
           ]);
           if (s.error || l.error || ro.error) return err(s.error || l.error || ro.error);
+          COVER = cv.error ? [] : cv.data;
           STAFF = s.data;
           LEAVES = l.data;
           ROSTER = ro.data;
@@ -324,13 +376,14 @@
             if (b.dataset.tab === tab) b.setAttribute("aria-current", "page");
             else b.removeAttribute("aria-current");
           }
-          for (const t of ["req", "week", "staff"]) hide("tab-" + t, t === tab);
+          for (const t of ["req", "week", "staff", "cover"]) hide("tab-" + t, t === tab);
           if (tab === "req") {
             fillAdmWho();
             await drawRequests();
           }
           if (tab === "week") await drawWeek();
           if (tab === "staff") drawStaff();
+          if (tab === "cover") drawCover();
         }
         for (const b of document.querySelectorAll("[data-tab]"))
           b.onclick = () => {
@@ -787,12 +840,166 @@
           await refresh();
         };
 
+        /* ===== تغطية المسائي بالدور ===== */
+        const OUT = { pulled: "سُحب", excused: "اعتذر" };
+        const onLeave = (id, d) => LEAVES.some((l) => l.staff_id === id && l.status === "approved" && l.start_date <= d && l.end_date >= d);
+        function coverStats(id) {
+          const mine = COVER.filter((c) => c.staff_id === id);
+          const pulled = mine.filter((c) => c.outcome === "pulled").length;
+          return { pulled, excused: mine.length - pulled, turns: mine.length, last: mine.reduce((a, c) => (c.cover_date > a ? c.cover_date : a), "") };
+        }
+        /* المرشحون: الشفت الأول في الجدول لهذا اليوم بدون إجازة معتمدة. إذا ما فيه جدول لليوم: كل الموظفين النشطين */
+        function coverRank(d) {
+          const ids = [...new Set(ROSTER.filter((r) => r.shift === "A" && r.staff_id && applies(r, d)).map((r) => r.staff_id))];
+          const fromRoster = ids.length > 0;
+          const pool = (fromRoster ? ids : STAFF.filter((x) => x.active !== false).map((x) => x.id)).filter((id) => STAFF.some((x) => x.id === id && x.active !== false));
+          const leave = pool.filter((id) => onLeave(id, d));
+          const list = pool.filter((id) => !onLeave(id, d)).map((id) => ({ id, name: staffName(id), ...coverStats(id) }));
+          list.sort((a, b) => a.turns - b.turns || (a.last || "").localeCompare(b.last || "") || a.name.localeCompare(b.name, "ar"));
+          return { list, leave, fromRoster };
+        }
+        /* الجمعة والسبت: يفتح على الأحد الجاي */
+        const workDay = (d) => { const w = D(d).getDay(); return w === 5 ? add(d, 2) : w === 6 ? add(d, 1) : d; };
+        function drawCover() {
+          if (!coverDay) coverDay = workDay(today());
+          $("cvDate").value = coverDay;
+          const { list, leave, fromRoster } = coverRank(coverDay);
+          const nx = $("cvNext");
+          nx.replaceChildren();
+          const box = el("div", null, "cv-next");
+          if (list.length) {
+            box.append(el("span", "الدور الجاي على:"), el("strong", list[0].name), el("span", list[0].last ? "آخر مرة " + dmy(list[0].last) : "ما سُحب قبل", "muted"));
+          } else box.append(el("span", "ما فيه موظفين متاحين لهذا اليوم."));
+          nx.append(box);
+          if (!fromRoster) nx.append(el("p", "ما فيه شفت أول في الجدول لهذا اليوم، فالقائمة فيها كل الموظفين النشطين.", "pill warn"));
+          if (leave.length) nx.append(el("p", "بإجازة اليوم (خارج الدور): " + leave.map(staffName).join("، "), "muted"));
+          /* اختيار الموظف: اللي عليه الدور أول */
+          const who = $("cvWho"), keep = who.value;
+          who.replaceChildren(...list.map((x, i) => new Option(x.name + (i === 0 ? " (عليه الدور)" : ""), x.id)));
+          if (keep && list.some((x) => x.id === keep)) who.value = keep;
+          $("cvSave").disabled = !list.length;
+          const rk = $("cvRank");
+          rk.replaceChildren();
+          list.forEach((x, i) => {
+            const li = el("li");
+            const nm = el("span", i + 1 + ". " + x.name, "nm");
+            if (i === 0) nm.append(" ", el("span", "عليه الدور", "pill ok"));
+            li.append(nm, el("span", "سُحب " + x.pulled + " · اعتذر " + x.excused, "ct"), el("span", x.last ? "آخر مرة " + dmy(x.last) : "ما سُحب قبل", "ct"));
+            rk.append(li);
+          });
+          if (!list.length) rk.append(el("li", "لا يوجد", "muted"));
+          drawCoverLog();
+        }
+        function coverFiltered() {
+          const m = $("cvMonth").value, st = $("cvStaff").value;
+          return COVER.filter((c) => (!m || c.cover_date.slice(0, 7) === m) && (!st || c.staff_id === st));
+        }
+        function drawCoverLog() {
+          const months = [...new Set([today().slice(0, 7), ...COVER.map((c) => c.cover_date.slice(0, 7))])].sort().reverse();
+          const ms = $("cvMonth"), mv = ms.value || today().slice(0, 7);
+          ms.replaceChildren(new Option("كل الأشهر", ""), ...months.map((m) => new Option(+m.slice(5) + "/" + m.slice(0, 4), m)));
+          ms.value = months.includes(mv) || mv === "" ? mv : today().slice(0, 7);
+          const ss = $("cvStaff"), sv = ss.value;
+          const ids = [...new Set(COVER.map((c) => c.staff_id))].sort((a, b) => staffName(a).localeCompare(staffName(b), "ar"));
+          ss.replaceChildren(new Option("كل الموظفين", ""), ...ids.map((id) => new Option(staffName(id), id)));
+          ss.value = ids.includes(sv) ? sv : "";
+          const rows = coverFiltered(), lg = $("cvLog");
+          lg.replaceChildren();
+          if (!rows.length) return lg.append(el("li", "لا يوجد تسجيل في هذه الفترة.", "muted"));
+          for (const c of rows) {
+            const li = el("li");
+            li.append(
+              el("span", dmy(c.cover_date) + " · " + DAYS[D(c.cover_date).getDay()], "ct"),
+              el("span", staffName(c.staff_id), "nm"),
+              el("span", OUT[c.outcome], "pill " + (c.outcome === "pulled" ? "ok" : "warn")),
+              el("span", "للشفت " + SHIFT_NAME[c.to_shift] + (c.hours ? " · " + +c.hours + " ساعة" : ""), "ct"),
+            );
+            if (c.note) li.append(el("span", c.note, "ct"));
+            const del = el("button", "حذف", "alt");
+            del.type = "button";
+            del.onclick = async () => {
+              if (del.dataset.sure !== "1") {
+                del.dataset.sure = "1";
+                del.textContent = "تأكيد الحذف";
+                setTimeout(() => { del.dataset.sure = ""; del.textContent = "حذف"; }, 4000);
+                return;
+              }
+              del.disabled = true;
+              const r = await api.from("opd_team_cover").delete().eq("id", c.id);
+              if (r.error) { del.disabled = false; return err(r.error); }
+              COVER = COVER.filter((x) => x.id !== c.id);
+              msg("تم حذف التسجيل.");
+              drawCover();
+            };
+            li.append(del);
+            lg.append(li);
+          }
+        }
+        $("cvDate").onchange = () => { coverDay = $("cvDate").value || workDay(today()); msg(""); drawCover(); };
+        $("cvMonth").onchange = drawCoverLog;
+        $("cvStaff").onchange = drawCoverLog;
+        $("cvForm").onsubmit = async (e) => {
+          e.preventDefault();
+          const staff_id = $("cvWho").value;
+          if (!staff_id) return msg("اختر الموظف.");
+          const h = $("cvHours").value.trim();
+          if (h && !(+h > 0 && +h <= 12)) return msg("عدد الساعات بين نصف ساعة و12 ساعة.");
+          const row = {
+            staff_id,
+            cover_date: coverDay,
+            to_shift: $("cvTo").value,
+            hours: h ? +h : null,
+            outcome: document.querySelector('input[name="cvOut"]:checked').value,
+            note: $("cvNote").value.trim() || null,
+          };
+          $("cvSave").disabled = true;
+          const r = await api.from("opd_team_cover").insert(row).select().single();
+          $("cvSave").disabled = false;
+          if (r.error) return err(r.error);
+          COVER = [r.data, ...COVER];
+          $("cvHours").value = "";
+          $("cvNote").value = "";
+          $("cvWho").value = "";
+          document.querySelector('input[name="cvOut"][value="pulled"]').checked = true;
+          msg("تم التسجيل: " + staffName(staff_id) + " (" + OUT[row.outcome] + ").");
+          drawCover();
+        };
+        function coverSections() {
+          const rows = coverFiltered();
+          const byStaff = {};
+          rows.forEach((c) => { const k = staffName(c.staff_id); byStaff[k] = byStaff[k] || [0, 0, 0]; byStaff[k][c.outcome === "pulled" ? 0 : 1]++; byStaff[k][2] += +c.hours || 0; });
+          return [
+            { title: "حسب الموظف", headers: ["الموظف", "سُحب", "اعتذر", "الساعات"], rows: Object.entries(byStaff).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v[0], v[1], v[2]]) },
+            { title: "السجل", headers: ["التاريخ", "الموظف", "النتيجة", "الفترة", "الساعات", "ملاحظة"], rows: rows.map((c) => [dmy(c.cover_date), staffName(c.staff_id), OUT[c.outcome], "الشفت " + SHIFT_NAME[c.to_shift], c.hours ? +c.hours : "", c.note || ""]) },
+          ];
+        }
+        const coverPeriod = () => ($("cvMonth").value ? "شهر " + $("cvMonth").selectedOptions[0].textContent : "كل الفترات") + ($("cvStaff").value ? " · " + staffName($("cvStaff").value) : "");
+        $("cvPdf").onclick = async () => {
+          const rows = coverFiltered();
+          if (!rows.length) return msg("ما فيه تسجيل في هذه الفترة.");
+          $("cvPdf").disabled = true; msg("جاري تجهيز PDF…");
+          try {
+            const p = rows.filter((c) => c.outcome === "pulled").length;
+            await window.OPDExport.downloadPDF("تغطية الفترة المسائية", coverSections(), coverPeriod(), {
+              kpis: [{ label: "مرات السحب", value: p }, { label: "الاعتذارات", value: rows.length - p }, { label: "الموظفون", value: new Set(rows.map((c) => c.staff_id)).size }],
+              required: (() => { const n = coverRank(coverDay).list[0]; return n ? "الدور الجاي على " + n.name + " (" + dmy(coverDay) + ")." : "لا يوجد موظف متاح في اليوم المحدد."; })(),
+            });
+            msg("تم تجهيز PDF.");
+          } catch (e2) { err(e2); }
+          $("cvPdf").disabled = false;
+        };
+        $("cvXls").onclick = async () => {
+          if (!coverFiltered().length) return msg("ما فيه تسجيل في هذه الفترة.");
+          try { await window.OPDExport.downloadExcel("تغطية الفترة المسائية", coverSections(), coverPeriod()); msg("تم تجهيز Excel."); } catch (e2) { err(e2); }
+        };
+
         load();
         api.auth.onAuthStateChange((event) => {
           if (event === "SIGNED_IN" || event === "SIGNED_OUT") setTimeout(load, 0);
         });
       })();
     </script>
+      <script src="../assets/opd-aggregate-export.js?v=4"></script>
       <script src="../assets/nav-back.js?v=3"></script>
   </body>
 </html>
