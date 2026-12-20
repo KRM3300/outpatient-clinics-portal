@@ -148,9 +148,10 @@
         /* نفس قواعد الشيت */
         const GREEN_H = 8, RED_H = 24, HIDE_H = 24;
         /* [2026-12-20] خدمتان تصلان داخل تبويبات قائمة وتُعرضان كتبويب مستقل: تعرفهما المنصة من بداية ملاحظات المراجع */
-        const RES_TAB = "إعادة جدولة الموعد", MOB_TAB = "تحديث رقم الجوال";
-        const RES_PREFIX = "إعادة جدولة بعد تعطل النظام", MOB_PREFIX = "طلب تحديث رقم الجوال إلى";
-        const VIRTUAL = { [RES_TAB]: ["تجديد الموعد", RES_PREFIX], [MOB_TAB]: ["الاستعلام عن موعد", MOB_PREFIX] };
+        /* «إعادة جدولة تعطل النظام» تبويب مستقل في الشيت بأعمدة التجديد (حجز موعد بديل قريب، منفصل عن التجديد) */
+        const OUT_SHEET = "إعادة جدولة تعطل النظام", RES_PREFIX = "إعادة جدولة بعد تعطل النظام";
+        const MOB_TAB = "تحديث رقم الجوال", MOB_PREFIX = "طلب تحديث رقم الجوال إلى";
+        const VIRTUAL = { [MOB_TAB]: ["الاستعلام عن موعد", MOB_PREFIX] };
         const MOB_NOTES = ["تم تحديث رقم جوالكم في الملف الطبي إلى الرقم الجديد", "تعذر تحديث رقم الجوال إلكترونياً، نأمل مراجعة استقبال العيادات الخارجية مع الهوية الوطنية"];
         const realSheet = (s) => (VIRTUAL[s] ? VIRTUAL[s][0] : s);
         const newMobileOf = (r) => (String(r.notes || "").match(/^طلب تحديث رقم الجوال إلى\s*(05\d{8})/) || [])[1] || "";
@@ -164,8 +165,8 @@
           }
           return d;
         }
-        const SERVICES = ["تجديد الموعد", RES_TAB, "تعديل الموعد", "إلغاء الموعد", "الاستعلام عن موعد", MOB_TAB, "إثبات المراجعة"];
-        const MSG_SOURCES = ["تجديد الموعد", "تعديل الموعد", "الاستعلام عن موعد", "إثبات المراجعة"];
+        const SERVICES = ["تجديد الموعد", OUT_SHEET, "تعديل الموعد", "إلغاء الموعد", "الاستعلام عن موعد", MOB_TAB, "إثبات المراجعة"];
+        const MSG_SOURCES = ["تجديد الموعد", OUT_SHEET, "تعديل الموعد", "الاستعلام عن موعد", "إثبات المراجعة"];
         const TABS = [["alerts", "التنبيهات"], ...SERVICES.map((s) => [s, s]), ["messages", "سجل الرسائل"], ["search", "بحث"], ["stats", "الإحصائية والمؤشرات"]];
         const hoursSince = (iso) => { const t = new Date(iso).getTime(); return isNaN(t) ? 0 : (Date.now() - t) / 36e5; };
         const fmt = (iso) => {
@@ -179,12 +180,13 @@
           if (/^\d{4}-\d{2}-\d{2}T/.test(String(v))) return new Date(v).toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh" });
           return String(v);
         };
-        const isPending = (sheet, st, nt) => (sheet = realSheet(sheet), st === "") || ((sheet === "تجديد الموعد" || sheet === "تعديل الموعد") && st === "لم يتم" && !String(nt || "").trim());
+        const isPending = (sheet, st, nt) => (sheet = realSheet(sheet), st === "") || ((sheet === "تجديد الموعد" || sheet === OUT_SHEET || sheet === "تعديل الموعد") && st === "لم يتم" && !String(nt || "").trim());
         /* يطابق buildWaMessage_ في السكربت */
         function waText(service, clinic, note) {
           const s = String(service || "");
           let svc = "موعد";
-          if (s.includes("تجديد")) svc = "تجديد موعد";
+          if (s.includes("تعطل")) svc = "إعادة جدولة الموعد";
+          else if (s.includes("تجديد")) svc = "تجديد موعد";
           else if (s.includes("تعديل")) svc = "تعديل موعد";
           else if (s.includes("إلغاء")) svc = "إلغاء موعد";
           else if (s.includes("استعلام")) svc = /رقم الجوال|رقم جوالكم/.test(String(note || "")) ? "تحديث رقم الجوال" : "الاستعلام عن موعد";
@@ -707,16 +709,16 @@
           // «موعد ملغي بالغلط» يصل مع طلبات التجديد، وتعرفه المنصة من بداية الملاحظات
           const DEL = "موعد ملغي بالغلط", wasDeleted = sheet === "تجديد الموعد" && String(r.notes || "").trim().startsWith(DEL);
           if (wasDeleted) head.append(node("span", DEL, "badge danger"));
-          if (vtab) head.append(node("span", vtab === RES_TAB ? "بعد تعطل النظام" : "تحديث رقم الجوال", "badge warn"));
+          if (vtab) head.append(node("span", "تحديث رقم الجوال", "badge warn"));
           it.append(head);
           if (r.status === "" && window.OPDClaim && OPDClaim.on) it.append(OPDClaim.el("es", sheet + "#" + String(r.raw || "r" + r.row)));
           if (vtab === MOB_TAB) {
             // تحديث رقم الجوال: الرد يصل للرقم الحالي عبر سجل الرسائل، وزر يرسل نفس الرد للرقم الجديد
             const extra = String(r.notes || "").trim().replace(/^طلب تحديث رقم الجوال إلى\s*05\d{8}\s*[—-]?\s*/, "");
             it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الرقم الحالي", r.mobile], ["الرقم الجديد", newMobileOf(r)], ["ملاحظات المريض", extra]]));
-          } else if (vtab === RES_TAB) {
-            it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الجوال", r.mobile], ["العيادة", r.clinic], ["الفترة", r.period], ["الطبيب", r.doctor]]));
-            it.append(meta([["نوع الطلب", "إعادة جدولة بعد تعطل النظام"], ["ملاحظات المريض", String(r.notes || "").trim().slice(RES_PREFIX.length).replace(/^[\s-]+/, "")]]));
+          } else if (sheet === OUT_SHEET) {
+            it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الجوال", r.mobile], ["العيادة", r.clinic], ["الفترة", r.period]]));
+            it.append(meta([["نوع الطلب", "موعد بديل قريب بعد تعطل النظام"], ["ملاحظات المريض", String(r.notes || "").trim().slice(RES_PREFIX.length).replace(/^[\s-]+/, "")]]));
           } else if (sheet === "إثبات المراجعة") {
             // إثبات المراجعة: «تم» نهائية بدون رسالة (يصل المراجع إشعار نصي ويظهر في صحتي)، و«لم يتم» + ملاحظة ← سجل الرسائل
             it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الجوال", r.mobile], ["العيادة", r.clinic], ["الطبيب", r.doctor]]));
@@ -737,7 +739,7 @@
           st.append(new Option("الحالة", ""), ...data.statuses.map((x) => new Option(x, x)));
           st.value = r.status;
           const nt = vtab === MOB_TAB ? mobNoteField(r.staffNote || "") : noteField(sheet, r.staffNote || "");
-          const convertible = ["تجديد الموعد", "تعديل الموعد"].includes(sheet);
+          const convertible = ["تجديد الموعد", OUT_SHEET, "تعديل الموعد"].includes(sheet);
           const conv = convertible ? existingAppointmentConversion(r.clinic) : null;
           const sv = node("button", "حفظ"); sv.type = "button";
           st.oninput = () => (dirty = true);
