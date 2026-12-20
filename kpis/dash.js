@@ -1,3 +1,16 @@
+    if (ind === "noshow") {
+      let at = 0, ns = 0, sat = 0, sns = 0;
+      const rates = [];
+      for (const p of pts) { const d = dayNoshow(p.m); at += d.at; ns += d.ns; sat += d.sat; sns += d.sns; rates.push({ d: p.d, r: d.at + d.ns ? (d.ns / (d.at + d.ns)) * 100 : null }); }
+      // بدون تسجيل وصول: من اليوم إذا موجود، وإلا من metrics.nocheckin للتقرير اللي يغطي الأيام
+      let nc = sum("nocheckin");
+      if (nc == null) {
+        const reps = new Set(pts.map((p) => p.m._rep).filter(Boolean));
+        for (const r of reps) { const v = ((r.summary || {}).metrics || {}).nocheckin; if (v != null) nc = (nc || 0) + num(v); }
+      }
+      const cen = pts.length > 1 ? noshowCentral(rates) : null;
+      return { noshow_rate: at + ns ? Math.round((ns / (at + ns)) * 1000) / 10 : null, noshow: ns, attended: at, appointments: sum("appointments"), cancelled: sum("cancelled"), nocheckin: nc, central: cen ? cen.val : null, central_note: cen ? cen.note : "", support_at: sat, support_ns: sns };
+    }
 /* لوحة اتجاه المؤشرات — تقرأ أرقام التقارير المحفوظة في المنصة وتجمعها لأي فترة يختارها المستخدم.
    لا تحتوي بيانات مرضى: أرقام مجمّعة فقط. */
 (() => {
@@ -97,9 +110,10 @@
     noshow: {
       label: "عدم الحضور (موعد)",
       metrics: [
-        { k: "noshow_rate", l: "نسبة عدم الحضور (لم يحضر ÷ حضر ولم يحضر)", pct: true, good: -1 },
-        { k: "noshow", l: "لم يحضر", good: -1 },
-        { k: "attended", l: "حضر", good: 1 },
+        { k: "noshow_rate", l: "نسبة عدم الحضور (لم يحضر ÷ حضر ولم يحضر، بدون الأقسام المساندة)", pct: true, good: -1 },
+        { k: "central", l: "نسبة عدم الحضور اليومية (متوسط أو وسيط)", pct: true, good: -1, last: true, nocmp: true },
+        { k: "noshow", l: "لم يحضر (بدون المساندة)", good: -1 },
+        { k: "attended", l: "حضر (بدون المساندة)", good: 1 },
         { k: "appointments", l: "إجمالي المواعيد (بدون الملغاة)", good: 0 },
         { k: "cancelled", l: "الملغاة", good: -1 },
       ],
@@ -288,6 +302,30 @@
     const reps = ROWS.filter((r) => r.report_type === "appointments_daily").sort((a, b) => (a.created_at < b.created_at ? -1 : 1));
     for (const r of reps) for (const x of (r.summary || {}).days || []) pick[x.d] = { ...x, _rep: r };
     return pick;
+  }
+  /* الأقسام المساندة: تبقى في إجمالي المواعيد ولا تدخل في نسبة عدم الحضور (قرار 20-12-2026) */
+  const SUPPORT_RE = /سحب الدم|التبرع بالدم|اشعة|الاشعة|الأشعة|تصوير|الماموجرام|الرعاية الصحية المنزلية|الرعاية المنزلية|^التخدير$|حديثي الولادة|تصريح حمل السلاح|اللياقة المهنية|العمالة الوافدة|فحص الوظائف/;
+  const isSupport = (n) => SUPPORT_RE.test(String(n || "").trim());
+  const isTriage = (n) => /فرز/.test(String(n || ""));
+  // حضر/لم يحضر ليوم بعد استثناء المساندة (إن توفرت الأقسام، وإلا الأرقام الكلية)
+  function dayNoshow(m) {
+    if (Array.isArray(m.depts) && m.depts.length) {
+      let at = 0, ns = 0, sat = 0, sns = 0;
+      for (const x of m.depts) { if (isSupport(x[0])) { sat += x[1] || 0; sns += x[2] || 0; } else { at += x[1] || 0; ns += x[2] || 0; } }
+      return { at, ns, sat, sns };
+    }
+    return { at: m.attended || 0, ns: m.noshow || 0, sat: 0, sns: 0 };
+  }
+  // متوسط يومي، أو وسيط إذا فيه يوم شاذ (انحراف أكبر من 3 × MAD عن الوسيط، من 5 أيام فأكثر)
+  function noshowCentral(rates) {
+    const v = rates.filter((x) => x.r != null);
+    if (!v.length) return null;
+    const srt = (a) => a.slice().sort((x, y) => x - y), med = (a) => { const t = srt(a), k = t.length >> 1; return t.length % 2 ? t[k] : (t[k - 1] + t[k]) / 2; };
+    const vals = v.map((x) => x.r), mean = vals.reduce((x, y) => x + y, 0) / vals.length, md = med(vals);
+    const mad = med(vals.map((x) => Math.abs(x - md))) * 1.4826;
+    const out = vals.length >= 5 && mad > 0 ? v.filter((x) => Math.abs(x.r - md) > 3 * mad) : [];
+    const r1 = (x) => Math.round(x * 10) / 10;
+    return out.length ? { val: r1(md), note: "وسيط يومي (فيه " + out.length + " يوم شاذ)" } : { val: r1(mean), note: "متوسط يومي (بدون قيم شاذة)" };
   }
   window.OPDKpi = { roomsAt: (d) => roomsAt(d), apptsIn: (a, b) => { const p = apptDays(); let s = 0, n = 0; for (const k in p) if (k >= a && k <= b) { s += p[k].appointments || 0; n++; } return n ? s : null; } };
   const monthEnd = (mo) => { const d = D(mo + "-01"); return iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
@@ -762,7 +800,7 @@
       for (const mt of ind.metrics) {
         const v = cur[mt.k];
         if (v == null && (!prev || prev[mt.k] == null)) continue;
-        const extra = st.ind === "noshow" && mt.k === "appointments" && cur.nocheckin ? "منها " + Math.round(cur.nocheckin).toLocaleString("en-US") + " بدون تسجيل وصول" : "";
+        const extra = st.ind === "noshow" && mt.k === "appointments" && cur.nocheckin ? "منها " + Math.round(cur.nocheckin).toLocaleString("en-US") + " بدون تسجيل وصول" : st.ind === "noshow" && mt.k === "central" ? (cur.central_note || "") : st.ind === "noshow" && mt.k === "noshow_rate" && cur.support_at != null ? "الأقسام المساندة خارج النسبة: حضر " + Math.round(cur.support_at).toLocaleString("en-US") + "، لم يحضر " + Math.round(cur.support_ns).toLocaleString("en-US") : "";
         const t = makeTile(st.ind, mt, v, prev ? prev[mt.k] : null, cr, { sel: mt.k === st.metric, extra });
         t.onclick = () => { if (!mt.last) { st.metric = mt.k; render(); } };
         tiles.append(t);
@@ -1011,53 +1049,63 @@
   }
 
   /* عدم الحضور لكل تخصص ولكل طبيب */
-  function noshowBy(a, b, key) {
+  function noshowBy(a, b, key, filt) {
     const p = apptDays(), m = {};
     let have = false;
     for (let d = a; d <= b; d = add(d, 1)) {
       if (!p[d]) continue;
       for (const x of p[d][key] || []) {
-        have = true;
         const doc = key === "docs";
         const [name, dept, at, ns, ot] = doc ? x : [x[0], "", x[1], x[2], x[3]];
+        if (filt && !filt(name)) continue;
+        have = true;
         const o = (m[name] ??= { name, dept, at: 0, ns: 0, tot: 0 });
         o.at += at || 0; o.ns += ns || 0; o.tot += (at || 0) + (ns || 0) + (ot || 0);
         if (dept) o.dept = dept;
       }
     }
-    return have ? Object.values(m).map((o) => ({ ...o, r: o.at + o.ns ? (o.ns / (o.at + o.ns)) * 100 : null })) : null;
+    return have ? Object.values(m).map((o) => ({ ...o, sup: isSupport(key === "docs" ? o.dept : key === "clinics" ? o.name : o.name), r: o.at + o.ns ? (o.ns / (o.at + o.ns)) * 100 : null })) : null;
   }
+  const hasClinics = (a, b) => { const p = apptDays(); for (let d = a; d <= b; d = add(d, 1)) if (p[d] && Array.isArray(p[d].clinics) && p[d].clinics.length) return true; return false; };
   function drawNoshow(cr) {
     const sec = $("d-rank-sec"), box = $("d-rank");
     sec.hidden = false;
     $("d-rank-title").textContent = "عدم الحضور لكل تخصص ولكل طبيب";
     box.replaceChildren();
     const mt = { pct: true, good: -1 };
-    const table = (title, key, isDoc) => {
-      const cur = noshowBy(st.from, st.to, key);
+    const table = (title, key, isDoc, filt) => {
+      const cur = noshowBy(st.from, st.to, key, filt);
       const wrap = node("div", undefined, "rank");
       wrap.append(node("h3", title));
       if (!cur) { wrap.append(node("p", isDoc ? "أسماء الأطباء غير متوفرة في ملف موعد لهذه الفترة." : "لا توجد بيانات لهذه الفترة.", "empty")); return wrap; }
-      const prev = cr ? Object.fromEntries((noshowBy(cr[0], cr[1], key) || []).map((x) => [x.name, x.r])) : {};
+      const prev = cr ? Object.fromEntries((noshowBy(cr[0], cr[1], key, filt) || []).map((x) => [x.name, x.r])) : {};
       const t = node("table"), hr = node("tr");
       for (const h of (isDoc ? ["الطبيب", "التخصص"] : ["التخصص"]).concat(["المواعيد", "حضر", "لم يحضر", "النسبة"], cr ? ["التغيّر"] : [])) hr.append(node("th", h));
       t.append(hr);
-      const rated = cur.filter((x) => x.r != null).sort((p, q) => q.r - p.r || q.tot - p.tot);
-      const unrated = cur.filter((x) => x.r == null && x.tot > 0).sort((p, q) => q.tot - p.tot);
+      const rated = cur.filter((x) => x.r != null && !x.sup).sort((p, q) => q.r - p.r || q.tot - p.tot);
+      const unrated = cur.filter((x) => (x.r == null || x.sup) && x.tot > 0).sort((p, q) => q.tot - p.tot);
       for (const x of rated.concat(unrated)) {
         const tr = node("tr");
         tr.append(node("td", x.name, "nm"));
         if (isDoc) tr.append(node("td", x.dept || "—"));
-        tr.append(node("td", String(x.tot)), node("td", String(x.at)), node("td", String(x.ns)), node("td", show(mt, x.r)));
-        if (cr) { const dl = x.r != null && prev[x.name] != null ? delta(mt, x.r, prev[x.name]) : null; tr.append(node("td", dl ? dl.arrow + " " + dl.txt : "—", dl ? "dl " + dl.tone : "")); }
+        tr.append(node("td", String(x.tot)), node("td", String(x.at)), node("td", String(x.ns)), node("td", x.sup ? "—" : show(mt, x.r)));
+        if (cr) { const dl = x.r != null && !x.sup && prev[x.name] != null ? delta(mt, x.r, prev[x.name]) : null; tr.append(node("td", dl ? dl.arrow + " " + dl.txt : "—", dl ? "dl " + dl.tone : "")); }
         t.append(tr);
       }
+      { const base = cur.filter((x) => !x.sup), A = base.reduce((q, x) => q + x.at, 0), N = base.reduce((q, x) => q + x.ns, 0), T = base.reduce((q, x) => q + x.tot, 0), tr = node("tr", undefined, "tot");
+        tr.append(node("td", "الإجمالي بدون المساندة", "nm"));
+        if (isDoc) tr.append(node("td", "—"));
+        tr.append(node("td", String(T)), node("td", String(A)), node("td", String(N)), node("td", A + N ? show(mt, (N / (A + N)) * 100) : "—"));
+        if (cr) tr.append(node("td", "—"));
+        t.append(tr); }
       wrap.append(t);
       return wrap;
     };
+    if (hasClinics(st.from, st.to)) box.append(table("عيادات الفرز", "clinics", false, isTriage), table("العيادات التخصصية", "clinics", false, (n) => !isTriage(n) && !isSupport(n)));
+    else box.append(node("p", "فصل عيادات الفرز عن التخصصية يظهر عند وصول اسم العيادة في تقرير موعد اليومي.", "page-note"));
     box.append(table("حسب التخصص", "depts", false), table("حسب الطبيب", "docs", true));
-    box.append(node("p", "الخدمات اللي ما فيها تسجيل حضور (مثل سحب الدم والأشعة والماموجرام والإيكو والتبرع بالدم) تظهر بعددها فقط، وما تدخل في الترتيب.", "page-note"));
-    box.append(node("p", "مرتبة من الأعلى نسبة عدم حضور. النسبة = لم يحضر ÷ (حضر + لم يحضر)، والملغاة مستبعدة.", "page-note"));
+    box.append(node("p", "الأقسام المساندة (سحب الدم، التبرع بالدم، الأشعة والتصوير والماموجرام، الرعاية المنزلية، التخدير، حديثي الولادة، فحص تصريح السلاح، اللياقة المهنية، العمالة الوافدة، فحص الوظائف) تبقى في إجمالي المواعيد وتظهر بعددها فقط، ولا تدخل في النسبة ولا في الترتيب.", "page-note"));
+    box.append(node("p", "مرتبة من الأعلى نسبة عدم حضور. النسبة = لم يحضر ÷ (حضر + لم يحضر)، والملغاة والمعاد جدولتها والأقسام المساندة مستبعدة من النسبة. الإجمالي اليومي يظهر متوسطاً، ويتحول إلى وسيط إذا وُجد يوم شاذ.", "page-note"));
   }
 
   /* المساعد الذكي: الطلبات حسب النوع */
