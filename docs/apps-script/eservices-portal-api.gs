@@ -194,6 +194,8 @@ function portalRunEdit_(range, value) {
 /* قائمة «ملاحظات موظف الاستقبال» من إعدادات الشيت نفسه (التحقق من صحة البيانات) — بدون كتابة الصيغ في الكود */
 const PORTAL_APPT_PREFIX = 'موعدكم في عيادة ';
 const PORTAL_NO_APPT = 'لا يوجد موعد';
+/* [2026-12-20] ردود «تحديث رقم الجوال» (تصل كاستعلام ملاحظاته تبدأ بـ «طلب تحديث رقم الجوال إلى»)، وتنتقل لسجل الرسائل */
+const PORTAL_MOB_NOTES = ['تم تحديث رقم جوالكم في الملف الطبي إلى الرقم الجديد', 'تعذر تحديث رقم الجوال إلكترونياً، نأمل مراجعة استقبال العيادات الخارجية مع الهوية الوطنية'];
 /* صيغة الاستعلام الموحدة: «موعدكم في عيادة X يوم <الأحد..الخميس> dd/mm/yyyy الساعة h:mm ص|م» من 7:30 ص إلى 7:30 م */
 function portalApptOk_(note) {
   const m = String(note).match(/^موعدكم في عيادة (.{2,60}) يوم (الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس) (\d{2})\/(\d{2})\/(\d{4}) الساعة (\d{1,2}):(\d{2}) (ص|م)$/);
@@ -303,7 +305,7 @@ function portalUpdate_(req) {
     const isInquiry = name === OPD.SHEET_INQUIRY;
     // تجديد/تعديل الموعد: «يوجد موعد قائم» يرسل الموعد بالصيغة الموحدة مع «لم يتم» فيُقبل ويذهب لسجل الرسائل كرد استعلام
     const convertOk = (name === OPD.SHEET_RENEW || name === OPD.SHEET_MODIFY) && status === 'لم يتم' && portalApptOk_(note);
-    const apptOk = (isInquiry && (note === PORTAL_NO_APPT || portalApptOk_(note))) || convertOk;
+    const apptOk = (isInquiry && (note === PORTAL_NO_APPT || portalApptOk_(note) || PORTAL_MOB_NOTES.indexOf(note) !== -1)) || convertOk;
     const writeNote = options.length > 0 || isInquiry;
     const noteCol = sh ? findColTrim_(getHeaders_(sh), 'ملاحظات موظف الاستقبال') : 0;
     const current = noteCol && row <= sh.getLastRow() ? portalClean_(sh.getRange(row, noteCol).getValue(), 500) : '';

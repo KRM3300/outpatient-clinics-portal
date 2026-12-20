@@ -147,7 +147,24 @@
 
         /* نفس قواعد الشيت */
         const GREEN_H = 8, RED_H = 24, HIDE_H = 24;
-        const SERVICES = ["تجديد الموعد", "تعديل الموعد", "إلغاء الموعد", "الاستعلام عن موعد", "إثبات المراجعة"];
+        /* [2026-12-20] خدمتان تصلان داخل تبويبات قائمة وتُعرضان كتبويب مستقل: تعرفهما المنصة من بداية ملاحظات المراجع */
+        const RES_TAB = "إعادة جدولة الموعد", MOB_TAB = "تحديث رقم الجوال";
+        const RES_PREFIX = "إعادة جدولة بعد تعطل النظام", MOB_PREFIX = "طلب تحديث رقم الجوال إلى";
+        const VIRTUAL = { [RES_TAB]: ["تجديد الموعد", RES_PREFIX], [MOB_TAB]: ["الاستعلام عن موعد", MOB_PREFIX] };
+        const MOB_NOTES = ["تم تحديث رقم جوالكم في الملف الطبي إلى الرقم الجديد", "تعذر تحديث رقم الجوال إلكترونياً، نأمل مراجعة استقبال العيادات الخارجية مع الهوية الوطنية"];
+        const realSheet = (s) => (VIRTUAL[s] ? VIRTUAL[s][0] : s);
+        const newMobileOf = (r) => (String(r.notes || "").match(/^طلب تحديث رقم الجوال إلى\s*(05\d{8})/) || [])[1] || "";
+        /* ينقل صفوف الخدمتين من تبويب الأصل لتبويبهما (الحفظ يبقى على الشيت الأصلي) */
+        function splitVirtual(d) {
+          if (!d || !d.services) return d;
+          for (const [v, [src, pre]] of Object.entries(VIRTUAL)) {
+            const all = d.services[src] || [];
+            d.services[v] = all.filter((r) => String(r.notes || "").trim().startsWith(pre));
+            d.services[src] = all.filter((r) => !String(r.notes || "").trim().startsWith(pre));
+          }
+          return d;
+        }
+        const SERVICES = ["تجديد الموعد", RES_TAB, "تعديل الموعد", "إلغاء الموعد", "الاستعلام عن موعد", MOB_TAB, "إثبات المراجعة"];
         const MSG_SOURCES = ["تجديد الموعد", "تعديل الموعد", "الاستعلام عن موعد", "إثبات المراجعة"];
         const TABS = [["alerts", "التنبيهات"], ...SERVICES.map((s) => [s, s]), ["messages", "سجل الرسائل"], ["search", "بحث"], ["stats", "الإحصائية والمؤشرات"]];
         const hoursSince = (iso) => { const t = new Date(iso).getTime(); return isNaN(t) ? 0 : (Date.now() - t) / 36e5; };
@@ -162,7 +179,7 @@
           if (/^\d{4}-\d{2}-\d{2}T/.test(String(v))) return new Date(v).toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh" });
           return String(v);
         };
-        const isPending = (sheet, st, nt) => st === "" || ((sheet === "تجديد الموعد" || sheet === "تعديل الموعد") && st === "لم يتم" && !String(nt || "").trim());
+        const isPending = (sheet, st, nt) => (sheet = realSheet(sheet), st === "") || ((sheet === "تجديد الموعد" || sheet === "تعديل الموعد") && st === "لم يتم" && !String(nt || "").trim());
         /* يطابق buildWaMessage_ في السكربت */
         function waText(service, clinic, note) {
           const s = String(service || "");
@@ -170,7 +187,7 @@
           if (s.includes("تجديد")) svc = "تجديد موعد";
           else if (s.includes("تعديل")) svc = "تعديل موعد";
           else if (s.includes("إلغاء")) svc = "إلغاء موعد";
-          else if (s.includes("استعلام")) svc = "الاستعلام عن موعد";
+          else if (s.includes("استعلام")) svc = /رقم الجوال|رقم جوالكم/.test(String(note || "")) ? "تحديث رقم الجوال" : "الاستعلام عن موعد";
           else if (s.includes("إثبات")) svc = "إثبات مراجعة";
           let n = String(note || "").replace(/\s+/g, " ").trim();
           if (n && !/[.!؟?]$/.test(n)) n += ".";
@@ -253,7 +270,7 @@
           busy = true;
           if (loud) msg("جاري التحميل…");
           try {
-            data = await call({ action: "list" });
+            data = splitVirtual(await call({ action: "list" }));
             $("me").textContent = data.me ? "تُسجَّل الإجراءات باسم: " + data.me : "";
             $("updated").textContent = "آخر تحديث " + fmt(new Date().toISOString()).split(", ")[1];
             msg("");
@@ -623,6 +640,13 @@
           };
         }
 
+        function mobNoteField(current) {
+          const sel = node("select");
+          sel.setAttribute("aria-label", "الرد على طلب تحديث الجوال");
+          sel.append(new Option("اختر الرد", ""), ...MOB_NOTES.map((o) => new Option(o, o)));
+          sel.value = MOB_NOTES.includes(current) ? current : "";
+          return { el: sel, value: () => sel.value, error: () => "" };
+        }
         function noteField(sheet, current) {
           const opts = ((data.noteOptions && data.noteOptions[sheet]) || []).filter((o) => !isExistingAppointmentNote(o));
           const inquiry = sheet === "الاستعلام عن موعد";
@@ -672,6 +696,8 @@
         }
 
         function serviceItem(sheet, r) {
+          const vtab = VIRTUAL[sheet] ? sheet : "";
+          sheet = realSheet(sheet);
           const pend = isPending(sheet, r.status, r.staffNote), h = hoursSince(r.ts);
           const it = node("div", null, "item " + (pend ? (h > RED_H ? "age-red" : h >= GREEN_H ? "age-mid" : "age-ok") : r.status === "تم" ? "done" : "fail"));
           it.dataset.row = r.row; it.tabIndex = -1;
@@ -681,9 +707,17 @@
           // «موعد ملغي بالغلط» يصل مع طلبات التجديد، وتعرفه المنصة من بداية الملاحظات
           const DEL = "موعد ملغي بالغلط", wasDeleted = sheet === "تجديد الموعد" && String(r.notes || "").trim().startsWith(DEL);
           if (wasDeleted) head.append(node("span", DEL, "badge danger"));
+          if (vtab) head.append(node("span", vtab === RES_TAB ? "بعد تعطل النظام" : "تحديث رقم الجوال", "badge warn"));
           it.append(head);
           if (r.status === "" && window.OPDClaim && OPDClaim.on) it.append(OPDClaim.el("es", sheet + "#" + String(r.raw || "r" + r.row)));
-          if (sheet === "إثبات المراجعة") {
+          if (vtab === MOB_TAB) {
+            // تحديث رقم الجوال: الرد يصل للرقم الحالي عبر سجل الرسائل، وزر يرسل نفس الرد للرقم الجديد
+            const extra = String(r.notes || "").trim().replace(/^طلب تحديث رقم الجوال إلى\s*05\d{8}\s*[—-]?\s*/, "");
+            it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الرقم الحالي", r.mobile], ["الرقم الجديد", newMobileOf(r)], ["ملاحظات المريض", extra]]));
+          } else if (vtab === RES_TAB) {
+            it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الجوال", r.mobile], ["العيادة", r.clinic], ["الفترة", r.period], ["الطبيب", r.doctor]]));
+            it.append(meta([["نوع الطلب", "إعادة جدولة بعد تعطل النظام"], ["ملاحظات المريض", String(r.notes || "").trim().slice(RES_PREFIX.length).replace(/^[\s-]+/, "")]]));
+          } else if (sheet === "إثبات المراجعة") {
             // إثبات المراجعة: «تم» نهائية بدون رسالة (يصل المراجع إشعار نصي ويظهر في صحتي)، و«لم يتم» + ملاحظة ← سجل الرسائل
             it.append(meta([["التاريخ", fmt(r.ts)], ["الهوية", r.nid], ["الميلاد", fmtDate(r.dob)], ["الجوال", r.mobile], ["العيادة", r.clinic], ["الطبيب", r.doctor]]));
             it.append(meta([["جهة العمل", r.employer], ["تاريخ المراجعة", fmtDate(r.visitDate)], ["وقت تسجيل الوصول", r.arrival], ["وقت نهاية الموعد", r.endTime]]));
@@ -702,7 +736,7 @@
           const st = node("select");
           st.append(new Option("الحالة", ""), ...data.statuses.map((x) => new Option(x, x)));
           st.value = r.status;
-          const nt = noteField(sheet, r.staffNote || "");
+          const nt = vtab === MOB_TAB ? mobNoteField(r.staffNote || "") : noteField(sheet, r.staffNote || "");
           const convertible = ["تجديد الموعد", "تعديل الموعد"].includes(sheet);
           const conv = convertible ? existingAppointmentConversion(r.clinic) : null;
           const sv = node("button", "حفظ"); sv.type = "button";
@@ -735,6 +769,12 @@
 
           act.append(st, nt.el, sv);
           it.append(act);
+          if (vtab === MOB_TAB && MOB_NOTES.includes(r.staffNote) && newMobileOf(r)) {
+            const wa = node("a", "إرسال الرد للرقم الجديد (واتساب)", "button alt");
+            wa.href = "https://wa.me/966" + newMobileOf(r).slice(1) + "?text=" + encodeURIComponent(waText("استعلام", "", r.staffNote));
+            wa.target = "_blank"; wa.rel = "noopener";
+            it.append(node("p", "الرد للرقم الحالي في «سجل الرسائل». وللرقم الجديد:", "muted"), wa);
+          }
           const warnBox = node("p", "", "save-warn"); warnBox.hidden = true; warnBox.setAttribute("role", "alert");
           it.append(warnBox);
           function warn(t) { warnBox.textContent = t; warnBox.hidden = false; msg(t); warnBox.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
