@@ -340,14 +340,25 @@
     return (Date.now()-new Date(date).getTime())/3600000;
   }
   const DONE_NOTES=["تم الحجز وإبلاغ المراجع","تم الحجز في أقرب موعد متاح","تم الحجز مع الطبيب المطلوب","تم الحجز مع طبيب آخر بنفس التخصص"];
-  const NOT_DONE_NOTES=["لا يوجد موعد متاح حالياً","بانتظار فتح جدول الطبيب","تعذّر التواصل مع المراجع","بيانات المراجع ناقصة أو غير صحيحة","لا تنطبق عليه ضوابط المسار","طلب مكرر","يحتاج تحويل لجهة أخرى"];
-  const CLOSING_NOTES=["طلب مكرر","لا تنطبق عليه ضوابط المسار"];
+  const NOT_DONE_NOTES=["لا يوجد موعد متاح حالياً","بانتظار فتح جدول الطبيب","تعذّر التواصل مع المراجع","رقم الهوية ناقص أو غير صحيح","تاريخ الميلاد ناقص أو غير صحيح","الاسم ناقص أو غير صحيح","رقم الجوال ناقص أو غير صحيح","لا تنطبق عليه ضوابط المسار","طلب مكرر","يحتاج تحويل لجهة أخرى"];
+  const CLOSING_NOTES=["طلب مكرر","لا تنطبق عليه ضوابط المسار","رقم الجوال ناقص أو غير صحيح"];
+  // نقص بيانات غير الجوال: الطلب يبقى مفتوحاً وتدخل رسالته «سجل الرسائل» في الخدمات الإلكترونية
+  const MSG_NOTES=["رقم الهوية ناقص أو غير صحيح","تاريخ الميلاد ناقص أو غير صحيح","الاسم ناقص أو غير صحيح"];
+  const mobileOk=v=>/^(00966|966|0)?5\d{8}$/.test(String(v||"").replace(/[٠-٩]/g,c=>"٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g,""));
   const NOTE_OTHER="أخرى";
   async function saveStatus(id,done,note,btn,msg){
     btn.disabled=true;msg.className="save-msg hint";msg.textContent="جارٍ الحفظ…";
     const r=await api.rpc("opd_booking_set",{p_id:id,p_done:done,p_note:note});
     btn.disabled=false;
     if(r.error){msg.className="save-msg error";msg.textContent="لم يُحفظ: "+r.error.message;return;}
+    if(!done&&MSG_NOTES.includes(note)){
+      const m=await api.functions.invoke("bookingmsg",{body:{id}});
+      let err=m.data&&m.data.ok?"":(m.data&&m.data.error)||"";
+      if(m.error){try{err=(await m.error.context.json()).error||m.error.message;}catch{err=m.error.message;}}
+      if(err){msg.className="save-msg error";msg.textContent="حُفظت الملاحظة، لكن الرسالة ما دخلت سجل الرسائل: "+err+". اضغط «حفظ» مرة ثانية.";return;}
+      feedback("queueMessage","حُفظت الملاحظة، ودخلت رسالة المراجع «سجل الرسائل». الطلب مفتوح حتى تكتمل البيانات.",true);
+      return loadQueue(true);
+    }
     feedback("queueMessage",r.data==="processing"?"حُفظت الملاحظة، والطلب ما زال مفتوحاً.":"حُفظت الحالة وأُقفل الطلب.",true);
     await loadQueue(true);
   }
@@ -363,7 +374,7 @@
       while(note.options.length)note.remove(0);
       const list=st.value==="done"?DONE_NOTES:st.value==="not"?NOT_DONE_NOTES:[];
       note.add(new Option(list.length?"اختر الملاحظة":"اختر الحالة أولاً",""));
-      for(const n of list)note.add(new Option(n+(CLOSING_NOTES.includes(n)?" (يُقفل الطلب)":""),n));
+      for(const n of list)note.add(new Option(n+(CLOSING_NOTES.includes(n)?" (يُقفل الطلب)":MSG_NOTES.includes(n)?" (تُرسل له رسالة)":""),n));
       if(list.length)note.add(new Option(NOTE_OTHER,NOTE_OTHER));
       note.disabled=!list.length;other.classList.add("hidden");other.value="";
     };
@@ -378,6 +389,7 @@
       if(!note.value)return warn("اختر الملاحظة من القائمة.");
       const text=note.value===NOTE_OTHER?other.value.trim():note.value;
       if(!text)return warn("اكتب الملاحظة في خانة «أخرى».");
+      if(st.value==="not"&&MSG_NOTES.includes(text)&&!mobileOk(r.patient_mobile))return warn("رقم جوال المراجع غير صحيح، وما تقدر ترسل له. اختر «رقم الجوال ناقص أو غير صحيح».");
       saveStatus(r.id,st.value==="done",text,save,msg);
     };
     wrap.append(st,note,other,save);container.append(wrap,msg);
@@ -408,7 +420,7 @@
     const qh=$("queueHint");
     if(qh)qh.textContent=requesterView
       ?"تعرض «طلباتي» الطلبات التي رفعتها أنت فقط. الحالة «تم» عند حجز الموعد، و«لم يتم» حتى يتم الحجز."
-      :"المعيار التشغيلي 24 ساعة من وقت رفع الطلب. اختر «تم» أو «لم يتم» مع الملاحظة. «تم» يُقفل الطلب، و«لم يتم» يبقيه مفتوحاً إلا «طلب مكرر» و«لا تنطبق عليه ضوابط المسار».";
+      :"المعيار التشغيلي 24 ساعة من وقت رفع الطلب. اختر «تم» أو «لم يتم» مع الملاحظة. «تم» يُقفل الطلب، و«لم يتم» يبقيه مفتوحاً إلا «طلب مكرر» و«لا تنطبق عليه ضوابط المسار» و«رقم الجوال ناقص أو غير صحيح». نقص الهوية أو الميلاد أو الاسم يدخل رسالة للمراجع في «سجل الرسائل».";
     const si=$("syncInfo");
     if(si){const show=queueKind==="affiliate"&&!requesterView;si.classList.toggle("hidden",!show);if(show)loadSyncInfo();}
     const term=$("q").value.trim().toLowerCase();

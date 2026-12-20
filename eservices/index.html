@@ -191,6 +191,7 @@
           else if (s.includes("إلغاء")) svc = "إلغاء موعد";
           else if (s.includes("استعلام")) svc = /رقم الجوال|رقم جوالكم/.test(String(note || "")) ? "تحديث رقم الجوال" : "الاستعلام عن موعد";
           else if (s.includes("إثبات")) svc = "إثبات مراجعة";
+          else if (s.includes("الحجز")) svc = "حجز موعد";
           let n = String(note || "").replace(/\s+/g, " ").trim();
           if (n && !/[.!؟?]$/.test(n)) n += ".";
           const clinicPart = clinic ? " عيادة " + String(clinic).trim() : "";
