@@ -617,8 +617,8 @@
               <a class="btn-link" href="./shift-watch/">الطلبات المفتوحة ومتى تتصعّد ولمين</a>
             </div>
             <div class="toolbar" style="margin-bottom: 12px">
-              <h3 style="margin: 0">طلبات تعديل الجدول (تجربة)</h3>
-              <a class="btn-link" href="./schedule-requests/">طلبات رؤساء الأقسام على جداول العيادات</a>
+              <h3 style="margin: 0">طلبات جداول العيادات</h3>
+              <a class="btn-link" href="./schedule-requests/">فتح جدول جديد أو تعديل جدول قائم من رؤساء الأقسام</a>
             </div>
             <div class="toolbar" style="margin-bottom: 12px">
               <h3 style="margin: 0">مصادر البيانات</h3>
@@ -1828,6 +1828,11 @@
             fuCheck();
             clearInterval(fuTimer);
             fuTimer = setInterval(() => { if (!document.hidden) fuCheck(); }, 120000);
+            if (s.admin) api.rpc("opd_sc_alerts").then(({ data: n }) => {
+              if (!n || box.querySelector('a.hh-stat[href="./schedule-requests/"]')) return;
+              const a = document.createElement("a"), b = document.createElement("b"), sp = document.createElement("span");
+              a.className = "hh-stat"; a.href = "./schedule-requests/"; b.textContent = String(n); sp.textContent = "طلبات جداول تنتظر قرارك"; a.append(b, sp); box.prepend(a);
+            });
             badge("./tasks/", s.tasks_open || 0);
             if (s.admin) badge("./performance/", s.perf_new || 0);
             hero.classList.remove("hidden");

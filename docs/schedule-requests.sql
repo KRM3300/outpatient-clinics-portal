@@ -1,4 +1,4 @@
--- طلبات تعديل جدول العيادة (تجربة للمدير فقط) — 20 ديسمبر 2026
+-- طلبات فتح وتعديل جدول العيادة (القرار للمدير فقط) — 20 ديسمبر 2026
 -- المصدر: نفس رابط «طلب إجازة الأطباء» (Apps Script). السكربت يتحقق من كود رئيس القسم ويوقّع رمز دخول
 -- مؤقتاً (HMAC بمفتاح opd_doctor_leave_link)، والصفحة ترسل الطلب لهذه الدوال مباشرة.
 -- لا يوجد أي اتصال مع جداول الإجازات ولا مع تبويب إقفال العيادات.
@@ -158,6 +158,7 @@ begin
      or (select count(*) from public.opd_sc_requests where created_at > now() - interval '1 hour') >= 60 then raise exception 'RATE'; end if;
   if exists (select 1 from public.opd_sc_requests where emp = e and state in ('new','approved','failed')) then raise exception 'OPEN'; end if;
   v := public.opd_sc_eval_(e, p);
+  if v->>'doctor' is null and length(btrim(coalesce(p->>'name', ''))) < 3 then raise exception 'NAME'; end if;
   insert into public.opd_sc_requests (emp, full_name, doctor, specialty, start_on, reason, items, current_week, warns)
   values (e, v->>'full', left(coalesce(v->>'doctor', nullif(btrim(p->>'name'), ''), 'الرقم الوظيفي ' || e), 120), left(p->>'spec', 120), (v->>'start_on')::date,
     left(btrim(p->>'reason'), 500), v->'items', v->'week', v->'warns') returning id into n;
@@ -174,6 +175,11 @@ begin
   insert into public.opd_sc_events (req_id, action) values (p_id, 'سحبه مقدم الطلب');
   return true;
 end $$;
+
+-- عدد ما ينتظر القرار (للرئيسية)، صفر لغير المدير
+create function public.opd_sc_alerts() returns int language sql stable security definer set search_path = '' as $$
+  select case when public.opd_kpi_is_admin() then (select count(*)::int from public.opd_sc_requests where state in ('new','failed')) else 0 end;
+$$;
 
 -- للمدير
 create function public.opd_sc_list() returns jsonb language plpgsql stable security definer set search_path = '' as $$
@@ -216,6 +222,6 @@ begin
 end $$;
 
 revoke all on function public.opd_sc_emp_(text), public.opd_sc_week_(text), public.opd_sc_slot_(int,int), public.opd_sc_eval_(text,jsonb), public.opd_sc_open(text), public.opd_sc_check(text,jsonb),
-  public.opd_sc_submit(text,jsonb), public.opd_sc_withdraw(text,bigint), public.opd_sc_list(), public.opd_sc_act(bigint,text,text) from public, anon, authenticated;
+  public.opd_sc_submit(text,jsonb), public.opd_sc_withdraw(text,bigint), public.opd_sc_alerts(), public.opd_sc_list(), public.opd_sc_act(bigint,text,text) from public, anon, authenticated;
 grant execute on function public.opd_sc_open(text), public.opd_sc_check(text,jsonb), public.opd_sc_submit(text,jsonb), public.opd_sc_withdraw(text,bigint) to anon, authenticated;
-grant execute on function public.opd_sc_list(), public.opd_sc_act(bigint,text,text) to authenticated;
+grant execute on function public.opd_sc_alerts(), public.opd_sc_list(), public.opd_sc_act(bigint,text,text) to authenticated;

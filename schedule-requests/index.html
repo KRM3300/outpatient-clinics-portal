@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0f3a57" />
     <meta name="robots" content="noindex" />
-    <title>طلبات تعديل الجدول | العيادات الخارجية</title>
+    <title>طلبات جداول العيادات | العيادات الخارجية</title>
     <link rel="icon" href="../assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -41,8 +41,8 @@
         <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
-          <h1>طلبات تعديل الجدول</h1>
-          <p>من رؤساء الأقسام: من الطلب إلى التنفيذ في Vida وتحديث الجدول</p>
+          <h1>طلبات جداول العيادات</h1>
+          <p>فتح جدول جديد أو تعديل جدول قائم: من الطلب إلى التنفيذ في Vida</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -53,9 +53,9 @@
     <main class="page wrap">
       <div id="message" class="status-msg" role="status" aria-live="polite"></div>
       <section id="login" class="card hidden"></section>
-      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة تحت التجربة، وتظهر لمدير العيادات الخارجية فقط.</p></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة لمدير العيادات الخارجية فقط.</p></section>
       <div id="app" class="hidden">
-        <div id="trial" class="trial hidden">تجربة تظهر لك وحدك. الاعتماد هنا لا يغيّر Vida ولا جدول العيادات بنفسه، التنفيذ خطوة بعده.</div>
+        <div class="trial">الاعتماد هنا لا يغيّر Vida ولا جدول العيادات بنفسه، التنفيذ خطوة بعده.</div>
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="reload" type="button" class="alt">تحديث</button></div>
           <nav class="tabs" id="tabs" aria-label="مراحل الطلبات"></nav>
@@ -119,7 +119,7 @@
         }
         function card(r) {
           const a = node("article", null, "req"), top = node("div", null, "top"), s = STATE[r.state];
-          top.append(node("span", s[0], "badge " + s[1]), node("span", "رقم " + r.id, "ref"));
+          top.append(node("span", r.items.every((i) => i.op === "add") ? "فتح جدول جديد" : "تعديل جدول قائم", "badge wait"), node("span", s[0], "badge " + s[1]), node("span", "رقم " + r.id, "ref"));
           a.append(top, node("h3", "د. " + r.doctor), node("div", (r.specialty ? r.specialty + " · " : "") + "الرقم الوظيفي " + r.emp, "muted"), node("div", "يبدأ التعديل " + fmtDate(r.start_on) + " · وصل الطلب " + fmt(r.created_at), "muted"));
           a.append(node("h4", "المطلوب"));
           const ul = node("ul", null, "chg"); r.items.forEach((i) => ul.append(node("li", changeText(i), i.op))); a.append(ul, node("div", "السبب: " + r.reason));
@@ -139,7 +139,6 @@
           return a;
         }
         function draw() {
-          hide("trial", !D.settings.live);
           $("tabs").replaceChildren(...Object.entries(TABS).map(([k, [t, f]]) => { const b = btn(t + " (" + D.requests.filter(f).length + ")", () => { tab = k; msg(""); draw(); }); if (k === tab) b.setAttribute("aria-current", "page"); return b; }));
           const list = D.requests.filter(TABS[tab][1]);
           $("view").replaceChildren(...(list.length ? list.map(card) : [node("div", { todo: "ما فيه طلبات تنتظر قرارك.", run: "ما فيه طلبات قيد التنفيذ.", end: "ما فيه طلبات منتهية." }[tab], "card")]));
