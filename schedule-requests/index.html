@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>طلبات تعديل الجدول | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .trial { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .req { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+      .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .top .ref { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
+      .req h3 { margin: 6px 0 2px; font-size: 18px; overflow-wrap: anywhere; }
+      .req h4 { margin: 14px 0 4px; font-size: 14.5px; color: var(--ink-soft); }
+      .chg { margin: 0; padding: 0; list-style: none; } .chg li { border-inline-start: 4px solid var(--action); background: var(--surface-alt); border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 6px; }
+      .chg li.remove { border-color: var(--danger); } .chg li.add { border-color: var(--ok-ink); }
+      .warns { margin: 6px 0 0; padding: 10px 14px; padding-inline-start: 30px; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); }
+      .wk { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; } .wk th, .wk td { border: 1px solid var(--line); padding: 6px; vertical-align: top; text-align: start; } .wk thead th { background: var(--surface-alt); }
+      .s { border-radius: 6px; padding: 3px 6px; background: var(--surface-alt); overflow-wrap: anywhere; } .s + .s { margin-top: 4px; } .s.new { background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; } .s.old { background: #fde8e6; color: var(--danger); text-decoration: line-through; }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .acts button { flex: 1 1 150px; min-height: 46px; }
+      .req textarea { width: 100%; min-height: 64px; margin-top: 12px; }
+      .step { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
+      details { margin-top: 10px; font-size: 14px; } summary { cursor: pointer; min-height: 36px; color: var(--action); } .ev { padding: 6px 0; border-top: 1px solid var(--line); }
+      @media (max-width: 640px) {
+        .wk thead { display: none; } .wk, .wk tbody, .wk tr, .wk th, .wk td { display: block; width: 100%; } .wk tr { margin-bottom: 8px; } .wk tbody th { background: var(--surface-alt); }
+        .wk td { display: flex; gap: 8px; border-top: 0; } .wk td::before { content: attr(data-d); flex: 0 0 62px; color: var(--ink-soft); } .wk td.none { display: none; } .wk td > div { flex: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>طلبات تعديل الجدول</h1>
+          <p>من رؤساء الأقسام: من الطلب إلى التنفيذ في Vida وتحديث الجدول</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة تحت التجربة، وتظهر لمدير العيادات الخارجية فقط.</p></section>
+      <div id="app" class="hidden">
+        <div id="trial" class="trial hidden">تجربة تظهر لك وحدك. الاعتماد هنا لا يغيّر Vida ولا جدول العيادات بنفسه، التنفيذ خطوة بعده.</div>
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="reload" type="button" class="alt">تحديث</button></div>
+          <nav class="tabs" id="tabs" aria-label="مراحل الطلبات"></nav>
+        </div>
+        <div id="view"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, fmtDate, fmt } = window.OPDKit;
+        const CLINIC_AR = {"Anesthesia": "التخدير", "Chest": "الصدرية", "Infectious disease": "الأمراض المعدية", "Hematology": "أمراض الدم", "Ophthalmology 1": "العيون 1", "Ophthalmology 2": "العيون 2", "Ophthalmology 3": "العيون 3", "Pediatric": "الأطفال", "Dev. & Beh. Disorder": "اضطرابات النمو والسلوك", "Newborn": "حديثو الولادة", "Physical Medicine & Rehabilitation": "الطب الطبيعي والتأهيل", "Neurosurgery": "جراحة المخ والأعصاب", "Psychiatric": "الطب النفسي", "Gastroenterology": "الجهاز الهضمي", "OB/Gyn": "النساء والولادة", "Medical": "الباطنية", "Cardiology": "القلب", "Minor Surgery": "الجراحة الصغرى", "Pediatric Surgery": "جراحة الأطفال", "Surgery": "الجراحة العامة", "Urology": "المسالك البولية", "Orthopedic 1": "العظام 1", "Orthopedic 2": "العظام 2", "ENT": "الأنف والأذن والحنجرة", "Dermatology": "الجلدية", "Nephrology": "الكلى", "Neurology": "الأعصاب", "Rheumatology": "الروماتيزم", "Plastic Surgery": "جراحة التجميل", "Optometry 1": "قياس النظر 1", "Optometry 2": "قياس النظر 2", "Optometry 3": "قياس النظر 3", "Audiology": "السمعيات", "Psychotherapy": "العلاج النفسي", "Quality of work life": "جودة الحياة الوظيفية", "Orthopedic": "العظام", "Orthopedic Screening": "فرز العظام", "Orthopedic Fracture": "كسور العظام", "DDH": "الخلوع الولادية", "Optometry": "بصريات", "Optometry Screening": "فرز البصريات", "Pediatric Optometry": "بصريات الأطفال", "Ophthalmology": "العيون", "Ophthalmology Screening": "فرز العيون", "Ophthalmology (Laser)": "ليزر العيون", "Phototherapy": "العلاج الضوئي"};
+        const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"], PER = ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"], TIME = ["7:30 – 11:30", "11:30 – 3:30", "3:30 – 7:30"];
+        const STATE = { new: ["ينتظر قرارك", "warn"], failed: ["تعذر في Vida، ينتظر قرارك", "danger"], approved: ["معتمد، قيد التنفيذ", "wait"], done: ["تم", ""], rejected: ["مرفوض", "danger"], returned: ["أُعيد لرئيس القسم", "wait"], withdrawn: ["مسحوب", "wait"] };
+        const TABS = { todo: ["تنتظر قرارك", (r) => r.state === "new" || r.state === "failed"], run: ["قيد التنفيذ", (r) => r.state === "approved"], end: ["المنتهية", (r) => ["done", "rejected", "returned", "withdrawn"].includes(r.state)] };
+        let D = null, tab = "todo", busy = false;
+        const cl = (c) => CLINIC_AR[c] || c || "";
+        const slot = (d, p) => DAY[d] + " " + PER[p];
+        const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
+        const changeText = (i) => i.op === "remove" ? "إلغاء: " + cl(i.clinic) + "، " + slot(i.d, i.p)
+          : i.op === "add" ? "إضافة: " + cl(i.clinic2) + "، " + slot(i.d2, i.p2)
+          : (i.d === i.d2 && i.p === i.p2 ? "تغيير العيادة " + slot(i.d, i.p) + ": من " + cl(i.clinic) + " إلى " + cl(i.clinic2) : "نقل " + cl(i.clinic) + ": من " + slot(i.d, i.p) + " إلى " + slot(i.d2, i.p2) + (i.clinic2 !== i.clinic ? "، وتصير " + cl(i.clinic2) : ""));
+
+        function week(r) {
+          const t = node("table", null, "wk"), h = node("tr"), th = node("thead"), tb = node("tbody");
+          h.append(node("th", "")); DAY.forEach((d) => h.append(node("th", d))); th.append(h);
+          PER.forEach((name, p) => {
+            const tr = node("tr"), c = node("th", name + " "); c.scope = "row"; const sm = node("small", TIME[p]); sm.dir = "ltr"; c.append(sm); tr.append(c);
+            let any = false;
+            DAY.forEach((dn, d) => {
+              const td = node("td"), box = node("div"); td.dataset.d = dn;
+              r.current_week.filter((x) => x.d === d && x.p === p).forEach((x) => {
+                const gone = r.items.some((i) => i.op !== "add" && i.d === d && i.p === p && i.clinic === x.clinic);
+                box.append(node("div", (gone ? "قبل: " : "") + cl(x.clinic) + (x.triage ? " · فرز" : ""), "s" + (gone ? " old" : "")));
+              });
+              r.items.filter((i) => i.op !== "remove" && i.d2 === d && i.p2 === p).forEach((i) => box.append(node("div", "بعد: " + cl(i.clinic2), "s new")));
+              if (!box.childNodes.length) td.className = "none"; else any = true;
+              td.append(box); tr.append(td);
+            });
+            if (any) tb.append(tr);
+          });
+          t.append(th, tb); return t;
+        }
+        async function act(r, action, note, ok) {
+          if (busy) return; busy = true;
+          const { error } = await api.rpc("opd_sc_act", { p_id: r.id, p_action: action, p_note: note || null });
+          busy = false;
+          if (error) { msg(error.message); $("message").scrollIntoView({ block: "center" }); return; }
+          await load(); msg(ok); $("message").scrollIntoView({ block: "center" });
+        }
+        function card(r) {
+          const a = node("article", null, "req"), top = node("div", null, "top"), s = STATE[r.state];
+          top.append(node("span", s[0], "badge " + s[1]), node("span", "رقم " + r.id, "ref"));
+          a.append(top, node("h3", "د. " + r.doctor), node("div", (r.specialty ? r.specialty + " · " : "") + "الرقم الوظيفي " + r.emp, "muted"), node("div", "يبدأ التعديل " + fmtDate(r.start_on) + " · وصل الطلب " + fmt(r.created_at), "muted"));
+          a.append(node("h4", "المطلوب"));
+          const ul = node("ul", null, "chg"); r.items.forEach((i) => ul.append(node("li", changeText(i), i.op))); a.append(ul, node("div", "السبب: " + r.reason));
+          if (r.warns.length) { a.append(node("h4", "انتبه قبل الاعتماد")); const w = node("ul", null, "warns"); r.warns.forEach((x) => w.append(node("li", x))); a.append(w); }
+          if (r.note) a.append(node("div", "الملاحظة: " + r.note, "warns"));
+          if (r.current_week.length || r.items.length) { const d = node("details"); d.open = r.state === "new"; d.append(node("summary", "الجدول قبل وبعد"), week(r)); a.append(d); }
+          if (r.state === "approved" || r.state === "done") { const st = node("div", null, "step"); st.append(node("span", (r.vida_at ? "✓ Vida: " + fmt(r.vida_at) : "○ Vida: لم يُنفذ")), node("span", (r.sched_at ? "✓ جدول المنصة: " + fmt(r.sched_at) : "○ جدول المنصة: لم يتحدث"))); a.append(st); }
+          if (["new", "failed", "approved"].includes(r.state)) {
+            const n = node("textarea"), b = node("div", null, "acts"); n.maxLength = 500; n.placeholder = "ملاحظة، وهي إلزامية عند الرفض أو الإعادة"; n.setAttribute("aria-label", "ملاحظة الطلب " + r.id);
+            if (r.state !== "approved") b.append(btn("اعتماد", () => act(r, "approve", n.value, "اعتُمد الطلب " + r.id + "، وينتظر التنفيذ في Vida.")));
+            else if (!r.vida_at) b.append(btn("تم في Vida", () => act(r, "vida_done", n.value, "سُجّل التنفيذ في Vida للطلب " + r.id + ".")), btn("تعذر في Vida", () => act(r, "vida_failed", n.value, "رجع الطلب " + r.id + " لقرارك."), "alt"));
+            else b.append(btn("تحدّث جدول المنصة", () => act(r, "sched_done", n.value, "انتهى الطلب " + r.id + ".")));
+            if (!r.vida_at) b.append(btn("إعادة لرئيس القسم", () => act(r, "return", n.value, "أُعيد الطلب " + r.id + "."), "alt"), btn("رفض", () => act(r, "reject", n.value, "رُفض الطلب " + r.id + "."), "alt"));
+            a.append(n, b);
+          }
+          const d = node("details"); d.append(node("summary", "السجل (" + r.events.length + ")")); r.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by ? e.by + " · " : "") + fmt(e.at), "ev"))); a.append(d);
+          return a;
+        }
+        function draw() {
+          hide("trial", !D.settings.live);
+          $("tabs").replaceChildren(...Object.entries(TABS).map(([k, [t, f]]) => { const b = btn(t + " (" + D.requests.filter(f).length + ")", () => { tab = k; msg(""); draw(); }); if (k === tab) b.setAttribute("aria-current", "page"); return b; }));
+          const list = D.requests.filter(TABS[tab][1]);
+          $("view").replaceChildren(...(list.length ? list.map(card) : [node("div", { todo: "ما فيه طلبات تنتظر قرارك.", run: "ما فيه طلبات قيد التنفيذ.", end: "ما فيه طلبات منتهية." }[tab], "card")]));
+        }
+        async function load() {
+          const { data, error } = await api.rpc("opd_sc_list");
+          if (error) { if (/Not authorized/.test(error.message)) { hide("app", false); hide("noaccess", true); } else msg("تعذّر تحميل الطلبات، حاول مرة ثانية."); return; }
+          D = data; draw();
+        }
+        $("reload").onclick = () => { msg(""); load(); };
+        window.OPDKit.start({ onReady: load });
+      })();
+    </script>
+  </body>
+</html>

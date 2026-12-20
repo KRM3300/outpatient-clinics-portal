@@ -1,0 +1,35 @@
+/*******************************************************
+ * طلب تعديل جدول العيادة (تجربة) — مستقل عن طلبات الإجازات
+ * يتحقق من كود رئيس القسم ويعطي الصفحة رمز دخول مؤقتاً (ساعتان) موقّعاً بمفتاح المنصة.
+ * الطلب نفسه يُحفظ في منصة العيادات الخارجية، ولا يُكتب شيء في شيت الإجازات.
+ *
+ * Prepared by Khalid Rumayh Alrumayh
+ ********************************************************/
+function schedToken(emp, code) {
+  try {
+    emp = cleanEmp_(emp); code = cleanCode_(code);
+    if (!emp) return err_('EMP');
+    if (!code) return err_('CODE');
+    const c = CacheService.getScriptCache(), k = 'sc_fail_' + emp, fails = Number(c.get(k) || 0);
+    if (fails >= 8) return err_('LOCKED');
+    if (!schedCodeOk_(emp, code)) { c.put(k, String(fails + 1), 900); return err_('SC_CODE'); }
+    const key = PropertiesService.getScriptProperties().getProperty('PORTAL_SECRET');
+    if (!key) return err_('SERVER');
+    const exp = Math.floor(Date.now() / 1000) + 7200;
+    const sig = Utilities.computeHmacSha256Signature('sched|' + emp + '|' + exp, key)
+      .map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join('');
+    return { ok: true, token: emp + '.' + exp + '.' + sig };
+  } catch (e) { return fail_(e); }
+}
+
+/** الكود مقبول إذا كان من قائمة HEAD_CODES، أو مستخدماً في طلب سابق للطبيب، أو لطبيبين غيره في نفس التخصص */
+function schedCodeOk_(emp, code) {
+  if (PropertiesService.getScriptProperties().getProperty('HEAD_CODES')) return headCodeAllowed_(code);
+  const rows = readRows_(), own = rows.filter(r => r.emp === emp);
+  if (own.some(r => sameCode_(r.code, code))) return true;
+  const spec = own.length ? own[own.length - 1].spec : '';
+  if (!spec) return false;
+  const others = {};
+  rows.forEach(r => { if (r.emp !== emp && r.spec === spec && sameCode_(r.code, code)) others[r.emp] = 1; });
+  return Object.keys(others).length >= 2;
+}
