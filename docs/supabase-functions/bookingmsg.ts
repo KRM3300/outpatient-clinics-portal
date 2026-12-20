@@ -39,11 +39,12 @@ Deno.serve(async (req) => {
   if (!(await sb.auth.getUser()).data.user?.id) return json({ ok: false, error: "not_signed_in" }, 401);
   if ((await sb.rpc("opd_appt_can_handle", { p_id: id })).data !== true) return json({ ok: false, error: "not_authorized" }, 403);
 
-  const admin = createClient(url0, serviceKey(), { auth: { persistSession: false } });
-  const q = await admin.from("opd_appt_requests").select("patient_name, patient_mobile, clinic_name, status, handler_note").eq("id", id).maybeSingle();
+  // قراءة الطلب بصلاحية الموظف نفسه (RLS)، ومفتاح الخدمة لرابط السكربت فقط
+  const q = await sb.from("opd_appt_requests").select("patient_name, patient_mobile, clinic_name, status, handler_note").eq("id", id).maybeSingle();
   if (q.error || !q.data) return json({ ok: false, error: "الطلب غير موجود" }, 404);
   const note = TEXT[String(q.data.handler_note ?? "")];
   if (q.data.status !== "processing" || !note) return json({ ok: false, error: "الطلب ليس بانتظار بيانات من المراجع" }, 409);
+  const admin = createClient(url0, serviceKey(), { auth: { persistSession: false } });
   const link = await admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle();
   if (!link.data?.script_url || !link.data?.secret) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
   try {
