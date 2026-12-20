@@ -88,6 +88,7 @@
       .days input { width: auto; margin: 0; }
       .chkline { display: flex; gap: 8px; align-items: center; margin-top: 10px; }
       .chkline input { width: auto; margin: 0; }
+.person-pick{display:grid;gap:6px}.person-pick input{margin:0}
 </style>
   </head>
   <body class="kit">
@@ -313,13 +314,47 @@
         }
 
         function field(form, label, el) { const l = node("label", label); l.append(el); form.append(l); return el; }
+        /* [2026-12-20] اختيار الموظف: بحث بالاسم، والأسماء مجمّعة حسب القسم وجنب كل اسم وظيفته (كير لينك قسم مستقل) */
+        const JOB_AR = { reception: "خدمة المراجعين", scheduler: "مواعيد", supervisor: "مشرف", opd_director: "مدير العيادات", nurse: "تمريض", trainee: "متدرب", carelink: "كير لينك", pe_agent: "تجربة المريض", ops: "تنسيق العمليات", doctor: "طبيب", phc_doctor: "طبيب مركز صحي", other: "أخرى" };
+        const DEPTS = ["العيادات الخارجية", "كير لينك", "تجربة المريض", "تنسيق العمليات", "الأطباء", "أخرى"];
+        const deptOf = (j) => (j === "carelink" ? "كير لينك" : j === "pe_agent" ? "تجربة المريض" : j === "ops" ? "تنسيق العمليات" : j === "doctor" || j === "phc_doctor" ? "الأطباء" : !j || j === "other" ? "أخرى" : "العيادات الخارجية");
+        const normAr = (v) => String(v || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+        function fillPeople(sel, list, first, term) {
+          const keep = sel.value, jobOf = new Map(names.map((x) => [x.user_id, x.job_title]));
+          sel.replaceChildren();
+          if (first) sel.append(new Option(first[0], first[1]));
+          const t = normAr(term).trim(), groups = new Map();
+          for (const n of list) {
+            const j = n.job_title !== undefined ? n.job_title : jobOf.get(n.user_id);
+            if (t && !normAr(n.full_name).includes(t) && n.user_id !== keep) continue;
+            const d = deptOf(j);
+            if (!groups.has(d)) groups.set(d, []);
+            groups.get(d).push(new Option(n.full_name + (JOB_AR[j] ? " · " + JOB_AR[j] : ""), n.user_id));
+          }
+          for (const d of DEPTS) if (groups.has(d)) { const g = document.createElement("optgroup"); g.label = d; g.append(...groups.get(d)); sel.append(g); }
+          sel.value = keep;
+          if (sel.value !== keep && sel.options.length) sel.selectedIndex = 0;
+        }
+        function personField(form, label, list, first) {
+          const wrap = node("div", null, "person-pick"), q = node("input"), sel = node("select");
+          q.type = "search"; q.placeholder = "ابحث بالاسم"; q.setAttribute("aria-label", label + ": بحث بالاسم");
+          wrap.append(q, sel);
+          field(form, label, wrap);
+          fillPeople(sel, list, first, "");
+          q.oninput = () => {
+            fillPeople(sel, list, first, q.value);
+            const t = normAr(q.value).trim(), cur = sel.selectedOptions[0];
+            if (t && (!cur || !cur.value || !normAr(cur.text).includes(t))) { const o = [...sel.options].find((x) => x.value && normAr(x.text).includes(t)); if (o) sel.value = o.value; }
+          };
+          return sel;
+        }
         function editor(t) {
           const f = node("form");
           const title = field(f, "العنوان", node("input")); title.required = true; title.maxLength = 200; title.value = t ? t.title : "";
           const det = field(f, "التفاصيل", node("textarea")); det.maxLength = 2000; det.rows = 3; det.value = t ? t.details || "" : "";
-          const who = field(f, "المكلَّف", node("select"));
           /* [2026-12-12] الإسناد: صاحب tasks_manage لأي موظف، والمشرف المفوَّض لنفسه ولفريقه فقط (تفرضه القاعدة) */
-          if (manage) for (const n of names) who.append(new Option(n.full_name, n.user_id));
+          const who = manage ? personField(f, "المكلَّف", names, null) : field(f, "المكلَّف", node("select"));
+          if (manage) {}
           else { who.append(new Option(nameOf.get(me) || "أنا", me)); for (const n of team) who.append(new Option(n.full_name, n.user_id)); if (t && t.assignee && ![me, ...team.map((x) => x.user_id)].includes(t.assignee)) who.append(new Option(nameOf.get(t.assignee) || "—", t.assignee)); }
           who.value = t ? t.assignee : me;
           const due = field(f, "تاريخ الاستحقاق", node("input")); due.type = "date"; due.dir = "ltr"; due.value = t ? t.due || "" : "";
@@ -468,8 +503,8 @@
           const f = node("form");
           const title = field(f, "العنوان", node("input")); title.required = true; title.maxLength = 200; title.value = s ? s.title : "";
           const det = field(f, "التفاصيل", node("textarea")); det.rows = 2; det.maxLength = 2000; det.value = s ? s.details || "" : "";
-          const who = field(f, "المكلَّف (موظف واحد بالاسم)", node("select")); who.append(new Option("اختر الموظف", ""));
-          for (const n of admin ? names : team) who.append(new Option(n.full_name, n.user_id)); who.value = s ? s.assignee : "";
+          const who = personField(f, "المكلَّف (موظف واحد بالاسم)", admin ? names : team, ["اختر الموظف", ""]);
+          if (s && s.assignee) { who.value = s.assignee; if (who.value !== s.assignee) { fillPeople(who, admin ? names : team, ["اختر الموظف", ""], ""); who.value = s.assignee; } }
           const rec = field(f, "النوع", node("select")); for (const k in SREC) rec.append(new Option(SREC[k], k)); rec.value = s ? s.recurrence : "daily";
           const daysBox = node("div", null, "days"); const daysL = node("label", "أيام البداية"); f.append(daysL, daysBox);
           const dayCk = WD.map((d, i) => { const l = node("label"); const c = node("input"); c.type = "checkbox"; c.value = i; c.checked = (s ? s.weekdays : [0, 1, 2, 3, 4]).includes(i); l.append(c, node("span", d)); daysBox.append(l); return c; });
@@ -511,8 +546,7 @@
         async function loadDelegates() {
           const lead = $("delLead"), mem = $("delMember");
           if (!lead.options.length) {
-            lead.append(new Option("المشرف", "")); mem.append(new Option("الموظف", ""));
-            for (const n of names) { lead.append(new Option(n.full_name, n.user_id)); mem.append(new Option(n.full_name, n.user_id)); }
+            fillPeople(lead, names, ["المشرف", ""], ""); fillPeople(mem, names, ["الموظف", ""], "");
             $("delAdd").onclick = async () => {
               if (!lead.value || !mem.value) return msg("اختر المشرف والموظف.");
               if (lead.value === mem.value) return msg("المشرف ما يكون في فريقه.");
