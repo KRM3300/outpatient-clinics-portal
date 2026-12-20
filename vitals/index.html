@@ -65,6 +65,7 @@
           <p id="armed" class="q-armed hidden">التنبيه شغّال ✓ · Alert on</p>
           <p class="q-note" id="keepNote">خلّ الصفحة مفتوحة والشاشة شغالة، ولما يجي دورك يرن الجوال ويطلع لك رقم الشباك.</p>
           <p class="q-en">Keep this page open. Your phone will ring with the room number.</p>
+          <p id="waBox" class="hidden"><a id="waLink" class="q-arm" style="display:flex;flex-direction:column;align-items:center;text-decoration:none" target="_blank" rel="noopener noreferrer"><span>تابع رقمك بالواتساب</span><small style="font-size:14px;font-weight:500">Follow your number on WhatsApp</small></a></p>
           <div class="q-small"><button id="cancel" class="alt" type="button">إلغاء رقمي (Cancel)</button></div>
         </section>
       </div>
@@ -99,6 +100,7 @@
         const msg = (t) => ($("message").textContent = t || "");
         const show = (id, on) => $(id).classList.toggle("hidden", !on);
         const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
+        let waPhone = null;
         let ticket = null, last = null, timer = null, audio = null, wake = null;
 
         function load() {
@@ -128,6 +130,8 @@
           const p = (txt, cls) => { const e = document.createElement("p"); e.className = cls || "q-state"; e.textContent = txt; box.append(e); return e; };
           setSvc(s); $("num").textContent = VQ.label(svc, s.num ?? ticket.num);
           show("cancel", s.status === "waiting");
+          show("waBox", !!waPhone && s.status === "waiting");
+          if (waPhone) $("waLink").href = "https://wa.me/" + waPhone + "?text=" + encodeURIComponent("رقم انتظاري " + VQ.label(svc, s.num ?? ticket.num));
           if (s.status === "waiting") {
             p(s.ahead === 0 ? "أنت التالي" : "قبلك " + s.ahead + (s.ahead > 10 ? " مراجع" : s.ahead > 2 ? " مراجعين" : " مراجع"));
             p(s.ahead === 0 ? "You are next" : s.ahead + " ahead of you", "q-en");
@@ -194,6 +198,8 @@
         /* اسم القسم قبل ما ياخذ رقم (لصفحة القسم من الملصق) */
         if (VQ.code !== "vitals") VQ.list(api).then((l) => { const x = l.find((y) => y.code === VQ.code); if (x) setSvc(x); else if (!ticket) { msg("هذا القسم غير مفعّل حالياً"); show("takeBox", false); } }).catch(() => {});
         VQSound.load(api).then((c) => (chimeCode = c));
+        /* المتابعة بالواتساب: تظهر فقط إذا فعّلها المدير */
+        api.rpc("opd_vq_get_settings").then((r) => { if (r.data && r.data.wa && /^966\d{9}$/.test(r.data.wa_phone || "")) { waPhone = r.data.wa_phone; if (ticket) poll(); } });
         ticket = load();
         if (ticket) { show("ticketBox", true); setArmed(false); start(); } else show("takeBox", true);
       })();

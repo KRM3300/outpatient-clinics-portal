@@ -193,7 +193,7 @@
             b.append(chips, field(role + "-u", "الشخص", sel), g); if (role === "decider") g.append(field(role + "-f", "إجازة من", e.leave_from), field(role + "-t", "إلى", e.leave_to)); c.append(b);
             return [role, e, users];
           });
-          const S = { step_hours: ["ساعات كل خطوة تصعيد (بدون الجمعة والسبت)", D.settings.step_hours], accept_days: ["آخر مدة لقبول الطلب بعد الزيارة (يوم)", D.settings.accept_days], early_days: ["«احجز بعد مدة»: تظهر قبل وقتها بـ (يوم)", D.settings.early_days] };
+          const S = { step_hours: ["ساعات كل خطوة تصعيد (بدون الجمعة والسبت)", D.settings.step_hours], accept_days: ["آخر مدة لقبول الطلب بعد الزيارة (يوم)، وفاضي = بدون حد", D.settings.accept_days], early_days: ["«احجز بعد مدة»: تظهر قبل وقتها بـ (يوم)", D.settings.early_days] };
           const g = node("div", null, "form"), E = {}; for (const [k, [l, v]] of Object.entries(S)) g.append(field("s-" + k, l, (E[k] = input("number", { value: v, min: 0 })), true));
           const r = node("div", null, "acts");
           r.append(btn("حفظ", () => call("opd_fu_save_settings", { p: { ...Object.fromEntries(Object.entries(E).map(([k, e]) => [k, e.value])), contacts: C.map(([role, e, users]) => ({ role, users: [...users.keys()], ...Object.fromEntries(Object.entries(e).map(([k, i]) => [k, i.value.trim()])) })) } }, "تم الحفظ.")));

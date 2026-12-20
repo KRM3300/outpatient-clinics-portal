@@ -52,6 +52,12 @@
         </section>
         <div id="list"></div>
         <section class="card">
+          <h2 style="font-size: 18px; margin-top: 0">متابعة الرقم بالواتساب <span id="waPill" class="pill"></span></h2>
+          <p class="muted" style="margin-top: 0">إذا فعّلتها يطلع للمراجع زر «تابع رقمك بالواتساب» في صفحة رقمه، ويراسل هو رقم العيادات. ما نحفظ جواله ولا نرسل له رسائل. لا تفعّلها إلا بعد ربط الرد في المساعد.</p>
+          <div class="grid"><label>رقم واتساب العيادات<input id="waPhone" dir="ltr" inputmode="numeric" maxlength="14" /></label></div>
+          <div class="acts"><button type="button" id="waToggle"></button></div>
+        </section>
+        <section class="card">
           <h2 style="font-size: 18px; margin-top: 0">إضافة قسم جديد</h2>
           <div id="newBox"></div>
         </section>
@@ -115,10 +121,24 @@
           }));
           $("newBox").replaceChildren(form({ unit: "عيادة", windows: 4, stuck_minutes: 15 }, true));
         }
+        let waOn = false;
+        function drawWa(d) {
+          waOn = !!d.enabled; if (d.phone) $("waPhone").value = d.phone;
+          $("waPill").textContent = waOn ? "مفعّلة" : "موقوفة"; $("waPill").className = "pill " + (waOn ? "on" : "off");
+          $("waToggle").textContent = waOn ? "إيقاف المتابعة بالواتساب" : "تفعيل المتابعة بالواتساب";
+        }
+        async function loadWa() { const r = await api.rpc("opd_vq_wa_admin"); if (r.error) return msg(r.error.message); drawWa(r.data); }
+        $("waToggle").onclick = async () => {
+          $("waToggle").disabled = true; msg("");
+          const r = await api.rpc("opd_vq_wa_admin", { p_enabled: !waOn, p_phone: $("waPhone").value });
+          $("waToggle").disabled = false;
+          if (r.error) return msg(r.error.message);
+          drawWa(r.data); msg(waOn ? "تفعّلت المتابعة بالواتساب." : "توقفت المتابعة بالواتساب.");
+        };
         (async () => {
           const adm = await api.rpc("opd_kpi_is_admin");
           if (adm.data !== true) return $("noaccess").classList.remove("hidden");
-          $("app").classList.remove("hidden"); load();
+          $("app").classList.remove("hidden"); load(); loadWa();
         })();
       })();
     </script>
