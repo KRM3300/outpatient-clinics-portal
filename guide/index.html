@@ -1114,17 +1114,19 @@
             const ol = el("ol", undefined, "steps");
             t.steps.forEach((s) => ol.append(el("li", s)));
             c.append(ol, el("div", "مدة الإنجاز (SLA)", "sec"), el("p", t.sla, "sla"));
-            c.append(el("div", "أخطاء شائعة وحلها", "sec"));
+            if (t.errors) c.append(el("div", "أخطاء شائعة وحلها", "sec"));
             const tb = el("table", undefined, "err");
-            t.errors.forEach(([p, f]) => {
+            (t.errors || []).forEach(([p, f]) => {
               const tr = el("tr");
               tr.append(el("td", p), el("td", f));
               tb.append(tr);
             });
             c.append(tb);
-            const d = el("details", undefined, "q");
-            d.append(el("summary", "اختبر نفسك: " + t.q[0]), el("p", t.q[1]));
-            c.append(d);
+            if (t.q) {
+              const d = el("details", undefined, "q");
+              d.append(el("summary", "اختبر نفسك: " + t.q[0]), el("p", t.q[1]));
+              c.append(d);
+            }
             $("tasks").append(c);
           });
         }
