@@ -134,6 +134,7 @@
 
 ## 7. سجل التعديلات
 
+- **21 ديسمبر 2026:** طلبات جداول العيادات (`docs/sc-clinic-type.sql`، migration `sc_clinic_type_kind_expire`): أعمدة `clinic_type` (permanent/temporary) و`end_on` و`expired_req` و`auto_of` في `opd_sc_requests`؛ لكل بند إضافة/نقل `kind` (spec/int/ext)؛ قائمة العيادات بأسماء التخصص `opd_sc_base_` (تُشال Screening)؛ `opd_sc_expire_()` تنشئ طلب إلغاء معتمد للعيادة المؤقتة المنفذة بعد نهايتها، تُستدعى من `opd_sc_list` و`opd_sc_alerts` (بدون جدولة). الصفحة القديمة للأطباء تبقى تعمل (التحقق الصارم فقط إذا أرسلت `ctype`). صفحة الأطباء (Sched.html في سكربت الإجازات) محدّثة وتنتظر نشر نسخة.
 - **20 ديسمبر 2026:** طلبات الحجز الموحّدة: ملاحظات نقص البيانات محددة (الهوية، الميلاد، الاسم ← سجل الرسائل والطلب مفتوح. الجوال ← يُقفل). `docs/booking-missing-data.sql`، دالة `bookingmsg`، `docs/apps-script/booking-msg.gs`. والصلاحيات: `cl_supervisor` لمشرفة كير لينك و`cl_staff` لموظفات فريقها الأربع.
 - **20 ديسمبر 2026:** دليل الاستخدام: الخدمة اللي ما لها «أخطاء شائعة» أو «اختبر نفسك» كانت توقف عرض الخدمات اللي بعدها («مواعيد لم تُحجز» و«مراجعة ردود المساعد»)، وانحلت.
 - **20 ديسمبر 2026:** كير لينك، خدمة «مرضى الأولوية» (`/carelink/`): `docs/carelink.sql` (صلاحيات `cl_staff` و`cl_supervisor` و`cl_priority_add`، ودالة `opd_cl_role`)، دالة `carelink`، ملف `CareLink.gs` في سكربت شيت OPD Services Responses، وسكربت جهاز البيت `carelink_upload.py`. تنبيهات الأطباء والتقارير الدورية مؤجلة (محفوظة في فرع `carelink`).
