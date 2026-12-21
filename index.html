@@ -2709,7 +2709,12 @@
           } catch (e) {}
         })();
         check();
-        api.auth.onAuthStateChange(() => {
+        /* لا نعيد بناء الصفحة عند تجديد الجلسة أو الرجوع للتبويب (نفس المستخدم)؛ كان يقفل محرر صلاحيات الموظف المفتوح */
+        let authUid;
+        api.auth.onAuthStateChange((ev, sess) => {
+          const uid = (sess && sess.user && sess.user.id) || null;
+          if (ev !== "SIGNED_OUT" && ev !== "USER_UPDATED" && authUid !== undefined && uid === authUid) return;
+          authUid = uid;
           setTimeout(check, 0);
         });
       })();
