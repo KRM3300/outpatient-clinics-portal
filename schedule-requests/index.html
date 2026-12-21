@@ -86,9 +86,11 @@
         const cl = (c) => CLINIC_AR[c] || c || "";
         const slot = (d, p) => DAY[d] + " " + PER[p];
         const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
-        const changeText = (i) => i.op === "remove" ? "إلغاء: " + cl(i.clinic) + "، " + slot(i.d, i.p)
+        const KIND = { spec: "تخصصية", int: "فرز داخلي", ext: "فرز خارجي" };
+        const kindOf = (i) => (i.kind && KIND[i.kind] ? " (" + KIND[i.kind] + ")" : "");
+        const changeText = (i) => (i.op === "remove" ? "إلغاء: " + cl(i.clinic) + "، " + slot(i.d, i.p)
           : i.op === "add" ? "إضافة: " + cl(i.clinic2) + "، " + slot(i.d2, i.p2)
-          : (i.d === i.d2 && i.p === i.p2 ? "تغيير العيادة " + slot(i.d, i.p) + ": من " + cl(i.clinic) + " إلى " + cl(i.clinic2) : "نقل " + cl(i.clinic) + ": من " + slot(i.d, i.p) + " إلى " + slot(i.d2, i.p2) + (i.clinic2 !== i.clinic ? "، وتصير " + cl(i.clinic2) : ""));
+          : (i.d === i.d2 && i.p === i.p2 ? "تغيير العيادة " + slot(i.d, i.p) + ": من " + cl(i.clinic) + " إلى " + cl(i.clinic2) : "نقل " + cl(i.clinic) + ": من " + slot(i.d, i.p) + " إلى " + slot(i.d2, i.p2) + (i.clinic2 !== i.clinic ? "، وتصير " + cl(i.clinic2) : ""))) + kindOf(i);
 
         function week(r) {
           const t = node("table", null, "wk"), h = node("tr"), th = node("thead"), tb = node("tbody");
@@ -119,7 +121,8 @@
         }
         function card(r) {
           const a = node("article", null, "req"), top = node("div", null, "top"), s = STATE[r.state];
-          top.append(node("span", r.items.every((i) => i.op === "add") ? "فتح جدول جديد" : "تعديل جدول قائم", "badge wait"), node("span", s[0], "badge " + s[1]), node("span", "رقم " + r.id, "ref"));
+          top.append(node("span", r.auto_of ? "إلغاء تلقائي لعيادة مؤقتة" : r.items.every((i) => i.op === "add") ? "فتح جدول جديد" : "تعديل جدول قائم", "badge wait"),
+            ...(r.clinic_type ? [node("span", r.clinic_type === "temporary" ? "مؤقتة حتى " + fmtDate(r.end_on) : "دائمة", "badge " + (r.clinic_type === "temporary" ? "warn" : "wait"))] : []), node("span", s[0], "badge " + s[1]), node("span", "رقم " + r.id, "ref"));
           a.append(top, node("h3", "د. " + r.doctor), node("div", (r.specialty ? r.specialty + " · " : "") + "الرقم الوظيفي " + r.emp, "muted"), node("div", "يبدأ التعديل " + fmtDate(r.start_on) + " · وصل الطلب " + fmt(r.created_at), "muted"));
           a.append(node("h4", "المطلوب"));
           const ul = node("ul", null, "chg"); r.items.forEach((i) => ul.append(node("li", changeText(i), i.op))); a.append(ul, node("div", "السبب: " + r.reason));
