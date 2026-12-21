@@ -52,7 +52,7 @@
   const download = (f) => { const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); };
   const waLink = (phone, text) => "https://wa.me/966" + String(phone).replace(/\D/g, "").replace(/^0/, "") + "?text=" + encodeURIComponent(text);
 
-  const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   /* زر الإرسال: url = رابط محادثة واتساب مع النص */
   function sendButton(bSend, getFile, url, text, msg) {
     bSend.onclick = async () => {
@@ -76,16 +76,15 @@
         }
         return;
       }
-      try {
-        const f = await getFile(bSend);
-        if (navigator.canShare && navigator.canShare({ files: [f] })) {
-          try { await navigator.share({ files: [f], text }); } catch (e) { if (e.name !== "AbortError") throw e; }
-        } else {
-          download(f);
-          window.open(url, "_blank", "noopener");
-          msg("نزلت البطاقة وانفتحت محادثة المراجع. أرفق الصورة في المحادثة.");
-        }
-      } catch (e) { msg("تعذر الإرسال: " + e.message); }
+      /* الجوال والآيباد: تنفتح محادثة المراجع على رقمه مباشرة والنص جاهز (بدل قائمة المشاركة اللي تطلب اختيار جهة الاتصال) */
+      if (bSend.dataset.opened) {
+        try { download(await getFile(bSend)); msg("نزلت صورة البطاقة. أرفقها من الصور في نفس المحادثة."); } catch (e) { msg("تعذر تجهيز البطاقة: " + e.message); }
+        return;
+      }
+      window.open(url, "_blank", "noopener");
+      bSend.dataset.opened = "1";
+      bSend.textContent = "حفظ صورة البطاقة";
+      msg("انفتحت محادثة المراجع على رقمه والنص جاهز، اضغط إرسال. تبي الصورة؟ اضغط «حفظ صورة البطاقة» وأرفقها في نفس المحادثة.");
     };
   }
   /* يجهز البطاقة مرة وحدة لكل رسالة */
