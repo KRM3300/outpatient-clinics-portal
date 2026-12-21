@@ -1,16 +1,3 @@
-    if (ind === "noshow") {
-      let at = 0, ns = 0, sat = 0, sns = 0;
-      const rates = [];
-      for (const p of pts) { const d = dayNoshow(p.m); at += d.at; ns += d.ns; sat += d.sat; sns += d.sns; rates.push({ d: p.d, r: d.at + d.ns ? (d.ns / (d.at + d.ns)) * 100 : null }); }
-      // بدون تسجيل وصول: من اليوم إذا موجود، وإلا من metrics.nocheckin للتقرير اللي يغطي الأيام
-      let nc = sum("nocheckin");
-      if (nc == null) {
-        const reps = new Set(pts.map((p) => p.m._rep).filter(Boolean));
-        for (const r of reps) { const v = ((r.summary || {}).metrics || {}).nocheckin; if (v != null) nc = (nc || 0) + num(v); }
-      }
-      const cen = pts.length > 1 ? noshowCentral(rates) : null;
-      return { noshow_rate: at + ns ? Math.round((ns / (at + ns)) * 1000) / 10 : null, noshow: ns, attended: at, appointments: sum("appointments"), cancelled: sum("cancelled"), nocheckin: nc, central: cen ? cen.val : null, central_note: cen ? cen.note : "", support_at: sat, support_ns: sns };
-    }
 /* لوحة اتجاه المؤشرات — تقرأ أرقام التقارير المحفوظة في المنصة وتجمعها لأي فترة يختارها المستخدم.
    لا تحتوي بيانات مرضى: أرقام مجمّعة فقط. */
 (() => {
@@ -426,14 +413,17 @@
       return { routine28: pc(ro, rt), urgent5: pc(uo, ut), perRoom: ap != null ? Math.round((ap / rooms) * 10) / 10 : null, virtualPct: pc(vi, vt), routine_ok: ro, routine_total: rt, urgent_ok: uo, urgent_total: ut, rooms, appointments: ap, virtual: vi, opdTotal: vt };
     }
     if (ind === "noshow") {
-      const at = sum("attended"), ns = sum("noshow");
+      let at = 0, ns = 0, sat = 0, sns = 0;
+      const rates = [];
+      for (const p of pts) { const d = dayNoshow(p.m); at += d.at; ns += d.ns; sat += d.sat; sns += d.sns; rates.push({ d: p.d, r: d.at + d.ns ? (d.ns / (d.at + d.ns)) * 100 : null }); }
       // بدون تسجيل وصول: من اليوم إذا موجود، وإلا من metrics.nocheckin للتقرير اللي يغطي الأيام
       let nc = sum("nocheckin");
       if (nc == null) {
         const reps = new Set(pts.map((p) => p.m._rep).filter(Boolean));
         for (const r of reps) { const v = ((r.summary || {}).metrics || {}).nocheckin; if (v != null) nc = (nc || 0) + num(v); }
       }
-      return { noshow_rate: at + ns ? Math.round((ns / (at + ns)) * 1000) / 10 : null, noshow: ns, attended: at, appointments: sum("appointments"), cancelled: sum("cancelled"), nocheckin: nc };
+      const cen = pts.length > 1 ? noshowCentral(rates) : null;
+      return { noshow_rate: at + ns ? Math.round((ns / (at + ns)) * 1000) / 10 : null, noshow: ns, attended: at, appointments: sum("appointments"), cancelled: sum("cancelled"), nocheckin: nc, central: cen ? cen.val : null, central_note: cen ? cen.note : "", support_at: sat, support_ns: sns };
     }
     if (ind === "rooms") {
       const u = sum("used"), v = sum("avail"), sl = sum("slots"), sn = sum("slots_new"), k = pts.length;
