@@ -64,6 +64,7 @@ var X={ar:{title:'طلبات عيادات الأطباء',subtitle:'الإجاز
  scMove:'نقل أو تغيير',scRem:'إلغاء الفترة',scUndo:'تراجع',scDay:'اليوم',scPer:'الفترة',scCl:'العيادة',scSave:'حفظ',scNone:'ما فيه فترات مسجلة بالجدول لهذا الطبيب. أضف الفترات المطلوبة.',
  scSent:'وصل الطلب لمدير العيادات الخارجية. تتابع حالته من نفس هذي الصفحة.',scMine:'طلباتي على الجدول',scPastH:'الطلبات السابقة',scWarnH:'ملاحظات يراجعها مدير العيادات',scStartL:'يبدأ من',scOpenMsg:'عندك طلب لم ينتهِ بعد. تقدر تقدّم طلب جديد بعد انتهائه، أو اسحبه إذا لم يُعتمد.',
  mv:function(a,b){return 'نقل من '+a+' إلى '+b;},ch:function(a,b){return 'تغيير العيادة: '+a+' ← '+b;},rm:'إلغاء',ad:'إضافة',
+ scTmpH:'عيادات مؤقتة سارية',scTmpB:'مؤقتة حتى',scTmpTo:function(a,b){return 'من '+a+' إلى '+b;},scPastQ:'بحث في الطلبات السابقة بالتاريخ أو العيادة',
  scSt:{new:'ينتظر الاعتماد',approved:'معتمد، قيد التنفيذ',failed:'قيد المراجعة',done:'تم',rejected:'مرفوض',returned:'أُعيد للتعديل',withdrawn:'مسحوب'},
  e:{SC_CODE:'الكود ما يطابق طلبات القسم السابقة. استخدم كود رئيس القسم المعتاد أو تواصل مع العيادات الخارجية.',SESSION:'انتهت الجلسة، ارجع وافتح الصفحة من جديد.',START:'اختر تاريخ البداية.',START_PAST:'البداية لازم تكون بعد اليوم.',START_FAR:'تاريخ البداية بعيد جداً.',REASON:'اكتب سبب الطلب.',ITEMS:'ما فيه أي تعديل على الجدول.',
   GONE:'الجدول تغيّر، افتح الصفحة من جديد.',CLINIC:'اختر العيادة.',SAME:'ما فيه تغيير على هذي الفترة.',CLASH:'للطبيب عيادة ثانية في نفس اليوم والفترة.',OPEN:'عندك طلب لم ينتهِ بعد.',RATE:'وصلت للحد اليومي من الطلبات.',NOT_PENDING:'الطلب عولج أو تغيّر، حدّث الصفحة.'}},
@@ -75,6 +76,7 @@ var X={ar:{title:'طلبات عيادات الأطباء',subtitle:'الإجاز
  scMove:'Move or change',scRem:'Cancel session',scUndo:'Undo',scDay:'Day',scPer:'Period',scCl:'Clinic',scSave:'Save',scNone:'No sessions are recorded for this doctor. Add the sessions needed.',
  scSent:'The request reached the Director of Outpatient Clinics. Follow its status on this page.',scMine:'My schedule requests',scPastH:'Previous requests',scWarnH:'Notes for the director to review',scStartL:'Starts',scOpenMsg:'You have a request in progress. You can send a new one when it is finished, or withdraw it if not yet approved.',
  mv:function(a,b){return 'Move from '+a+' to '+b;},ch:function(a,b){return 'Change clinic: '+a+' → '+b;},rm:'Cancel',ad:'Add',
+ scTmpH:'Active temporary clinics',scTmpB:'Temporary until',scTmpTo:function(a,b){return 'From '+a+' to '+b;},scPastQ:'Search previous requests by date or clinic',
  scSt:{new:'Awaiting approval',approved:'Approved, in progress',failed:'Under review',done:'Done',rejected:'Rejected',returned:'Returned for changes',withdrawn:'Withdrawn'},
  e:{SC_CODE:'The code doesn’t match the department’s previous requests. Use the usual head of department code or contact the Outpatient Clinics.',SESSION:'The session expired; go back and open the page again.',START:'Choose the start date.',START_PAST:'Start must be after today.',START_FAR:'The start date is too far ahead.',REASON:'Enter the reason.',ITEMS:'There is no change to the schedule.',
   GONE:'The schedule changed; open the page again.',CLINIC:'Choose the clinic.',SAME:'No change to this session.',CLASH:'The doctor already has a clinic on the same day and period.',OPEN:'You have a request in progress.',RATE:'Daily request limit reached.',NOT_PENDING:'The request was processed or changed; refresh.'}}};
@@ -141,7 +143,8 @@ function draw(){
   el('scEdit').classList.toggle('hidden',open.length>0);
   el('scOpen').innerHTML=open.length?'<div class="note warn">'+esc(t('scOpenMsg'))+'</div>'+open.map(reqCard).join(''):'';
   var past=G.reqs.filter(function(r){ return open.indexOf(r)<0; });
-  el('scPast').innerHTML=past.length?'<h3 style="margin-top:20px">'+esc(t('scPastH'))+'</h3>'+past.map(reqCard).join(''):'';
+  el('scPast').innerHTML=past.length?'<h3 style="margin-top:20px">'+esc(t('scPastH'))+'</h3><input id="scPastQ" type="search" placeholder="'+esc(t('scPastQ'))+'" aria-label="'+esc(t('scPastQ'))+'" value="'+esc(G.q||'')+'" oninput="scPastFind(this.value)" style="width:100%;margin-bottom:10px"><div id="scPastL"></div>':'';
+  G.past=past; drawPast();
   var h=G.week.map(function(s,n){
     var i=G.items.filter(function(x){ return same(x,s); })[0];
     var a='<div class="sc-s'+(i?(i.op==='remove'?' rem':' chg'):'')+'"><b>'+esc(sl(s.d,s.p))+'</b><span class="meta">'+esc(cl(s.clinic))+' · <bdi class="ltr">'+TM[s.p]+'</bdi></span>';
@@ -150,16 +153,29 @@ function draw(){
     else if(!nw) a+='<div class="acts"><button class="btn small sec" onclick="scEd('+n+')">'+esc(t('scMove'))+'</button><button class="btn small danger" onclick="scRemove('+n+')">'+esc(t('scRem'))+'</button></div>';
     return a+'</div>';
   }).join('')||'<div class="empty">'+esc(t('scNone'))+'</div>';
+  var td=(CFG&&CFG.today)||new Date().toISOString().slice(0,10);
+  var tmp=G.reqs.filter(function(r){ return r.state==='done'&&r.ctype==='temporary'&&r.end_on&&String(r.end_on).slice(0,10)>=td; });
+  if(tmp.length) h+='<h3 style="margin-top:16px">'+esc(t('scTmpH'))+'</h3>'+tmp.map(function(r){ return r.items.filter(function(i){ return i.op!=='remove'; }).map(function(i){
+    return '<div class="sc-s add"><b>'+esc(sl(i.d2,i.p2))+'</b><span class="meta">'+esc(cl(i.clinic2))+' · <bdi class="ltr">'+TM[i.p2]+'</bdi></span><div class="to">'+T[L].scTmpTo(bd(slash(r.start_on)),bd(slash(r.end_on)))+' · <bdi class="ltr">SC-'+r.id+'</bdi></div></div>'; }).join(''); }).join('');
   if(nw) h+='<h3 style="margin-top:16px">'+esc(t('scWant'))+'</h3>';
   h+=G.items.map(function(i,n){ return i.op!=='add'?'':'<div class="sc-s add"><div class="to">'+esc(itemText(i))+'</div><div class="acts"><button class="btn small sec" onclick="scUndo('+n+')">'+esc(t('scUndo'))+'</button></div></div>'; }).join('');
   if(G.edit==='add') h+='<div class="sc-s add"><b>'+esc(t('scAddB'))+'</b>'+form(0,0,(G.week[0]||{}).clinic||'','scAddSave()')+'</div>';
   el('scList').innerHTML=h; el('scAddRow').classList.toggle('hidden',!nw||G.edit==='add');
 }
 function reqCard(r){
-  return '<div class="leave"><div class="top"><div><div class="meta">'+esc(t(r.items.every(function(i){return i.op==='add';})?'scHNew':'scH'))+'</div><b>'+esc(t('scStartL'))+' '+bd(slash(r.start_on))+'</b><div class="meta">'+esc(t('submitted'))+' '+bd(slash(r.at))+' · <bdi class="ltr">SC-'+r.id+'</bdi></div></div><span class="chip st-'+r.state+'">'+esc(T[L].scSt[r.state])+'</span></div>'+
+  return '<div class="leave"><div class="top"><div><div class="meta">'+esc(t(r.items.every(function(i){return i.op==='add';})?'scHNew':'scH'))+'</div><b>'+esc(t('scStartL'))+' '+bd(slash(r.start_on))+'</b><div class="meta">'+esc(t('submitted'))+' '+bd(slash(r.at))+' · <bdi class="ltr">SC-'+r.id+'</bdi></div></div><span class="chip st-'+r.state+'">'+esc(T[L].scSt[r.state])+'</span>'+(r.ctype==='temporary'&&r.end_on?'<span class="chip">'+esc(t('scTmpB'))+' '+bd(slash(r.end_on))+'</span>':'')+'</div>'+
    r.items.map(function(i){ return '<div class="nline">'+esc(itemText(i))+'</div>'; }).join('')+(r.note?'<div class="nline"><b>'+esc(t('noteL'))+':</b> '+esc(r.note)+'</div>':'')+
    (r.state==='new'?'<div class="acts"><button class="btn small danger" onclick="scWithdraw('+r.id+')">'+esc(t('withdraw'))+'</button></div>':'')+'</div>';
 }
+function drawPast(){
+  var b=el('scPastL'); if(!b) return;
+  var q=String(G.q||'').replace(/[٠-٩]/g,function(c){ return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).trim().toLowerCase();
+  var L2=(G.past||[]).filter(function(r){ if(!q) return true;
+    var txt=[r.start_on,r.end_on,r.at,slash(r.start_on),slash(r.end_on),slash(r.at),'SC-'+r.id,T[L].scSt[r.state]].concat(r.items.map(itemText)).join(' ').toLowerCase();
+    return txt.indexOf(q)>=0; });
+  b.innerHTML=L2.length?L2.map(reqCard).join(''):'<div class="empty">—</div>';
+}
+window.scPastFind=function(v){ G.q=v; drawPast(); };
 window.scEd=function(n){ G.edit=n; draw(); };
 window.scClose=function(){ G.edit=-1; draw(); };
 window.scAdd=function(){ G.edit='add'; draw(); var f=el('sfD'); if(f) f.focus(); };
