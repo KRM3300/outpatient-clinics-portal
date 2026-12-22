@@ -53,13 +53,24 @@
   const waLink = (phone, text) => "https://wa.me/966" + String(phone).replace(/\D/g, "").replace(/^0/, "") + "?text=" + encodeURIComponent(text);
 
   const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
-  /* زر الإرسال: url = رابط محادثة واتساب مع النص */
-  function sendButton(bSend, getFile, url, text, msg) {
+  /* زر الإرسال: url = رابط محادثة واتساب مع النص. onAttempt: ينادى بعد أي محاولة إرسال (لإظهار «تم الإرسال / لم يتم») */
+  function sendButton(bSend, getFile, url, text, msg, onAttempt) {
+    const attempted = () => { if (onAttempt) onAttempt(); };
+    if (isMobile() && !bSend.nextElementSibling?.classList?.contains("wa-text")) {
+      /* بديل: فتح محادثة المراجع على رقمه بالنص بس (إذا المراجع مو محفوظ في جهات الاتصال) */
+      const a = document.createElement("a");
+      a.className = "wa-text"; a.href = url; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "فتح محادثة المراجع (نص بس)";
+      a.style.cssText = "display:inline-block;font-size:13px;padding:10px 4px;min-height:44px;line-height:24px;grid-column:1/-1";
+      a.onclick = () => setTimeout(attempted, 300);
+      bSend.after(a);
+    }
     bSend.onclick = async () => {
       if (!isMobile()) {
         if (bSend.dataset.copied) {
           window.open(url, "_blank", "noopener");
           msg("في محادثة المراجع اضغط Ctrl+V لتلصق البطاقة، ثم أرسل.");
+          attempted();
           return;
         }
         try {
@@ -73,18 +84,23 @@
           window.open(url, "_blank", "noopener");
           try { download(await getFile(bSend)); } catch {}
           msg("ما قدرت أنسخ البطاقة، فنزلت كملف. أرفقها في المحادثة.");
+          attempted();
         }
         return;
       }
-      /* الجوال والآيباد: تنفتح محادثة المراجع على رقمه مباشرة والنص جاهز (بدل قائمة المشاركة اللي تطلب اختيار جهة الاتصال) */
-      if (bSend.dataset.opened) {
-        try { download(await getFile(bSend)); msg("نزلت صورة البطاقة. أرفقها من الصور في نفس المحادثة."); } catch (e) { msg("تعذر تجهيز البطاقة: " + e.message); }
-        return;
-      }
-      window.open(url, "_blank", "noopener");
-      bSend.dataset.opened = "1";
-      bSend.textContent = "حفظ صورة البطاقة";
-      msg("انفتحت محادثة المراجع على رقمه والنص جاهز، اضغط إرسال. تبي الصورة؟ اضغط «حفظ صورة البطاقة» وأرفقها في نفس المحادثة.");
+      /* الجوال والآيباد: قائمة المشاركة ترسل صورة البطاقة مع النص مرة وحدة (تختار واتساب ثم المراجع) */
+      try {
+        const f = await getFile(bSend);
+        if (navigator.canShare && navigator.canShare({ files: [f] })) {
+          try { await navigator.share({ files: [f], text }); attempted(); }
+          catch (e) { if (e.name === "AbortError") { attempted(); return; } throw e; }
+        } else {
+          download(f);
+          window.open(url, "_blank", "noopener");
+          msg("نزلت البطاقة وانفتحت محادثة المراجع. أرفق الصورة في المحادثة.");
+          attempted();
+        }
+      } catch (e) { msg("تعذر الإرسال: " + e.message); }
     };
   }
   /* يجهز البطاقة مرة وحدة لكل رسالة */

@@ -191,19 +191,31 @@
       top.append(node("strong", m.name + " · " + m.ref), node("span", m.status, "st"));
       el.append(top);
       el.append(node("p", (k.clinic || "") + (k.room ? " · العيادة " + k.room : "") + " · " + (k.day || "") + " " + dmy(k.date) + " · الحضور " + (k.time || "") + (sent ? " — أرسلها " + m.sent_by + " " + m.sent_at : ""), "hint"));
+      if (!sent && m.fail_by) el.append(node("p", "محاولة لم تتم: " + m.fail_by + " " + (m.fail_at || ""), "hint fail"));
       const text = OPDCard.withLink(m.text);
       const pre = node("pre", text); el.append(pre);
       const act = node("div", null, "act");
       const bSend = node("button", "إرسال بالواتساب"); bSend.type = "button";
       const bDl = node("button", "تنزيل البطاقة", "alt"); bDl.type = "button";
-      const bDone = node("button", sent ? "تم الإرسال" : "تم الإرسال ✓", "alt"); bDone.type = "button"; bDone.disabled = sent;
-      act.append(bSend, bDl, bDone); el.append(act);
+      act.append(bSend, bDl); el.append(act);
+      /* بعد محاولة الإرسال بس: «تم الإرسال» أو «لم يتم» */
+      const done = node("div", null, "act done hidden");
+      const bDone = node("button", "تم الإرسال"); bDone.type = "button";
+      const bFail = node("button", "لم يتم", "alt"); bFail.type = "button";
+      done.append(node("span", "أرسلت الرسالة؟", "hint"), bDone, bFail);
+      if (!sent) el.append(done);
+      const showDone = () => done.classList.remove("hidden");
       const getFile = OPDCard.fileGetter(k);
       bDl.onclick = async () => { try { download(await getFile(bDl)); } catch (e) { msg("تعذر تجهيز البطاقة: " + e.message); } };
-      OPDCard.sendButton(bSend, getFile, waLink(m.phone, text), text, msg);
+      if (sent) { bSend.textContent = "إعادة الإرسال"; }
+      OPDCard.sendButton(bSend, getFile, waLink(m.phone, text), text, msg, sent ? null : showDone);
       bDone.onclick = async () => {
         bDone.disabled = true;
         try { await call({ action: "pbSent", ref: m.ref }); await loadMsgs(); } catch (e) { msg(e.message); bDone.disabled = false; }
+      };
+      bFail.onclick = async () => {
+        bFail.disabled = bDone.disabled = true;
+        try { await call({ action: "pbFail", ref: m.ref }); msg("سُجلت محاولة لم تتم، والرسالة باقية في القائمة."); await loadMsgs(); } catch (e) { msg(e.message); bFail.disabled = bDone.disabled = false; }
       };
       box.append(el);
     }
