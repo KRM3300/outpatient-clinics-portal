@@ -138,6 +138,11 @@
             <textarea id="f-notes" rows="3" maxlength="2000"></textarea>
             <button id="f-submit" type="submit">إرسال الملاحظة</button>
           </form>
+          <div id="mine" class="hidden" style="margin-top: 22px; border-top: 1px solid var(--line); padding-top: 6px">
+            <h3>تقاريري</h3>
+            <p class="muted">تقدر تعدّل التقرير اللي رفعته خلال 7 أيام من رفعه، مثل تصحيح اسم الطبيب أو الموظف بعد التحقق. بعدها التعديل للإدارة.</p>
+            <div class="tw"><table class="recs" id="mine-t"></table></div>
+          </div>
         </section>
 
         <section id="view" class="card hidden">
@@ -363,11 +368,34 @@
           const { data, error } = await api.from("opd_nc_reports").update(upd).eq("id", editing.id).select("id");
           $("e-save").disabled = false;
           if (error) return ($("e-msg").textContent = error.message);
-          if (!data || !data.length) return ($("e-msg").textContent = "لم يُحفظ التعديل: لا توجد صلاحية تعديل.");
+          if (!data || !data.length) return ($("e-msg").textContent = "لم يُحفظ التعديل: انتهت مدة التعديل أو ما عندك صلاحية.");
           $("editDlg").close();
           msg("تم تعديل تقرير " + upd.employee_name + ".");
-          await records();
+          if (canView) await records();
+          await mine();
         };
+
+        /* تقاريري: آخر ما رفعه الموظف، والتعديل خلال 7 أيام */
+        const OWN_DAYS = 7;
+        async function mine() {
+          if (!canSubmit || !user) return;
+          const { data, error } = await api.from("opd_nc_reports").select("*").eq("created_by", user.id).order("created_at", { ascending: false }).limit(30);
+          if (error) return;
+          const t = $("mine-t"); t.textContent = "";
+          hide("mine", !!(data && data.length));
+          if (!data || !data.length) return;
+          const hr = node("tr");
+          for (const h of ["التاريخ", "الموظف", "العيادة / القسم", "نوع الملاحظة", ""]) hr.append(node("th", h));
+          t.append(hr);
+          const limit = Date.now() - OWN_DAYS * 864e5;
+          for (const r of data) {
+            const tr = node("tr"), td = node("td");
+            tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.employee_name), node("td", r.specialty || "—"), node("td", r.observation_type));
+            if (new Date(r.created_at).getTime() > limit) { const ed = node("button", "تعديل", "alt"); ed.type = "button"; ed.onclick = () => openEdit(r); td.append(ed); }
+            else td.append(node("span", "انتهت مدة التعديل", "muted"));
+            tr.append(td); t.append(tr);
+          }
+        }
 
         /* الدخول برمز التحقق */
         $("send").onclick = async () => {
@@ -401,6 +429,7 @@
           if (m.data) { if (!$("f-rname").value) $("f-rname").value = m.data.full_name || ""; if (!$("f-rno").value) $("f-rno").value = m.data.employee_no || ""; }
           if (canView) await records();
           if (isAdmin) await grants();
+          await mine();
         }
 
         /* الرفع */
@@ -427,6 +456,7 @@
           hide("f-other-box", false);
           msg("تم إرسال الملاحظة، شكراً لك");
           if (canView) await records();
+          await mine();
         };
 
         /* الاطلاع */
