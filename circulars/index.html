@@ -18,6 +18,7 @@
       .circ .body { white-space: pre-wrap; line-height: 1.8; margin: 8px 0; font-size: 16px; overflow-wrap: anywhere; }
       .pill { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 1px 9px; }
       .pill.new { color: #fff; background: var(--action); }
+      .pill.late { color: #fff; background: #b42318; }
       .pill.off { color: var(--ink-soft); background: var(--paper); border: 1px solid var(--line-strong); }
       .circ button { min-height: 44px; }
       .form { display: grid; gap: 10px; }
@@ -73,7 +74,8 @@
                   <label><input type="checkbox" value="opd" />موظفو العيادات الخارجية</label>
                   <label><input type="checkbox" value="carelink" />كير لينك</label>
                   <label><input type="checkbox" value="doctors" />الأطباء</label>
-                  <label><input type="checkbox" value="others" />الأقسام الأخرى (تنسيق العمليات، تجربة المريض…)</label>
+                  <label><input type="checkbox" value="ops" />تنسيق العمليات</label>
+                  <label><input type="checkbox" value="others" />الأقسام الأخرى (تجربة المريض وغيرها)</label>
                 </div>
               </div>
               <div class="row">
@@ -99,7 +101,7 @@
         const msg = (t) => ($("message").textContent = t || "");
         const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
         const fmt = (iso) => iso ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso)) : "";
-        const AUD = { all: "الكل", opd: "العيادات الخارجية", carelink: "كير لينك", doctors: "الأطباء", others: "الأقسام الأخرى" };
+        const AUD = { all: "الكل", opd: "العيادات الخارجية", carelink: "كير لينك", doctors: "الأطباء", ops: "تنسيق العمليات", others: "الأقسام الأخرى" };
         let isAdmin = false, editId = null;
         async function loadMine() {
           const { data, error } = await api.rpc("opd_circulars_mine");
@@ -133,11 +135,13 @@
           if (error) return msg(error.message);
           $("adminList").replaceChildren(...(data || []).map((c) => {
             const s = el("section", null, "circ");
-            const h = el("h3", c.title); if (!c.active) h.append(el("span", "موقوف", "pill off"));
+            const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
+            const late = c.active && (!c.expires_on || c.expires_on >= today) && c.unread.length && Date.now() - new Date(c.at) > 864e5;
+            const h = el("h3", c.title); if (late) h.append(el("span", "مضى يوم ولم يطلع الكل", "pill late")); if (!c.active) h.append(el("span", "موقوف", "pill off"));
             s.append(h, el("div", "لـ " + c.audience.map((a) => AUD[a] || a).join("، ") + " · " + fmt(c.at) + (c.expires_on ? " · ينتهي " + c.expires_on : ""), "muted"), el("div", c.body, "body"));
             s.append(el("div", "اطلع " + c.read.length + " · ما اطلع " + c.unread.length, "muted"));
             const d1 = el("details", null, "who"); d1.append(el("summary", "من اطلع (" + c.read.length + ")"), el("div", c.read.map((x) => x.name + " (" + fmt(x.at) + ")").join("، ") || "لا أحد"));
-            const d2 = el("details", null, "who"); d2.append(el("summary", "من ما اطلع (" + c.unread.length + ")"), el("div", c.unread.join("، ") || "الكل اطلع"));
+            const d2 = el("details", null, "who"); d2.open = !!late; d2.append(el("summary", "من ما اطلع (" + c.unread.length + ")"), el("div", c.unread.join("، ") || "الكل اطلع"));
             const b = el("button", "تعديل", "alt"); b.type = "button"; b.onclick = () => { fill(c); window.scrollTo({ top: 0, behavior: "smooth" }); };
             s.append(d1, d2, b);
             return s;

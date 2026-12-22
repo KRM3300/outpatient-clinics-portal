@@ -28,6 +28,7 @@ returns text language sql immutable set search_path to '' as $$
   select case
     when p_job = 'carelink' then 'carelink'
     when p_job = 'doctor' then 'doctors'
+    when p_job = 'ops' then 'ops'
     when p_job in ('reception', 'scheduler', 'supervisor', 'opd_director', 'nurse', 'trainee') then 'opd'
     else 'others' end;
 $$;
@@ -74,7 +75,7 @@ returns bigint language plpgsql security definer set search_path to '' as $$
 declare v_id bigint; v_aud text[];
 begin
   if not public.opd_kpi_is_admin() then raise exception 'Not authorized'; end if;
-  select coalesce(array_agg(distinct a), '{}') into v_aud from unnest(coalesce(p_audience, '{}')) a where a in ('all', 'opd', 'carelink', 'doctors', 'others');
+  select coalesce(array_agg(distinct a), '{}') into v_aud from unnest(coalesce(p_audience, '{}')) a where a in ('all', 'opd', 'carelink', 'doctors', 'ops', 'others');
   if cardinality(v_aud) = 0 then raise exception 'اختر الفئة'; end if;
   if 'all' = any(v_aud) then v_aud := '{all}'; end if;
   if length(btrim(coalesce(p_title, ''))) < 3 then raise exception 'اكتب عنوان التعميم'; end if;
@@ -113,3 +114,20 @@ revoke all on function public.opd_circular_save(bigint, text, text, text[], bool
 revoke all on function public.opd_circulars_admin() from public, anon;
 grant execute on function public.opd_circulars_mine(), public.opd_circulars_unread(), public.opd_circular_ack(bigint),
   public.opd_circular_save(bigint, text, text, text[], boolean, date), public.opd_circulars_admin() to authenticated;
+
+-- تنبيه المدير (22 ديسمبر 2026): تعميم ساري مضى عليه 24 ساعة، بأسماء من لم يطلع (بدون الناشر)
+create or replace function public.opd_circulars_late()
+returns jsonb language plpgsql stable security definer set search_path to '' as $$
+begin
+  if not public.opd_kpi_is_admin() then return '[]'::jsonb; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object('id', x.id, 'title', x.title, 'at', x.created_at, 'names', x.names) order by x.created_at desc)
+    from (select c.id, c.title, c.created_at, jsonb_agg(m.full_name order by m.full_name) as names
+      from public.opd_circulars c join public.opd_appt_members m on m.status = 'approved'
+        and ('all' = any(c.audience) or public.opd_circ_group(m.job_title) = any(c.audience))
+      where c.active and (c.expires_on is null or c.expires_on >= (now() at time zone 'Asia/Riyadh')::date)
+        and c.created_at < now() - interval '24 hours' and m.user_id is distinct from c.created_by
+        and not exists (select 1 from public.opd_circular_reads r where r.circular_id = c.id and r.user_id = m.user_id)
+      group by c.id, c.title, c.created_at) x), '[]'::jsonb);
+end $$;
+revoke all on function public.opd_circulars_late() from public, anon;
+grant execute on function public.opd_circulars_late() to authenticated;

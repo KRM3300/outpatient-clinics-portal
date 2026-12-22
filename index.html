@@ -401,6 +401,12 @@
       .circ-card .cc-act { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
       .circ-card .cc-act button { min-height: 44px; min-width: 120px; }
       .circ-card .cc-act a { min-height: 44px; display: inline-flex; align-items: center; }
+      .circ-late { border: 1px solid #b42318; border-inline-start-width: 5px; background: var(--surface); border-radius: var(--radius); padding: 12px 16px; margin: 12px 0; overflow-wrap: anywhere; }
+      .circ-late > strong { color: #b42318; }
+      .circ-late summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+      .circ-late details p { margin: 0 0 8px; line-height: 1.8; }
+      .circ-late > a { min-height: 44px; display: inline-flex; align-items: center; }
+      body.guest #circ-late, body.pending #circ-late,
       body.guest #home-hero, body.guest .search, body.guest .intro, body.guest .chips, body.guest #services,
       body.guest .accessbar, body.guest .data-note, body.pending .data-note,
       body.guest #circ-card, body.pending #circ-card,
@@ -686,6 +692,11 @@
         <div class="cc-meta" id="cc-meta"></div>
         <div class="cc-body" id="cc-body"></div>
         <div class="cc-act"><button type="button" id="cc-ack">اطلعت</button><a href="./circulars/">كل التعاميم</a></div>
+      </section>
+      <section class="circ-late hidden" id="circ-late" role="status">
+        <strong>تنبيه: تعاميم مضى عليها يوم ولم يطلع عليها الكل</strong>
+        <div id="cl-list"></div>
+        <a href="./circulars/#admin">فتح إدارة التعاميم</a>
       </section>
       <div class="view-as-bar hidden" id="view-as-bar" role="status">
         <span id="view-as-now"></span>
@@ -2066,7 +2077,23 @@
           if (!vqTimer) vqTimer = setInterval(() => { if (!document.hidden) vqCount(); }, 30000);
         }
         /* التعاميم: أول تعميم غير مقروء بطاقة أعلى الرئيسية، والعدد في بطاقة «التعاميم» */
+        /* تنبيه المدير: تعميم ساري مضى عليه 24 ساعة وفيه من لم يطلع */
+        async function circLate() {
+          const box = byId("circ-late");
+          if (!currentUser || !isAdmin) { box.classList.add("hidden"); return; }
+          const r = await api.rpc("opd_circulars_late");
+          const L = r.error ? [] : r.data || [];
+          box.classList.toggle("hidden", !L.length);
+          byId("cl-list").replaceChildren(...L.map((c) => {
+            const d = document.createElement("details"), s = document.createElement("summary"), p = document.createElement("p");
+            s.textContent = c.title + " (ما اطلع: " + c.names.length + ")";
+            p.textContent = c.names.join("، ");
+            d.append(s, p);
+            return d;
+          }));
+        }
         async function circCheck() {
+          circLate();
           const card = document.getElementById("circ-card"), tile = document.getElementById("circ-tile");
           if (!currentUser || (!isAdmin && !accountApproved)) { card.classList.add("hidden"); return; }
           const r = await api.rpc("opd_circulars_mine");
