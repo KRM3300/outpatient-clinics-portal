@@ -25,6 +25,22 @@
       .act { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 10px; }
       @media (max-width: 620px) { .act { grid-template-columns: 1fr; } }
       .appt { margin: 8px 0 0; font-weight: 600; }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 10px 0; }
+      .kpi { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px; }
+      .kpi b { display: block; font-size: 26px; line-height: 1.2; color: var(--ink); }
+      .kpi span { color: var(--ink-soft); font-size: 14px; }
+      .bars { margin: 6px 0 0; padding: 0; list-style: none; }
+      .bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; margin: 0 0 10px; }
+      .bars .nm { overflow-wrap: anywhere; }
+      .bars .vl { font-weight: 600; white-space: nowrap; }
+      .bars .tr { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--surface-alt); }
+      .bars .tr i { display: block; height: 100%; border-radius: 4px; background: #2f6f8f; }
+      .bars.rej .tr i { background: #b4533f; }
+      .per { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 8px; }
+      .per button { margin: 0; }
+      .stgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+      @media (max-width: 760px) { .stgrid { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr 1fr; } }
+      .stgrid .card h3 { margin: 0 0 4px; font-size: 17px; }
     </style>
   </head>
   <body>
@@ -78,6 +94,7 @@
           <p class="muted" id="count" style="margin:8px 0 0"></p>
         </div>
         <div id="list"></div>
+        <div id="stats" class="hidden"></div>
       </div>
     </main>
 
@@ -100,9 +117,9 @@
         const hide = (id, show) => $(id).classList.toggle("hidden", !show);
         const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
         const ST = { new: "جديد", missing: "نواقص", referred: "صدر رقم الإحالة", rejected_coord: "مرفوض من التنسيق", accepted: "مقبول من المستشفى", rejected_hospital: "مرفوض من المستشفى", closed: "مُقفل" };
-        const TABS = [["open", "المفتوحة"], ["new", "جديد"], ["missing", "نواقص"], ["referred", "بانتظار رد المستشفى"], ["rejected_hospital", "مرفوض من المستشفى"], ["all", "الكل"]];
+        const TABS = [["open", "المفتوحة"], ["new", "جديد"], ["missing", "نواقص"], ["referred", "بانتظار رد المستشفى"], ["rejected_hospital", "مرفوض من المستشفى"], ["all", "الكل"], ["stats", "الإحصائيات"]];
         const dmy = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
-        let ROWS = [], tab = "open";
+        let ROWS = [], tab = "open", per = 90;
 
         $("send").onclick = async () => {
           const email = $("email").value.trim(); if (!email) return;
@@ -132,7 +149,7 @@
           await refresh();
         }
         async function refresh() {
-          const r = await api.rpc("opd_extref_list", { p_days: 120 });
+          const r = await api.rpc("opd_extref_list", { p_days: 1000 });
           if (r.error) return msg("تعذر تحميل السجل: " + r.error.message);
           ROWS = r.data || []; draw();
         }
@@ -144,9 +161,12 @@
           const tabs = $("tabs"); tabs.replaceChildren();
           for (const [k, label] of TABS) {
             const n = ROWS.filter((x) => match(x, k)).length;
-            const b = el("button", label + " (" + n + ")", tab === k ? "" : "alt"); b.type = "button";
+            const b = el("button", k === "stats" ? label : label + " (" + n + ")", tab === k ? "" : "alt"); b.type = "button";
             b.onclick = () => { tab = k; draw(); }; tabs.append(b);
           }
+          const isSt = tab === "stats";
+          hide("q", !isSt); hide("count", !isSt); hide("list", !isSt); hide("stats", isSt);
+          if (isSt) return drawStats();
           const q = $("q").value.trim();
           const rows = ROWS.filter((x) => match(x, tab) && (!q || [x.patient_name, x.file_no, x.clinic, x.referral_no, x.doctor].join(" ").includes(q)));
           $("count").textContent = rows.length + " طلب";
@@ -175,6 +195,60 @@
             c.append(el("p", x.booking_status === "booked" ? "الموعد: " + dmy(x.booked_date) + " الساعة " + (x.booked_time || "") + " · أُرسلت رسالة الموعد لسجل الرسائل" : "بانتظار حجز الموعد في الحجوزات الموحدة", "appt"));
           if (!["accepted", "closed"].includes(x.status) && !(x.status === "rejected_hospital" && x.booking_req_id)) c.append(actBox(x));
           return c;
+        }
+        const norm = (v) => String(v || "").replace(/\s+/g, " ").trim();
+        const docKey = (v) => norm(v).toUpperCase().replace(/^(DR\.?|د\.?)\s*/, "").replace(/\s+/g, " ") || "غير محدد";
+        const hospRej = (x) => x.status === "rejected_hospital" || x.hospital_reply === "مرفوض" || (!!x.reject_reason && x.status === "closed");
+        const wasReferred = (x) => !!x.referral_no || ["referred", "accepted", "rejected_hospital", "closed"].includes(x.status);
+        function tally(rows, keyFn, label) {
+          const m = new Map();
+          for (const x of rows) { const k = keyFn(x); if (!k) continue; const o = m.get(k) || { k: label ? label(x) : k, n: 0 }; o.n++; m.set(k, o); }
+          return [...m.values()].sort((a, b) => b.n - a.n);
+        }
+        function bars(title, items, total, rej, note) {
+          const c = el("div", null, "card"); c.append(el("h3", title));
+          if (note) c.append(el("p", note, "muted"));
+          if (!items.length) { c.append(el("p", "لا توجد بيانات في هذه الفترة.", "muted")); return c; }
+          const ul = el("ul", null, "bars" + (rej ? " rej" : "")), max = items[0].n;
+          for (const it of items.slice(0, 8)) {
+            const li = el("li"); const base = it.t || total, vl = el("span", (base ? Math.round((it.n * 100) / base) + "% · " : "") + (it.t ? it.n + "/" + it.t : it.n), "vl"); vl.dir = "ltr";
+            li.append(el("span", it.k, "nm"), vl);
+            const tr = el("span", null, "tr"), i = el("i"); i.style.width = Math.max(3, Math.round((it.n * 100) / max)) + "%"; tr.append(i); li.append(tr); ul.append(li);
+          }
+          c.append(ul); return c;
+        }
+        function drawStats() {
+          const box = $("stats"); box.replaceChildren();
+          const head = el("div", null, "card"), pr = el("div", null, "per");
+          for (const [d, l] of [[30, "آخر شهر"], [90, "آخر 3 شهور"], [0, "كل الفترة"]]) {
+            const b = el("button", l, per === d ? "" : "alt"); b.type = "button"; b.onclick = () => { per = d; drawStats(); }; pr.append(b);
+          }
+          head.append(el("h2", "إحصائيات التحويل الخارجي"), pr);
+          const from = per ? new Date(Date.now() - per * 864e5).toISOString().slice(0, 10) : "";
+          const R = ROWS.filter((x) => !from || String(x.ref_date) >= from);
+          const ref = R.filter(wasReferred), rej = R.filter(hospRej), miss = R.filter((x) => x.status === "missing" || !!x.missing_reason && x.status !== "rejected_coord"), rc = R.filter((x) => x.status === "rejected_coord");
+          const days = R.map((x) => x.updated_at && x.ref_date ? (new Date(String(x.updated_at).slice(0, 10)) - new Date(String(x.ref_date).slice(0, 10))) / 864e5 : null).filter((v) => v != null && v >= 0 && v < 120);
+          const avg = days.length ? (days.reduce((a, b) => a + b, 0) / days.length).toFixed(1) : "—";
+          const pct = (a, b) => (b ? Math.round((a * 100) / b) + "%" : "—");
+          const k = el("div", null, "kpis");
+          for (const [v, l] of [[R.length, "طلب تحويل"], [ref.length, "صدر لها رقم إحالة"], [rej.length + " (" + pct(rej.length, ref.length) + ")", "رفضها المستشفى المحال إليه"], [ref.length - rej.length, "لم ترفض (مقبولة أو بانتظار الرد)"], [miss.length, "طلبات فيها نواقص"], [rc.length, "رفضها التنسيق"], [avg, "متوسط أيام إجراء التنسيق"]]) {
+            const d = el("div", null, "kpi"); d.append(el("b", String(v)), el("span", l)); k.append(d);
+          }
+          head.append(k, el("p", "الفترة حسب تاريخ الطلب. النسب من عدد الطلبات في نفس الفترة.", "muted"));
+          box.append(head);
+          const g = el("div", null, "stgrid");
+          g.append(bars("أكثر التخصصات تحويلاً", tally(R, (x) => norm(x.clinic) || "غير محدد"), R.length));
+          g.append(bars("أكثر الأطباء تحويلاً", tally(R, (x) => docKey(x.doctor), (x) => norm(x.doctor) || "غير محدد"), R.length));
+          const dr = tally(ref, (x) => docKey(x.doctor), (x) => norm(x.doctor) || "غير محدد"), drR = new Map(tally(rej, (x) => docKey(x.doctor)).map((o) => [o.k, o.n]));
+          const docRej = [...new Map(ref.map((x) => [docKey(x.doctor), norm(x.doctor) || "غير محدد"])).entries()]
+            .map(([key, nm]) => { const n = drR.get(key) || 0, t = (dr.find((o) => docKey(o.k) === key) || { n: 0 }).n; return { k: nm, n, t }; })
+            .filter((o) => o.n > 0).sort((a, b) => b.n - a.n || 0);
+          g.append(bars("أكثر الأطباء رُفضت تحاويلهم من المستشفى", docRej, 0, true, "النسبة · المرفوض/ما أُحيل للطبيب."));
+          const clR = new Map(tally(rej, (x) => norm(x.clinic) || "غير محدد").map((o) => [o.k, o.n])), clT = tally(ref, (x) => norm(x.clinic) || "غير محدد");
+          g.append(bars("نسبة الرفض حسب التخصص", clT.map((o) => ({ k: o.k, n: clR.get(o.k) || 0, t: o.n })).filter((o) => o.n > 0).sort((a, b) => b.n - a.n), 0, true));
+          g.append(bars("أكثر أسباب رفض المستشفى", tally(rej, (x) => norm(x.reject_reason)), rej.length, true));
+          g.append(bars("أكثر النواقص وأسباب رفض التنسيق", tally(R.filter((x) => x.missing_reason), (x) => norm(x.missing_reason)), 0));
+          box.append(g);
         }
         function actBox(x) {
           const box = el("div", null, "act");
