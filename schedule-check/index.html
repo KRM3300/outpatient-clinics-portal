@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>مطابقة الجداول مع Vida | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
+      .kpi { background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+      .kpi b { display: block; font-size: 24px; line-height: 1.3; } .kpi.bad b { color: var(--danger); } .kpi.ok b { color: var(--ok-ink); }
+      .stale { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 10px 12px; margin-top: 10px; }
+      .bm { display: inline-flex; align-items: center; min-height: 46px; padding: 0 16px; border-radius: var(--radius); background: var(--action); color: #fff; font-weight: 600; text-decoration: none; cursor: grab; }
+      .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+      .row select, .row input { min-height: 44px; flex: 1 1 180px; }
+      .mm { background: var(--surface); border: 1px solid var(--line); border-inline-start: 5px solid var(--danger); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
+      .mm.cover { border-inline-start-color: #b54708; } .mm.extra { border-inline-start-color: var(--action); } .mm.double { border-inline-start-color: #7a3db8; } .mm.holiday { border-inline-start-color: var(--warn-ink); } .mm.ign { opacity: 0.6; border-inline-start-color: var(--line-strong); }
+      .mm h3 { margin: 4px 0 2px; font-size: 16.5px; overflow-wrap: anywhere; }
+      .mm .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .dates { font-size: 13.5px; color: var(--ink-soft); margin-top: 4px; overflow-wrap: anywhere; }
+      .mm .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .mm .acts button { min-height: 40px; }
+      .wk { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; } .wk th, .wk td { border: 1px solid var(--line); padding: 5px; vertical-align: top; text-align: start; overflow-wrap: anywhere; } .wk thead th { background: var(--surface-alt); }
+      .s { border-radius: 6px; padding: 2px 6px; background: var(--surface-alt); margin-bottom: 3px; } .s.v { background: #eef4fb; color: var(--ink-soft); } .s.lv { background: #2b2b2b; color: #fff; } .s.miss { background: #fde8e6; color: var(--danger); }
+      .tw { overflow-x: auto; }
+      .prog { height: 10px; background: var(--line); border-radius: 6px; overflow: hidden; margin-top: 8px; } .prog > i { display: block; height: 100%; width: 0; background: var(--action); transition: width 0.3s; }
+      @media (max-width: 640px) {
+        .wk thead { display: none; } .wk, .wk tbody, .wk tr, .wk th, .wk td { display: block; width: 100%; } .wk tr { margin-bottom: 10px; border: 1px solid var(--line); border-radius: var(--radius-sm); } .wk tbody th { background: var(--surface-alt); }
+        .wk td { display: flex; gap: 8px; border: 0; border-top: 1px solid var(--line); } .wk td::before { content: attr(data-d); flex: 0 0 70px; color: var(--ink-soft); } .wk td > div { flex: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>مطابقة الجداول مع Vida</h1>
+          <p>الجدول الأسبوعي (الشيت) هو المرجع، وأي فرق في Vida يصير مهمة تصحيح</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة لمن عنده صلاحية «مطابقة الجداول مع Vida».</p></section>
+      <div id="app" class="hidden">
+        <section class="card" id="syncCard" hidden>
+          <h2>جاري التحديث من Vida</h2>
+          <p id="syncTxt" class="muted">ننتظر صفحة Vida…</p>
+          <div class="prog"><i id="syncBar"></i></div>
+        </section>
+
+        <section class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="reload" type="button" class="alt">تحديث الصفحة</button></div>
+          <h2>آخر تحديث من Vida</h2>
+          <p id="runTxt" class="muted">جاري التحميل…</p>
+          <div id="stale" class="stale" hidden></div>
+          <div class="kpis" id="kpis"></div>
+          <details style="margin-top:12px">
+            <summary>كيف أحدّث من Vida؟</summary>
+            <ol class="muted">
+              <li>من جهاز المستشفى، اسحب هذا الزر إلى شريط المفضلة مرة وحدة: <a class="bm" id="bm" href="#">تحديث من Vida</a></li>
+              <li>افتح Vida وسجّل دخولك، واضغط أي زر View.</li>
+              <li>اضغط «تحديث من Vida» من المفضلة. تنفتح هذه الصفحة وتتحدث لحالها خلال دقيقتين تقريباً، وتنشأ المهام أو تنقفل.</li>
+            </ol>
+            <p class="muted">يقرأ جداول الأطباء فقط (التاريخ والعيادة والوقت وعدد المواعيد)، ولا يقرأ بيانات مرضى.</p>
+          </details>
+        </section>
+
+        <section class="card">
+          <h2>الفروق</h2>
+          <p class="muted" id="rules"></p>
+          <div class="row">
+            <select id="fType" aria-label="نوع الفرق"></select>
+            <select id="fSpec" aria-label="التخصص"></select>
+            <input id="fQ" type="search" placeholder="بحث باسم الطبيب أو رقمه" aria-label="بحث" />
+          </div>
+          <div class="row"><button id="syncTasks" type="button" class="alt">مزامنة المهام الآن</button><label class="muted"><input id="showIgn" type="checkbox" /> عرض المستثناة</label></div>
+          <div id="list" style="margin-top:12px"></div>
+        </section>
+
+        <section class="card">
+          <h2>الجدول الفعلي في Vida حسب التخصص</h2>
+          <p class="muted">الأسود: جلسة في يوم إجازة معتمدة (ما أحد يقدر يحجز فيها). الأحمر: فترة في الشيت ما لها جلسة في Vida. الأزرق الفاتح: عيادة عن بعد.</p>
+          <div class="row">
+            <select id="dSpec" aria-label="التخصص"></select>
+            <input id="dWeek" type="date" aria-label="بداية الأسبوع" />
+          </div>
+          <div id="dash" class="tw" style="margin-top:10px"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=8"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, today, addDays, fmtDate, fmt } = window.OPDKit;
+        const VIDA = "https://apphisw1vi.moh.gov.sa";
+        const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"], PER = ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"];
+        const WIN = [[450, 690], [690, 930], [930, 1170]];
+        const CLINIC_AR = {"Anesthesia": "التخدير", "Chest": "الصدرية", "Infectious disease": "الأمراض المعدية", "Hematology": "أمراض الدم", "Pediatric": "الأطفال", "Dev. & Beh. Disorder": "اضطرابات النمو والسلوك", "Newborn": "حديثو الولادة", "Physical Medicine & Rehabilitation": "الطب الطبيعي والتأهيل", "Neurosurgery": "جراحة المخ والأعصاب", "Psychiatric": "الطب النفسي", "Gastroenterology": "الجهاز الهضمي", "OB/Gyn": "النساء والولادة", "Medical": "الباطنية", "Cardiology": "القلب", "Minor Surgery": "الجراحة الصغرى", "Pediatric Surgery": "جراحة الأطفال", "Surgery": "الجراحة العامة", "Urology": "المسالك البولية", "ENT": "الأنف والأذن والحنجرة", "Nose Ear Surgery": "عمليات وطوارئ الأنف والأذن", "Dermatology": "الجلدية", "Nephrology": "الكلى", "Neurology": "الأعصاب", "Rheumatology": "الروماتيزم", "Plastic Surgery": "جراحة التجميل", "Audiology": "السمعيات", "Psychotherapy": "العلاج النفسي", "Quality of work life": "جودة الحياة الوظيفية", "Orthopedic": "العظام", "Orthopedic Screening": "فرز العظام", "Orthopedic Fracture": "كسور العظام", "DDH": "الخلوع الولادية", "Optometry": "بصريات", "Optometry Screening": "فرز البصريات", "Pediatric Optometry": "بصريات الأطفال", "Ophthalmology": "العيون", "Ophthalmology Screening": "فرز العيون"};
+        // الإجازات الرسمية ورمضان (افتراضية حتى يعتمدها المدير). رمضان ما يُقارن لأن أوقاته مختلفة.
+        const HOLI = [["2027-02-22", "2027-02-22"], ["2027-03-07", "2027-03-11"], ["2027-05-09", "2027-05-20"], ["2027-09-23", "2027-09-23"]];
+        const RAMADAN = [["2027-02-08", "2027-03-06"]];
+        const START = "2027-01-03"; // قبلها جداول قديمة معروفة العيوب
+        const CONT = /screening|ddh|nose ear|one ?stop|minor/i;
+        const NES = /nose ear/i;
+        const TYPES = { missing: ["ناقص في Vida", "الشيت فيه فترة، وVida ما فيه جلسة لها"], cover: ["عيادة مستمرة في إجازة: يلزم بديل", "الطبيب في إجازة معتمدة، والعيادة مستمرة ما تنقفل"], extra: ["زائد في Vida", "جلسة في Vida ما لها فترة في الشيت"], double: ["عيادتين بوقت واحد", "جلستين متداخلتين لنفس الطبيب"], holiday: ["مفتوح في إجازة رسمية", "جلسة في يوم إجازة رسمية"] };
+
+        let D = null, SCH = [], LEAVES = {}, MM = [], isAdmin = false, leavesOk = true;
+        const tm = (s) => { const [h, m] = String(s).split(":"); return +h * 60 + +m; };
+        const inR = (d, R) => R.some(([a, b]) => d >= a && d <= b);
+        const wd = (d) => new Date(d + "T12:00:00").getDay();
+        const cl = (c) => CLINIC_AR[c] || c || "";
+        const virt = (s) => /virtual|عن ?بعد|tele/i.test((s.clinic || "") + " " + (s.tpl || ""));
+        const ov = (s, p) => Math.min(tm(s.e), WIN[p][1]) - Math.max(tm(s.s), WIN[p][0]);
+        const onLeave = (emp, d) => (LEAVES[emp] || []).some(([a, b]) => d >= a && d <= b);
+        const iso = (s) => { const m = String(s || "").match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/); return m ? m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0") : ""; };
+        const short = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
+
+        /* ===== رابط المفضلة ===== */
+        fetch("vida-bookmarklet.js?v=1").then((r) => r.text()).then((t) => {
+          const code = t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n\s*/g, " ");
+          $("bm").href = "javascript:" + encodeURIComponent(code);
+          $("bm").onclick = (e) => { e.preventDefault(); msg("اسحب الزر إلى شريط المفضلة، ولا تضغطه هنا. يشتغل داخل Vida."); };
+        });
+
+        /* ===== البيانات ===== */
+        async function load() {
+          const from = today(), to = addDays(today(), 120);
+          const [d, sch, lv] = await Promise.all([
+            api.rpc("opd_vida_data", { p_from: addDays(from, -7), p_to: to }),
+            api.rpc("opd_clinic_schedule_get"),
+            api.functions.invoke("doctorleave", { body: { action: "list" } }).catch((e) => ({ error: e })),
+          ]);
+          if (d.error) { msg(/Not authorized/.test(d.error.message) ? "لا توجد صلاحية." : "تعذّر التحميل، حاول مرة ثانية."); return false; }
+          D = d.data; isAdmin = !!D.admin;
+          const byName = {}; (D.doctors || []).forEach((x) => (byName[String(x.name).trim().toUpperCase()] = x.emp));
+          SCH = ((sch.data && sch.data.SCH_DATA) || []).map((x) => ({ ...x, emp: byName[String(x.fullName || "").trim().toUpperCase()] || "" })).filter((x) => x.emp);
+          LEAVES = {}; leavesOk = !lv.error && lv.data && lv.data.ok;
+          if (leavesOk) (lv.data.items || []).filter((x) => x.status === "DONE").forEach((x) => { const a = iso(x.from), b = iso(x.to); if (a && b) (LEAVES[String(x.emp)] = LEAVES[String(x.emp)] || []).push([a, b]); });
+          D.S = {}; (D.sessions || []).forEach((r) => { const s = { emp: r[0], d: r[1], cid: r[2], clinic: r[3], s: r[4], e: r[5], n: r[6], m: r[7], cat: r[8], tpl: r[9] }; ((D.S[s.emp] = D.S[s.emp] || {})[s.d] = D.S[s.emp][s.d] || []).push(s); });
+          compute(); drawAll(); return true;
+        }
+
+        /* ===== المقارنة ===== */
+        function compute() {
+          const run = D.run; MM = [];
+          if (!run) return;
+          const c0 = [START, addDays(today(), 1)].sort()[1], c1 = run.d_to;
+          const dates = []; for (let d = c0; d <= c1; d = addDays(d, 1)) { const w = wd(d); if (w <= 4 && !inR(d, RAMADAN)) dates.push(d); }
+          const G = {}, nm = {};
+          SCH.forEach((x) => { if (!nm[x.emp]) nm[x.emp] = x; });
+          const add = (type, emp, day, p, d, info, clinic) => {
+            const k = type + "|" + emp + "|" + day + "|" + p;
+            const g = (G[k] = G[k] || { k, type, emp, day, p, clinic, name: (nm[emp] || {}).name || emp, full: (nm[emp] || {}).fullName || "", spec: clinic || (nm[emp] || {}).clinic, dates: [], info: {} });
+            if (!g.dates.includes(d)) g.dates.push(d); if (info) g.info[d] = info;
+          };
+          const sheetHas = {}; SCH.forEach((x) => (sheetHas[x.emp + "|" + x.day + "|" + x.period] = x));
+          dates.forEach((d) => {
+            const w = wd(d), hol = inR(d, HOLI);
+            SCH.filter((x) => x.day === w).forEach((x) => {
+              if (hol) return;
+              const ses = ((D.S[x.emp] || {})[d] || []).filter((s) => !virt(s));
+              const lv = onLeave(x.emp, d);
+              if (lv) { if (CONT.test(x.clinic) || x.triage) add("cover", x.emp, w, x.period, d, null, x.clinic); return; }
+              if (!ses.some((s) => ov(s, x.period) >= 90)) add("missing", x.emp, w, x.period, d, null, x.clinic);
+            });
+            Object.keys(D.S).forEach((emp) => {
+              const ses = ((D.S[emp] || {})[d] || []).filter((s) => !virt(s));
+              if (!ses.length || !nm[emp]) return;
+              if (hol) { ses.forEach((s) => add("holiday", emp, w, -1, d, s.s + "–" + s.e + " " + s.clinic)); return; }
+              if (onLeave(emp, d)) return;
+              ses.forEach((s) => {
+                const ps = [0, 1, 2].filter((p) => ov(s, p) >= 90);
+                if (ps.length && !ps.some((p) => sheetHas[emp + "|" + w + "|" + p])) add("extra", emp, w, ps[0], d, s.s + "–" + s.e + " " + s.clinic);
+              });
+              for (let i = 0; i < ses.length; i++) for (let j = i + 1; j < ses.length; j++) {
+                const a = ses[i], b = ses[j];
+                if (a.cid === b.cid || NES.test(a.clinic) || NES.test(b.clinic)) continue;
+                if (Math.min(tm(a.e), tm(b.e)) - Math.max(tm(a.s), tm(b.s)) >= 60) add("double", emp, w, [0, 1, 2].find((p) => ov(a, p) > 0) ?? 0, d, a.s + "–" + a.e + " " + a.clinic + " + " + b.s + "–" + b.e + " " + b.clinic);
+              }
+            });
+          });
+          MM = Object.values(G).map((g) => ({ ...g, dates: g.dates.sort(), ign: Object.prototype.hasOwnProperty.call(D.ignore || {}, g.k) }));
+          MM.sort((a, b) => a.dates[0].localeCompare(b.dates[0]));
+        }
+
+        function slotTxt(g) { return g.p < 0 ? "" : DAY[g.day] + " " + PER[g.p]; }
+        function taskPayload() {
+          return MM.filter((g) => !g.ign).slice(0, 400).map((g) => {
+            const t = TYPES[g.type][0];
+            const ex = g.dates.slice(0, 12).map((d) => short(d) + (g.info[d] ? " (" + g.info[d] + ")" : "")).join("، ");
+            return { k: g.k, first: g.dates[0],
+              title: ("مطابقة Vida: د. " + g.name + (slotTxt(g) ? " – " + slotTxt(g) : "") + " – " + t).slice(0, 200),
+              details: (TYPES[g.type][1] + ". الطبيب " + (g.full || g.name) + " (" + g.emp + ")" + (g.clinic ? "، عيادة الشيت: " + cl(g.clinic) : "") + ". التواريخ (" + g.dates.length + "): " + ex + (g.dates.length > 12 ? "…" : "") + ". صحّح في Vida حسب الشيت، والمهمة تنقفل لحالها بعد التحديث من Vida.").slice(0, 2000) };
+          });
+        }
+        async function syncTasks(silent) {
+          const { data, error } = await api.rpc("opd_vida_task_sync", { p_open: taskPayload() });
+          if (error) { msg("تعذّرت مزامنة المهام: " + error.message); return; }
+          if (!silent) msg("المهام: جديدة " + data.created + "، محدّثة " + data.updated + "، مقفلة " + data.closed + ".");
+          return data;
+        }
+
+        /* ===== العرض ===== */
+        function drawAll() {
+          const run = D.run;
+          if (!run) { $("runTxt").textContent = "ما صار تحديث من Vida للحين."; }
+          else {
+            $("runTxt").textContent = fmt(run.at) + (run.by ? " · " + run.by : "") + " · الفترة " + fmtDate(run.d_from) + " إلى " + fmtDate(run.d_to) + " · " + run.doctors + " طبيب، " + run.sessions + " جلسة" + (run.missing && run.missing.length ? " · ما لقيت في Vida: " + run.missing.join("، ") : "");
+            const age = (Date.now() - new Date(run.at).getTime()) / 36e5;
+            $("stale").hidden = age < 30; $("stale").textContent = "آخر تحديث قبل أكثر من يوم، فالفروق ممكن ما تكون دقيقة. حدّث من Vida.";
+          }
+          const open = MM.filter((g) => !g.ign), cnt = (t) => open.filter((g) => g.type === t).length;
+          $("kpis").replaceChildren(...[["كل الفروق", open.length, open.length ? "bad" : "ok"], ...Object.keys(TYPES).map((t) => [TYPES[t][0], cnt(t), cnt(t) ? "bad" : ""])].map(([a, b, c]) => { const k = node("div", null, "kpi " + c); k.append(node("b", String(b)), node("span", a, "muted")); return k; }));
+          $("rules").textContent = "من " + fmtDate([START, addDays(today(), 1)].sort()[1]) + " إلى آخر يوم محدّث. لا تُقارن أيام رمضان، ولا تُعد العيادات عن بعد، وNose Ear مسموح يتداخل. الطبيب في إجازة معتمدة غير متاح، والعيادة المستمرة (الفرز، الخلوع، Nose Ear، التوقف الواحد، الجراحة الصغرى) في إجازته تحتاج بديل." + (leavesOk ? "" : " تنبيه: ما قدرت أقرأ الإجازات، فالمقارنة بدونها.");
+          const ft = $("fType"), fs = $("fSpec"), ds = $("dSpec");
+          if (!ft.options.length) {
+            ft.append(new Option("كل الأنواع", "")); Object.entries(TYPES).forEach(([k, v]) => ft.append(new Option(v[0], k)));
+            const specs = [...new Set(SCH.map((x) => x.clinic))].sort((a, b) => cl(a).localeCompare(cl(b), "ar"));
+            fs.append(new Option("كل التخصصات", "")); specs.forEach((s) => { fs.append(new Option(cl(s), s)); ds.append(new Option(cl(s), s)); });
+            const t = today(), w = wd(t); $("dWeek").value = addDays(t, w === 5 ? 2 : w === 6 ? 1 : -w);
+          }
+          drawList(); drawDash();
+        }
+        function drawList() {
+          const t = $("fType").value, s = $("fSpec").value, q = $("fQ").value.trim().toUpperCase(), ign = $("showIgn").checked;
+          const L = MM.filter((g) => (ign || !g.ign) && (!t || g.type === t) && (!s || g.spec === s || g.clinic === s) && (!q || (g.name + " " + g.full + " " + g.emp).toUpperCase().includes(q)));
+          if (!D.run) { $("list").replaceChildren(node("div", "حدّث من Vida أول مرة عشان تطلع الفروق.", "muted")); return; }
+          $("list").replaceChildren(...(L.length ? L.slice(0, 300).map((g) => {
+            const c = node("article", null, "mm " + g.type + (g.ign ? " ign" : "")), top = node("div", null, "top");
+            top.append(node("span", TYPES[g.type][0], "badge " + (g.type === "extra" ? "wait" : "danger")), node("span", g.dates.length + " تاريخ", "badge wait"));
+            if (g.ign) top.append(node("span", "مستثنى: " + (D.ignore[g.k] || ""), "badge"));
+            c.append(top, node("h3", "د. " + g.name + (slotTxt(g) ? " · " + slotTxt(g) : "")), node("div", (g.full ? g.full + " · " : "") + g.emp + (g.clinic ? " · " + cl(g.clinic) : ""), "muted"));
+            c.append(node("div", g.dates.slice(0, 16).map((d) => short(d) + (g.info[d] ? " (" + g.info[d] + ")" : "")).join("، ") + (g.dates.length > 16 ? "…" : ""), "dates"));
+            if (isAdmin) {
+              const a = node("div", null, "acts"), b = node("button", g.ign ? "إلغاء الاستثناء" : "استثناء (ما يصير مهمة)", "alt"); b.type = "button";
+              b.onclick = async () => {
+                const note = g.ign ? "" : prompt("سبب الاستثناء (يظهر في القائمة):", "معلّق حتى قرار");
+                if (!g.ign && note === null) return;
+                const { error } = await api.rpc("opd_vida_ignore_set", { p_k: g.k, p_note: note || null, p_on: !g.ign });
+                if (error) return msg(error.message);
+                await load(); await syncTasks(true); msg("تم، وتحدّثت المهام.");
+              };
+              a.append(b); c.append(a);
+            }
+            return c;
+          }) : [node("div", "ما فيه فروق بهذا الاختيار.", "muted")]));
+        }
+        function drawDash() {
+          const spec = $("dSpec").value, w0 = $("dWeek").value; if (!spec || !w0) return;
+          const days = [0, 1, 2, 3, 4].map((i) => addDays(w0, i)), emps = [...new Set(SCH.filter((x) => x.clinic === spec).map((x) => x.emp))];
+          const t = node("table", null, "wk"), th = node("thead"), h = node("tr"), tb = node("tbody");
+          h.append(node("th", "الطبيب")); days.forEach((d, i) => h.append(node("th", DAY[i] + " " + short(d)))); th.append(h);
+          emps.forEach((emp) => {
+            const x = SCH.find((y) => y.emp === emp), tr = node("tr"), n = node("th", "د. " + x.name); n.scope = "row"; tr.append(n);
+            days.forEach((d, i) => {
+              const td = node("td"), box = node("div"); td.dataset.d = DAY[i];
+              const ses = (D.S[emp] || {})[d] || [], lv = onLeave(emp, d);
+              ses.forEach((s) => box.append(node("div", s.s + "–" + s.e + " · " + (s.clinic || s.cid) + (s.n ? " · " + s.n : ""), "s" + (lv ? " lv" : virt(s) ? " v" : ""))));
+              if (!inR(d, HOLI) && !inR(d, RAMADAN) && !lv) SCH.filter((y) => y.emp === emp && y.day === i).forEach((y) => { if (!ses.some((s) => !virt(s) && ov(s, y.period) >= 90)) box.append(node("div", "ناقص: " + PER[y.period] + " · " + cl(y.clinic), "s miss")); });
+              if (lv && !ses.length) box.append(node("div", "إجازة", "s lv"));
+              if (inR(d, HOLI)) box.append(node("div", "إجازة رسمية", "s"));
+              td.append(box); tr.append(td);
+            });
+            tb.append(tr);
+          });
+          t.append(th, tb); $("dash").replaceChildren(D.run ? t : node("div", "حدّث من Vida أول مرة.", "muted"));
+        }
+        ["fType", "fSpec", "showIgn"].forEach((id) => ($(id).onchange = drawList)); $("fQ").oninput = drawList;
+        ["dSpec", "dWeek"].forEach((id) => ($(id).onchange = drawDash));
+        $("syncTasks").onclick = () => syncTasks(false);
+        $("reload").onclick = () => { msg(""); load(); };
+
+        /* ===== وضع التحديث: الصفحة مفتوحة من زر Vida ===== */
+        function syncMode() {
+          if (!/[?&]sync=1/.test(location.search) || !window.opener) return;
+          $("syncCard").hidden = false;
+          const from = today(), to = addDays(from, 120);
+          const emps = [...new Set((D.doctors || []).map((x) => String(x.emp)))];
+          let got = false;
+          const ping = setInterval(() => { if (got) return clearInterval(ping); try { window.opener.postMessage({ t: "targets", emps, from, to }, VIDA); } catch (e) {} }, 1500);
+          window.addEventListener("message", async (ev) => {
+            if (ev.origin !== VIDA || !ev.data) return;
+            const m = ev.data;
+            if (m.t === "progress") { got = true; $("syncTxt").textContent = "يقرأ جداول الأطباء من Vida: " + m.done + " من " + m.total; $("syncBar").style.width = Math.round((m.done / m.total) * 100) + "%"; }
+            if (m.t === "error") { got = true; $("syncTxt").textContent = "توقف: " + m.error; }
+            if (m.t === "data") {
+              got = true; $("syncTxt").textContent = "يحفظ " + m.rows.length + " جلسة…";
+              const { error } = await api.rpc("opd_vida_ingest", { p_from: m.from, p_to: m.to, p_emps: m.emps, p_rows: m.rows, p_missing: m.missing || [] });
+              if (error) { $("syncTxt").textContent = "تعذّر الحفظ: " + error.message; return; }
+              await load(); const r = await syncTasks(true);
+              $("syncTxt").textContent = "تم التحديث: " + m.rows.length + " جلسة. المهام: جديدة " + (r ? r.created : 0) + "، مقفلة " + (r ? r.closed : 0) + ". تقدر تقفل صفحة Vida."; $("syncBar").style.width = "100%";
+            }
+          });
+        }
+        window.OPDKit.start({ perm: "vida_sync", onReady: async () => { if (await load()) syncMode(); } });
+      })();
+    </script>
+  </body>
+</html>

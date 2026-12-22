@@ -182,7 +182,7 @@
         const { api, $, node, msg, hide, today, fmtDate, fmt, start, memberNames } = OPDKit;
         const COLS = [["new", "جديدة"], ["doing", "قيد التنفيذ"], ["waiting", "بانتظار"], ["done", "منجزة"]];
         const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
-        const SRC = { other: "عامة", nc: "عدم التزام", pe: "تجربة المريض", audit: "تدقيق", meeting: "اجتماع", capa: "إجراء تصحيحي", overdue: "مواعيد تحتاج حجز" };
+        const SRC = { other: "عامة", nc: "عدم التزام", pe: "تجربة المريض", audit: "تدقيق", meeting: "اجتماع", capa: "إجراء تصحيحي", overdue: "مواعيد تحتاج حجز", vida: "مطابقة Vida" };
         const REC = { "": "لا تتكرر", daily: "يومياً", weekly: "أسبوعياً", monthly: "شهرياً" };
         let me = null, manage = false, admin = false, team = [], series = [], names = [], nameOf = new Map(), tasks = [], lastNote = new Map(), pickWho = "", openDone = new Set();
 
@@ -368,7 +368,7 @@
             l.append(ev, node("span", "تُحتسب في التقييم")); f.append(l);
           }
           const pri = field(f, "الأولوية", node("select")); for (const k of ["normal", "high", "low"]) pri.append(new Option(PRI[k], k)); pri.value = t ? t.priority : "normal";
-          const src = field(f, "المصدر", node("select")); for (const k in SRC) if (k !== "overdue" || (t && t.source === "overdue")) src.append(new Option(SRC[k], k)); src.value = t ? t.source : "other";
+          const src = field(f, "المصدر", node("select")); for (const k in SRC) if ((k !== "overdue" && k !== "vida") || (t && t.source === k)) src.append(new Option(SRC[k], k)); src.value = t ? t.source : "other";
           const ref = field(f, "رقم المرجع (اختياري)", node("input")); ref.maxLength = 120; ref.value = t ? t.source_ref || "" : ""; ref.placeholder = "مثل رقم البلاغ أو المحضر";
           const rec = field(f, "التكرار", node("select")); for (const k in REC) rec.append(new Option(REC[k], k)); rec.value = t ? t.recurrence || "" : "";
           if (t && t.series_id) { rec.disabled = true; f.append(node("p", "هذه المهمة من جدول دوري: تُنشأ التالية في موعدها تلقائياً.", "muted")); }
