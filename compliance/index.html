@@ -329,7 +329,7 @@
           $("e-file").value = r.patient_file || "";
           $("e-when").value = toLocalInput(r.occurred_at);
           $("e-notes").value = r.notes || "";
-          $("e-by").textContent = "المُعدّ: " + (r.reporter_name || "—") + (r.reporter_empno ? " (" + r.reporter_empno + ")" : "") + " — لا يتغير بالتعديل.";
+          $("e-by").textContent = isAdmin && r.reporter_name ? "المُعدّ: " + r.reporter_name + (r.reporter_empno ? " (" + r.reporter_empno + ")" : "") + " — لا يتغير بالتعديل." : "";
           $("e-msg").textContent = "";
           $("editDlg").showModal();
           hide("e-log", false);
@@ -379,7 +379,7 @@
         const OWN_DAYS = 7;
         async function mine() {
           if (!canSubmit || !user) return;
-          const { data, error } = await api.from("opd_nc_reports").select("*").eq("created_by", user.id).order("created_at", { ascending: false }).limit(30);
+          const { data, error } = await api.rpc("opd_nc_mine");
           if (error) return;
           const t = $("mine-t"); t.textContent = "";
           hide("mine", !!(data && data.length));
@@ -387,11 +387,10 @@
           const hr = node("tr");
           for (const h of ["التاريخ", "الموظف", "العيادة / القسم", "نوع الملاحظة", ""]) hr.append(node("th", h));
           t.append(hr);
-          const limit = Date.now() - OWN_DAYS * 864e5;
           for (const r of data) {
             const tr = node("tr"), td = node("td");
             tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.employee_name), node("td", r.specialty || "—"), node("td", r.observation_type));
-            if (new Date(r.created_at).getTime() > limit) { const ed = node("button", "تعديل", "alt"); ed.type = "button"; ed.onclick = () => openEdit(r); td.append(ed); }
+            if (r.can_edit) { const ed = node("button", "تعديل", "alt"); ed.type = "button"; ed.onclick = () => openEdit(r); td.append(ed); }
             else td.append(node("span", "انتهت مدة التعديل", "muted"));
             tr.append(td); t.append(tr);
           }
@@ -489,10 +488,17 @@
           (!st.q || (r.employee_name + " " + (r.notes || "") + " " + r.observation_type).includes(st.q));
         const inRange = (a, b) => ALL.filter((r) => { const d = local(r.occurred_at); return d >= a && d <= b && match(r); });
 
+        /* اسم الرافع ما يُقرأ إلا للمدير (من opd_nc_reporters) */
+        const NC_COLS = "id,occurred_at,employee_name,work_nature,specialty,observation_type,notes,patient_file,source,created_at,ref_code,ref_clause,ref_version";
         async function records() {
-          const { data, error } = await api.from("opd_nc_reports").select("*").order("occurred_at", { ascending: false }).limit(5000);
+          const { data, error } = await api.from("opd_nc_reports").select(NC_COLS).order("occurred_at", { ascending: false }).limit(5000);
           if (error) return err(error);
           ALL = data || [];
+          if (isAdmin) {
+            const rp = await api.rpc("opd_nc_reporters");
+            const by = new Map((rp.data || []).map((x) => [x.id, x]));
+            for (const r of ALL) { const x = by.get(r.id); if (x) { r.reporter_name = x.reporter_name; r.reporter_empno = x.reporter_empno; } }
+          }
           if (!st.from) preset("30");
           render();
         }
@@ -549,11 +555,12 @@
           const t = $("v-list"); t.replaceChildren();
           $("v-count").textContent = "(" + cur.length + ")";
           const hr = node("tr");
-          for (const h of ["التاريخ", "الموظف", "طبيعة العمل", "العيادة / القسم", "نوع الملاحظة", "الإجراء", "ملاحظات", "رقم الملف", "المُعدّ"].concat(canEdit ? [""] : [])) hr.append(node("th", h));
+          for (const h of ["التاريخ", "الموظف", "طبيعة العمل", "العيادة / القسم", "نوع الملاحظة", "الإجراء", "ملاحظات", "رقم الملف"].concat(isAdmin ? ["المُعدّ"] : []).concat(canEdit ? [""] : [])) hr.append(node("th", h));
           t.append(hr);
           for (const r of cur.slice(0, 300)) {
             const tr = node("tr");
-            tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.employee_name), node("td", r.work_nature), node("td", r.specialty || "—"), node("td", r.observation_type), node("td", refLabel(r) + (r.ref_clause ? " · " + r.ref_clause : "") + (r.ref_version ? " · v" + r.ref_version : "")), node("td", r.notes || ""), node("td", r.patient_file || ""), node("td", r.reporter_name));
+            tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.employee_name), node("td", r.work_nature), node("td", r.specialty || "—"), node("td", r.observation_type), node("td", refLabel(r) + (r.ref_clause ? " · " + r.ref_clause : "") + (r.ref_version ? " · v" + r.ref_version : "")), node("td", r.notes || ""), node("td", r.patient_file || ""));
+            if (isAdmin) tr.append(node("td", r.reporter_name || "—"));
             if (canEdit) {
               const td = node("td"), wrap = node("div", undefined, "rowact"), ed = node("button", "تعديل", "alt"), b = node("button", "حذف", "alt"); b.type = ed.type = "button";
               ed.onclick = () => openEdit(r);
