@@ -455,6 +455,10 @@
       </div>
 
 
+      <div id="stale-acc" class="hidden" role="alert" style="background:#fff8e6;border-right:4px solid #b7791f;border-radius:8px;padding:10px 12px;margin:0 0 16px">
+        <strong id="stale-acc-title" style="display:block;margin-bottom:6px"></strong>
+        <ul id="stale-acc-list" style="list-style:none;margin:0;padding:0;display:grid;gap:6px"></ul>
+      </div>
       <section class="card authpanel hidden" id="auth-panel">
         <div id="auth-login">
           <h3>الدخول بالبريد الإلكتروني</h3>
@@ -2553,6 +2557,38 @@
             }
           }
         }
+        /* حسابات بدأت التسجيل وما اكتملت من أكثر من 7 أيام: تنبيه للمدير مع حذف يدوي */
+        async function checkStaleAccounts() {
+          const box = byId("stale-acc"), list = byId("stale-acc-list");
+          box.classList.add("hidden"); list.textContent = "";
+          if (!isAdmin) return;
+          const { data, error } = await api.rpc("opd_admin_stale_accounts", { p_days: 7 });
+          if (error || !data || !data.length) return;
+          byId("stale-acc-title").textContent = lang === "en"
+            ? data.length + " incomplete sign-up(s) older than 7 days. Delete the ones you don't recognize."
+            : "حسابات ما اكتمل تسجيلها من أكثر من 7 أيام (" + data.length + "). احذف اللي ما تعرفه، وصاحبه يقدر يسجّل من جديد.";
+          for (const a of data) {
+            const li = document.createElement("li");
+            li.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+            const t = document.createElement("span");
+            const em = document.createElement("bdi"); em.dir = "ltr"; em.textContent = a.email; em.style.cssText = "display:block;overflow-wrap:anywhere;font-weight:600";
+            const meta = document.createElement("small");
+            meta.textContent = (lang === "en" ? "Signed up " : "سجّل ") + new Date(a.created_at).toLocaleDateString(lang === "en" ? "en-GB" : "ar-SA-u-ca-gregory") + (a.last_sign_in_at ? "" : (lang === "en" ? " · never signed in" : " · ما دخل"));
+            t.append(em, meta); t.style.minWidth = "0"; t.style.flex = "1";
+            const b = document.createElement("button");
+            b.type = "button"; b.className = "alt"; b.style.minHeight = "44px";
+            b.textContent = lang === "en" ? "Delete" : "حذف";
+            b.onclick = async () => {
+              if (!confirm((lang === "en" ? "Delete this account permanently? " : "حذف الحساب نهائياً؟ ") + a.email)) return;
+              b.disabled = true;
+              const r = await api.rpc("opd_admin_delete_stale", { p_id: a.id });
+              if (r.error) { b.disabled = false; alert(r.error.message === "MEMBER" ? "هذا الحساب صار عضو، ما ينحذف من هنا." : "تعذر الحذف."); return; }
+              await checkStaleAccounts();
+            };
+            li.append(t, b); list.append(li);
+          }
+          box.classList.remove("hidden");
+        }
         async function checkDriveFreshness() {
           const alert = byId("drive-sync-alert");
           alert.classList.add("hidden");
@@ -2704,6 +2740,7 @@
               if (!panel.classList.contains("hidden") || location.hash === "#approvals") await staff();
               bookingAlerts();
               await checkDriveFreshness();
+              checkStaleAccounts();
             } else {
               title.textContent = "حساب المستخدم";
               info.textContent =
