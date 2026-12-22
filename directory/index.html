@@ -18,6 +18,8 @@
       .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
       .filters input { flex: 2 1 240px; margin: 0; }
       .filters select { flex: 1 1 160px; width: auto; margin: 0; }
+      .filters .exp { display: flex; gap: 8px; flex: 1 1 100%; }
+      .filters .exp button { flex: 1; margin: 0; }
       .sec { margin-top: 18px; }
       .sec h2 { font-size: 17px; margin: 0 0 8px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
       .sec h2 .en { font-size: 12.5px; color: var(--ink-soft); font-weight: 500; letter-spacing: 0.02em; }
@@ -90,6 +92,7 @@
             <input id="q" type="search" placeholder="ابحث بالاسم أو التخصص أو الرقم" aria-label="بحث" />
             <select id="sec" aria-label="التخصص أو القسم"><option value="">كل التخصصات والأقسام</option></select>
             <select id="job" aria-label="المسمى الوظيفي"><option value="">كل المسميات</option></select>
+            <div class="exp"><button id="xls" class="alt" type="button">تصدير Excel</button><button id="pdf" class="alt" type="button">تصدير PDF</button></div>
           </div>
           <p class="muted" id="count" style="margin: 8px 0 0"></p>
         </div>
@@ -213,6 +216,34 @@
           hide("admin", IS_ADMIN);
           if (IS_ADMIN) await loadAdmin();
         }
+
+        function shown() {
+          const q = norm($("q").value), sec = $("sec").value, job = $("job").value;
+          const words = q ? q.split(" ") : [];
+          return ROWS.filter((x) => (!sec || x.specialty_ar === sec) && (!job || x.job_ar === job) && words.every((w) => x.key.includes(w)));
+        }
+        function exportList(fmt) {
+          const rows = shown();
+          if (!rows.length) return alert("لا توجد أسماء للتصدير حسب الفلتر الحالي.");
+          if (!window.OPDExport) return alert("تعذر تحميل أداة التصدير، حدّث الصفحة.");
+          const sec = $("sec").value, job = $("job").value;
+          const title = "دليل الأطباء والموظفين" + (sec ? " · " + sec : "") + (job ? " · " + job : "");
+          const sections = [{ title: (sec || "كل التخصصات والأقسام") + " (" + rows.length + ")", headers: ["م", "الاسم الكامل", "Full name", "التخصص / القسم", "المسمى الوظيفي", "الرقم الوظيفي"],
+            rows: rows.map((x, i) => [i + 1, x.name_ar || "", x.name_en || "", x.specialty_ar || "", x.job_ar || "", x.employee_no || ""]) }];
+          const period = "حتى " + new Date().toISOString().slice(0, 10);
+          if (fmt === "pdf") return printList(title, sections[0]);
+          try { window.OPDExport.downloadExcel(title, sections, period); } catch (e) { alert(e.message || e); }
+        }
+        function printList(title, sec) {
+          const w = window.open("", "_blank");
+          if (!w) return alert("اسمح للمتصفح بفتح النوافذ ثم أعد المحاولة.");
+          const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+          const d = new Date(), day = String(d.getDate()).padStart(2, "0") + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + d.getFullYear();
+          w.document.write('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + esc(title) + '</title><link rel="stylesheet" href="' + "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" + '"><style>@page{size:A4;margin:12mm}body{font-family:"IBM Plex Sans Arabic",Tahoma,sans-serif;color:#14333e;margin:0}.org{color:#56717a;font-size:12px}h1{font-size:20px;margin:4px 0 2px}.sub{color:#56717a;font-size:12px;margin-bottom:10px}table{width:100%;border-collapse:collapse;font-size:12px}th{background:#0f6572;color:#fff;font-weight:600}th,td{border:1px solid #c9d7db;padding:6px 8px;text-align:right}tr:nth-child(even) td{background:#f4f8f9}td.en{direction:ltr;text-align:left}footer{display:flex;justify-content:space-between;color:#56717a;font-size:11px;margin-top:12px;border-top:1px solid #d9e4e8;padding-top:6px}</style></head><body><div class="org">مستشفى الرس العام · العيادات الخارجية</div><h1>' + esc(title) + '</h1><div class="sub">' + esc(sec.title) + '</div><table><thead><tr>' + sec.headers.map((h) => "<th>" + esc(h) + "</th>").join("") + '</tr></thead><tbody>' + sec.rows.map((r) => "<tr>" + r.map((c, i) => "<td" + (i === 2 ? ' class="en"' : "") + ">" + esc(c) + "</td>").join("") + "</tr>").join("") + '</tbody></table><footer><span dir="ltr">' + day + '</span><span dir="ltr">Prepared by Khalid Rumayh Alrumayh</span></footer><script>document.fonts.ready.then(function(){setTimeout(function(){print()},300)})<\/script></body></html>');
+          w.document.close();
+        }
+        $("xls").onclick = () => exportList("xls");
+        $("pdf").onclick = () => exportList("pdf");
 
         function draw() {
           const q = norm($("q").value),
@@ -385,6 +416,7 @@
         });
       })();
     </script>
+    <script src="../assets/opd-aggregate-export.js?v=4"></script>
     <script src="../assets/nav-back.js?v=3"></script>
   </body>
 </html>
