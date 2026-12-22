@@ -9,7 +9,8 @@
   const names = {
     followup:"متابعة العيادات", affiliate:"المستشفيات التابعة",
     low_back:"عيادة أسفل الظهر", breast_screening:"الكشف المبكر للثدي",
-    emergency:"الطوارئ", phc_triage:"فرز المراكز الصحية"
+    emergency:"الطوارئ", phc_triage:"فرز المراكز الصحية",
+    rejected_referral:"تحويل مرفوض"
   };
   const descriptions={
     followup:"حجز موعد متابعة من داخل العيادات، في حال تعثّر الحجز من العيادة.",
@@ -17,12 +18,14 @@
     low_back:"طلبات عيادة أسفل الظهر بالمركز الصحي إلى جراحة المخ والأعصاب.",
     breast_screening:"طلبات الكشف المبكر لسرطان الثدي إلى الجراحة العامة.",
     emergency:"مسار الطوارئ المؤقت وفق الصلاحيات الممنوحة.",
-    phc_triage:"المسار البديل للمراكز الصحية عند تعطل نظام موعد، ويُفعّله مدير العيادات فقط."
+    phc_triage:"المسار البديل للمراكز الصحية عند تعطل نظام موعد، ويُفعّله مدير العيادات فقط.",
+    rejected_referral:"التنسيق الطبي يرفع الحالة اللي رفضها المستشفى المحال إليه، وموظف المواعيد يحجز لها موعد لدى الطبيب بعد 3 أيام على الأقل، وتدخل رسالة الموعد «سجل الرسائل» تلقائياً."
   };
   const permission = {
     followup:"appt_fu_request", affiliate:"appt_affiliate_request",
     low_back:"appt_low_back_request", breast_screening:"appt_breast_request",
-    emergency:"appt_er_request", phc_triage:"appt_phc_triage_request"
+    emergency:"appt_er_request", phc_triage:"appt_phc_triage_request",
+    rejected_referral:"appt_rejref_request"
   };
   const affiliates=["مستشفى النبهانية","مستشفى عقلة الصقور","مستشفى ضرية","مركز ضلع رشيد","مركز دخنة"];
   const phcs=[
@@ -36,7 +39,7 @@
   const OTHER="__other__";
   const OTHER_LABEL="غير موجود في القائمة، أكتبه";
   const MANUAL_LABEL={facility:"الجهة",clinic:"العيادة",doctor:"الطبيب"};
-  const doctorRoutes=["affiliate","low_back"];
+  const doctorRoutes=["affiliate","low_back","rejected_referral"];
   const strictPatientRoutes=["affiliate","phc_triage"];
   // The two 16-clinic lists follow the existing Forms response field values;
   // do not introduce a 21st PHC until its source name is verified.
@@ -64,7 +67,7 @@
   const allClinics=(window.OPD_UNIFIED_CLINICS||[]).map(s=>[s,s]);
   const sourceFacility = {followup:["مستشفى الرس العام"],affiliate:[...affiliates,OTHER],
     low_back:["المركز الصحي"],breast_screening:["قسم الأشعة"],
-    emergency:["الطوارئ"],phc_triage:[...phcs,OTHER]};
+    emergency:["الطوارئ"],phc_triage:[...phcs,OTHER],rejected_referral:["التنسيق الطبي - تحويل خارجي"]};
   const statuses={pending:"بانتظار الحجز",processing:"قيد المعالجة",
     booked:"تم الحجز",unable:"تعذر الحجز",rejected:"مرفوض",cancelled:"ملغي"};
   const rejectedReasons=["عدم توفر موعد","بيانات ناقصة","عدم انطباق ضوابط المسار",
@@ -146,6 +149,13 @@
     const nonDoctor=member && !isPhysician();
     $("requestDoctorWrap").classList.toggle("hidden",!nonDoctor);
     document.querySelector('[name="referring_doctor"]').required=!!nonDoctor;
+    const rr=k==="rejected_referral";
+    const idIn=document.querySelector('[name="patient_identifier"]');
+    if(idIn?.previousSibling)idIn.previousSibling.textContent=rr?"رقم الهوية أو رقم الملف":"رقم الهوية / الإقامة";
+    const dobIn=document.querySelector('[name="patient_dob"]');dobIn.required=!rr;
+    const reason=document.querySelector('[name="diagnosis_reason"]'),rnote=document.querySelector('[name="request_note"]');
+    if(reason?.previousSibling)reason.previousSibling.textContent=rr?"سبب رفض المستشفى المحال إليه":"التشخيص أو سبب الطلب";
+    if(rnote?.previousSibling)rnote.previousSibling.textContent=rr?"رقم الإحالة والمستشفى المحال إليه":"ملاحظات إضافية";
     $("expectedDateWrap").classList.toggle("hidden",!["followup","emergency"].includes(k));
     $("periodWrap").classList.toggle("hidden",!["followup","emergency"].includes(k));
   }
@@ -280,6 +290,7 @@
       if(!/^[12]\d{9}$/.test(pid))return feedback("entryMessage","رقم الهوية أو الإقامة يجب أن يكون 10 أرقام يبدأ بـ1 أو 2. لا يُقبل الطلب بدون هوية.");
       if(!dob)return feedback("entryMessage","تاريخ الميلاد إلزامي.");
     }
+    if(k!=="rejected_referral"&&!strictPatientRoutes.includes(k)&&!dob&&!["followup","emergency"].includes(k))return feedback("entryMessage","تاريخ الميلاد إلزامي.");
     if(dob&&dob>today)return feedback("entryMessage","تاريخ الميلاد لا يمكن أن يكون في المستقبل.");
     const manual=[];
     let facilityValue=String($("facility").value||"");
@@ -363,7 +374,32 @@
     await loadQueue(true);
   }
   // معالجة الطلب: تم / لم يتم + ملاحظة من قائمة (مع «أخرى») — مثل الخدمات الإلكترونية
+  // «تحويل مرفوض»: الحجز بتاريخ ووقت (بعد 3 أيام على الأقل)، ثم تدخل رسالة الموعد «سجل الرسائل»
+  function rrBox(r,container){
+    const wrap=el("div",undefined,"actions");
+    const min=new Date(Date.now()+3*864e5).toLocaleDateString("en-CA",{timeZone:"Asia/Riyadh"});
+    const d=el("input");d.type="date";d.min=min;d.title="تاريخ الموعد (بعد 3 أيام على الأقل)";d.style.maxWidth="180px";
+    const t=el("input");t.type="time";t.title="وقت الموعد";t.style.maxWidth="140px";
+    const save=el("button","تم الحجز");
+    const msg=el("p","","save-msg");
+    const warn=x=>{msg.className="save-msg error";msg.textContent=x;};
+    save.onclick=async()=>{
+      if(!d.value||d.value<min)return warn("اختر تاريخ الموعد، وأقرب تاريخ مسموح "+min.split("-").reverse().join("/")+".");
+      if(!t.value)return warn("اختر وقت الموعد.");
+      if(!mobileOk(r.patient_mobile))return warn("رقم جوال المراجع غير صحيح، فما تقدر تدخل رسالته «سجل الرسائل». تواصل مع التنسيق لتصحيحه.");
+      save.disabled=true;msg.className="save-msg hint";msg.textContent="جارٍ الحفظ…";
+      const b=await api.rpc("opd_booking_book_rr",{p_id:r.id,p_date:d.value,p_time:t.value});
+      if(b.error){save.disabled=false;return warn(b.error.message.includes("DATE_MIN3")?"الموعد لازم يكون بعد 3 أيام على الأقل.":"لم يُحفظ: "+b.error.message);}
+      const m=await api.functions.invoke("bookingmsg",{body:{id:r.id}});
+      let err=m.data&&m.data.ok?"":(m.data&&m.data.error)||"";
+      if(m.error){try{err=(await m.error.context.json()).error||m.error.message;}catch{err=m.error.message;}}
+      feedback("queueMessage",err?"حُفظ الحجز، لكن الرسالة ما دخلت «سجل الرسائل»: "+err:"تم الحجز، ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية.",!err);
+      await loadQueue(true);
+    };
+    wrap.append(el("span","موعد المراجع:","hint"),d,t,save);container.append(wrap,msg);
+  }
   function actionBox(r,container){
+    if(r.kind==="rejected_referral")return rrBox(r,container);
     const wrap=el("div",undefined,"actions");
     const st=el("select");st.style.maxWidth="140px";
     st.add(new Option("الحالة",""));st.add(new Option("تم","done"));st.add(new Option("لم يتم","not"));
@@ -457,6 +493,8 @@
         ["السبب/التشخيص",r.diagnosis_reason],["الملاحظات",r.request_note]
       ])if(value)extra.append(el("p",caption+": "+value,"muted"));
       card.append(extra);
+      if(r.kind==="rejected_referral"&&isDone&&r.booked_date)
+        card.append(el("p","الموعد: "+r.booked_date.split("-").reverse().join("/")+(r.booked_time?" الساعة "+r.booked_time:"")+(r.doctor_name?" لدى "+r.doctor_name:""),"success"));
       if(!requesterView){
         const n=r.handler_note||r.rejection_reason||(isDone&&r.booked_date?"تاريخ الموعد: "+r.booked_date:"");
         if(n)card.append(el("p","الملاحظة: "+n,isDone?"success":"muted"));
@@ -476,7 +514,7 @@
     const seq=++queueSeq,mode=queueMode;
     if(reset){queueOffset=0;queueData=[];queueHasMore=true;}
     let query=api.from("opd_appt_requests")
-      .select("id,kind,requested_by,doctor_name,manual_fields,patient_name,patient_identifier,patient_dob,patient_mobile,mother_name,diagnosis_reason,request_note,source_facility,clinic_name,referring_doctor,requester_name,status,created_at,closed_at,booked_date,rejection_reason,handler_note")
+      .select("id,kind,requested_by,doctor_name,manual_fields,patient_name,patient_identifier,patient_dob,patient_mobile,mother_name,diagnosis_reason,request_note,source_facility,clinic_name,referring_doctor,requester_name,status,created_at,closed_at,booked_date,booked_time,rejection_reason,handler_note")
       .order("created_at",{ascending:false}).range(queueOffset,queueOffset+199);
     if(queueMode==="mine")query=query.eq("requested_by",user.id);
     const r=await query;
