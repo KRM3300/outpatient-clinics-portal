@@ -645,3 +645,11 @@ input[type="checkbox"].invalid {
     flex: 0 0 auto;
   }
 }
+
+/* حجم النص على الجوال: 14 بكسل حد أدنى للنص الثانوي — قرار 22 ديسمبر 2026 */
+@media (max-width: 760px) {
+  small, label, bdi, .pill, .en, .crumb, .updated, .perm, .page-note, .tag,
+  .tover, .tl, .tc, .muted, .hint, .who-email, .badge {
+    font-size: 14px !important;
+  }
+}

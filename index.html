@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="assets/portal.css?v=6" />
+    <link rel="stylesheet" href="assets/portal.css?v=7" />
     <style>
       /* تنسيقات خاصة بالصفحة الرئيسية فقط */
       .access-actions {
@@ -1236,6 +1236,31 @@
         let cat = "all";
         try { const c = localStorage.getItem("opd_home_tab"); if (c && (c === "all" || CAT_ORDER.includes(c))) cat = c; } catch (e) {}
         buttons.forEach((x) => { const on = x.dataset.cat === cat; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); });
+        /* الأكثر استخداماً أولاً: كل موظف تطلع له الخدمات اللي يفتحها كثير في أول القائمة (يُحفظ في متصفحه فقط) */
+        (function usageOrder() {
+          const KEY = "opd_tile_use";
+          let use = {};
+          try { use = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { use = {}; }
+          const keyOf = (t) => { const a = t.querySelector("a.go[href]"); return a ? a.getAttribute("href") : ""; };
+          const box = document.getElementById("services");
+          if (box) {
+            const top = tiles.map((t, i) => ({ t, i, n: Number(use[keyOf(t)]) || 0 }))
+              .filter((x) => x.n >= 2).sort((x, y) => y.n - x.n || x.i - y.i).slice(0, 6);
+            for (let k = top.length - 1; k >= 0; k--) box.insertBefore(top[k].t, box.firstElementChild);
+          }
+          tiles.forEach((t) => {
+            const a = t.querySelector("a.go[href]");
+            if (!a) return;
+            a.addEventListener("click", () => {
+              try {
+                const u = JSON.parse(localStorage.getItem(KEY) || "{}") || {};
+                const k = a.getAttribute("href");
+                u[k] = Math.min((Number(u[k]) || 0) + 1, 9999);
+                localStorage.setItem(KEY, JSON.stringify(u));
+              } catch (e) {}
+            });
+          });
+        })();
         function render() {
           /* بوابة: الزائر يشوف صفحة الدخول، والحساب غير المعتمد يشوف رسالة الانتظار؛ لا قائمة خدمات قبل الاعتماد */
           document.body.classList.toggle("guest", !currentUser);
