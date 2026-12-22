@@ -19,7 +19,7 @@
     breast_screening:"طلبات الكشف المبكر لسرطان الثدي إلى الجراحة العامة.",
     emergency:"مسار الطوارئ المؤقت وفق الصلاحيات الممنوحة.",
     phc_triage:"المسار البديل للمراكز الصحية عند تعطل نظام موعد، ويُفعّله مدير العيادات فقط.",
-    rejected_referral:"التنسيق الطبي يرفع الحالة اللي رفضها المستشفى المحال إليه، وموظف المواعيد يحجز لها موعد لدى الطبيب بعد 3 أيام على الأقل، وتدخل رسالة الموعد «سجل الرسائل» تلقائياً."
+    rejected_referral:"حالات رفضها المستشفى المحال إليه، تنزل تلقائياً من «سجل التحويل الخارجي». احجز لدى الطبيب بعد 3 أيام على الأقل، وتدخل رسالة الموعد «سجل الرسائل»."
   };
   const permission = {
     followup:"appt_fu_request", affiliate:"appt_affiliate_request",
@@ -111,7 +111,8 @@
   const isPhysician=()=>["doctor","phc_doctor"].includes(member?.role)||["doctor","phc_doctor"].includes(member?.job_title);
   const currentKind=()=>$("kind").value;
   function available(k){return settings[k] !== false;}
-  function allowedKinds(){return Object.keys(names).filter(k=>can(permission[k])&&available(k));}
+  // «تحويل مرفوض» ما يُرفع من هنا: ينزل تلقائياً من «سجل التحويل الخارجي» لما يكتب التنسيق رد المستشفى «مرفوض»
+  function allowedKinds(){return Object.keys(names).filter(k=>k!=="rejected_referral"&&can(permission[k])&&available(k));}
   function drawForm(){
     const allowed=allowedKinds();
     const prev=currentKind();
@@ -380,15 +381,16 @@
     const min=new Date(Date.now()+3*864e5).toLocaleDateString("en-CA",{timeZone:"Asia/Riyadh"});
     const d=el("input");d.type="date";d.min=min;d.title="تاريخ الموعد (بعد 3 أيام على الأقل)";d.style.maxWidth="180px";
     const t=el("input");t.type="time";t.title="وقت الموعد";t.style.maxWidth="140px";
+    const mob=el("input");mob.inputMode="tel";mob.dir="ltr";mob.maxLength=14;mob.value=r.patient_mobile||"";mob.title="جوال المراجع (صحّحه إذا لقيته مختلف في فيدا)";mob.style.maxWidth="170px";
     const save=el("button","تم الحجز");
     const msg=el("p","","save-msg");
     const warn=x=>{msg.className="save-msg error";msg.textContent=x;};
     save.onclick=async()=>{
       if(!d.value||d.value<min)return warn("اختر تاريخ الموعد، وأقرب تاريخ مسموح "+min.split("-").reverse().join("/")+".");
       if(!t.value)return warn("اختر وقت الموعد.");
-      if(!mobileOk(r.patient_mobile))return warn("رقم جوال المراجع غير صحيح، فما تقدر تدخل رسالته «سجل الرسائل». تواصل مع التنسيق لتصحيحه.");
+      if(!mobileOk(mob.value))return warn("جوال المراجع غير صحيح. اكتبه من فيدا: 05 وبعدها 8 أرقام.");
       save.disabled=true;msg.className="save-msg hint";msg.textContent="جارٍ الحفظ…";
-      const b=await api.rpc("opd_booking_book_rr",{p_id:r.id,p_date:d.value,p_time:t.value});
+      const b=await api.rpc("opd_booking_book_rr",{p_id:r.id,p_date:d.value,p_time:t.value,p_mobile:mob.value});
       if(b.error){save.disabled=false;return warn(b.error.message.includes("DATE_MIN3")?"الموعد لازم يكون بعد 3 أيام على الأقل.":"لم يُحفظ: "+b.error.message);}
       const m=await api.functions.invoke("bookingmsg",{body:{id:r.id}});
       let err=m.data&&m.data.ok?"":(m.data&&m.data.error)||"";
@@ -396,7 +398,7 @@
       feedback("queueMessage",err?"حُفظ الحجز، لكن الرسالة ما دخلت «سجل الرسائل»: "+err:"تم الحجز، ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية.",!err);
       await loadQueue(true);
     };
-    wrap.append(el("span","موعد المراجع:","hint"),d,t,save);container.append(wrap,msg);
+    wrap.append(el("span","موعد المراجع:","hint"),d,t,mob,save);container.append(wrap,msg);
   }
   function actionBox(r,container){
     if(r.kind==="rejected_referral")return rrBox(r,container);

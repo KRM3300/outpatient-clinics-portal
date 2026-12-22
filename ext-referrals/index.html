@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>سجل التحويل الخارجي | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); }
+      .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
+      .tabs button { margin: 0; }
+      .ref { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 12px 14px; margin: 10px 0; }
+      .ref .top { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+      .chip { font-size: 14px; padding: 2px 10px; border-radius: 99px; background: var(--surface-alt); }
+      .chip.rej { background: #fdecea; color: #8a1c13; } .chip.ok { background: #e7f5ec; color: #14532d; } .chip.new { background: #fff4e0; color: #7a4a00; }
+      .act { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10px; margin-top: 10px; }
+      @media (max-width: 620px) { .act { grid-template-columns: 1fr; } }
+      .appt { margin: 8px 0 0; font-weight: 600; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>سجل التحويل الخارجي</h1>
+          <p>طلبات التمريض، وإجراء التنسيق الطبي، ومواعيد التحويل المرفوض</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden">
+        <h2>تسجيل الدخول</h2>
+        <label for="email">البريد الإلكتروني</label>
+        <input id="email" type="email" autocomplete="email" dir="ltr" />
+        <button id="send" type="button">إرسال رمز الدخول</button>
+        <div id="verifyBox" class="hidden">
+          <label for="code" style="margin-top: 16px">رمز التحقق</label>
+          <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" dir="ltr" />
+          <button id="verify" type="button">تحقق</button>
+          <p class="muted" style="margin: 8px 0 0">لم يصلك الرمز؟ تحقق من مجلد البريد غير المرغوب (Junk). وإذا طلبت الرمز أكثر من مرة فاكتب آخر رمز وصلك فقط.</p>
+        </div>
+      </section>
+
+      <section id="noaccess" class="card hidden">
+        <h2>لا توجد صلاحية</h2>
+        <p>هذه الصفحة تحتاج صلاحية «سجل التحويل الخارجي (التنسيق)». يعطيها مدير العيادات من لوحة الصلاحيات.</p>
+      </section>
+
+      <div id="app" class="hidden">
+        <div class="card">
+          <div class="toolbar">
+            <strong id="identity"></strong>
+            <button id="logout" class="alt" type="button">تسجيل الخروج</button>
+          </div>
+          <p class="muted" style="margin:6px 0 0">رابط التمريض (بدون دخول): <a id="pubLink" href="../referral-request/" target="_blank" rel="noopener">طلب تحويل خارجي</a></p>
+          <div id="codeBox" class="hidden" style="margin-top:10px">
+            <label>رمز التمريض الحالي (للمدير)<input id="codeIn" inputmode="numeric" maxlength="8" dir="ltr" style="max-width:160px" /></label>
+            <button id="codeSave" type="button" class="alt">تغيير الرمز</button>
+          </div>
+          <div class="tabs" id="tabs"></div>
+          <input id="q" type="search" placeholder="ابحث بالاسم أو رقم الملف أو العيادة أو رقم الإحالة" aria-label="بحث" />
+          <p class="muted" id="count" style="margin:8px 0 0"></p>
+        </div>
+        <div id="list"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=9"></script>
+    <script src="../assets/nav-back.js?v=3"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs");
+        const msg = (t) => ($("message").textContent = t || "");
+        const hide = (id, show) => $(id).classList.toggle("hidden", !show);
+        const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
+        const ST = { new: "جديد", missing: "نواقص", referred: "صدر رقم الإحالة", rejected_coord: "مرفوض من التنسيق", accepted: "مقبول من المستشفى", rejected_hospital: "مرفوض من المستشفى", closed: "مُقفل" };
+        const TABS = [["open", "المفتوحة"], ["new", "جديد"], ["missing", "نواقص"], ["referred", "بانتظار رد المستشفى"], ["rejected_hospital", "مرفوض من المستشفى"], ["all", "الكل"]];
+        const dmy = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
+        let ROWS = [], tab = "open";
+
+        $("send").onclick = async () => {
+          const email = $("email").value.trim(); if (!email) return;
+          const { error } = await api.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + location.pathname } });
+          if (error) return msg(error.message);
+          hide("verifyBox", true); $("code").focus(); msg("تم إرسال رمز التحقق إلى بريدك الإلكتروني.");
+        };
+        $("verify").onclick = async () => {
+          const { error } = await api.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+          if (error) return msg(error.message); msg(""); await load();
+        };
+        $("logout").onclick = async () => { await api.auth.signOut({ scope: "local" }); await load(); };
+        $("q").oninput = draw;
+
+        async function load() {
+          const { data } = await api.auth.getUser();
+          const u = data?.user || null;
+          hide("login", !u); hide("app", false); hide("noaccess", false);
+          if (!u) return;
+          const ok = await api.rpc("opd_extref_can");
+          if (ok.error) return msg(ok.error.message);
+          if (!ok.data) return hide("noaccess", true);
+          $("identity").textContent = u.email;
+          const adm = await api.rpc("opd_kpi_is_admin");
+          if (adm.data) { const c = await api.rpc("opd_extref_code"); if (!c.error) { $("codeIn").value = c.data || ""; hide("codeBox", true); } }
+          hide("app", true);
+          await refresh();
+        }
+        async function refresh() {
+          const r = await api.rpc("opd_extref_list", { p_days: 120 });
+          if (r.error) return msg("تعذر تحميل السجل: " + r.error.message);
+          ROWS = r.data || []; draw();
+        }
+        $("codeSave").onclick = async () => {
+          const r = await api.rpc("opd_extref_code", { p_code: $("codeIn").value.trim() });
+          msg(r.error ? (r.error.message.includes("CODE_FORMAT") ? "الرمز من 4 إلى 8 أرقام." : r.error.message) : "تغيّر رمز التمريض. بلّغ التمريض بالرمز الجديد.");
+        };
+        function draw() {
+          const tabs = $("tabs"); tabs.replaceChildren();
+          for (const [k, label] of TABS) {
+            const n = ROWS.filter((x) => match(x, k)).length;
+            const b = el("button", label + " (" + n + ")", tab === k ? "" : "alt"); b.type = "button";
+            b.onclick = () => { tab = k; draw(); }; tabs.append(b);
+          }
+          const q = $("q").value.trim();
+          const rows = ROWS.filter((x) => match(x, tab) && (!q || [x.patient_name, x.file_no, x.clinic, x.referral_no, x.doctor].join(" ").includes(q)));
+          $("count").textContent = rows.length + " طلب";
+          const list = $("list"); list.replaceChildren();
+          if (!rows.length) return list.append(el("p", "لا توجد طلبات.", "muted"));
+          for (const x of rows) list.append(card(x));
+        }
+        function match(x, k) {
+          if (k === "all") return true;
+          if (k === "open") return !["accepted", "closed", "rejected_coord"].includes(x.status) && !(x.status === "rejected_hospital" && x.booking_status === "booked");
+          return x.status === k;
+        }
+        function card(x) {
+          const c = el("article", null, "ref"), top = el("div", null, "top");
+          top.append(el("strong", x.patient_name + " · ملف " + x.file_no), el("span", ST[x.status] || x.status, "chip" + (x.status === "new" ? " new" : /rejected/.test(x.status) ? " rej" : x.status === "accepted" ? " ok" : "")));
+          c.append(top);
+          c.append(el("p", "رقم الطلب " + x.id + " · " + dmy(x.ref_date) + " · " + x.clinic + " · " + x.doctor + " · الممرض: " + x.nurse_name + " · الجوال: " + x.mobile, "muted"));
+          if (x.note) c.append(el("p", "ملاحظة التمريض: " + x.note, "muted"));
+          const info = [];
+          if (x.referral_no) info.push("رقم الإحالة: " + x.referral_no);
+          if (x.missing_reason) info.push("النواقص / السبب: " + x.missing_reason);
+          if (x.reject_reason) info.push("سبب رفض المستشفى: " + x.reject_reason + (x.reject_recv_date ? " (" + dmy(x.reject_recv_date) + ")" : ""));
+          if (x.updated_by_name) info.push("آخر إجراء: " + x.updated_by_name);
+          if (info.length) c.append(el("p", info.join(" · "), "muted"));
+          if (x.status === "rejected_hospital")
+            c.append(el("p", x.booking_status === "booked" ? "الموعد: " + dmy(x.booked_date) + " الساعة " + (x.booked_time || "") + " · أُرسلت رسالة الموعد لسجل الرسائل" : "بانتظار حجز الموعد في الحجوزات الموحدة", "appt"));
+          if (!["accepted", "closed"].includes(x.status) && !(x.status === "rejected_hospital" && x.booking_req_id)) c.append(actBox(x));
+          return c;
+        }
+        function actBox(x) {
+          const box = el("div", null, "act");
+          const st = el("select"); st.add(new Option("الإجراء", ""));
+          for (const k of ["missing", "referred", "rejected_coord", "accepted", "rejected_hospital", "closed"]) st.add(new Option(ST[k], k));
+          const f1 = el("input"), f2 = el("input"), f3 = el("input");
+          f1.placeholder = "رقم الإحالة"; f1.dir = "ltr"; f1.value = x.referral_no || "";
+          f2.placeholder = "النواقص أو سبب الرفض"; f2.maxLength = 300;
+          f3.type = "date"; f3.title = "تاريخ استلام الرفض";
+          const save = el("button", "حفظ"); save.type = "button";
+          const sync = () => {
+            const s = st.value;
+            f1.classList.toggle("hidden", s !== "referred");
+            f2.classList.toggle("hidden", !["missing", "rejected_coord", "rejected_hospital"].includes(s));
+            f2.placeholder = s === "rejected_hospital" ? "سبب رفض المستشفى المحال إليه" : "النواقص أو سبب الرفض";
+            f3.classList.toggle("hidden", s !== "rejected_hospital");
+          };
+          st.onchange = sync; sync();
+          save.onclick = async () => {
+            const s = st.value; if (!s) return msg("اختر الإجراء.");
+            const p = { status: s, referral_no: f1.value.trim(), missing_reason: f2.value.trim(), reject_reason: f2.value.trim(), reject_recv_date: f3.value };
+            if (s === "referred" && !p.referral_no) return msg("اكتب رقم الإحالة.");
+            if (["missing", "rejected_coord", "rejected_hospital"].includes(s) && !f2.value.trim()) return msg("اكتب السبب.");
+            save.disabled = true;
+            const r = await api.rpc("opd_extref_update", { p_id: x.id, p });
+            save.disabled = false;
+            if (r.error) return msg("لم يُحفظ: " + r.error.message);
+            msg(s === "rejected_hospital" ? "حُفظ، ونزلت الحالة في الحجوزات الموحدة لحجز موعد." : "حُفظ الإجراء.");
+            await refresh();
+          };
+          box.append(st, f1, f2, f3, save);
+          return box;
+        }
+        load();
+      })();
+    </script>
+  </body>
+</html>

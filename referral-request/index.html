@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>طلب تحويل خارجي | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+      @media (max-width: 620px) { .grid2 { grid-template-columns: 1fr; } }
+      .done { background: #ecf7f1; border: 1px solid #b6dfc6; border-radius: var(--radius); padding: 14px; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">العيادات الخارجية · التمريض</span>
+          <h1>طلب تحويل خارجي</h1>
+          <p>يعبّيه التمريض ويوصل للتنسيق الطبي مباشرة</p>
+        </div>
+      </div>
+    </header>
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <form id="f" class="card" novalidate>
+        <div class="grid2">
+          <label>تاريخ الطلب<input id="ref_date" type="date" required /></label>
+          <label>رمز التمريض<input id="code" inputmode="numeric" maxlength="8" autocomplete="off" required dir="ltr" /></label>
+          <label>اسم المريض (ثلاثي على الأقل)<input id="patient_name" maxlength="120" required autocomplete="off" /></label>
+          <label>رقم الملف<input id="file_no" inputmode="numeric" maxlength="12" required autocomplete="off" dir="ltr" /></label>
+          <label>جوال المريض<input id="mobile" inputmode="tel" maxlength="14" placeholder="05xxxxxxxx" required autocomplete="off" dir="ltr" /></label>
+          <label>اسم الممرض / الممرضة<input id="nurse_name" maxlength="80" required /></label>
+          <label>العيادة<select id="clinic" required><option value="">اختر العيادة</option></select></label>
+          <label>اسم الطبيب<input id="doctor" list="doctors" maxlength="120" required autocomplete="off" /><datalist id="doctors"></datalist></label>
+        </div>
+        <label>ملاحظة للتنسيق (اختياري)<textarea id="note" maxlength="500"></textarea></label>
+        <button id="send" type="submit">إرسال الطلب</button>
+        <p class="muted" style="margin:10px 0 0">الطلب يوصل للتنسيق الطبي، وما تقدر تشوفه بعد الإرسال من هنا. للاستفسار تواصل مع التنسيق.</p>
+      </form>
+      <div id="ok" class="done hidden">
+        <strong>تم إرسال الطلب للتنسيق الطبي.</strong>
+        <p id="okRef" class="muted" style="margin:6px 0 10px"></p>
+        <button id="again" type="button" class="alt">طلب جديد</button>
+      </div>
+    </main>
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+    <script src="../assets/clinics.js?v=2"></script>
+    <script src="../assets/vida-doctors.js?v=3"></script>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script>
+      (() => {
+        const $ = (id) => document.getElementById(id);
+        const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
+        const msg = (t) => ($("message").textContent = t || "");
+        const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+        $("ref_date").value = today; $("ref_date").max = today;
+        for (const c of window.OPD_UNIFIED_CLINICS || []) $("clinic").add(new Option(c, c));
+        $("clinic").onchange = () => {
+          const list = (window.OPD_VIDA_DOCTORS || {})[$("clinic").value] || [];
+          $("doctors").replaceChildren(...list.map((n) => { const o = document.createElement("option"); o.value = n; return o; }));
+        };
+        try { $("nurse_name").value = localStorage.getItem("opd_extref_nurse") || ""; $("code").value = localStorage.getItem("opd_extref_code") || ""; } catch (e) {}
+        const digits = (s) => String(s || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
+        const ERR = { CODE: "رمز التمريض غير صحيح.", RATE: "وصلت طلبات كثيرة خلال الساعة. حاول بعد قليل.", MOBILE: "جوال المريض لازم يكون 05 وبعدها 8 أرقام.", NAME: "اكتب اسم المريض ثلاثي على الأقل، بدون أرقام.", FILE: "رقم الملف أرقام فقط.", DATE: "تاريخ الطلب غير صحيح." };
+        $("f").onsubmit = async (e) => {
+          e.preventDefault(); msg("");
+          let mob = digits($("mobile").value); if (/^5\d{8}$/.test(mob)) mob = "0" + mob;
+          const p = { code: digits($("code").value), ref_date: $("ref_date").value, patient_name: $("patient_name").value.trim(), file_no: digits($("file_no").value), mobile: mob, nurse_name: $("nurse_name").value.trim(), clinic: $("clinic").value, doctor: $("doctor").value.trim(), note: $("note").value.trim() };
+          if (!p.code) return msg(ERR.CODE);
+          if (p.patient_name.split(/\s+/).length < 3) return msg(ERR.NAME);
+          if (!p.file_no) return msg(ERR.FILE);
+          if (!/^05\d{8}$/.test(p.mobile)) return msg(ERR.MOBILE);
+          if (p.nurse_name.length < 3 || !p.clinic || p.doctor.length < 2) return msg("أكمل اسم الممرض والعيادة والطبيب.");
+          $("send").disabled = true; msg("جاري الإرسال…");
+          const r = await api.rpc("opd_extref_submit", { p });
+          $("send").disabled = false;
+          if (r.error) { const k = Object.keys(ERR).find((x) => r.error.message.includes(x)); return msg(k ? ERR[k] : "تعذر الإرسال، حاول مرة ثانية."); }
+          try { localStorage.setItem("opd_extref_nurse", p.nurse_name); localStorage.setItem("opd_extref_code", p.code); } catch (e) {}
+          msg(""); $("okRef").textContent = "رقم الطلب: " + r.data + " · " + p.patient_name;
+          $("f").classList.add("hidden"); $("ok").classList.remove("hidden");
+        };
+        $("again").onclick = () => {
+          for (const id of ["patient_name", "file_no", "mobile", "doctor", "note"]) $(id).value = "";
+          $("ok").classList.add("hidden"); $("f").classList.remove("hidden"); $("patient_name").focus();
+        };
+      })();
+    </script>
+  </body>
+</html>
