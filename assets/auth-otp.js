@@ -203,10 +203,13 @@
   /* «جهازي الشخصي»: يختاره الموظف بعد الدخول (أو من «تحديث بياناتي») على متصفح جهازه الخاص، فلا يُسجَّل خروجه تلقائياً.
      يخص هذا المتصفح فقط؛ بقية الأجهزة تخرج بعد 30 دقيقة بدون استخدام. كل تفعيل أو إلغاء يُسجَّل في سجل التدقيق. */
   const TRUSTED = "opd_trusted_device", ASKED = "opd_trust_asked";
+  /* «جهازي الشخصي» والجوال: الدخول يبقى 30 يوم بحد أقصى، ثم يُطلب الدخول من جديد (قرار 22 ديسمبر 2026) */
+  const SINCE = "opd_trust_since", MAX_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
   const isTrusted = () => { try { return localStorage.getItem(TRUSTED) === "1"; } catch (e) { return false; } };
   function setTrusted(on) {
     try {
-      if (on) localStorage.setItem(TRUSTED, "1"); else localStorage.removeItem(TRUSTED);
+      if (on) { localStorage.setItem(TRUSTED, "1"); localStorage.setItem(SINCE, String(Date.now())); }
+      else { localStorage.removeItem(TRUSTED); localStorage.removeItem(SINCE); }
       localStorage.setItem(ASKED, "1");
       localStorage.setItem("opd_last_active", String(Date.now()));
     } catch (e) {}
@@ -222,7 +225,7 @@
     root.append(h);
     const on = isTrusted();
     note(root, on
-      ? T("جهازي الشخصي: لا يُسجَّل الخروج تلقائياً من هذا المتصفح.", "Personal device: no automatic sign-out on this browser.")
+      ? T("جهازي الشخصي: ما يُسجَّل الخروج بعدم الاستخدام، ويُطلب الدخول من جديد كل 30 يوم.", "Personal device: no idle sign-out; sign in again every 30 days.")
       : T("يُسجَّل الخروج تلقائياً بعد 30 دقيقة بدون استخدام. إذا الجهاز لك وحدك في مكتبك تقدر تخليه «جهازي الشخصي». لا تفعّله على أجهزة الاستقبال المشتركة.", "Signs out after 30 minutes of inactivity."), on ? "#1e6b3a" : "");
     const b = document.createElement("button");
     b.type = "button";
@@ -275,11 +278,33 @@
       document.body.append(banner);
     }
   }
+  /* الجهاز الموثوق أو الجوال: أول مرة تُسجَّل بداية المدة، وبعد 30 يوم يُسجَّل الخروج */
+  function keepLimit() {
+    if (!hasSession() || !(ON_PHONE || isTrusted())) return false;
+    let since = 0;
+    try { since = Number(localStorage.getItem(SINCE)) || 0; } catch (e) {}
+    if (!since) { try { localStorage.setItem(SINCE, String(now())); } catch (e) {} return false; }
+    if (now() - since < MAX_KEEP_MS) return false;
+    try { localStorage.removeItem(SINCE); localStorage.removeItem(TRUSTED); localStorage.removeItem(ASKED); sessionStorage.setItem("opd_keep_out", "1"); } catch (e) {}
+    for (const c of clients) { try { c.auth.signOut({ scope: "local" }); } catch (e) {} }
+    try { localStorage.removeItem(TOKEN_KEY); } catch (e) {}
+    location.reload();
+    return true;
+  }
   if (!ON_PHONE) setInterval(() => { if (!isTrusted()) tick(); }, 20000);
+  setInterval(keepLimit, 10 * 60 * 1000);
   window.addEventListener("load", () => {
+    if (keepLimit()) return;
     if (!ON_PHONE && !isTrusted()) tick();
     if (!ON_PHONE && hasSession()) setTimeout(askTrust, 2500);
     try {
+      if (sessionStorage.getItem("opd_keep_out")) {
+        sessionStorage.removeItem("opd_keep_out");
+        modal(T("سجّل دخولك من جديد", "Please sign in again"), (box, close) => {
+          note(box, T("مرّ 30 يوم على آخر دخول بهذا الجهاز، فسُجّل خروجك لحماية حسابك. سجّل دخولك برمز البريد، وتقدر تختار «جهازي الشخصي» من جديد.", "It's been 30 days since you signed in on this device. Please sign in again."));
+          btn(box, T("حسناً", "OK"), true).onclick = close;
+        });
+      }
       if (sessionStorage.getItem("opd_idle_out")) {
         sessionStorage.removeItem("opd_idle_out");
         modal(T("تم تسجيل الخروج", "Signed out"), (box, close) => {
@@ -305,7 +330,7 @@
       const q = p && p.token ? Object.assign({}, p, { token: digits(p.token), email: p.email ? email(p.email) : p.email }) : p;
       const r = await verify(q);
       if (r && r.error) r.error = localizeError(r.error);
-      else { setLast(); setTimeout(() => checkMfa(client), 300); setTimeout(askTrust, 1500); }
+      else { setLast(); try { localStorage.setItem(SINCE, String(now())); } catch (e) {} setTimeout(() => checkMfa(client), 300); setTimeout(askTrust, 1500); }
       return r;
     };
     // جلسة محفوظة من قبل وتحتاج الرقم الثاني
