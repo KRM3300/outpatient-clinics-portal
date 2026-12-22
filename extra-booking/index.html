@@ -57,15 +57,23 @@
       table.lst { border-collapse: collapse; width: 100%; font-size: 13.5px; margin-top: 10px; }
       table.lst th, table.lst td { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: start; white-space: nowrap; }
     </style>
+    <style>
+      .kinds { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 4px; }
+      .kinds button { margin: 0; }
+      .rr-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin: 8px 0; background: var(--surface); }
+      .rr-item.sel { border-color: #2f6f8f; box-shadow: 0 0 0 2px rgba(47,111,143,.2); }
+      .rr-item p { margin: 2px 0 0; }
+      .rr-item button { margin: 0; }
+    </style>
   </head>
   <body class="kit">
     <header class="site-header">
       <div class="wrap">
         <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
         <div class="site-titles">
-          <span class="crumb">منصة العيادات الخارجية · تجربة المريض</span>
+          <span class="crumb">منصة العيادات الخارجية</span>
           <h1>حجز موعد إضافي</h1>
-          <p>حجز موعد إضافي مستقبلي حسب جدول الطبيب، وإرسال بطاقة الموعد للمراجع</p>
+          <p>حجز موعد إضافي حسب جدول الطبيب: التحويل المرفوض، تجربة المريض، العيادات</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -76,10 +84,11 @@
     <main class="page wrap">
       <div id="message" class="status-msg" role="status" aria-live="polite"></div>
       <section id="login" class="card hidden"></section>
-      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لمن لديه صلاحية «حجز موعد إضافي». يمنحها مدير النظام.</p></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لمن لديه صلاحية من صلاحيات الحجز الإضافي: «تحويل مرفوض» أو «تجربة المريض» أو «العيادات». يمنحها مدير العيادات.</p></section>
       <div id="app" class="hidden">
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong></div>
+          <div class="kinds" id="kinds" aria-label="نوع الحجز"></div>
           <div class="tabs" id="tabs">
             <button type="button" data-t="new" aria-pressed="true">حجز جديد</button>
             <button type="button" data-t="msgs" aria-pressed="false">سجل الرسائل</button>
@@ -88,7 +97,11 @@
         </div>
 
         <section class="card" id="v-new">
-          <h2>حجز جديد</h2>
+          <h2 id="newTitle">حجز جديد</h2>
+          <div id="rrBox" class="hidden">
+            <p class="hint">الحالات اللي رفضها المستشفى المحال إليه وتنتظر موعد. اختر الحالة، اتصل على المراجع، واحجز له بعد 3 أيام على الأقل. بعد الحفظ تدخل رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية وترسلها العيادات.</p>
+            <div id="rrList"></div>
+          </div>
           <div class="fs">
             <h3>بيانات المراجع</h3>
             <div class="g">
@@ -111,7 +124,7 @@
             <div class="tw" id="schBox"></div>
           </div>
           <div class="fs">
-            <h3>سبب الحجز</h3>
+            <h3 id="reasonTitle">سبب الحجز</h3>
             <textarea id="reason" maxlength="300" rows="2"></textarea>
           </div>
           <label class="chk hidden" id="confirmBox"><input type="checkbox" id="confirm" /> أؤكد الحجز رغم التنبيه أعلاه</label>
@@ -149,6 +162,6 @@
     <script src="../assets/nav-back.js?v=3"></script>
     <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
     <script src="../assets/appt-card.js?v=4"></script>
-    <script src="booking.js?v=5"></script>
+    <script src="booking.js?v=6"></script>
   </body>
 </html>

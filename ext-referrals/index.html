@@ -192,7 +192,7 @@
           if (x.updated_by_name) info.push("آخر إجراء: " + x.updated_by_name);
           if (info.length) c.append(el("p", info.join(" · "), "muted"));
           if (x.status === "rejected_hospital")
-            c.append(el("p", x.booking_status === "booked" ? "الموعد: " + dmy(x.booked_date) + " الساعة " + (x.booked_time || "") + " · أُرسلت رسالة الموعد لسجل الرسائل" : "بانتظار حجز الموعد في الحجوزات الموحدة", "appt"));
+            c.append(el("p", x.booking_status === "booked" ? "الموعد: " + dmy(x.booked_date) + " الساعة " + (x.booked_time || "") + " · دخلت رسالة الموعد سجل الرسائل" : "بانتظار حجز الموعد من «حجز موعد إضافي» (تحويل مرفوض)", "appt"));
           if (!["accepted", "closed"].includes(x.status) && !(x.status === "rejected_hospital" && x.booking_req_id)) c.append(actBox(x));
           return c;
         }
@@ -276,7 +276,7 @@
             const r = await api.rpc("opd_extref_update", { p_id: x.id, p });
             save.disabled = false;
             if (r.error) return msg("لم يُحفظ: " + r.error.message);
-            msg(s === "rejected_hospital" ? "حُفظ، ونزلت الحالة في الحجوزات الموحدة لحجز موعد." : "حُفظ الإجراء.");
+            msg(s === "rejected_hospital" ? "حُفظ، ونزلت الحالة في «حجز موعد إضافي» نوع «تحويل مرفوض» لحجز موعد." : "حُفظ الإجراء.");
             await refresh();
           };
           box.append(st, f1, f2, f3, save);

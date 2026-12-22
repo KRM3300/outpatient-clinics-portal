@@ -3,7 +3,7 @@
 المرجع الواحد لطريقة عمل المنصة: من يشوف كل صفحة، ومن وين تجي بياناتها، وكيف تتحدث، والقرارات المعتمدة.
 **القاعدة:** يتحدث هذا الملف مع كل تعديل على المنصة في نفس الرفع. الأسئلة عن طريقة العمل تُجاوب منه بدون فتح قاعدة البيانات، ولا تُفتح القاعدة إلا لسؤال عن رقم حي (مثل عدد من يملك صلاحية الآن).
 
-آخر تحديث: 22 ديسمبر 2026
+آخر تحديث: 23 ديسمبر 2026
 
 ## 1. البنية
 
@@ -137,6 +137,7 @@
 كل تعديل على Supabase له ملف في `docs/*.sql` (يُنفَّذ يدوياً في محرر SQL)، ودوال الحافة في `docs/supabase-functions/`، وسكربتات Google في `docs/apps-script/` (بدون معرّفات الشيتات الحقيقية).
 
 ## 7. سجل التعديلات
+- **23 ديسمبر 2026:** حجز موعد إضافي بثلاثة أنواع: `rr_book` «تحويل مرفوض» (`opd_rr_pending()` + `opd_booking_book_rr(p_id,p_date,p_time,p_mobile,p_clinic,p_doctor)` ثم `bookingmsg {id}`؛ `opd_appt_can_handle` يقبل `rr_book` لنوع `rejected_referral`، وسياسة قراءة `rr_book read rejected referrals`)، `pe_book` كما هو (pebook)، `clinic_book` «العيادات» (جدول `opd_clinic_extra` بلا صلاحيات مباشرة؛ `opd_clinic_extra_book/list/get` ثم `bookingmsg {extra}` v4). الرسائل تدخل «سجل الرسائل» في الخدمات الإلكترونية (BookingMsg.gs). الحجوزات الموحدة ما تعرض `rejected_referral`. الموعد = وقت الحضور (10:30/14:30/18:30).
 - **22 ديسمبر 2026:** سجل التحويل الخارجي: نُقلت 488 حالة من إكسل التنسيق (`source='excel'`، `legacy_row` = رقم «م»، وأعمدة `legacy_appt_status/date/time` و`legacy_reception` للموعد القديم). الجوال من ملفات أداء (394 حالة)، و`mobile` يقبل الفراغ لحالات الإكسل فقط. 6 حالات «مرفوض – بانتظار حجز» أنشأت طلبات `rejected_referral`؛ قيد `opd_booking_rejref_required` ما عاد يشترط الجوال عند الإنشاء (`opd_booking_book_rr` يشترطه وقت الحجز). تبويب «الإحصائيات» في `ext-referrals/` يُحسب في الصفحة من `opd_extref_list` (p_days 1000).
 
 - **22 ديسمبر 2026:** سجل التحويل الخارجي: `referral-request/` (عام، بدون دخول، `opd_extref_submit` برمز التمريض `opd_extref_settings` وحد 60 طلباً/ساعة، يرسل فقط) و`ext-referrals/` (صلاحية `extref_coord`: `opd_extref_list` و`opd_extref_update`، والمدير يغيّر الرمز بـ`opd_extref_code`). جدول `opd_ext_referrals` بلا صلاحيات مباشرة (عبر الدوال فقط). «مرفوض من المستشفى» ينشئ طلب `rejected_referral` في `opd_appt_requests`، والحجز `opd_booking_book_rr(p_id,p_date,p_time,p_mobile)` بعد 3 أيام على الأقل، ثم `bookingmsg` يدخل الرسالة «سجل الرسائل». مسار «تحويل مرفوض» لا يُرفع من نموذج الحجوزات. الإكسل الحالي باقٍ حتى موافقة رئيس التنسيق الطبي.

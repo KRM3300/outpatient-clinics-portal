@@ -517,7 +517,7 @@
     if(reset){queueOffset=0;queueData=[];queueHasMore=true;}
     let query=api.from("opd_appt_requests")
       .select("id,kind,requested_by,doctor_name,manual_fields,patient_name,patient_identifier,patient_dob,patient_mobile,mother_name,diagnosis_reason,request_note,source_facility,clinic_name,referring_doctor,requester_name,status,created_at,closed_at,booked_date,booked_time,rejection_reason,handler_note")
-      .order("created_at",{ascending:false}).range(queueOffset,queueOffset+199);
+      .neq("kind","rejected_referral").order("created_at",{ascending:false}).range(queueOffset,queueOffset+199);
     if(queueMode==="mine")query=query.eq("requested_by",user.id);
     const r=await query;
     // نتيجة متأخرة من قسم سابق (طلباتي/المعالجة) تُتجاهل حتى لا تختلط الواجهتان

@@ -1,4 +1,7 @@
-/* حجز موعد إضافي (تجربة المريض) — 5 ديسمبر 2026
+/* حجز موعد إضافي — 5 ديسمبر 2026. 23 ديسمبر: 3 أنواع بصلاحيات منفصلة:
+   «تحويل مرفوض» (rr_book: طلبات rejected_referral → opd_booking_book_rr ثم bookingmsg)،
+   «تجربة المريض» (pe_book: pebook كما هو)، «العيادات» (clinic_book: opd_clinic_extra_book ثم bookingmsg {extra}).
+   رسائل التحويل المرفوض والعيادات تدخل «سجل الرسائل» في الخدمات الإلكترونية.
    الحجز وسجل الرسائل في شيت عبر دالة pebook. الجدول من opd_clinic_schedule_get (جدول الأسبوع + الإجازات).
    وقت الحضور = آخر ساعة من فترة الطبيب. البطاقة تُرسم هنا صورة (A4) وتُرسل بالواتساب ولا تُحفظ. */
 (() => {
@@ -20,6 +23,9 @@
     return FAR[first] || String(d.name || "").replace(/^Dr\.?\s*/i, "");
   }
   let SCH = null, CL = {}, me = null, MSGS = [];
+  const T24 = ["10:30", "14:30", "18:30"];
+  const KINDS = { rr: ["تحويل مرفوض", "rr_book"], pe: ["تجربة المريض", "pe_book"], clinic: ["العيادات", "clinic_book"] };
+  let ALLOWED = [], kind = "", RR = [], rrSel = null;
 
   async function call(body) {
     const { data: res, error } = await api.functions.invoke("pebook", { body });
@@ -56,6 +62,8 @@
     if (!leave && SCH && SCH.WEEK && SCH.WEEK[w] === iso && periods.some((p) => d.slots[w + "-" + p].leave)) leave = ["", ""];
     return { periods, leave, rooms: Object.fromEntries(periods.map((p) => [p, d.slots[w + "-" + p].room])) };
   }
+  let BLOCK = [];
+  const minRR = () => OPDKit.addDays ? OPDKit.addDays(today(), 3) : new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
   const leaveText = (l) => (l && l[0] ? "إجازة من " + dmy(l[0]) + " إلى " + dmy(l[1]) : "إجازة");
 
   function fillClinics() {
@@ -70,8 +78,9 @@
     $("clinicOther").classList.toggle("hidden", key !== OTHER);
     const dsel = $("doctor"), keepDoc = dsel.value, psel = $("period"), keepP = psel.value;
     dsel.replaceChildren(new Option(c ? "— أي طبيب في العيادة —" : "—", ""));
-    const warns = [];
+    const warns = []; BLOCK = [];
     if (iso && iso < today()) warns.push("التاريخ المختار قبل اليوم.");
+    if (kind === "rr" && iso && iso < minRR()) BLOCK.push("موعد التحويل المرفوض لازم يكون بعد 3 أيام على الأقل (من " + dmy(minRR()) + ").");
     if (iso && wd(iso) > 4) warns.push("التاريخ المختار يوم " + DAYN[wd(iso)] + " (عطلة نهاية الأسبوع).");
     if (c) {
       for (const d of Object.values(c.docs)) {
@@ -110,6 +119,7 @@
     /* التنبيهات */
     const box = $("check");
     box.replaceChildren();
+    if (BLOCK.length) { const w = node("div", null, "warn"); w.innerHTML = BLOCK.map(esc).join("<br>"); box.append(w); }
     if (warns.length) { const w = node("div", null, "warn"); w.innerHTML = warns.map(esc).join("<br>"); box.append(w); }
     else if (c && iso && psel.value !== "") box.append(node("div", "الموعد متوافق مع جدول العيادة. وقت الحضور " + PER[+psel.value].t + (($("room").value) ? " · العيادة رقم " + $("room").value : ""), "ok"));
     $("confirmBox").classList.toggle("hidden", !warns.length);
@@ -149,14 +159,19 @@
       doctor: c && $("doctor").value ? "د. " + arName(c.docs[$("doctor").value]) : "", date: $("date").value, room: $("room").value.trim(), reason: $("reason").value.trim(),
     };
     const p = $("period").value;
-    if (data.pt_name.split(/\s+/).filter(Boolean).length < 3) return msg("اكتب اسم المراجع (ثلاثي على الأقل).");
-    if (data.pt_id.length < 4) return msg("اكتب رقم الهوية أو رقم الملف.");
+    if (kind === "rr" && !rrSel) return msg("اختر حالة التحويل المرفوض من القائمة أعلاه.");
+    if (kind !== "rr" && data.pt_name.split(/\s+/).filter(Boolean).length < 3) return msg("اكتب اسم المراجع (ثلاثي على الأقل).");
+    if (kind !== "rr" && data.pt_id.length < 4) return msg("اكتب رقم الهوية أو رقم الملف.");
+    if (kind !== "pe" && data.reason.length < 2) return msg("اكتب سبب الحجز.");
     if (!/^05\d{8}$/.test(data.phone)) return msg("رقم الجوال لازم يبدأ بـ 05 ويتكون من 10 أرقام.");
     if (!data.clinic) return msg("اختر العيادة.");
     if (!data.date) return msg("اختر التاريخ.");
     if (p === "") return msg("اختر الفترة.");
     const warns = $("check").dataset.warns || "";
     if (warns && !$("confirm").checked) return msg("فيه تنبيه على الجدول. راجعه، وإذا الحجز مقصود علّم «أؤكد الحجز رغم التنبيه».");
+    if (BLOCK.length) return msg(BLOCK.join(" "));
+    if (kind === "rr") return saveRR(data, +p);
+    if (kind === "clinic") return saveClinic(data, +p);
     const docEn = c && $("doctor").value ? c.docs[$("doctor").value].full : "";
     Object.assign(data, { period: PER[+p].n, time: PER[+p].t, note: [docEn ? "فيدا: " + docEn : "", warns].filter(Boolean).join(" · ").slice(0, 200) });
     const b = $("save"); b.disabled = true; b.textContent = "جاري الحفظ…";
@@ -170,6 +185,100 @@
       go("msgs");
     } catch (e) { msg(e.message); }
     finally { b.disabled = false; b.textContent = "حفظ الحجز وتحويله لسجل الرسائل"; }
+  }
+
+  async function queueMsg(body) {
+    const { data: res, error } = await api.functions.invoke("bookingmsg", { body });
+    if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch {} return m; }
+    return res && res.ok ? "" : (res && res.error) || "تعذر الإرسال لسجل الرسائل";
+  }
+  const ERR = { DATE_MIN3: "الموعد لازم يكون بعد 3 أيام على الأقل.", MOBILE: "رقم الجوال لازم يبدأ بـ 05 ويتكون من 10 أرقام.", TIME: "الوقت غير صحيح.", DATE: "التاريخ قبل اليوم.", not_authorized: "لا توجد صلاحية لهذا النوع من الحجز.", "Not authorized": "لا توجد صلاحية لهذا النوع من الحجز.", "Finalized request": "هذه الحالة انحجز لها من قبل." };
+  const errText = (e) => { const m = String(e && e.message || e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return m; };
+  function busy(on) { const b = $("save"); b.disabled = on; b.textContent = on ? "جاري الحفظ…" : saveLabel(); }
+  const saveLabel = () => (kind === "pe" ? "حفظ الحجز وتحويله لسجل الرسائل" : "حفظ الحجز وإرسال الموعد لسجل الرسائل");
+  function resetForm() {
+    for (const id of ["pt_name", "pt_id", "phone", "reason", "room", "clinicOther"]) $(id).value = "";
+    delete $("room").dataset.manual; $("confirm").checked = false; rrSel = null; refresh();
+  }
+  async function saveRR(data, p) {
+    busy(true);
+    try {
+      const r = await api.rpc("opd_booking_book_rr", { p_id: rrSel.id, p_date: data.date, p_time: T24[p], p_mobile: data.phone, p_clinic: data.clinic, p_doctor: data.doctor || null });
+      if (r.error) throw r.error;
+      const err = await queueMsg({ id: rrSel.id });
+      msg(err ? "تم الحجز، لكن الرسالة ما دخلت «سجل الرسائل»: " + err : "تم الحجز، ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية.");
+      resetForm(); await loadRR();
+    } catch (e) { msg(errText(e)); } finally { busy(false); }
+  }
+  async function saveClinic(data, p) {
+    busy(true);
+    try {
+      const r = await api.rpc("opd_clinic_extra_book", { p: { name: data.pt_name, pid: data.pt_id, mobile: data.phone, clinic: data.clinic, doctor: data.doctor, date: data.date, time: T24[p], period: PER[p].n, room: data.room, reason: data.reason } });
+      if (r.error) throw r.error;
+      const err = await queueMsg({ extra: r.data });
+      msg(err ? "تم الحجز، لكن الرسالة ما دخلت «سجل الرسائل»: " + err : "تم الحجز، ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية.");
+      resetForm();
+    } catch (e) { msg(errText(e)); } finally { busy(false); }
+  }
+  /* ===== التحويل المرفوض: القائمة ===== */
+  function matchClinic(name) {
+    const n = String(name || "").toUpperCase();
+    const hit = Object.values(CL).find((c) => n.includes(String(c.key).toUpperCase()) || (c.label && n.includes(String(c.label).toUpperCase())));
+    return hit ? hit.key : "";
+  }
+  async function loadRR() {
+    const box = $("rrList"); box.replaceChildren(node("p", "جاري التحميل…", "hint"));
+    const r = await api.rpc("opd_rr_pending");
+    if (r.error) return box.replaceChildren(node("p", errText(r.error), "hint"));
+    RR = r.data || []; box.replaceChildren();
+    if (!RR.length) return box.append(node("p", "ما فيه حالات تنتظر موعد.", "hint"));
+    for (const x of RR) {
+      const it = node("div", null, "rr-item" + (rrSel && rrSel.id === x.id ? " sel" : "")), info = node("div");
+      info.append(node("strong", x.patient_name + " · ملف " + x.patient_identifier), node("p", (x.clinic_name || "") + (x.doctor_name ? " · " + x.doctor_name : "") + " · سبب الرفض: " + (x.reason || "—") + (x.patient_mobile ? "" : " · الجوال غير مسجل"), "hint"));
+      const b = node("button", rrSel && rrSel.id === x.id ? "مختارة" : "اختيار", rrSel && rrSel.id === x.id ? "" : "alt"); b.type = "button";
+      b.onclick = () => pickRR(x);
+      it.append(info, b); box.append(it);
+    }
+  }
+  function pickRR(x) {
+    rrSel = x;
+    $("pt_name").value = x.patient_name || ""; $("pt_id").value = x.patient_identifier || ""; $("phone").value = x.patient_mobile || "";
+    $("reason").value = "تحويل مرفوض: " + (x.reason || "");
+    const k = matchClinic(x.clinic_name);
+    $("clinic").value = k || OTHER; if (!k) $("clinicOther").value = x.clinic_name || "";
+    $("date").min = minRR(); if (!$("date").value || $("date").value < minRR()) $("date").value = "";
+    delete $("room").dataset.manual; refresh(); loadRR();
+    $("phone").focus();
+  }
+  function setKind(k) {
+    kind = k; rrSel = null;
+    document.querySelectorAll("#kinds button").forEach((b) => { const on = b.dataset.k === k; b.className = on ? "" : "alt"; b.setAttribute("aria-pressed", String(on)); });
+    const rr = k === "rr";
+    $("rrBox").classList.toggle("hidden", !rr);
+    $("newTitle").textContent = rr ? "حجز موعد لتحويل مرفوض" : k === "clinic" ? "حجز إضافي للعيادات" : "حجز جديد (تجربة المريض)";
+    $("reasonTitle").textContent = rr ? "سبب رفض التحويل" : "سبب الحجز";
+    ["pt_name", "pt_id"].forEach((id) => { $(id).readOnly = rr; });
+    $("reason").readOnly = rr;
+    document.querySelector('#tabs [data-t="msgs"]').classList.toggle("hidden", k !== "pe");
+    document.querySelector('#tabs [data-t="list"]').classList.toggle("hidden", k === "rr");
+    $("date").min = rr ? minRR() : today();
+    resetForm(); busy(false); go("new");
+    if (rr) loadRR();
+  }
+  /* ===== حجوزات العيادات ===== */
+  async function loadClinicList() {
+    const out = $("bookList"); out.replaceChildren(node("p", "جاري التحميل…", "hint"));
+    const r = await api.rpc("opd_clinic_extra_list", { p_q: $("q").value.trim() });
+    if (r.error) return out.replaceChildren(node("p", errText(r.error), "hint"));
+    if (!r.data.length) return out.replaceChildren(node("p", "لا توجد حجوزات.", "hint"));
+    const t = node("table", null, "lst");
+    t.innerHTML = "<tr><th>الإدخال</th><th>المراجع</th><th>الهوية/الملف</th><th>العيادة</th><th>الطبيب</th><th>الموعد</th><th>الحضور</th><th>الموظف</th><th>سبب الحجز</th><th>الرسالة</th></tr>";
+    for (const x of r.data) {
+      const tr = node("tr");
+      [String(x.created_at).slice(0, 10).split("-").reverse().join("/"), x.patient_name, x.patient_identifier, x.clinic_name + (x.room ? " (" + x.room + ")" : ""), x.doctor_name, DAYN[wd(x.booked_date)] + " " + dmy(x.booked_date), x.booked_time, x.created_by_name, x.reason, x.msg_status === "queued" ? "في سجل الرسائل" : "لم تدخل"].forEach((v) => tr.append(node("td", v || "—")));
+      t.append(tr);
+    }
+    out.replaceChildren(t);
   }
 
   /* ===== البطاقة: assets/appt-card.js ===== */
@@ -223,6 +332,7 @@
 
   /* ===== الحجوزات ===== */
   async function loadList() {
+    if (kind === "clinic") return loadClinicList();
     const out = $("bookList");
     out.replaceChildren(node("p", "جاري التحميل…", "hint"));
     try {
@@ -249,8 +359,11 @@
 
   start({
     onReady: async () => {
-      try { me = await call({ action: "pbMe" }); }
-      catch (e) { OPDKit.hide("app", false); OPDKit.hide("noaccess", true); return; }
+      const checks = await Promise.all(Object.entries(KINDS).map(async ([k, v]) => [k, (await api.rpc("opd_has_perm", { p: v[1] })).data === true]));
+      ALLOWED = checks.filter((c) => c[1]).map((c) => c[0]);
+      if (ALLOWED.includes("pe")) { try { me = await call({ action: "pbMe" }); } catch (e) { ALLOWED = ALLOWED.filter((k) => k !== "pe"); } }
+      if (!ALLOWED.length) { OPDKit.hide("app", false); OPDKit.hide("noaccess", true); return; }
+      for (const k of ALLOWED) { const b = node("button", KINDS[k][0], "alt"); b.type = "button"; b.dataset.k = k; b.onclick = () => setKind(k); $("kinds").append(b); }
       const s = await api.rpc("opd_clinic_schedule_get");
       if (s.data) buildSchedule(s.data);
       else msg("تعذر تحميل جدول العيادات. تقدر تكمل الحجز بدون الجدول.");
@@ -262,8 +375,8 @@
       $("qGo").onclick = loadList;
       $("q").onkeydown = (e) => { if (e.key === "Enter") loadList(); };
       document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => go(b.dataset.t)));
-      refresh();
-      loadMsgs();
+      setKind(ALLOWED[0]);
+      if (kind === "pe") loadMsgs();
     },
   });
 })();
