@@ -181,9 +181,10 @@
         }
         function card(x) {
           const c = el("article", null, "ref"), top = el("div", null, "top");
-          top.append(el("strong", x.patient_name + " · ملف " + x.file_no), el("span", ST[x.status] || x.status, "chip" + (x.status === "new" ? " new" : /rejected/.test(x.status) ? " rej" : x.status === "accepted" ? " ok" : "")));
+          const stl = x.status === "closed" ? (x.reject_reason ? "مُقفل – انحجز موعد بعد الرفض" : x.referral_no ? "مُقفل – صدرت الإحالة" : ST.closed) : ST[x.status] || x.status;
+          top.append(el("strong", x.patient_name + " · ملف " + x.file_no), el("span", stl, "chip" + (x.status === "new" ? " new" : /rejected/.test(x.status) ? " rej" : x.status === "accepted" ? " ok" : "")));
           c.append(top);
-          c.append(el("p", "رقم الطلب " + x.id + " · " + dmy(x.ref_date) + " · " + x.clinic + " · " + x.doctor + " · الممرض: " + x.nurse_name + " · الجوال: " + x.mobile, "muted"));
+          c.append(el("p", "رقم الطلب " + x.id + " · " + dmy(x.ref_date) + " · " + x.clinic + " · " + x.doctor + " · الممرض: " + x.nurse_name + " · الجوال: " + (x.mobile || "غير مسجل"), "muted"));
           if (x.note) c.append(el("p", "ملاحظة التمريض: " + x.note, "muted"));
           const info = [];
           if (x.referral_no) info.push("رقم الإحالة: " + x.referral_no);
@@ -191,6 +192,8 @@
           if (x.reject_reason) info.push("سبب رفض المستشفى: " + x.reject_reason + (x.reject_recv_date ? " (" + dmy(x.reject_recv_date) + ")" : ""));
           if (x.updated_by_name) info.push("آخر إجراء: " + x.updated_by_name);
           if (info.length) c.append(el("p", info.join(" · "), "muted"));
+          if (x.status === "closed" && x.legacy_appt_date)
+            c.append(el("p", "الموعد: " + dmy(x.legacy_appt_date) + (x.legacy_appt_time ? " الساعة " + x.legacy_appt_time : "") + (x.legacy_reception ? " · " + x.legacy_reception : ""), "appt"));
           if (x.status === "rejected_hospital")
             c.append(el("p", x.booking_status === "booked" ? "الموعد: " + dmy(x.booked_date) + " الساعة " + (x.booked_time || "") + " · دخلت رسالة الموعد سجل الرسائل" : "بانتظار حجز الموعد من «حجز موعد إضافي» (تحويل مرفوض)", "appt"));
           if (!["accepted", "closed"].includes(x.status) && !(x.status === "rejected_hospital" && x.booking_req_id)) c.append(actBox(x));
