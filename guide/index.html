@@ -13,7 +13,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="../assets/portal.css?v=5" />
+    <link rel="stylesheet" href="../assets/portal.css?v=6" />
     <style>
       .roles { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
       .roles button { padding: 6px 12px; font-size: 14px; background: var(--surface); color: var(--action); border: 1px solid var(--line-strong); }
@@ -96,6 +96,7 @@
         const ALL = ROLES.map((r) => r[0]).filter((r) => r !== "all");
         /* آخر التحديثات: سطر لكل تعديل على المنصة يهم المستخدم (الأحدث أولاً). id = قسم الخدمة في هذا الدليل */
         const UPDATES = [
+          ["2026-12-22", "start", "على الجوال صارت الأزرار والقوائم والفلاتر أكبر (44 بكسل)، عشان يسهل الضغط عليها بالإصبع وما تضغط زر غلط."],
           ["2026-12-22", "start", "الدخول على الجوال وعلى «جهازي الشخصي» يبقى 30 يوم بحد أقصى، بعدها يطلب منك الدخول من جديد برمز البريد. الأجهزة المشتركة باقية: خروج بعد 30 دقيقة بدون استخدام."],
           ["2026-12-22", "admin_perms", "للمدير: تنبيه في الرئيسية تحت لوحة مدير النظام بالحسابات اللي بدأت التسجيل وما اكتملت من أكثر من 7 أيام، مع زر حذف جنب كل حساب. الحذف يدوي ونهائي، وصاحب الحساب يقدر يسجّل من جديد."],
           ["2026-12-22", "doctor_requests", "رابط طلبات الأطباء: العيادة المؤقتة المعتمدة تظهر وهي سارية تحت «عيادات مؤقتة سارية» بتاريخ بدايتها ونهايتها، وبعد انتهائها تبقى في «الطلبات السابقة»، وفيها بحث بالتاريخ أو العيادة أو رقم الطلب."],

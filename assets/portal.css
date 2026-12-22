@@ -625,3 +625,23 @@ input[type="checkbox"].invalid {
 .kit .pill.high { background: #fde8e6; color: var(--danger); border-color: #f3c1bc; }
 .kit .pill.low { color: var(--ink-soft); }
 .kit .pill.late { background: #fde8e6; color: var(--danger); border-color: #f3c1bc; }
+
+/* أهداف اللمس على الجوال: 44 بكسل حد أدنى (WCAG 2.5.8، Apple HIG) — قرار 22 ديسمبر 2026 */
+@media (max-width: 760px), (pointer: coarse) {
+  button,
+  select,
+  [role="button"],
+  .btn,
+  a.btn-link,
+  .toc a,
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="color"]) {
+    min-height: 44px !important;
+  }
+  .toc a { display: flex; align-items: center; }
+  input[type="checkbox"],
+  input[type="radio"] {
+    width: 22px !important;
+    height: 22px !important;
+    flex: 0 0 auto;
+  }
+}
