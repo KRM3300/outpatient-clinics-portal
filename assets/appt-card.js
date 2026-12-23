@@ -83,11 +83,12 @@
         attempted();
         return;
       }
-      /* الجوال والآيباد: قائمة المشاركة ترسل صورة البطاقة مع النص مرة وحدة (تختار واتساب ثم المراجع) */
+      /* الجوال والآيباد: قائمة المشاركة ترسل صورة البطاقة (تختار واتساب ثم المراجع) */
       try {
         const f = await getFile(bSend);
         if (navigator.canShare && navigator.canShare({ files: [f] })) {
-          try { await navigator.share({ files: [f], text }); attempted(); }
+          /* [2026-12-23] الجوال: الصورة بس (البطاقة فيها بيانات الموعد كاملة)؛ النص مع الصورة ما يوصل مضبوط في واتساب */
+          try { await navigator.share({ files: [f] }); attempted(); }
           catch (e) { if (e.name === "AbortError") { attempted(); return; } throw e; }
         } else {
           download(f);
