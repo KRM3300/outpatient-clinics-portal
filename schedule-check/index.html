@@ -126,6 +126,7 @@
         // الإجازات الرسمية ورمضان (افتراضية حتى يعتمدها المدير). رمضان ما يُقارن لأن أوقاته مختلفة.
         const HOLI = [["2027-02-22", "2027-02-22"], ["2027-03-07", "2027-03-11"], ["2027-05-09", "2027-05-20"], ["2027-09-23", "2027-09-23"]];
         const RAMADAN = [["2027-02-08", "2027-03-06"]];
+        const AUTO_TASKS = false; // المهام تنشأ تلقائياً بعد اعتماد المدير لمراجعة الفروق الأولى؛ قبلها بزر «مزامنة المهام الآن»
         const START = "2027-01-03"; // قبلها جداول قديمة معروفة العيوب
         const CONT = /screening|ddh|nose ear|one ?stop|minor/i;
         const NES = /nose ear/i;
@@ -265,7 +266,7 @@
                 if (!g.ign && note === null) return;
                 const { error } = await api.rpc("opd_vida_ignore_set", { p_k: g.k, p_note: note || null, p_on: !g.ign });
                 if (error) return msg(error.message);
-                await load(); await syncTasks(true); msg("تم، وتحدّثت المهام.");
+                await load(); if (AUTO_TASKS) await syncTasks(true); msg(AUTO_TASKS ? "تم، وتحدّثت المهام." : "تم.");
               };
               a.append(b); c.append(a);
             }
@@ -314,8 +315,8 @@
               got = true; $("syncTxt").textContent = "يحفظ " + m.rows.length + " جلسة…";
               const { error } = await api.rpc("opd_vida_ingest", { p_from: m.from, p_to: m.to, p_emps: m.emps, p_rows: m.rows, p_missing: m.missing || [] });
               if (error) { $("syncTxt").textContent = "تعذّر الحفظ: " + error.message; return; }
-              await load(); const r = await syncTasks(true);
-              $("syncTxt").textContent = "تم التحديث: " + m.rows.length + " جلسة. المهام: جديدة " + (r ? r.created : 0) + "، مقفلة " + (r ? r.closed : 0) + ". تقدر تقفل صفحة Vida."; $("syncBar").style.width = "100%";
+              await load(); const r = AUTO_TASKS ? await syncTasks(true) : null;
+              $("syncTxt").textContent = "تم التحديث: " + m.rows.length + " جلسة." + (r ? " المهام: جديدة " + r.created + "، مقفلة " + r.closed + "." : "") + " تقدر تقفل صفحة Vida."; $("syncBar").style.width = "100%";
             }
           });
         }
