@@ -3,6 +3,7 @@
 // الصلاحية: cl_staff أو cl_supervisor أو المدير (opd_cl_role): clList / clAdd / clEdit / clLog.
 // cl_priority_add («توثيق مريض أولوية»): clAdd فقط، وما يشوف القائمة.
 // الاستيراد من جهاز البيت (carelink_upload.py) بالترويسة x-import-key = OVERDUE_IMPORT_KEY: clKeys / clImport فقط. (20 ديسمبر 2026)
+// clImportAdaa: مرضى فوق 65 من ملف أداء الأسبوعي (kpis/adaa-calc.js) بجلسة المدير فقط، مرضى بدون مواعيد، المصدر «أداء». (23 ديسمبر 2026)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = {
@@ -70,6 +71,20 @@ Deno.serve(async (req) => {
   let body: Record<string, unknown> = {};
   try { body = await req.json(); } catch { body = {}; }
   const action = String(body.action);
+  if (action === "clImportAdaa") {
+    if ((await sb.rpc("opd_kpi_is_admin")).data !== true) return json({ ok: false, error: "not_authorized" }, 403);
+    const raw = Array.isArray(body.patients) ? body.patients : [];
+    if (raw.length > 5000) return json({ ok: false, error: "عدد كبير غير متوقع" }, 400);
+    const patients = raw.map((p: Record<string, unknown>) => ({ nid: String(p?.nid ?? "").replace(/\D/g, ""), name: String(p?.name ?? "").slice(0, 120), mobile: String(p?.mobile ?? "").replace(/\D/g, "").slice(0, 10), dob: String(p?.dob ?? "").slice(0, 10) }))
+      .filter((p) => /^[12]\d{9}$/.test(p.nid) && p.name);
+    try {
+      const out = await script({ action: "clImport", file: { source: "أداء", patients, appts: [], removed: [] }, actor: "مهمة أداء الأسبوعية" });
+      if (out?.ok) { const d = out.data ?? {}; await admin().from("opd_audit_log").insert({ action: "carelink_import_adaa", detail: { sent: patients.length, added: d.added, tagged: d.tagged } }); }
+      return json(out, out?.ok ? 200 : 502);
+    } catch (e) {
+      return json({ ok: false, error: "تعذر الوصول لسكربت الشيت: " + String((e as Error)?.message ?? e) }, 502);
+    }
+  }
   if (!ACTIONS.includes(action)) return json({ ok: false, error: "unknown_action" }, 400);
 
   const role = (await sb.rpc("opd_cl_role")).data;
@@ -92,3 +107,4 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: "تعذر الوصول لسكربت الشيت: " + String((e as Error)?.message ?? e) }, 502);
   }
 });
+
