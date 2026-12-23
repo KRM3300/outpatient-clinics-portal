@@ -95,7 +95,7 @@
 
         <section class="card">
           <h2>الجدول الفعلي في Vida حسب التخصص</h2>
-          <p class="muted">الأسود: جلسة في يوم إجازة معتمدة (ما أحد يقدر يحجز فيها). الأحمر: فترة في الشيت ما لها جلسة في Vida. الأزرق الفاتح: عيادة عن بعد.</p>
+          <p class="muted">الأسود: جلسة في يوم إجازة معتمدة (ما أحد يقدر يحجز فيها). الأحمر: فترة في الشيت ما لها جلسة في Vida. الأزرق الفاتح: عيادة عن بعد. الخدمات المساندة (هولتر، إيكو، تخطيط، مناظير) تظهر بالجدول ولا تُحسب فرق.</p>
           <div class="row">
             <select id="dSpec" aria-label="التخصص"></select>
             <input id="dWeek" type="date" aria-label="بداية الأسبوع" />
@@ -138,6 +138,9 @@
         const wd = (d) => new Date(d + "T12:00:00").getDay();
         const cl = (c) => CLINIC_AR[c] || c || "";
         const virt = (s) => /virtual|عن ?بعد|tele/i.test((s.clinic || "") + " " + (s.tpl || ""));
+        // خدمات مساندة خارج الجدول الأسبوعي (هولتر، إيكو، تخطيط، مناظير، ضغط الحمل الحرج المدمج): ما تُحسب زائد ولا تداخل
+        const SUPPORT = /holter|echo|eeg|emg|ncs|endoscop|\btee\b|ecg|stress|treadmill|spiro|pft|optics|high-?risk|bariatric|colonoscop|audiogram/i;
+        const sup = (s) => SUPPORT.test((s.clinic || "") + " " + (s.tpl || ""));
         const ov = (s, p) => Math.min(tm(s.e), WIN[p][1]) - Math.max(tm(s.s), WIN[p][0]);
         const onLeave = (emp, d) => (LEAVES[emp] || []).some(([a, b]) => d >= a && d <= b);
         const iso = (s) => { const m = String(s || "").match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/); return m ? m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0") : ""; };
@@ -192,7 +195,7 @@
               if (!ses.some((s) => ov(s, x.period) >= 90)) add("missing", x.emp, w, x.period, d, null, x.clinic);
             });
             Object.keys(D.S).forEach((emp) => {
-              const ses = ((D.S[emp] || {})[d] || []).filter((s) => !virt(s));
+              const ses = ((D.S[emp] || {})[d] || []).filter((s) => !virt(s) && !sup(s));
               if (!ses.length || !nm[emp]) return;
               if (hol) { ses.forEach((s) => add("holiday", emp, w, -1, d, s.s + "–" + s.e + " " + s.clinic)); return; }
               if (onLeave(emp, d)) return;
