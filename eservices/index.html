@@ -57,7 +57,8 @@
       .np-opt[aria-selected="true"] { border-color: var(--action); background: #e8f3fa; font-weight: 600; }
       .np-opt.np-none { color: var(--ink-soft); }
       .np-chosen { margin-top: 6px; padding: 8px 12px; background: var(--ok-bg); color: var(--ok-ink); border-radius: 8px; font-size: 14px; line-height: 1.8; }
-      @media (max-width: 680px) { .act { grid-template-columns: 1fr; } }
+      .act.act-msg { grid-template-columns: auto minmax(0, 260px) auto; }
+      @media (max-width: 680px) { .act, .act.act-msg { grid-template-columns: 1fr; } }
     </style>
   </head>
   <body>
@@ -943,24 +944,26 @@
           lb.append(cb, document.createTextNode("غير المرسلة فقط" + (onlyOpen && sentCount ? " (مخفي " + sentCount + " مرسلة)" : "")));
           bar.append(lb);
           v.append(bar);
-          const rows = data.messages.filter((m) => !onlyOpen || m.status !== "تم").sort((a, b) => (a.status === "تم") - (b.status === "تم") || String(a.copied).localeCompare(String(b.copied)));
+          const ageOf = (v) => { let t = new Date(v).getTime(); if (isNaN(t)) { const m = String(v || "").match(/(\d{1,2}):(\d{2}):(\d{2})\s*(AM|PM)\s+(\d{4})\/(\d{2})\/(\d{2})/); if (m) t = new Date(+m[5], +m[6] - 1, +m[7], (+m[1] % 12) + (m[4] === "PM" ? 12 : 0), +m[2], +m[3]).getTime(); } return isNaN(t) ? 1e15 : Date.now() - t; };
+          /* [2026-12-23] غير المرسلة أولاً، ومن الأحدث للأقدم، عشان اللي دخل تو يطلع أول */
+          const rows = data.messages.filter((m) => !onlyOpen || m.status !== "تم").sort((a, b) => (a.status === "تم") - (b.status === "تم") || ageOf(a.copied) - ageOf(b.copied));
           if (!rows.length) return v.append(node("p", onlyOpen ? "كل الرسائل مرسلة." : "لا توجد رسائل.", "empty"));
           rows.forEach((m) => {
             const h = hoursSince(m.copied);
             const convertedInquiry = ["تجديد الموعد","تعديل الموعد"].includes(m.service) && /^موعدكم في عيادة\s+/.test(String(m.note || ""));
             const displayService = convertedInquiry ? "الاستعلام عن موعد" : m.service;
+            const serviceLabel = displayService === "طلبات الحجز" ? "حجز موعد إضافي" : displayService;
             const it = node("div", null, "item " + (m.status === "تم" ? "done" : m.status ? "fail" : h > RED_H ? "age-red" : h >= GREEN_H ? "age-mid" : "age-ok"));
             it.dataset.row = m.row; it.tabIndex = -1;
             const head = node("div", null, "rec-head");
             head.append(node("strong", m.name || "بدون اسم"));
             head.append(node("span", m.status || "لم تُرسل · " + Math.round(h) + " ساعة", "badge " + (m.status === "تم" ? "" : m.status ? "warn" : h > RED_H ? "danger" : h >= GREEN_H ? "warn" : "wait")));
             it.append(head);
-            it.append(meta([["الخدمة", displayService], ["الجوال", mob(m.mobile)], ["العيادة", m.clinic], ["دخل السجل", fmt(m.copied)], ["وقت الإرسال", fmt(m.sentAt)], ["SLA (ساعة)", m.sla], ["الموظف", m.employee]]));
+            it.append(meta([["الخدمة", serviceLabel], ["الجوال", mob(m.mobile)], ["العيادة", m.clinic], ["دخل السجل", fmt(m.copied)], ["وقت الإرسال", fmt(m.sentAt)], ["SLA (ساعة)", m.sla], ["الموظف", m.employee]]));
             const cardable = displayService === "الاستعلام عن موعد" && !!parseAppt(m.note) && !!window.OPDCard;
             const msgText = cardable ? OPDCard.withLink(waText(displayService, m.clinic, m.note)) : waText(displayService, m.clinic, m.note);
             const pv = node("div", msgText, "preview"); pv.style.whiteSpace = "pre-line"; it.append(pv);
-            const act = node("div", null, "act");
-            act.style.gridTemplateColumns = "auto 260px auto";
+            const act = node("div", null, "act act-msg");
             let send;
             if (m.phone && m.note && cardable && (send = cardSend(m, msgText))) {}
             else if (m.phone && m.note) { send = node("a", "إرسال 📲", "wa"); send.href = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(waText(displayService, m.clinic, m.note)); send.target = "_blank"; send.rel = "noopener"; }
