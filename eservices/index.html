@@ -873,6 +873,15 @@
           let h = +x[5] % 12; if (x[7] === "م") h += 12;
           return { clinic: x[1].trim(), iso: x[4] + "-" + x[3].padStart(2, "0") + "-" + x[2].padStart(2, "0"), mins: h * 60 + +x[6], time: +x[5] + ":" + x[6] + " " + x[7] };
         }
+        /* [2026-12-23] رسائل الحجوزات من المنصة («طلبات الحجز»): العيادة والغرفة والطبيب والموعد من نص الرسالة نفسه، عشان تنرسل معها بطاقة الموعد */
+        const BOOK_RE = /تم حجز موعد لكم في عيادة\s+(.+?)(?:\s+رقم\s+(\S+))?(?:\s+لدى\s+(د\.\s*.+?))?\s+يوم\s+\S+\s+(\d{1,2})\/(\d{1,2})\/(\d{4})\s+الساعة\s+(\d{1,2}):(\d{2})\s*(صباحاً|مساءً|ص|م)/;
+        function parseBooking(note) {
+          const x = String(note || "").replace(/\s+/g, " ").trim().match(BOOK_RE);
+          if (!x) return null;
+          const pm = /^م/.test(x[9]);
+          let h = +x[7] % 12; if (pm) h += 12;
+          return { clinic: x[1].trim(), room: x[2] || "", doctor: x[3] ? x[3].trim() : "", iso: x[6] + "-" + x[5].padStart(2, "0") + "-" + x[4].padStart(2, "0"), mins: h * 60 + +x[8], time: +x[7] + ":" + x[8] + " " + (pm ? "م" : "ص"), fixed: true };
+        }
         let schedP = null;
         const schedule = () => (schedP = schedP || api.rpc("opd_clinic_schedule_get").then((r) => r.data || null, () => null));
         const normAr = (v) => String(v || "").replace(/عيادة|عياده/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/(^|\s)ال/g, "$1").replace(/[^\u0621-\u064Aa-z0-9]/gi, "").toLowerCase();
@@ -913,7 +922,7 @@
           return out;
         }
         function cardSend(m, text) {
-          const a = parseAppt(m.note);
+          const a = parseAppt(m.note) || parseBooking(m.note);
           if (!a || !window.OPDCard || !window.html2canvas) return null;
           const b = node("button", "إرسال مع البطاقة 📲", "wa"); b.type = "button";
           const url = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(text);
@@ -921,7 +930,7 @@
             if (!b._file) {
               const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…";
               try {
-                const doc = await apptDoctor(a);
+                const doc = a.fixed ? { doctor: a.doctor, room: a.room } : await apptDoctor(a);
                 b._file = await OPDCard.file({ ref: m.row, name: m.name, clinic: a.clinic, doctor: doc.doctor, room: doc.room, date: a.iso, day: OPDCard.DAYN[new Date(a.iso + "T12:00:00").getDay()], time: a.time, timeLabel: "وقت الموعد" });
               } finally { btn.disabled = false; btn.textContent = t; }
             }
@@ -933,7 +942,7 @@
 
         function drawMessages(v) {
           v.append(node("h2", "سجل الرسائل"));
-          v.append(node("p", "اضغط «إرسال 📲» يفتح واتساب والرسالة جاهزة (رد الاستعلام بموعد يُرسل معه بطاقة الموعد: من الجوال تُرفق مباشرة، ومن الكمبيوتر تُنسخ ثم تُلصق بـ Ctrl+V)، وبعد الإرسال اختر حالة الرسالة واحفظ. يُحسب SLA من وقت دخول الطلب للسجل.", "muted"));
+          v.append(node("p", "اضغط «إرسال 📲» يفتح واتساب والرسالة جاهزة (رد الاستعلام بموعد ورسائل «حجز موعد إضافي» تُرسل معها بطاقة الموعد: من الجوال تُرفق مباشرة، ومن الكمبيوتر تُنسخ ثم تُلصق بـ Ctrl+V)، وبعد الإرسال اختر حالة الرسالة واحفظ. يُحسب SLA من وقت دخول الطلب للسجل.", "muted"));
           /* «غير المرسلة فقط» مفعّلة تلقائياً: الرسالة تختفي من القائمة لحظة حفظها «تم» (الشيت نفسه يخفيها بعد 24 ساعة) */
           const onlyOpen = store.get("es_msg_open") !== "0";
           const bar = node("div", null, "bar");
@@ -960,7 +969,7 @@
             head.append(node("span", m.status || "لم تُرسل · " + Math.round(h) + " ساعة", "badge " + (m.status === "تم" ? "" : m.status ? "warn" : h > RED_H ? "danger" : h >= GREEN_H ? "warn" : "wait")));
             it.append(head);
             it.append(meta([["الخدمة", serviceLabel], ["الجوال", mob(m.mobile)], ["العيادة", m.clinic], ["دخل السجل", fmt(m.copied)], ["وقت الإرسال", fmt(m.sentAt)], ["SLA (ساعة)", m.sla], ["الموظف", m.employee]]));
-            const cardable = displayService === "الاستعلام عن موعد" && !!parseAppt(m.note) && !!window.OPDCard;
+            const cardable = !!window.OPDCard && ((displayService === "الاستعلام عن موعد" && !!parseAppt(m.note)) || (m.service === "طلبات الحجز" && !!parseBooking(m.note)));
             const msgText = cardable ? OPDCard.withLink(waText(displayService, m.clinic, m.note)) : waText(displayService, m.clinic, m.note);
             const pv = node("div", msgText, "preview"); pv.style.whiteSpace = "pre-line"; it.append(pv);
             const act = node("div", null, "act act-msg");
