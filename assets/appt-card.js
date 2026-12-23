@@ -71,7 +71,8 @@
     if (!j.ok) throw new Error(j.error || "تعذر رفع البطاقة");
     return j.url;
   }
-  const withCard = (text, link) => { const t = String(text || ""), line = "بطاقة موعدكم (اضغط لعرضها): " + link, i = t.indexOf("\n\nخدماتنا الإلكترونية:"); return i > -1 ? t.slice(0, i) + "\n\n" + line + t.slice(i) : t.replace(/\s+$/, "") + "\n\n" + line; };
+  /* رابط البطاقة يحل محل رابط الخدمات الإلكترونية (موجود داخل صفحة البطاقة)، عشان يكون في الرسالة رابط واحد ومعاينته للبطاقة */
+  const withCard = (text, link) => { const t = String(text || ""), line = "بطاقة موعدكم (اضغط لعرضها): " + link, i = t.indexOf("\n\nخدماتنا الإلكترونية:"); return (i > -1 ? t.slice(0, i) : t.replace(/\s+$/, "")) + "\n\n" + line; };
   function linkButton(bSend, getFile, text, msg, onAttempt, opts) {
     const attempted = () => { if (onAttempt) onAttempt(); };
     if (!isMobile()) setTimeout(() => { getFile({ textContent: "", disabled: false }).catch(() => {}); }, 300);
