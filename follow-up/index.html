@@ -77,13 +77,13 @@
     <script>
       (() => {
         const { api, $, node, msg, hide, fmtDate, fmt, today } = window.OPDKit;
-        const KIND = { followup: "متابعة قالها الطبيب وما انحجزت", referral: "تحويل قاله الطبيب وما انحجز", later: "الطبيب قال احجز بعد مدة" };
+        const KIND = { followup: "متابعة قالها الطبيب وما انحجزت", referral: "تحويل قاله الطبيب وما انحجز", later: "الطبيب قال احجز بعد مدة", virtual: "موعد افتراضي قال الطبيب بيحجزه وما انحجز" };
         const ROLE = { decider: "المشرف الفني بالعيادات", cl_supervisor: "مشرف/ة كير لينك", manager: "نائب مدير العيادات" };
         const DUTY = { decider: "يفتح الملف ويقرر: يُحجز، يُحوّل، أو ما يحتاج.", cl_supervisor: "يتابع الفرز والحجز، وتوصله الحالة إذا تأخرت أول مرة.", manager: "توصله الحالة إذا تأخرت مرة ثانية." };
         const SRC = { bot: "المساعد", eservices: "رابط الخدمات الإلكترونية", staff: "موظف" };
         const DEC = { book: "يُحجز موعد متابعة", refer: "يُحوّل لعيادة ثانية", visit: "يحتاج مراجعة الطبيب", none: "ما يحتاج موعد" };
         const TABS = { triage: "فرز كير لينك", decide: "قرار المشرف الفني", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", how: "كيف تمشي", settings: "الإعدادات" };
-        let D = null, tab = "triage", busy = false, start = true, members = [];
+        let D = null, tab = "triage", busy = false, start = true, members = [], staff = [];
         const TITLE = document.title;
         const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
         const ended = (c) => c.state === "done" || c.state === "closed";
@@ -107,6 +107,7 @@
           top.append(node("span", KIND[c.kind], "badge wait"));
           if (c.level) top.append(node("span", LEVEL()[c.level], "badge " + (c.level === 3 ? "danger" : "warn")));
           if (c.claimer) top.append(node("span", "مستلمها: " + c.claimer, "badge ok"));
+          if (c.assignee_name) top.append(node("span", "المسؤول: " + c.assignee_name, "badge"));
           top.append(node("span", "رقم " + c.id, "ref"));
           const dl = node("dl"), row = (k, v) => { if (v) dl.append(node("dt", k), node("dd", v)); };
           row("الهوية", c.nid); row("الجوال", c.mobile); row("العيادة", c.clinic); row("الطبيب", c.doctor); row("التحويل إلى", c.to_clinic);
@@ -119,6 +120,7 @@
           if (!ended(c) && !c.waiting) row("مفتوحة من", c.hours + " ساعة عمل");
           a.append(top, node("h3", c.patient_name), dl);
           if (!ended(c) && !c.waiting) acts(c, a);
+          if (!ended(c) && D.me.admin && staff.length) assignBox(c, a);
           if (c.state === "done" && D.me.book) tell(c, a);
           const d = node("details"), s = node("summary", "السجل (" + c.events.length + ")"); d.append(s);
           c.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by || "") + " · " + fmt(e.at), "ev")));
@@ -134,6 +136,14 @@
           r.append(w);
           if (c.notified_at) r.append(node("span", "انرسلت " + fmt(c.notified_at), "badge ok"));
           else r.append(btn("تم إبلاغ المريض", () => call("opd_fu_act", { p_id: c.id, p_action: "notified" }, "تم التسجيل للحالة " + c.id + "."), "alt"));
+          a.append(r);
+        }
+        /* إسناد الحالة لموظف (المدير): تنتقل مهمتها في صفحة المهام للموظف الجديد */
+        function assignBox(c, a) {
+          const r = node("div", null, "acts"), sel = node("select");
+          sel.setAttribute("aria-label", "إسناد الحالة " + c.id);
+          sel.append(new Option("إسناد لموظف آخر…", ""), ...staff.map((m) => new Option(m.full_name, m.user_id)));
+          r.append(sel, btn("إسناد", () => { if (!sel.value) return msg("اختر الموظف."); return call("opd_fu_assign", { p_id: c.id, p_user: sel.value }, "أُسندت الحالة " + c.id + " وانتقلت مهمتها."); }, "alt"));
           a.append(r);
         }
         function follow(c, a) {
@@ -223,7 +233,7 @@
         /* تحديث كل دقيقتين إذا الموظف ما يكتب */
         setInterval(async () => { const f = document.activeElement; if (busy || !D || document.hidden || tab === "add" || tab === "settings" || (f && f.tagName === "TEXTAREA") || [...document.querySelectorAll("#view textarea")].some((t) => t.value)) return; await refresh(); draw(); }, 120000);
         $("add").onclick = () => { tab = "add"; msg(""); draw(); };
-        window.OPDKit.start({ onReady: async () => { await refresh(); if (D && D.me.admin) members = await window.OPDKit.memberNames(); if (!D) { msg(""); hide("app", false); hide("noaccess", true); return; } draw(); } });
+        window.OPDKit.start({ onReady: async () => { await refresh(); if (D && D.me.admin) { members = await window.OPDKit.memberNames(); const st = await window.OPDKit.api.rpc("opd_fu_staff"); staff = st.data || []; } if (!D) { msg(""); hide("app", false); hide("noaccess", true); return; } draw(); } });
       })();
     </script>
     <script src="../assets/nav-back.js?v=3"></script>
