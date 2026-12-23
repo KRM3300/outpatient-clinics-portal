@@ -18,6 +18,12 @@
       .trial { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
       .case { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
       .case.l1 { border-inline-start: 5px solid var(--warn-ink); } .case.l2 { border-inline-start: 5px solid var(--danger); }
+      .st-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+      .st-k { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-align: center; }
+      .st-k b { display: block; font-size: 22px; } .st-k span { color: var(--ink-soft); font-size: 13px; }
+      .st-g { margin-top: 14px; } .st-g h3 { font-size: 15px; margin: 0 0 6px; }
+      .st-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin: 6px 0; font-size: 14px; }
+      .st-r span { overflow-wrap: anywhere; } .st-r i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--brand); display: block; }
       .need { background: var(--ok-bg); color: var(--ok-ink); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0 0; font-weight: 700; }
       .case h3 { margin: 6px 0 2px; font-size: 17px; overflow-wrap: anywhere; }
       .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .top .ref { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
@@ -83,7 +89,7 @@
         const DUTY = { cl_supervisor: "يعتمد الطلب: حجز موعد جديد، أو تحويل لعيادة ثانية، أو ما يحتاج. بعد الاعتماد يروح للخدمات الإلكترونية للحجز.", manager: "توصله الحالة إذا ما انعتمدت خلال المدة، وتنتقل له مهمتها." };
         const SRC = { bot: "المساعد", eservices: "رابط الخدمات الإلكترونية", staff: "موظف" };
         const DEC = { book: "اعتماد: حجز موعد جديد", refer: "اعتماد: حجز موعد جديد في عيادة ثانية", visit: "يحتاج مراجعة الطبيب", none: "ما يحتاج موعد" };
-        const TABS = { triage: "للاعتماد", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", how: "كيف تمشي", settings: "الإعدادات" };
+        const TABS = { triage: "للاعتماد", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", stats: "الإحصائية", how: "كيف تمشي", settings: "الإعدادات" };
         let D = null, tab = "triage", busy = false, start = true, members = [], staff = [];
         const TITLE = document.title;
         const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
@@ -208,13 +214,43 @@
           ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتنفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة ثانية، أو يحتاج مراجعة الطبيب، أو ما يحتاج. وإذا الموعد موجود أو الطلب مكرر تقفله.", "بعد الاعتماد يروح لصفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، مو تجديد ولا تعديل. وتنقفل مهمة الاعتماد.", "موظف الخدمات الإلكترونية يحجز من هناك ويكتب تاريخ الموعد، ثم يرسل النتيجة للمريض بالواتساب ويضغط «تم إبلاغ المريض». تبويب «للحجز» هنا للاطلاع فقط.", "إذا ما انعتمد خلال " + h + " ساعة عمل يتحول تلقائياً إلى " + mgr + " وتنتقل له المهمة، وإذا ما انعتمد خلال " + h + " ساعة ثانية يطلع تنبيه للمدير. الجمعة والسبت ما تُحسب.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا."].forEach((t) => o.append(node("li", t)));
           return c;
         }
+        /* [2026-12-23] الإحصائية (البند 8، OPD-PRO-003): ما قاله الطبيب وما انحجز، حسب الشهر والعيادة والطبيب. آخر 90 يوم، بدون المكرر والتجربة */
+        let stKind = "referral";
+        function stats() {
+          const c = node("section", null, "card");
+          c.append(node("h2", "الإحصائية: قالها الطبيب وما انحجزت"));
+          c.append(node("p", "من الطلبات اللي رفعها المرضى في آخر 90 يوم، بدون المكرر. اللي يتكرر عند عيادة أو طبيب يُرفع عليه تقرير عدم التزام حسب إجراء التحويل بين العيادات (OPD-PRO-003).", "muted"));
+          const sel = node("select"); sel.setAttribute("aria-label", "النوع");
+          [["all", "كل الأنواع"], ...Object.entries(KIND)].forEach(([k, t]) => sel.add(new Option(t, k)));
+          sel.value = stKind; sel.onchange = () => { stKind = sel.value; $("view").replaceChildren(stats()); };
+          c.append(sel);
+          const L = D.cases.filter((x) => !x.sample && x.state !== "closed" && (stKind === "all" || x.kind === stKind));
+          const tile = (n, t) => { const d = node("div", null, "st-k"); d.append(node("b", String(n)), node("span", t)); return d; };
+          const k = node("div", null, "st-kpis");
+          k.append(tile(L.length, "طلب"), tile(L.filter((x) => x.state === "done" && x.decision && ["book", "refer"].includes(x.decision)).length, "انحجز بعد الطلب"), tile(L.filter((x) => x.state !== "done").length, "مفتوح"));
+          c.append(k);
+          const group = (title, keyOf, top) => {
+            const m = new Map(); L.forEach((x) => { const key = keyOf(x) || "غير مذكور"; m.set(key, (m.get(key) || 0) + 1); });
+            const rows = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, top || 99), max = rows.length ? rows[0][1] : 1;
+            const s2 = node("div", null, "st-g"); s2.append(node("h3", title));
+            if (!rows.length) s2.append(node("p", "ما فيه بيانات.", "muted"));
+            rows.forEach(([key, n]) => { const r = node("div", null, "st-r"); const bar = node("i"); bar.style.width = Math.max(4, Math.round(n / max * 100)) + "%"; r.append(node("span", key), node("b", String(n)), bar); s2.append(r); });
+            return s2;
+          };
+          c.append(group("حسب الشهر", (x) => String(x.created_at || "").slice(0, 7)),
+            group("حسب العيادة اللي قال فيها الطبيب", (x) => x.clinic),
+            group("حسب الطبيب (أعلى 15)", (x) => x.doctor && x.doctor.trim() ? x.doctor.trim() + (x.clinic ? " · " + x.clinic : "") : "", 15));
+          if (stKind === "referral" || stKind === "all") c.append(group("حسب العيادة المحوَّل لها", (x) => x.kind === "referral" ? x.to_clinic : null));
+          return c;
+        }
         function draw() {
-          const keys = Object.keys(TABS).filter((t) => t !== "settings" || D.me.admin);
+          const keys = Object.keys(TABS).filter((t) => (t !== "settings" || D.me.admin) && (t !== "stats" || D.me.admin || D.me.triage));
           $("tabs").replaceChildren(...keys.map((t) => { const b = btn(TABS[t] + (pick[t] ? " " + D.cases.filter(pick[t]).length : ""), () => { tab = t; msg(""); draw(); }, "alt"); if (t === tab) b.setAttribute("aria-current", "page"); return b; }));
           hide("trial", !D.settings.live); hide("add", D.me.triage && tab !== "add");
           if (tab === "add") return $("view").replaceChildren(form());
           if (tab === "settings") return $("view").replaceChildren(settings());
           if (tab === "how") return $("view").replaceChildren(how());
+          if (tab === "stats") return $("view").replaceChildren(stats());
           const L = D.cases.filter(pick[tab]), v = [];
           v.push(...(L.length ? L.map(card) : [node("p", "ما فيه حالات هنا.", "muted")]));
           $("view").replaceChildren(...v);
