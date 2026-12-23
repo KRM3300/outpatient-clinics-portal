@@ -31,7 +31,10 @@
       '<div style="border:1px solid #dbe4ea;border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center"><img src="../assets/eservices-qr.png" alt="" style="width:130px;height:130px;flex:none"><div><div style="font-weight:700;font-size:18px;color:#0f3a57">خدماتنا الإلكترونية</div><div style="font-size:13px;color:#4f6b80">امسح الرمز للوصول إليها</div><div style="margin-top:6px;font-size:14.5px;line-height:1.4">' + serv + "</div></div></div></div>" +
       '<div style="margin-top:auto;text-align:center;border-top:1px solid #dbe4ea;padding-top:16px"><div style="font-weight:700;font-size:21px;color:#0f3a57">نتمنى لكم دوام الصحة والعافية</div><div style="font-size:17px;color:#4f6b80;margin-top:4px">العيادات الخارجية</div></div></div>';
   }
-  async function cardFile(k) {
+  /* البطاقات تُرسم واحدة واحدة (مسرح واحد للرسم) */
+  let cardQ = Promise.resolve();
+  function cardFile(k) { const run = cardQ.then(() => drawCard(k)); cardQ = run.catch(() => {}); return run; }
+  async function drawCard(k) {
     let st = document.getElementById("opd-card-stage");
     if (!st) { st = document.createElement("div"); st.id = "opd-card-stage"; st.setAttribute("aria-hidden", "true"); st.style.cssText = "position:fixed;left:-10000px;top:0"; document.body.append(st); }
     st.innerHTML = cardHtml(k);
@@ -65,27 +68,19 @@
       a.onclick = () => setTimeout(attempted, 300);
       bSend.after(a);
     }
+    if (!isMobile()) setTimeout(() => { getFile({ textContent: "", disabled: false }).catch(() => {}); }, 300);
     bSend.onclick = async () => {
       if (!isMobile()) {
-        if (bSend.dataset.copied) {
-          window.open(url, "_blank", "noopener");
-          msg("في محادثة المراجع اضغط Ctrl+V لتلصق البطاقة، ثم أرسل.");
-          attempted();
-          return;
-        }
+        /* [2026-12-23] الكمبيوتر بضغطة وحدة: تُنسخ البطاقة ثم تنفتح محادثة المراجع على رقمه والنص جاهز، والموظف يلصق الصورة بـ Ctrl+V */
+        let copied = false;
         try {
-          const f = await getFile(bSend);
-          const png = await toPng(f);
+          const png = await toPng(await getFile(bSend));
           await navigator.clipboard.write([new ClipboardItem({ "image/png": png })]);
-          bSend.dataset.copied = "1";
-          bSend.textContent = "فتح المحادثة (ثم الصق Ctrl+V)";
-          msg("نُسخت البطاقة. اضغط «فتح المحادثة» والصقها بـ Ctrl+V.");
-        } catch (e) {
-          window.open(url, "_blank", "noopener");
-          try { download(await getFile(bSend)); } catch {}
-          msg("ما قدرت أنسخ البطاقة، فنزلت كملف. أرفقها في المحادثة.");
-          attempted();
-        }
+          copied = true;
+        } catch (e) { try { download(await getFile(bSend)); } catch {} }
+        window.open(url, "_blank", "noopener");
+        msg(copied ? "انفتحت محادثة المراجع والنص جاهز. اضغط Ctrl+V لتلصق البطاقة، ثم أرسل." : "انفتحت محادثة المراجع، وما قدرت أنسخ البطاقة فنزلت كملف. أرفقها في المحادثة.");
+        attempted();
         return;
       }
       /* الجوال والآيباد: قائمة المشاركة ترسل صورة البطاقة مع النص مرة وحدة (تختار واتساب ثم المراجع) */
@@ -106,7 +101,8 @@
   /* يجهز البطاقة مرة وحدة لكل رسالة */
   function fileGetter(k) {
     let file = null;
-    return async (btn) => { if (file) return file; const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…"; try { file = await cardFile(k); } finally { btn.disabled = false; btn.textContent = t; } return file; };
+    let p = null;
+    return async (btn) => { if (file) return file; if (!p) p = cardFile(k); const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…"; try { file = await p; } catch (e) { p = null; throw e; } finally { btn.disabled = false; btn.textContent = t; } return file; };
   }
   window.OPDCard = { withLink, html: cardHtml, file: cardFile, toPng, download, waLink, sendButton, fileGetter, DAYN, dmy };
 })();

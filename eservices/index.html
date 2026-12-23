@@ -129,7 +129,7 @@
     <script src="../assets/clinics.js?v=2"></script>
     <script src="../assets/doctors-ar.js?v=1"></script>
     <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
-    <script src="../assets/appt-card.js?v=4"></script>
+    <script src="../assets/appt-card.js?v=5"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -928,11 +928,9 @@
           const url = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(text);
           const getFile = async (btn) => {
             if (!b._file) {
+              if (!b._p) b._p = (async () => { const doc = a.fixed ? { doctor: a.doctor, room: a.room } : await apptDoctor(a); return OPDCard.file({ ref: m.row, name: m.name, clinic: a.clinic, doctor: doc.doctor, room: doc.room, date: a.iso, day: OPDCard.DAYN[new Date(a.iso + "T12:00:00").getDay()], time: a.time, timeLabel: "وقت الموعد" }); })();
               const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…";
-              try {
-                const doc = a.fixed ? { doctor: a.doctor, room: a.room } : await apptDoctor(a);
-                b._file = await OPDCard.file({ ref: m.row, name: m.name, clinic: a.clinic, doctor: doc.doctor, room: doc.room, date: a.iso, day: OPDCard.DAYN[new Date(a.iso + "T12:00:00").getDay()], time: a.time, timeLabel: "وقت الموعد" });
-              } finally { btn.disabled = false; btn.textContent = t; }
+              try { b._file = await b._p; } catch (e) { b._p = null; throw e; } finally { btn.disabled = false; btn.textContent = t; }
             }
             return b._file;
           };
