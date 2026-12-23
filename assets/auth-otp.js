@@ -335,8 +335,43 @@
     };
     // جلسة محفوظة من قبل وتحتاج الرقم الثاني
     setTimeout(() => { if (hasSession()) checkMfa(client); }, 1200);
+    pingStart(client);
     return client;
   }
+  /* تنبيه صوتي داخل المنصة (23 ديسمبر 2026): كل دقيقتين من أي صفحة مفتوحة يقرأ أعداد الموظف (opd_my_ping)،
+     وإذا زاد أي عدد (مهمة، مواعيد لم تُحجز مسندة له، طلبات حجز، تحويل مرفوض، تحويل خارجي جديد) يطلع صوت قصير.
+     التجربة للمدير فقط (الدالة ترجع فاضي لغيره). الكتم من «تحديث بياناتي» (لهذا المتصفح). */
+  const PING_LAST = "opd_ping_last", PING_MUTE = "opd_ping_mute";
+  let pingCtx = null, pingTimer = null;
+  const pingMuted = () => { try { return localStorage.getItem(PING_MUTE) === "1"; } catch (e) { return false; } };
+  function pingUnlock() { try { pingCtx = pingCtx || new (window.AudioContext || window.webkitAudioContext)(); if (pingCtx.state === "suspended") pingCtx.resume(); } catch (e) {} }
+  function pingSound() {
+    pingUnlock(); if (!pingCtx) return;
+    [[784, 0, 0.5], [622, 0.45, 0.7]].forEach(([f, t, d]) => {
+      const o = pingCtx.createOscillator(), g = pingCtx.createGain(), st = pingCtx.currentTime + t;
+      o.frequency.value = f; o.connect(g); g.connect(pingCtx.destination);
+      g.gain.setValueAtTime(0.0001, st); g.gain.exponentialRampToValueAtTime(0.35, st + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, st + d);
+      o.start(st); o.stop(st + d + 0.05);
+    });
+  }
+  async function pingCheck(client) {
+    if (!hasSession() || document.hidden) return;
+    let r; try { r = await client.rpc("opd_my_ping"); } catch (e) { return; }
+    const cur = r && r.data; if (!cur || typeof cur !== "object") return;
+    try { window.OPDPing.enabled = true; } catch (e) {}
+    let prev = null; try { prev = JSON.parse(sessionStorage.getItem(PING_LAST) || "null"); } catch (e) {}
+    try { sessionStorage.setItem(PING_LAST, JSON.stringify(cur)); } catch (e) {}
+    if (!prev) return;
+    const up = Object.keys(cur).some((k) => Number(cur[k]) > Number(prev[k] || 0));
+    if (up && !pingMuted()) pingSound();
+  }
+  function pingStart(client) {
+    if (pingTimer || typeof client.rpc !== "function") return;
+    document.addEventListener("pointerdown", pingUnlock, { once: true });
+    setTimeout(() => pingCheck(client), 5000);
+    pingTimer = setInterval(() => pingCheck(client), 120000);
+  }
+  window.OPDPing = { enabled: false, muted: pingMuted, setMuted: (on) => { try { localStorage.setItem(PING_MUTE, on ? "1" : "0"); } catch (e) {} }, test: pingSound };
   const create = window.supabase.createClient.bind(window.supabase);
   window.supabase.createClient = (...args) => wrap(create(...args));
   window.supabase.__opdOtp = true;

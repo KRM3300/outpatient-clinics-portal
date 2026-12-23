@@ -584,6 +584,11 @@
               <label><span>رقم الجوال</span><input id="auth-profile-phone" maxlength="20" inputmode="tel" dir="ltr" placeholder="05xxxxxxxx" /></label>
             </div>
             <p class="page-note" style="margin: 4px 0" id="auth-profile-empno-note">الرقم الوظيفي يعدّله مدير النظام. للتعديل راسله.</p>
+            <div id="ping-pref" class="hidden" style="margin: 10px 0 4px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+              <label style="display: flex; gap: 8px; align-items: center; margin: 0"><input type="checkbox" id="ping-on" /> <span>صوت التنبيه في المنصة (لهذا الجهاز)</span></label>
+              <button type="button" class="alt" id="ping-test">جرّب الصوت</button>
+            </div>
+            <p class="page-note hidden" id="ping-note" style="margin: 2px 0">يطلع صوت قصير إذا وصلك شي جديد وأنت فاتح المنصة: مهمة، أو طلب مسند لك، أو طلبات حجز. المنصة تفحص كل دقيقتين.</p>
           </details>
           <div id="auth-profile" class="line hidden" style="margin: 4px 0 14px">
             <label><span>الوظيفة</span>
@@ -1206,7 +1211,7 @@
     </footer>
 
     <script src="assets/supabase-2.57.0.js"></script>
-    <script src="./assets/auth-otp.js?v=9"></script>
+    <script src="./assets/auth-otp.js?v=10"></script>
     <script src="./assets/portal-language.js"></script>
     <script>
       (function () {
@@ -1853,6 +1858,20 @@
           if (error) throw error;
           return count || 0;
         }
+        /* خيار صوت التنبيه: يظهر لمن تشمله تجربة التنبيه (assets/auth-otp.js → OPDPing) */
+        (function pingPref() {
+          let tries = 0;
+          const t = setInterval(() => {
+            const P = window.OPDPing; tries++;
+            if (P && P.enabled) {
+              clearInterval(t);
+              document.getElementById("ping-pref").classList.remove("hidden"); document.getElementById("ping-note").classList.remove("hidden");
+              const cb = document.getElementById("ping-on"); cb.checked = !P.muted();
+              cb.onchange = () => P.setMuted(!cb.checked);
+              document.getElementById("ping-test").onclick = () => P.test();
+            } else if (tries > 20) clearInterval(t);
+          }, 1000);
+        })();
         /* الملخص العلوي: أرقام الموظف نفسه من opd_my_summary، تُحمّل بعد ظهور الخدمات */
         async function loadHero() {
           const hero = byId("home-hero");
