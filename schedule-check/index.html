@@ -23,7 +23,7 @@
       .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
       .row select, .row input { min-height: 44px; flex: 1 1 180px; }
       .mm { background: var(--surface); border: 1px solid var(--line); border-inline-start: 5px solid var(--danger); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
-      .mm.cover { border-inline-start-color: #b54708; } .mm.extra { border-inline-start-color: var(--action); } .mm.double { border-inline-start-color: #7a3db8; } .mm.holiday { border-inline-start-color: var(--warn-ink); } .mm.ign { opacity: 0.6; border-inline-start-color: var(--line-strong); }
+      .mm.cover { border-inline-start-color: #b54708; } .mm.extra { border-inline-start-color: var(--action); } .mm.double { border-inline-start-color: #7a3db8; } .mm.holiday { border-inline-start-color: var(--warn-ink); } .mm.dup { border-inline-start-color: #c4320a; } .mm.ign { opacity: 0.6; border-inline-start-color: var(--line-strong); }
       .mm h3 { margin: 4px 0 2px; font-size: 16.5px; overflow-wrap: anywhere; }
       .mm .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
       .dates { font-size: 13.5px; color: var(--ink-soft); margin-top: 4px; overflow-wrap: anywhere; }
@@ -130,7 +130,7 @@
         const START = "2027-01-03"; // قبلها جداول قديمة معروفة العيوب
         const CONT = /screening|ddh|nose ear|one ?stop|minor/i;
         const NES = /nose ear/i;
-        const TYPES = { missing: ["ناقص في Vida", "الشيت فيه فترة، وVida ما فيه جلسة لها"], cover: ["عيادة مستمرة في إجازة: يلزم بديل", "الطبيب في إجازة معتمدة، والعيادة مستمرة ما تنقفل"], extra: ["زائد في Vida", "جلسة في Vida ما لها فترة في الشيت"], double: ["عيادتين بوقت واحد", "جلستين متداخلتين لنفس الطبيب"], holiday: ["مفتوح في إجازة رسمية", "جلسة في يوم إجازة رسمية"] };
+        const TYPES = { missing: ["ناقص في Vida", "الشيت فيه فترة، وVida ما فيه جلسة لها"], cover: ["عيادة مستمرة في إجازة: يلزم بديل", "الطبيب في إجازة معتمدة، والعيادة مستمرة ما تنقفل"], extra: ["زائد في Vida", "جلسة في Vida ما لها فترة في الشيت"], double: ["عيادتين بوقت واحد", "جلستين متداخلتين لنفس الطبيب"], holiday: ["مفتوح في إجازة رسمية", "جلسة في يوم إجازة رسمية"], dup: ["عيادة مستمرة مكررة", "طبيبين بنفس العيادة المستمرة ونفس الوقت، والاثنين متاحين للحجز (غالباً بديل بقي بعد تعديل إجازة)"] };
 
         let D = null, SCH = [], LEAVES = {}, MM = [], isAdmin = false, leavesOk = true;
         const tm = (s) => { const [h, m] = String(s).split(":"); return +h * 60 + +m; };
@@ -191,7 +191,14 @@
               if (hol) return;
               const ses = ((D.S[x.emp] || {})[d] || []).filter((s) => !virt(s));
               const lv = onLeave(x.emp, d);
-              if (lv) { if (CONT.test(x.clinic) || x.triage) add("cover", x.emp, w, x.period, d, null, x.clinic); return; }
+              if (lv) {
+                if (!(CONT.test(x.clinic) || x.triage)) return;
+                /* مغطّاة: طبيب ثاني غير مجاز عنده جلسة بنفس العيادة ونفس الفترة */
+                const cids = ses.filter((s) => ov(s, x.period) >= 90).map((s) => s.cid);
+                const by = cids.length ? Object.keys(D.S).find((e2) => e2 !== String(x.emp) && !onLeave(e2, d) && ((D.S[e2] || {})[d] || []).some((s) => cids.includes(s.cid) && ov(s, x.period) >= 90)) : null;
+                if (!by) add("cover", x.emp, w, x.period, d, null, x.clinic);
+                return;
+              }
               if (!ses.some((s) => ov(s, x.period) >= 90)) add("missing", x.emp, w, x.period, d, null, x.clinic);
             });
             Object.keys(D.S).forEach((emp) => {
@@ -209,6 +216,21 @@
                 if (Math.min(tm(a.e), tm(b.e)) - Math.max(tm(a.s), tm(b.s)) >= 60) add("double", emp, w, [0, 1, 2].find((p) => ov(a, p) > 0) ?? 0, d, a.s + "–" + a.e + " " + a.clinic + " + " + b.s + "–" + b.e + " " + b.clinic);
               }
             });
+            /* عيادة مستمرة مكررة: طبيبين غير مجازين بنفس العيادة ونفس الوقت */
+            if (!hol) {
+              const byC = {};
+              Object.keys(D.S).forEach((emp) => { if (!nm[emp] || onLeave(emp, d)) return; ((D.S[emp] || {})[d] || []).forEach((s) => { if (!virt(s) && !sup(s) && CONT.test(s.clinic)) (byC[s.cid] = byC[s.cid] || []).push(s); }); });
+              Object.values(byC).forEach((L) => {
+                for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+                  const a = L[i], b = L[j];
+                  if (String(a.emp) === String(b.emp)) continue;
+                  if (Math.min(tm(a.e), tm(b.e)) - Math.max(tm(a.s), tm(b.s)) < 60) continue;
+                  const p = [0, 1, 2].find((q) => ov(a, q) > 0) ?? 0;
+                  const who = !sheetHas[b.emp + "|" + w + "|" + p] ? b : a, oth = who === a ? b : a;
+                  add("dup", who.emp, w, p, d, a.clinic + ": د. " + ((nm[who.emp] || {}).name || who.emp) + " " + who.s + "–" + who.e + " + د. " + ((nm[oth.emp] || {}).name || oth.emp) + " " + oth.s + "–" + oth.e, who.clinic);
+                }
+              });
+            }
           });
           const IG = D.ignore || {}, has = (k) => Object.prototype.hasOwnProperty.call(IG, k);
           MM = Object.values(G).map((g) => { const sk = "spec|" + (g.clinic || g.spec || ""); const ign = has(g.k) || has(sk); return { ...g, dates: g.dates.sort(), ign, ignNote: has(g.k) ? IG[g.k] : has(sk) ? IG[sk] : "" }; });
