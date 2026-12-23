@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <title>بطاقة موعدكم | العيادات الخارجية – مستشفى الرس العام</title>
+    <link rel="stylesheet" href="../assets/portal.css" />
+    <style>
+      body { background: #f3f7fa; }
+      main { max-width: 560px; margin: 0 auto; padding: 16px; }
+      .card { text-align: center; }
+      #img { width: 100%; height: auto; border-radius: 12px; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); display: none; background: #fff; }
+      .bar { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+      .bar a, .bar button { min-height: 44px; }
+      footer { text-align: center; color: #6b7f8e; font-size: 12px; padding: 20px 0; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="card">
+        <h1 style="font-size: 20px; margin: 4px 0 8px">بطاقة موعدكم</h1>
+        <p id="state" class="muted">جاري تحميل البطاقة…</p>
+        <img id="img" alt="بطاقة الموعد" />
+        <div class="bar" id="bar" hidden>
+          <button type="button" id="save">حفظ البطاقة في الجوال</button>
+        </div>
+        <div class="bar">
+          <a class="alt" href="https://script.google.com/macros/s/AKfycbyp2uiw3JgiLynK6h5x22deD83xFdGdpwZEGsvSCumAEMOA5I5MAw_tKUSEPfvAha7C/exec">الخدمات الإلكترونية للعيادات الخارجية</a>
+        </div>
+      </section>
+    </main>
+    <footer>مستشفى الرس العام · العيادات الخارجية<br />Prepared by Khalid Rumayh Alrumayh, Information Systems Specialist</footer>
+    <script>
+      (async () => {
+        const st = document.getElementById("state"), img = document.getElementById("img");
+        const k = new URLSearchParams(location.search).get("k") || "";
+        const fail = (t) => { st.textContent = t; };
+        if (!/^[A-Za-z0-9]{8,16}$/.test(k)) return fail("الرابط غير صحيح.");
+        try {
+          const r = await fetch("https://omugonzzrulsdpnycact.supabase.co/functions/v1/card?k=" + encodeURIComponent(k), { headers: { apikey: "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs" } });
+          const j = await r.json();
+          if (!j.ok) return fail("انتهت صلاحية رابط البطاقة. تقدرون تستعلمون عن موعدكم من الخدمات الإلكترونية تحت.");
+          const blob = await (await fetch(j.img)).blob();
+          const url = URL.createObjectURL(blob);
+          img.onload = () => { st.hidden = true; img.style.display = "block"; document.getElementById("bar").hidden = false; };
+          img.src = url;
+          document.getElementById("save").onclick = async () => {
+            const f = new File([blob], "بطاقة-موعد.jpg", { type: "image/jpeg" });
+            if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
+            const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove();
+          };
+        } catch (e) { fail("تعذر تحميل البطاقة. حاولوا مرة ثانية بعد قليل."); }
+      })();
+    </script>
+  </body>
+</html>

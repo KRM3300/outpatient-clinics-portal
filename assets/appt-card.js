@@ -1,6 +1,6 @@
 /* بطاقة الموعد المشتركة (A4 794×1123): حجز موعد إضافي + رد الاستعلام عن موعد في الخدمات الإلكترونية.
    OPDCard.file(k) يرسم البطاقة صورة. OPDCard.sendButton(btn, getFile, url, text, msg) يرسلها بالواتساب:
-   الجوال = مشاركة الصورة مع النص، الكمبيوتر = نسخ البطاقة ثم فتح المحادثة واللصق Ctrl+V. */
+   مع opts.urlFor (من 23-12-2026): رابط قصير للبطاقة داخل النص، والمحادثة تنفتح على رقم المراجع مباشرة. */
 (() => {
   const DAYN = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const MON = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
@@ -57,7 +57,48 @@
 
   const isMobile = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
   /* زر الإرسال: url = رابط محادثة واتساب مع النص. onAttempt: ينادى بعد أي محاولة إرسال (لإظهار «تم الإرسال / لم يتم») */
-  function sendButton(bSend, getFile, url, text, msg, onAttempt) {
+  /* [2026-12-23] رابط البطاقة: تنرفع الصورة (دالة card) ويطلع رابط قصير ينتهي بعد يوم الموعد بيوم، وينحط في النص،
+     وتنفتح محادثة المراجع على رقمه مباشرة (الجوال والكمبيوتر). opts = { urlFor(text), date, key } */
+  const CARD_FN = "https://omugonzzrulsdpnycact.supabase.co/functions/v1/card";
+  function sessionToken() {
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sb-.*-auth-token$/.test(k)) { const j = JSON.parse(localStorage.getItem(k)); const t = j && (j.access_token || (j.currentSession && j.currentSession.access_token)); if (t) return t; } } } catch {}
+    return "";
+  }
+  const b64 = (f) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.onerror = no; r.readAsDataURL(f); });
+  async function cardLink(f, opts) {
+    const res = await fetch(CARD_FN, { method: "POST", headers: { "Content-Type": "application/json", apikey: "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", Authorization: "Bearer " + sessionToken() }, body: JSON.stringify({ img: await b64(f), date: opts.date || "", key: opts.key || "" }) });
+    const j = await res.json().catch(() => ({}));
+    if (!j.ok) throw new Error(j.error || "تعذر رفع البطاقة");
+    return j.url;
+  }
+  const withCard = (text, link) => { const t = String(text || ""), line = "بطاقة موعدكم (اضغط لعرضها): " + link, i = t.indexOf("\n\nخدماتنا الإلكترونية:"); return i > -1 ? t.slice(0, i) + "\n\n" + line + t.slice(i) : t.replace(/\s+$/, "") + "\n\n" + line; };
+  function linkButton(bSend, getFile, text, msg, onAttempt, opts) {
+    const attempted = () => { if (onAttempt) onAttempt(); };
+    if (!isMobile()) setTimeout(() => { getFile({ textContent: "", disabled: false }).catch(() => {}); }, 300);
+    let link = "";
+    bSend.onclick = async () => {
+      const label = bSend.textContent;
+      try {
+        if (!link) {
+          const f = await getFile(bSend);
+          bSend.disabled = true; bSend.textContent = "جاري تجهيز الرابط…";
+          link = await cardLink(f, opts);
+        }
+        const url = opts.urlFor(withCard(text, link));
+        if (isMobile()) location.href = url;
+        else window.open(url, "_blank", "noopener");
+        msg("انفتحت محادثة المراجع والنص ورابط البطاقة جاهزين. اضغط إرسال.");
+        attempted();
+      } catch (e) {
+        msg("تعذر تجهيز رابط البطاقة (" + e.message + ")، فانفتحت المحادثة بالنص بس.");
+        const url = opts.urlFor(text);
+        if (isMobile()) location.href = url; else window.open(url, "_blank", "noopener");
+        attempted();
+      } finally { bSend.disabled = false; bSend.textContent = label; }
+    };
+  }
+  function sendButton(bSend, getFile, url, text, msg, onAttempt, opts) {
+    if (opts && opts.urlFor) return linkButton(bSend, getFile, text, msg, onAttempt, opts);
     const attempted = () => { if (onAttempt) onAttempt(); };
     if (isMobile() && !bSend.nextElementSibling?.classList?.contains("wa-text")) {
       /* بديل: فتح محادثة المراجع على رقمه بالنص بس (إذا المراجع مو محفوظ في جهات الاتصال) */

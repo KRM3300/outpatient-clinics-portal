@@ -129,7 +129,7 @@
     <script src="../assets/clinics.js?v=2"></script>
     <script src="../assets/doctors-ar.js?v=1"></script>
     <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
-    <script src="../assets/appt-card.js?v=6"></script>
+    <script src="../assets/appt-card.js?v=7"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -924,7 +924,7 @@
         function cardSend(m, text) {
           const a = parseAppt(m.note) || parseBooking(m.note);
           if (!a || !window.OPDCard || !window.html2canvas) return null;
-          const b = node("button", "إرسال مع البطاقة 📲", "wa"); b.type = "button";
+          const b = node("button", "إرسال مع رابط البطاقة 📲", "wa"); b.type = "button";
           const url = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(text);
           const getFile = async (btn) => {
             if (!b._file) {
@@ -934,13 +934,13 @@
             }
             return b._file;
           };
-          OPDCard.sendButton(b, getFile, url, text, msg);
+          OPDCard.sendButton(b, getFile, url, text, msg, null, { urlFor: (t) => "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(t), date: a.iso, key: m.key });
           return b;
         }
 
         function drawMessages(v) {
           v.append(node("h2", "سجل الرسائل"));
-          v.append(node("p", "اضغط «إرسال 📲» يفتح واتساب والرسالة جاهزة (رد الاستعلام بموعد ورسائل «حجز موعد إضافي» تُرسل معها بطاقة الموعد: من الجوال تُرفق مباشرة، ومن الكمبيوتر تُنسخ ثم تُلصق بـ Ctrl+V)، وبعد الإرسال اختر حالة الرسالة واحفظ. يُحسب SLA من وقت دخول الطلب للسجل.", "muted"));
+          v.append(node("p", "اضغط «إرسال 📲» يفتح واتساب والرسالة جاهزة (رد الاستعلام بموعد ورسائل «حجز موعد إضافي» يُضاف لها رابط بطاقة الموعد، وتنفتح محادثة المراجع على رقمه مباشرة)، وبعد الإرسال اختر حالة الرسالة واحفظ. يُحسب SLA من وقت دخول الطلب للسجل.", "muted"));
           /* «غير المرسلة فقط» مفعّلة تلقائياً: الرسالة تختفي من القائمة لحظة حفظها «تم» (الشيت نفسه يخفيها بعد 24 ساعة) */
           const onlyOpen = store.get("es_msg_open") !== "0";
           const bar = node("div", null, "bar");
@@ -992,8 +992,19 @@
             it.append(act);
             /* «لم يتم» أو «لا يوجد واتساب» تبقى ظاهرة (مثل الشيت) لين يُتواصل مع المريض وتتغير إلى «تم» */
             if (m.status && m.status !== "تم") it.append(node("div", "⚠️ الرسالة ما وصلت للمريض: اتصل عليه هاتفياً، ثم غيّر الحالة إلى «تم» واحفظ. تبقى هنا وفي التنبيهات لين تُقفل.", "np-warn"));
+            it.dataset.key = m.key || "";
             v.append(it);
           });
+          /* [2026-12-23] هل فتح المريض رابط البطاقة؟ */
+          const keys = rows.map((m) => m.key).filter(Boolean);
+          if (keys.length) api.rpc("opd_card_opens", { p_keys: keys }).then(({ data }) => {
+            (data || []).forEach((o) => {
+              const el = [...v.querySelectorAll(".item")].find((x) => x.dataset.key === o.msg_key);
+              if (!el) return;
+              const h = el.querySelector(".rec-head");
+              h.append(node("span", o.opened_at ? "فتح المريض البطاقة " + fmt(o.opened_at) : "رابط البطاقة انرسل، وما فُتح للحين", "badge " + (o.opened_at ? "" : "wait")));
+            });
+          }, () => {});
         }
 
         /* ===== البحث برقم الهوية ===== */

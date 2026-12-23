@@ -332,7 +332,7 @@
       const getFile = OPDCard.fileGetter(k);
       bDl.onclick = async () => { try { download(await getFile(bDl)); } catch (e) { msg("تعذر تجهيز البطاقة: " + e.message); } };
       if (sent) { bSend.textContent = "إعادة الإرسال"; }
-      OPDCard.sendButton(bSend, getFile, waLink(m.phone, text), text, msg, sent ? null : showDone);
+      OPDCard.sendButton(bSend, getFile, waLink(m.phone, text), text, msg, sent ? null : showDone, { urlFor: (t) => waLink(m.phone, t), date: k.date, key: "PE#" + m.ref });
       bDone.onclick = async () => {
         bDone.disabled = true;
         try { await call({ action: "pbSent", ref: m.ref }); await loadMsgs(); } catch (e) { msg(e.message); bDone.disabled = false; }
