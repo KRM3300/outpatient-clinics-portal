@@ -25,7 +25,11 @@
   let SCH = null, CL = {}, me = null, MSGS = [];
   const T24 = ["10:30", "14:30", "18:30"];
   const KINDS = { rr: ["تحويل مرفوض", "rr_book"], pe: ["تجربة المريض", "pe_book"], clinic: ["العيادات", "clinic_book"] };
-  let ALLOWED = [], kind = "", RR = [], rrSel = null;
+  let ALLOWED = [], kind = "", RR = [], rrSel = null, lastExtra = null;
+  /* [2026-12-23] الرسالة تطلع حيث يشوفها الموظف (كانت فوق الصفحة وهو عند زر الحفظ)، ونوع الحجز الأخير يُتذكّر */
+  const say = (t) => { msg(t); const m = $("message"); if (m && t) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.classList.add("flash"); setTimeout(() => m.classList.remove("flash"), 2500); } };
+  const remember = (k) => { try { localStorage.setItem("eb_kind", k); } catch (e) { /* تجاهل */ } };
+  const recall = () => { try { return localStorage.getItem("eb_kind") || ""; } catch (e) { return ""; } };
 
   async function call(body) {
     const { data: res, error } = await api.functions.invoke("pebook", { body });
@@ -206,9 +210,9 @@
       const r = await api.rpc("opd_booking_book_rr", { p_id: rrSel.id, p_date: data.date, p_time: T24[p], p_mobile: data.phone, p_clinic: data.clinic, p_doctor: data.doctor || null });
       if (r.error) throw r.error;
       const err = await queueMsg({ id: rrSel.id });
-      msg(err ? "تم الحجز، لكن الرسالة ما دخلت «سجل الرسائل»: " + err : "تم الحجز، ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية.");
+      say(err ? "تم الحجز، لكن الرسالة ما دخلت «سجل الرسائل»: " + err : "تم الحجز ✓ ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية.");
       resetForm(); await loadRR();
-    } catch (e) { msg(errText(e)); } finally { busy(false); }
+    } catch (e) { say(errText(e)); } finally { busy(false); }
   }
   async function saveClinic(data, p) {
     busy(true);
@@ -216,9 +220,11 @@
       const r = await api.rpc("opd_clinic_extra_book", { p: { name: data.pt_name, pid: data.pt_id, mobile: data.phone, clinic: data.clinic, doctor: data.doctor, date: data.date, time: T24[p], period: PER[p].n, room: data.room, reason: data.reason } });
       if (r.error) throw r.error;
       const err = await queueMsg({ extra: r.data });
-      msg(err ? "تم الحجز، لكن الرسالة ما دخلت «سجل الرسائل»: " + err : "تم الحجز، ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية.");
+      lastExtra = r.data;
       resetForm();
-    } catch (e) { msg(errText(e)); } finally { busy(false); }
+      go("list");
+      say(err ? "تم الحجز ✓ لكن الرسالة ما دخلت «سجل الرسائل»: " + err + ". تقدر تعيد إرسالها من الجدول تحت." : "تم الحجز ✓ ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية. الحجز أول سطر تحت.");
+    } catch (e) { say(errText(e)); } finally { busy(false); }
   }
   /* ===== التحويل المرفوض: القائمة ===== */
   function matchClinic(name) {
@@ -275,7 +281,16 @@
     t.innerHTML = "<tr><th>الإدخال</th><th>المراجع</th><th>الهوية/الملف</th><th>العيادة</th><th>الطبيب</th><th>الموعد</th><th>الحضور</th><th>الموظف</th><th>سبب الحجز</th><th>الرسالة</th></tr>";
     for (const x of r.data) {
       const tr = node("tr");
-      [String(x.created_at).slice(0, 10).split("-").reverse().join("/"), x.patient_name, x.patient_identifier, x.clinic_name + (x.room ? " (" + x.room + ")" : ""), x.doctor_name, DAYN[wd(x.booked_date)] + " " + dmy(x.booked_date), x.booked_time, x.created_by_name, x.reason, x.msg_status === "queued" ? "في سجل الرسائل" : "لم تدخل"].forEach((v) => tr.append(node("td", v || "—")));
+      if (x.id === lastExtra) tr.className = "new-row";
+      [String(x.created_at).slice(0, 10).split("-").reverse().join("/"), x.patient_name, x.patient_identifier, x.clinic_name + (x.room ? " (" + x.room + ")" : ""), x.doctor_name, DAYN[wd(x.booked_date)] + " " + dmy(x.booked_date), x.booked_time, x.created_by_name, x.reason].forEach((v) => tr.append(node("td", v || "—")));
+      const td = node("td");
+      if (x.msg_status === "queued") td.textContent = "في سجل الرسائل";
+      else {
+        const b = node("button", "إعادة الإرسال", "alt"); b.type = "button";
+        b.onclick = async () => { b.disabled = true; const e = await queueMsg({ extra: x.id }); say(e ? "ما دخلت الرسالة: " + e : "دخلت الرسالة «سجل الرسائل» ✓"); if (!e) loadClinicList(); else b.disabled = false; };
+        td.append(node("span", "لم تدخل "), b);
+      }
+      tr.append(td);
       t.append(tr);
     }
     out.replaceChildren(t);
@@ -363,7 +378,7 @@
       ALLOWED = checks.filter((c) => c[1]).map((c) => c[0]);
       if (ALLOWED.includes("pe")) { try { me = await call({ action: "pbMe" }); } catch (e) { ALLOWED = ALLOWED.filter((k) => k !== "pe"); } }
       if (!ALLOWED.length) { OPDKit.hide("app", false); OPDKit.hide("noaccess", true); return; }
-      for (const k of ALLOWED) { const b = node("button", KINDS[k][0], "alt"); b.type = "button"; b.dataset.k = k; b.onclick = () => setKind(k); $("kinds").append(b); }
+      for (const k of ALLOWED) { const b = node("button", KINDS[k][0], "alt"); b.type = "button"; b.dataset.k = k; b.onclick = () => { remember(k); setKind(k); }; $("kinds").append(b); }
       const s = await api.rpc("opd_clinic_schedule_get");
       if (s.data) buildSchedule(s.data);
       else msg("تعذر تحميل جدول العيادات. تقدر تكمل الحجز بدون الجدول.");
@@ -375,7 +390,8 @@
       $("qGo").onclick = loadList;
       $("q").onkeydown = (e) => { if (e.key === "Enter") loadList(); };
       document.querySelectorAll("#tabs button").forEach((b) => (b.onclick = () => go(b.dataset.t)));
-      setKind(ALLOWED[0]);
+      const last = recall();
+      setKind(ALLOWED.includes(last) ? last : ALLOWED.includes("clinic") ? "clinic" : ALLOWED[0]);
       if (kind === "pe") loadMsgs();
     },
   });
