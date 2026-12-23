@@ -129,7 +129,7 @@
     <script src="../assets/clinics.js?v=2"></script>
     <script src="../assets/doctors-ar.js?v=1"></script>
     <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
-    <script src="../assets/appt-card.js?v=8"></script>
+    <script src="../assets/appt-card.js?v=9"></script>
     <script>
       (() => {
         const $ = (id) => document.getElementById(id);
@@ -968,7 +968,9 @@
             it.append(head);
             it.append(meta([["الخدمة", serviceLabel], ["الجوال", mob(m.mobile)], ["العيادة", m.clinic], ["دخل السجل", fmt(m.copied)], ["وقت الإرسال", fmt(m.sentAt)], ["SLA (ساعة)", m.sla], ["الموظف", m.employee]]));
             const cardable = !!window.OPDCard && ((displayService === "الاستعلام عن موعد" && !!parseAppt(m.note)) || (m.service === "طلبات الحجز" && !!parseBooking(m.note)));
-            const msgText = cardable ? OPDCard.withLink(waText(displayService, m.clinic, m.note)) : waText(displayService, m.clinic, m.note);
+            /* حجز موعد إضافي: النص المعتمد القصير من بيانات الموعد، وسبب الحجز لا يظهر للمراجع */
+            const bk = cardable && m.service === "طلبات الحجز" ? parseBooking(m.note) : null;
+            const msgText = cardable ? OPDCard.withLink(bk ? OPDCard.bookingText({ clinic: bk.clinic, room: bk.room, doctor: bk.doctor, date: bk.iso, time: bk.time }, /سبب الحجز: تحويل مرفوض، وتم حجز موعد لدى الطبيب/.test(m.note)) : waText(displayService, m.clinic, m.note)) : waText(displayService, m.clinic, m.note);
             const pv = node("div", msgText, "preview"); pv.style.whiteSpace = "pre-line"; it.append(pv);
             const act = node("div", null, "act act-msg");
             let send;

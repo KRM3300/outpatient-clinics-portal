@@ -316,7 +316,7 @@
       el.append(top);
       el.append(node("p", (k.clinic || "") + (k.room ? " · العيادة " + k.room : "") + " · " + (k.day || "") + " " + dmy(k.date) + " · الحضور " + (k.time || "") + (sent ? " — أرسلها " + m.sent_by + " " + m.sent_at : ""), "hint"));
       if (!sent && m.fail_by) el.append(node("p", "محاولة لم تتم: " + m.fail_by + " " + (m.fail_at || ""), "hint fail"));
-      const text = OPDCard.withLink(m.text);
+      const text = OPDCard.withLink(k.clinic && /^\d{4}-\d{2}-\d{2}$/.test(k.date || "") && k.time ? OPDCard.bookingText(k) : m.text);
       const pre = node("pre", text); el.append(pre);
       const act = node("div", null, "act");
       const bSend = node("button", "إرسال بالواتساب"); bSend.type = "button";

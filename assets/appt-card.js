@@ -72,7 +72,7 @@
     return j.url;
   }
   /* رابط البطاقة يحل محل رابط الخدمات الإلكترونية (موجود داخل صفحة البطاقة)، عشان يكون في الرسالة رابط واحد ومعاينته للبطاقة */
-  const withCard = (text, link) => { const t = String(text || ""), line = "بطاقة موعدكم (اضغط لعرضها): " + link, i = t.indexOf("\n\nخدماتنا الإلكترونية:"); return (i > -1 ? t.slice(0, i) : t.replace(/\s+$/, "")) + "\n\n" + line; };
+  const withCard = (text, link) => { const t = String(text || ""), line = "بطاقة موعدكم (اضغط لعرضها): " + link, i = t.indexOf("\n\nخدماتنا الإلكترونية:"); return (i > -1 ? t.slice(0, i) : t.replace(/\s+$/, "")) + (/^العيادة: /m.test(t) ? "\nبطاقة الموعد: " + link : "\n\n" + line); };
   function linkButton(bSend, getFile, text, msg, onAttempt, opts) {
     const attempted = () => { if (onAttempt) onAttempt(); };
     if (!isMobile()) setTimeout(() => { getFile({ textContent: "", disabled: false }).catch(() => {}); }, 300);
@@ -147,5 +147,28 @@
     let p = null;
     return async (btn) => { if (file) return file; if (!p) p = cardFile(k); const t = btn.textContent; btn.disabled = true; btn.textContent = "جاري تجهيز البطاقة…"; try { file = await p; } catch (e) { p = null; throw e; } finally { btn.disabled = false; btn.textContent = t; } return file; };
   }
-  window.OPDCard = { withLink, html: cardHtml, file: cardFile, toPng, download, waLink, sendButton, fileGetter, DAYN, dmy };
+  /* [2026-12-23] نص رسالة «حجز موعد إضافي» للأنواع الثلاثة (معتمد). rr = تحويل مرفوض. سبب الحجز لا يظهر للمراجع.
+     b = { clinic, room, doctor, date (ISO), time ("10:30 ص") } */
+  function shortDoctor(v) {
+    const t = String(v || "").replace(/^\s*(د|أ\.?\s*د)\s*[.\/]\s*/, "").replace(/\s+/g, " ").trim().split(" ").filter(Boolean);
+    if (!t.length) return "";
+    if (t.length < 3) return "د. " + t.join(" ");
+    const two = /^(عبد|أبو|ابو|آل|ال|ابن|بن|أم|ام)$/, rel = /^(الله|الدين|الرحمن|الإسلام|الاسلام)$/;
+    const first = two.test(t[0]) || rel.test(t[1]) ? t.slice(0, 2) : t.slice(0, 1);
+    const n = t.length, last = two.test(t[n - 2]) || rel.test(t[n - 1]) ? t.slice(n - 2) : t.slice(n - 1);
+    return "د. " + (first.length + last.length >= n ? t : first.concat(last)).join(" ");
+  }
+  function bookingText(b, rr) {
+    const clinic = String(b.clinic || "").replace(/^عيادة\s+/, "").replace(/\s*[-–]\s*[A-Za-z][A-Za-z0-9 &/(),.'-]*$/, "").trim();
+    const time = String(b.time || "").replace(/\s*ص$/, " صباحاً").replace(/\s*م$/, " مساءً");
+    return [
+      "السلام عليكم، معكم العيادات الخارجية بمستشفى الرس العام.",
+      rr ? "تعذّر قبول تحويلكم لدى المستشفى المحال إليه، وتم حجز موعد لكم مع الطبيب لإكمال اللازم:" : "تم حجز موعد لكم:",
+      "العيادة: " + clinic + (b.room ? "، رقم " + b.room : ""),
+      b.doctor ? "الطبيب: " + shortDoctor(b.doctor) : "",
+      "الموعد: " + DAYN[wd(b.date)] + " " + dmy(b.date) + "، " + time,
+      "نأمل الحضور قبله بربع ساعة.",
+    ].filter(Boolean).join("\n");
+  }
+  window.OPDCard = { withLink, bookingText, html: cardHtml, file: cardFile, toPng, download, waLink, sendButton, fileGetter, DAYN, dmy };
 })();
