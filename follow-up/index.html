@@ -125,7 +125,7 @@
           if (c.result_note) row("النتيجة", c.result_note);
           if (!ended(c) && !c.waiting) row("مفتوحة من", c.hours + " ساعة عمل");
           a.append(top, node("h3", c.patient_name));
-          if (c.state === "book") a.append(node("p", "المطلوب: حجز موعد جديد في " + ((c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic) + ". مو تجديد ولا تعديل موعد.", "need"));
+          if (c.state === "book") a.append(node("p", "احجز مباشرة: موعد جديد في " + ((c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic) + ". مو تجديد ولا تعديل، وما يحتاج تتحقق من شروطهم.", "need"));
           a.append(dl);
           if (!ended(c) && !c.waiting) acts(c, a);
           if (!ended(c) && D.me.admin && staff.length) assignBox(c, a);

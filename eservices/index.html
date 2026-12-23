@@ -552,7 +552,7 @@
           if (c.claimer) head.append(node("span", "مستلمها: " + c.claimer, "badge ok"));
           it.append(head);
           const where = (c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic;
-          if (booking) it.append(node("p", "المطلوب: حجز موعد جديد في " + where + ". مو تجديد ولا تعديل موعد.", "need"));
+          if (booking) it.append(node("p", "احجز مباشرة: موعد جديد في " + where + ". مو تجديد ولا تعديل، وما يحتاج تتحقق من شروطهم.", "need"));
           it.append(meta([["الهوية", c.nid], ["الجوال", mob(c.mobile)], ["العيادة اللي راجعها", c.clinic], ["الطبيب", c.doctor], ["تاريخ الزيارة", fmtDate(c.visit_date)], ["النوع", FU_KIND[c.kind] || c.kind]]));
           it.append(meta([["ملاحظة الاعتماد", c.decision_note], ["كلام المريض", c.patient_note], booking ? ["مفتوحة من", c.hours + " ساعة عمل"] : ["النتيجة", c.result_note]]));
           const r = node("div", null, "bar");
@@ -578,7 +578,7 @@
         }
         function drawFu(v) {
           v.append(node("h2", FU_TAB));
-          v.append(node("p", "طلبات اعتمدتها مشرفة كير لينك: المريض قال له الطبيب بيحجز له أو بيحوّله وما انحجز. المطلوب حجز موعد جديد، مو تجديد ولا تعديل. استلم الطلب، احجز، اكتب التاريخ والوقت واضغط «تم الحجز»، ثم أرسل النتيجة للمريض.", "muted"));
+          v.append(node("p", "هذي الطلبات تُحجز مباشرة. الطبيب قال للمريض بيحجز له أو بيحوّله وما انحجز، وكير لينك اعتمدت الطلب. فما تنطبق عليها شروط التجديد والتعديل، وما تنرد بـ«لم يتم». احجز موعد جديد، واكتب التاريخ والوقت واضغط «تم الحجز»، ثم أرسل النتيجة للمريض. إذا فيه مشكلة تمنع الحجز اضغط «إرجاع للاعتماد» واكتب السبب.", "need"));
           if (!fu) return v.append(node("p", "تعذر تحميل الطلبات. اضغط «تحديث».", "empty"));
           const b = fuBook(), t = fuTell();
           v.append(node("h3", "بانتظار الحجز (" + b.length + ")"));
