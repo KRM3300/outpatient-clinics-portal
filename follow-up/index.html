@@ -123,23 +123,15 @@
           a.append(dl);
           if (!ended(c) && !c.waiting) acts(c, a);
           if (!ended(c) && D.me.admin && staff.length) assignBox(c, a);
-          if (c.state === "done" && D.me.book) tell(c, a);
+          if (c.state === "book" || (c.state === "done" && !c.notified_at)) toEs(a, c.state === "book" ? "الحجز وإبلاغ المريض من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»." : "إبلاغ المريض من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد».");
+          if (c.notified_at) a.append(node("span", "انرسلت النتيجة " + fmt(c.notified_at), "badge ok"));
           const d = node("details"), s = node("summary", "السجل (" + c.events.length + ")"); d.append(s);
           c.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by || "") + " · " + fmt(e.at), "ev")));
           a.append(d);
           return a;
         }
-        /* رسالة جاهزة للمريض: الموظف يفتح واتساب ويرسلها بنفسه، ثم يسجّل أنها انرسلت */
-        function tell(c, a) {
-          const end = { book: "تم حجز موعدكم: " + c.result_note, refer: "تم حجز موعدكم: " + c.result_note, visit: "نحتاج مراجعتكم للعيادة قبل حجز الموعد.", none: "راجعنا طلبكم، ولا يلزم حجز موعد حالياً." }[c.decision] || "موعدكم محجوز مسبقاً: " + c.result_note;
-          const t = "السلام عليكم، بخصوص طلبكم رقم " + c.id + " في العيادات الخارجية بمستشفى الرس العام:\n" + end + "\nنتمنى لكم دوام الصحة والعافية.";
-          const r = node("div", null, "acts"), w = node("a", "إرسال النتيجة 📲", "go");
-          w.href = "https://wa.me/966" + c.mobile.slice(1) + "?text=" + encodeURIComponent(t); w.target = "_blank"; w.rel = "noopener";
-          r.append(w);
-          if (c.notified_at) r.append(node("span", "انرسلت " + fmt(c.notified_at), "badge ok"));
-          else r.append(btn("تم إبلاغ المريض", () => call("opd_fu_act", { p_id: c.id, p_action: "notified" }, "تم التسجيل للحالة " + c.id + "."), "alt"));
-          a.append(r);
-        }
+        /* [2026-12-23] الحجز وإبلاغ المريض انتقلا لصفحة الخدمات الإلكترونية (تبويب «حجز موعد جديد») */
+        function toEs(a, t) { const p = node("p", t + " ", "muted"), l = node("a", "افتحها"); l.href = "../eservices/"; p.append(l); a.append(p); }
         /* إسناد الحالة لموظف (المدير): تنتقل مهمتها في صفحة المهام للموظف الجديد */
         function assignBox(c, a) {
           const r = node("div", null, "acts"), sel = node("select");
@@ -153,7 +145,8 @@
           r.append(btn("حفظ الملاحظة", () => call("opd_fu_act", { p_id: c.id, p_action: "note", p_note: n.value }, "انحفظت الملاحظة للحالة " + c.id + "."), "alt")); a.append(n, r);
         }
         function acts(c, a) {
-          const can = { triage: D.me.triage, decide: D.me.triage, book: D.me.book }[c.state];
+          if (c.state === "book") return;
+          const can = { triage: D.me.triage, decide: D.me.triage }[c.state];
           if (!can) return follow(c, a);
           const go = (action, t, dec) => call("opd_fu_act", { p_id: c.id, p_action: action, p_note: t || null, p_decision: dec || null }, "تم تسجيل الإجراء للحالة " + c.id + ".");
           const held = c.claimer && Date.now() - Date.parse(c.claimed_at) < 18e5;
@@ -212,7 +205,7 @@
         function how() {
           const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "كيف تمشي الحالة"), o);
           const sup = who("cl_supervisor") || "مشرف/ة كير لينك", mgr = who("manager") || "مدير كير لينك", h = D.settings.step_hours;
-          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتنفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة ثانية، أو يحتاج مراجعة الطبيب، أو ما يحتاج. وإذا الموعد موجود أو الطلب مكرر تقفله.", "بعد الاعتماد يروح لتبويب «للحجز» عند موظفي الخدمات الإلكترونية، ومكتوب عليه: حجز موعد جديد، مو تجديد ولا تعديل. وتنقفل مهمة الاعتماد.", "موظف الخدمات الإلكترونية يحجز ويكتب تاريخ الموعد، ثم يبلّغ المريض بالواتساب ويضغط «تم إبلاغ المريض».", "إذا ما انعتمد خلال " + h + " ساعة عمل يتحول تلقائياً إلى " + mgr + " وتنتقل له المهمة، وإذا ما انعتمد خلال " + h + " ساعة ثانية يطلع تنبيه للمدير. الجمعة والسبت ما تُحسب.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا."].forEach((t) => o.append(node("li", t)));
+          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتنفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة ثانية، أو يحتاج مراجعة الطبيب، أو ما يحتاج. وإذا الموعد موجود أو الطلب مكرر تقفله.", "بعد الاعتماد يروح لصفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، مو تجديد ولا تعديل. وتنقفل مهمة الاعتماد.", "موظف الخدمات الإلكترونية يحجز من هناك ويكتب تاريخ الموعد، ثم يرسل النتيجة للمريض بالواتساب ويضغط «تم إبلاغ المريض». تبويب «للحجز» هنا للاطلاع فقط.", "إذا ما انعتمد خلال " + h + " ساعة عمل يتحول تلقائياً إلى " + mgr + " وتنتقل له المهمة، وإذا ما انعتمد خلال " + h + " ساعة ثانية يطلع تنبيه للمدير. الجمعة والسبت ما تُحسب.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا."].forEach((t) => o.append(node("li", t)));
           return c;
         }
         function draw() {
