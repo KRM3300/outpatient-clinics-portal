@@ -210,7 +210,8 @@
               }
             });
           });
-          MM = Object.values(G).map((g) => ({ ...g, dates: g.dates.sort(), ign: Object.prototype.hasOwnProperty.call(D.ignore || {}, g.k) }));
+          const IG = D.ignore || {}, has = (k) => Object.prototype.hasOwnProperty.call(IG, k);
+          MM = Object.values(G).map((g) => { const sk = "spec|" + (g.clinic || g.spec || ""); const ign = has(g.k) || has(sk); return { ...g, dates: g.dates.sort(), ign, ignNote: has(g.k) ? IG[g.k] : has(sk) ? IG[sk] : "" }; });
           MM.sort((a, b) => a.dates[0].localeCompare(b.dates[0]));
         }
 
@@ -259,10 +260,10 @@
           $("list").replaceChildren(...(L.length ? L.slice(0, 300).map((g) => {
             const c = node("article", null, "mm " + g.type + (g.ign ? " ign" : "")), top = node("div", null, "top");
             top.append(node("span", TYPES[g.type][0], "badge " + (g.type === "extra" ? "wait" : "danger")), node("span", g.dates.length + " تاريخ", "badge wait"));
-            if (g.ign) top.append(node("span", "مستثنى: " + (D.ignore[g.k] || ""), "badge"));
+            if (g.ign) top.append(node("span", "مستثنى: " + (g.ignNote || ""), "badge"));
             c.append(top, node("h3", "د. " + g.name + (slotTxt(g) ? " · " + slotTxt(g) : "")), node("div", (g.full ? g.full + " · " : "") + g.emp + (g.clinic ? " · " + cl(g.clinic) : ""), "muted"));
             c.append(node("div", g.dates.slice(0, 16).map((d) => short(d) + (g.info[d] ? " (" + g.info[d] + ")" : "")).join("، ") + (g.dates.length > 16 ? "…" : ""), "dates"));
-            if (isAdmin) {
+            if (isAdmin && !(g.ign && !Object.prototype.hasOwnProperty.call(D.ignore || {}, g.k))) {
               const a = node("div", null, "acts"), b = node("button", g.ign ? "إلغاء الاستثناء" : "استثناء (ما يصير مهمة)", "alt"); b.type = "button";
               b.onclick = async () => {
                 const note = g.ign ? "" : prompt("سبب الاستثناء (يظهر في القائمة):", "معلّق حتى قرار");
