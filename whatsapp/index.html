@@ -103,7 +103,7 @@
           const { data, error } = await api.rpc("opd_wa_list");
           const box = $("list"); box.replaceChildren();
           if (error) { box.append(node("p", "تعذر تحميل الأرقام. حدّث الصفحة.", "muted")); return; }
-          if (!data.length) { box.append(node("p", "لا توجد أقسام مضافة.", "muted")); return; }
+          if (!data || !data.length) { box.append(node("p", "لا توجد أقسام مضافة.", "muted")); return; }
           for (const s of data) {
             const a = node("a", null, "wa-item");
             a.href = "https://wa.me/" + s.phone; a.target = "_blank"; a.rel = "noopener noreferrer";

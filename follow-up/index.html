@@ -28,6 +28,9 @@
       .case h3 { margin: 6px 0 2px; font-size: 17px; overflow-wrap: anywhere; }
       .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .top .ref { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
       .case dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 14.5px; } .case dt { color: var(--ink-soft); } .case dd { margin: 0; overflow-wrap: anywhere; }
+      .need-box { margin-top: 10px; padding: 12px; border: 1px solid var(--action); border-radius: 10px; background: var(--surface); }
+      .need-box label { display: grid; gap: 6px; font-weight: 600; }
+      .need-box input.bad { border-color: #b42318; }
       .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .acts button { flex: 1 1 130px; min-height: 46px; }
       .case textarea, .case input { width: 100%; margin-top: 10px; } .case textarea { min-height: 64px; }
       details { margin-top: 10px; font-size: 14px; } summary { cursor: pointer; min-height: 36px; color: var(--action); }
@@ -158,9 +161,22 @@
           const held = c.claimer && Date.now() - Date.parse(c.claimed_at) < 18e5;
           if (!c.mine) { if (!held) { const r = node("div", null, "acts"); r.append(btn("استلمها", () => go("claim"))); a.append(r); } return; }
           const n = node("textarea"); n.maxLength = 500; n.setAttribute("aria-label", "ملاحظة");
-          n.placeholder = c.state === "book" ? "تاريخ الموعد ووقته" : "للتحويل: اسم العيادة. لـ«ما يحتاج»: السبب. لـ«الموعد موجود»: تاريخه ووقته";
+          n.placeholder = c.state === "book" ? "تاريخ الموعد ووقته" : "ملاحظة (اختياري)";
           const r = node("div", null, "acts");
-          if (c.state !== "book") { Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => go("decide", n.value, k), i ? "alt" : ""))); r.append(btn("الموعد موجود", () => go("found", n.value), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt")); }
+          /* الإجراءات اللي تحتاج كتابة تفتح خانة خاصة بعنوانها قبل التأكيد */
+          const ask = (label, title, run) => {
+            a.querySelector(".need-box")?.remove();
+            const box = node("div", null, "need-box"), lab = node("label", title), inp = node("input");
+            inp.type = "text"; inp.maxLength = 300; inp.value = n.value.trim(); lab.append(inp);
+            const rr = node("div", null, "acts");
+            rr.append(btn("تأكيد: " + label, () => { const v = inp.value.trim(); if (!v) { inp.focus(); inp.classList.add("bad"); return msg("اكتب " + title + " أول."); } return run(v); }), btn("إلغاء", () => box.remove(), "alt"));
+            box.append(lab, rr); r.after(box); inp.focus();
+          };
+          const NEED = { refer: "اسم العيادة الثانية", none: "سبب إنه ما يحتاج موعد" };
+          if (c.state !== "book") {
+            Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => NEED[k] ? ask(DEC[k], NEED[k], (v) => go("decide", v, k)) : go("decide", n.value, k), i ? "alt" : "")));
+            r.append(btn("الموعد موجود", () => ask("الموعد موجود", "تاريخ الموعد الموجود ووقته", (v) => go("found", v)), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
+          }
           if (c.state === "book") r.append(btn("تم الحجز", () => go("booked", n.value)), btn("إرجاع للاعتماد", () => go("back", n.value), "alt"));
           r.append(btn("اتركها لغيري", () => go("release"), "alt"));
           a.append(n, r);
