@@ -8,14 +8,27 @@
     
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#0f3a57" />
-    <title>صفحتي | العيادات الخارجية</title>
+    <title>مهامي | العيادات الخارجية</title>
     <link rel="icon" href="../assets/favicon.png" />
     <link rel="apple-touch-icon" href="../assets/app-icon-192.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../assets/portal.css?v=7" />
-    <style></style>
+    <style>
+      .kit .row-h { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; justify-content: space-between; }
+      .kit .row-h a, .kit .row-h strong { overflow-wrap: anywhere; }
+      .kit .pill.off { background: #fff4e0; color: #8a5300; border-color: #f0d6a8; }
+      .kit .pill.ok { background: #e6f4ec; color: #1d6b3f; border-color: #bfe0cc; }
+      .kit .src { font-size: 12.5px; }
+      @media (max-width: 520px) { .kit #mine, .kit #svc, .kit #adm { grid-template-columns: repeat(2, minmax(0, 1fr)); } .kit .stat b { font-size: 22px; } }
+      .kit .more-link { display: inline-block; margin-top: 8px; }
+      .kit .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .kit .chips a { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; text-decoration: none; color: inherit; background: var(--surface); min-height: 36px; display: inline-flex; align-items: center; }
+      .kit .chips a:hover { border-color: var(--action); }
+      .kit details.circ summary { cursor: pointer; font-weight: 600; overflow-wrap: anywhere; }
+      .kit details.circ p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0; }
+    </style>
   </head>
   <body class="kit">
     <header class="site-header">
@@ -23,8 +36,8 @@
         <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
-          <h1>صفحتي</h1>
-          <p>مهامك والمعلق عندك وقوائم اليوم في مكان واحد</p>
+          <h1>مهامي</h1>
+          <p>كل اللي عليك اليوم في مكان واحد</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -44,6 +57,33 @@
           <h2>اليوم</h2>
           <div class="stat" id="mine"></div>
         </section>
+        <section class="card">
+          <h2>مناوباتي اليوم</h2>
+          <div class="item"><div class="row-h"><strong>مناوب الهاتف</strong><span class="pill off">لم تُفعّل</span></div><div class="muted">الرد على هاتف العيادات في فترتك، ومتابعة الاتصالات اللي ما انرد عليها.</div></div>
+          <div class="item"><div class="row-h"><strong>مناوب الطلبات</strong><span class="pill off">لم تُفعّل</span></div><div class="muted">طلبات تجربة المريض والخدمات الإلكترونية اللي توصل في فترتك.</div></div>
+          <p class="muted" style="margin:6px 0 0">تتفعّل المناوبات بعد اعتماد التوزيع بالدور، وتطلع هنا باسم المناوب وفترته.</p>
+        </section>
+        <section class="card">
+          <h2>مهامي</h2>
+          <div id="next"></div>
+        </section>
+        <section class="card">
+          <h2>قائمة التحقق اليوم</h2>
+          <div id="cl"></div>
+        </section>
+        <section class="card">
+          <h2>التذكيرات</h2>
+          <div id="rem"></div>
+        </section>
+        <section class="card">
+          <h2>التعاميم الجديدة</h2>
+          <div id="circ"></div>
+        </section>
+        <section class="card">
+          <h2>طريقة عملي</h2>
+          <p class="muted" style="margin-top:0">شرح الخدمات اللي عندك صلاحيتها من دليل استخدام المنصة.</p>
+          <div class="chips" id="how"></div>
+        </section>
         <section class="card" id="svcCard">
           <h2>المعلق في خدماتي</h2>
           <p class="muted">تتحدث كل 3 دقائق والصفحة مفتوحة.</p>
@@ -52,10 +92,6 @@
         <section class="card hidden" id="adminCard">
           <h2>بانتظار المدير</h2>
           <div class="stat" id="adm"></div>
-        </section>
-        <section class="card">
-          <h2>مهامي القادمة</h2>
-          <div id="next"></div>
         </section>
         <section class="card">
           <h2>الإشعارات والتطبيق</h2>
@@ -174,18 +210,116 @@
             count().then((n) => { el.querySelector("b").textContent = String(n); el.className = n ? "red" : "green"; notifyIfMore(key, label + " — معلق", n, href); })
               .catch(() => { el.querySelector("b").textContent = "—"; });
           }
-          const names = await memberNames();
-          const nm = new Map(names.map((x) => [x.user_id, x.full_name]));
-          const { data: tasks } = await api.from("opd_tasks").select("id,title,due,priority,status,created_by").eq("assignee", (await api.auth.getUser()).data.user.id).neq("status", "done").order("due", { ascending: true, nullsFirst: false }).limit(6);
+          const uid = (await api.auth.getUser()).data.user.id;
+          const t0 = today();
+          const plus = (d, n) => { const x = new Date(d + "T12:00:00"); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+          const [names, tq, tpl, runs, ev, circ] = await Promise.all([
+            memberNames(),
+            api.from("opd_tasks").select("id,title,due,priority,status,created_by,source,series_id").eq("assignee", uid).neq("status", "done").order("due", { ascending: true, nullsFirst: false }).limit(60),
+            api.from("opd_checklist_templates").select("id,name,job_title,items,sort").eq("active", true).order("sort"),
+            api.from("opd_checklist_runs").select("template_id,checked,total,completed_at").eq("user_id", uid).eq("run_date", t0),
+            api.from("opd_events").select("title,kind,start_date,end_date,start_time").lte("start_date", plus(t0, 3)).gte("end_date", t0).order("start_date").limit(20),
+            api.rpc("opd_circulars_mine"),
+          ]);
+          const nm = new Map((names || []).map((x) => [x.user_id, x.full_name]));
+          const empty = (root, t) => root.append(node("p", t, "muted"));
+
+          /* مهامي: الحالية (متأخرة، اليوم، بلا تاريخ) أولاً، والقادمة عدد فقط */
+          const all = tq.data || [];
+          const nowT = all.filter((t) => !t.due || t.due <= t0 || t.source === "overdue");
+          const later = all.length - nowT.length;
+          nowT.sort((x, y) => (x.due && x.due < t0 ? 0 : 1) - (y.due && y.due < t0 ? 0 : 1) || String(x.due || "9").localeCompare(String(y.due || "9")));
+          const srcOf = (t) => t.source === "overdue" ? "مواعيد تحتاج حجز" : t.source === "followup" ? "مواعيد لم تُحجز" : t.series_id ? "مهمة دورية" : "من " + (nm.get(t.created_by) || "—");
           const next = $("next"); next.replaceChildren();
-          if (!tasks || !tasks.length) next.append(node("p", "ما عندك مهام مفتوحة.", "muted"));
-          else for (const t of tasks) {
+          if (!nowT.length) empty(next, "ما عندك مهام اليوم.");
+          for (const t of nowT.slice(0, 8)) {
             const row = node("div", null, "item");
-            const a = node("a", t.title); a.href = "../tasks/#" + t.id;
-            row.append(a, node("div", (t.due ? "الاستحقاق " + fmtDate(t.due) + " · " : "") + "من " + (nm.get(t.created_by) || "—"), "muted"));
-            if (t.due && t.due < today()) row.append(node("span", "متأخرة", "pill late"));
+            const h = node("div", null, "row-h");
+            const a = node("a", t.title); a.href = "../tasks/#" + t.id; h.append(a);
+            if (t.due && t.due < t0) h.append(node("span", "متأخرة", "pill late"));
+            else if (t.due === t0) h.append(node("span", "اليوم", "pill"));
+            row.append(h, node("div", srcOf(t) + (t.due ? " · الاستحقاق " + fmtDate(t.due) : ""), "muted src"));
             next.append(row);
           }
+          const tl = node("a", nowT.length > 8 ? "و" + (nowT.length - 8) + " غيرها: كل المهام" : "كل المهام", "more-link"); tl.href = "../tasks/";
+          next.append(tl);
+          if (later) next.append(node("div", "مهام قادمة بعد اليوم: " + later, "muted"));
+
+          /* قائمة التحقق: قوائم وظيفتي أو العامة */
+          const cl = $("cl"); cl.replaceChildren();
+          const mineTpl = (tpl.data || []).filter((t) => !t.job_title || t.job_title === s.job);
+          const rm = new Map((runs.data || []).map((r) => [r.template_id, r]));
+          if (!mineTpl.length) empty(cl, "ما عليك قوائم تحقق.");
+          for (const t of mineTpl) {
+            const r = rm.get(t.id);
+            const total = (r && r.total) || (Array.isArray(t.items) ? t.items.length : 0);
+            const done = r && Array.isArray(r.checked) ? r.checked.filter(Boolean).length : r && r.checked && typeof r.checked === "object" ? Object.values(r.checked).filter(Boolean).length : 0;
+            const row = node("div", null, "item row-h");
+            const a = node("a", t.name); a.href = "../checklists/"; row.append(a);
+            row.append(r && r.completed_at ? node("span", "تمت", "pill ok") : node("span", done + " / " + total, "pill late"));
+            cl.append(row);
+          }
+
+          /* التذكيرات: أحداث التقويم لثلاثة أيام، ومستنداتي المطلوبة */
+          const rem = $("rem"); rem.replaceChildren();
+          const evs = ev.data || [];
+          for (const e of evs) {
+            const row = node("div", null, "item");
+            const h = node("div", null, "row-h"); const a = node("a", e.title); a.href = "../calendar/"; h.append(a);
+            h.append(node("span", e.start_date <= t0 ? "اليوم" : fmtDate(e.start_date), e.start_date <= t0 ? "pill late" : "pill"));
+            row.append(h);
+            const sub = [e.kind, e.start_time ? String(e.start_time).slice(0, 5) : "", e.end_date !== e.start_date ? "إلى " + fmtDate(e.end_date) : ""].filter(Boolean).join(" · ");
+            if (sub) row.append(node("div", sub, "muted src"));
+            rem.append(row);
+          }
+          const need = dc ? (dc.missing || 0) + (dc.expiring || 0) : 0;
+          if (need) { const row = node("div", null, "item row-h"); const a = node("a", "مستنداتي: ناقص أو ينتهي خلال شهر"); a.href = "../staff-docs/"; row.append(a, node("span", String(need), "pill late")); rem.append(row); }
+          if (!evs.length && !need) empty(rem, "ما فيه تذكيرات لليوم والأيام الثلاثة الجاية.");
+
+          /* التعاميم اللي ما قرأها */
+          const cb = $("circ");
+          if (first) { cb.replaceChildren();
+          const unread = (Array.isArray(circ.data) ? circ.data : []).filter((c) => !c.read);
+          if (!unread.length) empty(cb, "ما فيه تعاميم جديدة.");
+          for (const c of unread) {
+            const d = node("details", null, "item circ");
+            d.append(node("summary", c.title));
+            d.append(node("div", (c.by ? c.by + " · " : "") + fmtDate(String(c.at).slice(0, 10)), "muted src"));
+            if (c.body) d.append(node("p", c.body));
+            const b = node("button", "اطلعت"); b.type = "button";
+            b.onclick = async () => {
+              b.disabled = true;
+              const { error } = await api.rpc("opd_circular_ack", { p_id: c.id });
+              if (error) { b.disabled = false; return msg(error.message); }
+              d.remove(); if (!cb.querySelector("details")) cb.prepend(node("p", "ما فيه تعاميم جديدة.", "muted"));
+            };
+            d.append(b); cb.append(d);
+          }
+          const ca = node("a", "كل التعاميم", "more-link"); ca.href = "../circulars/"; cb.append(ca); }
+
+          /* طريقة عملي: أقسام الدليل حسب الصلاحيات */
+          const G = {
+            tasks_all: "المهام والمهام الدورية", checklists: "قوائم التحقق اليومية", circulars: "التعاميم", leaves: "الإجازات وجدول الموظفين", staff_docs: "مستنداتي", perf_contrib: "المبادرات والتعلم",
+            appt_fu: "طلب موعد متابعة", appt_er: "طلب موعد إضافي من الطوارئ", appt_handle: "معالجة طلبات المواعيد", eservices: "الخدمات الإلكترونية", ops: "تنسيق العمليات",
+            pe_submit: "تجربة المريض: رفع بلاغ", pe_handle: "تجربة المريض: معالجة وإقفال", nc_submit: "رفع تقرير عدم الالتزام", nc_view: "تقارير عدم الالتزام", kpi: "الأداء والمؤشرات",
+            vida_sync: "مطابقة الجداول مع Vida", carelink: "كير لينك", "doctor-leaves": "إجازات الأطباء", vitals: "التفويج والانتظار", perf_report: "التقرير الداخلي", overdue: "مواعيد تحتاج حجز",
+            extra_booking: "حجز موعد إضافي", med_reports: "التقارير الطبية", ext_referrals: "سجل التحويل الخارجي", directory: "دليل الأطباء والموظفين", doctor_contacts: "أرقام تواصل الأطباء",
+            productivity: "إنتاجية الموظفين", schedule: "جدول العيادات الخارجية", bot_replies: "مراجعة ردود المساعد", followup: "مواعيد لم تُحجز", correspondence: "المراسلات والتوصيات",
+            admin_perms: "اعتماد الموظفين وصلاحياتهم", tasks_admin: "المدير: المهام الدورية", staff_admin: "المدير: جدول الموظفين",
+          };
+          const P = {
+            appt_fu_request: "appt_fu", appt_er_request: "appt_er", appt_booking_handle: "appt_handle", appt_fu_handle: "appt_handle", appt_er_handle: "appt_handle", eservices: "eservices",
+            ops_handle: "ops", ops_supervisor: "ops", pe_submit: "pe_submit", pe_handle: "pe_handle", pe_supervisor: "pe_handle", nc_submit: "nc_submit", nc_view: "nc_view", kpi_view: "kpi",
+            vida_sync: "vida_sync", cl_staff: "carelink", cl_supervisor: "carelink", doctor_leaves_view: "doctor-leaves", vq_nurse: "vitals", vq_issue: "vitals", perf_report: "perf_report",
+            overdue_book: "overdue", overdue_supervise: "overdue", clinic_book: "extra_booking", pe_book: "extra_booking", rr_book: "extra_booking", reports_audio: "med_reports", reports_optic: "med_reports",
+            extref_coord: "ext_referrals", directory_view: "directory", doctor_contacts: "doctor_contacts", prod_view: "productivity", schedule_view: "schedule", bot_review: "bot_replies",
+          };
+          const ids = new Set();
+          for (const p of perms) if (P[p]) ids.add(P[p]);
+          if (s.admin) ["admin_perms", "tasks_admin", "staff_admin", "followup", "correspondence"].forEach((x) => ids.add(x));
+          ["tasks_all", "checklists", "circulars", "leaves", "staff_docs", "perf_contrib"].forEach((x) => ids.add(x));
+          const how = $("how"); how.replaceChildren();
+          for (const id of ids) { const a = node("a", G[id] || id); a.href = "../guide/#" + id; how.append(a); }
         }
 
         const nb = $("notifBtn");

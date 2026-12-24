@@ -735,15 +735,15 @@
       </nav>
 
       <section class="services" id="services" aria-label="الخدمات">
-        <article class="tile" data-group="active" data-search="صفحتي المعلق مهامي اليوم الإشعارات">
+        <article class="tile" data-group="active" data-search="مهامي صفحتي المعلق اليوم الإشعارات مناوب الهاتف التعاميم التذكيرات">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></svg></span>
           <div class="tile-top">
-            <h3>صفحتي</h3>
+            <h3>مهامي</h3>
             <span class="state">خدمة معتمدة</span>
           </div>
-          <div class="en">My Page</div>
-          <p class="desc">المعلق عندك في كل خدمة، ومهامك، وقوائم اليوم، مع تفعيل الإشعارات وتثبيت المنصة على الجوال.</p>
-          <a class="go" href="./my/">فتح صفحتي</a>
+          <div class="en">My Tasks</div>
+          <p class="desc">كل اللي عليك اليوم: مناوباتك، ومهامك، وقائمة التحقق، والتذكيرات، والتعاميم الجديدة، وطريقة عملك.</p>
+          <a class="go" href="./my/">فتح مهامي</a>
         </article>
         <article class="tile" data-group="active" data-search="المهام كانبان تكليف متابعة إجراء تصحيحي">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1" /><rect x="10" y="4" width="5" height="10" rx="1" /><rect x="17" y="4" width="4" height="13" rx="1" /></svg></span>
@@ -1250,7 +1250,7 @@
         const cardText = new Map(tiles.map((tile) => [tile, searchText(tile.dataset.search + " " + tile.textContent)]));
         /* تصنيف الخدمات حسب الشغل (التبويبات)، وترتيبها: عملي اليومي، المراجعين، الأداء، مراجع */
         const CAT_OF = {
-          "صفحتي": "day", "التعاميم": "day", "كير لينك": "day", "المهام": "day", "المراسلات والتوصيات": "day", "بوابة المتدرب": "day", "مستنداتي": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
+          "مهامي": "day", "التعاميم": "day", "كير لينك": "day", "المهام": "day", "المراسلات والتوصيات": "day", "بوابة المتدرب": "day", "مستنداتي": "day", "قوائم التحقق اليومية": "day", "التقويم الموحد": "day",
           "إدارة تجربة المريض": "pt", "الخدمات الإلكترونية": "pt", "طلبات الحجز الموحّدة": "pt", "حجز موعد إضافي": "pt", "مواعيد لم تُحجز": "pt",
           "تنسيق العمليات": "pt", "برنامج الخلوع الولادية": "pt", "التفويج والانتظار": "pt", "التقارير الطبية": "pt", "تقرير عدم الالتزام": "pt",
           "الأداء والمؤشرات": "data", "تقييم الأداء": "data", "إنتاجية الموظفين": "data", "رضا المريض": "data",
