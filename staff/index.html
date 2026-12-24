@@ -273,15 +273,15 @@
             <h2 style="margin: 0">تغطية الفترة المسائية بالدور</h2>
             <label class="muted" style="display: flex; gap: 6px; align-items: center; margin: 0">الأسبوع <input type="date" id="cvDate" dir="ltr" style="width: auto; margin: 0" /></label>
           </div>
-          <p class="muted">السحب أسبوع كامل (الأحد إلى الخميس) ويُحسب دور واحد. الدور على موظفي الشفت الأول في جدول الأسبوع، واللي عنده إجازة معتمدة في أي يوم منه ما يدخل. الترتيب: الأقل سحباً واعتذاراً، وإذا تساووا الأطول من آخر مرة. الاعتذار يأخذ دوره.</p>
+          <p class="muted">التغطية أسبوع كامل (الأحد إلى الخميس) وتُحسب دور واحد. الدور على موظفي الشفت الأول في جدول الأسبوع، واللي عنده إجازة معتمدة في أي يوم منه ما يدخل. الترتيب: الأقل تغطية واعتذاراً، وإذا تساووا الأطول من آخر مرة. الاعتذار يأخذ دوره.</p>
           <div id="cvNext"></div>
           <form class="addrow" id="cvForm" novalidate>
-            <span class="addlbl" id="cvFormLbl">تسجيل سحب لهذا الأسبوع</span>
+            <span class="addlbl" id="cvFormLbl">تسجيل تغطية لهذا الأسبوع</span>
             <select id="cvWho" aria-label="الموظف"></select>
             <select id="cvTo" aria-label="الفترة"><option value="B">للشفت الثاني (11:30 ص – 7:30 م)</option><option value="C">للشفت الثالث (3:30 م – 11:30 م)</option></select>
             <input id="cvHours" type="number" inputmode="decimal" min="0.5" max="12" step="0.5" placeholder="ساعات يومياً (اختياري)" aria-label="ساعات يومياً" />
             <div class="cv-out" role="radiogroup" aria-label="النتيجة">
-              <label><input type="radio" name="cvOut" value="pulled" checked /> سُحب</label>
+              <label><input type="radio" name="cvOut" value="pulled" checked /> غطّى</label>
               <label><input type="radio" name="cvOut" value="excused" /> اعتذر (ينتقل الدور للي بعده)</label>
             </div>
             <input id="cvNote" maxlength="300" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة" />
@@ -1056,7 +1056,7 @@
         };
 
         /* ===== تغطية المسائي بالدور ===== */
-        const OUT = { pulled: "سُحب", excused: "اعتذر" };
+        const OUT = { pulled: "غطّى", excused: "اعتذر" };
         const onLeave = (id, d) => LEAVES.some((l) => l.staff_id === id && l.status === "approved" && l.start_date <= d && l.end_date >= d);
         function coverStats(id) {
           const mine = COVER.filter((c) => c.staff_id === id);
@@ -1082,14 +1082,14 @@
         function drawCover() {
           if (!coverDay) coverDay = workDay(today());
           $("cvDate").value = coverDay;
-          $("cvFormLbl").textContent = "تسجيل سحب لأسبوع " + weekLbl(coverDay);
+          $("cvFormLbl").textContent = "تسجيل تغطية لأسبوع " + weekLbl(coverDay);
           const busy = COVER.filter((c) => c.cover_date === coverDay && c.outcome === "pulled").map((c) => staffName(c.staff_id));
           const { list, leave, fromRoster } = coverRank(coverDay);
           const nx = $("cvNext");
           nx.replaceChildren();
           const box = el("div", null, "cv-next");
           if (list.length) {
-            box.append(el("span", "الدور الجاي على:"), el("strong", list[0].name), el("span", list[0].last ? "آخر مرة " + dmy(list[0].last) : "ما سُحب قبل", "muted"));
+            box.append(el("span", "الدور الجاي على:"), el("strong", list[0].name), el("span", list[0].last ? "آخر مرة " + dmy(list[0].last) : "ما غطّى قبل", "muted"));
           } else box.append(el("span", "ما فيه موظفين متاحين لهذا الأسبوع."));
           nx.append(el("p", "أسبوع " + weekLbl(coverDay), "muted"));
           if (busy.length) nx.append(el("p", "يغطي المسائي هذا الأسبوع: " + busy.join("، "), "pill ok"));
@@ -1107,7 +1107,7 @@
             const li = el("li");
             const nm = el("span", i + 1 + ". " + x.name, "nm");
             if (i === 0) nm.append(" ", el("span", "عليه الدور", "pill ok"));
-            li.append(nm, el("span", "سُحب " + x.pulled + " · اعتذر " + x.excused, "ct"), el("span", x.last ? "آخر مرة " + dmy(x.last) : "ما سُحب قبل", "ct"));
+            li.append(nm, el("span", "غطّى " + x.pulled + " · اعتذر " + x.excused, "ct"), el("span", x.last ? "آخر مرة " + dmy(x.last) : "ما غطّى قبل", "ct"));
             rk.append(li);
           });
           if (!list.length) rk.append(el("li", "لا يوجد", "muted"));
@@ -1225,7 +1225,7 @@
           const byStaff = {};
           rows.forEach((c) => { const k = staffName(c.staff_id); byStaff[k] = byStaff[k] || [0, 0]; byStaff[k][c.outcome === "pulled" ? 0 : 1]++; });
           return [
-            { title: "حسب الموظف", headers: ["الموظف", "أسابيع السحب", "الاعتذارات"], rows: Object.entries(byStaff).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v[0], v[1]]) },
+            { title: "حسب الموظف", headers: ["الموظف", "أسابيع التغطية", "الاعتذارات"], rows: Object.entries(byStaff).sort((a, b) => b[1][0] - a[1][0]).map(([k, v]) => [k, v[0], v[1]]) },
             { title: "السجل", headers: ["الأسبوع", "الموظف", "النتيجة", "الفترة", "ساعات يومياً", "ملاحظة"], rows: rows.map((c) => [dmy(c.cover_date) + " – " + dmy(add(c.cover_date, 4)), staffName(c.staff_id), OUT[c.outcome], "الشفت " + SHIFT_NAME[c.to_shift], c.hours ? +c.hours : "", c.note || ""]) },
           ];
         }
@@ -1237,7 +1237,7 @@
           try {
             const p = rows.filter((c) => c.outcome === "pulled").length;
             await window.OPDExport.downloadPDF("تغطية الفترة المسائية", coverSections(), coverPeriod(), {
-              kpis: [{ label: "أسابيع السحب", value: p }, { label: "الاعتذارات", value: rows.length - p }, { label: "الموظفون", value: new Set(rows.map((c) => c.staff_id)).size }],
+              kpis: [{ label: "أسابيع التغطية", value: p }, { label: "الاعتذارات", value: rows.length - p }, { label: "الموظفون", value: new Set(rows.map((c) => c.staff_id)).size }],
               required: (() => { const n = coverRank(coverDay).list[0]; return n ? "الدور الجاي على " + n.name + " (أسبوع " + weekLbl(coverDay) + ")." : "لا يوجد موظف متاح في اليوم المحدد."; })(),
             });
             msg("تم تجهيز PDF.");
