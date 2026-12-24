@@ -328,7 +328,7 @@
         const SHIFTS = [
           ["A", "الشفت الأول", "7:30 ص – 3:30 م", ["supervisor", "reception", "transfer", "eye"]],
           ["B", "الشفت الثاني", "11:30 ص – 7:30 م", ["supervisor", "reception", "transfer", "eye", "eservices"]],
-          ["C", "الشفت الثالث", "3:30 م – 11:30 م", ["supervisor", "reception"]],
+          ["C", "الشفت الثالث", "3:30 م – 11:30 م", ["supervisor", "reception", "transfer"]],
         ];
         const SHIFT_NAME = { A: "الأول", B: "الثاني", C: "الثالث" };
         const ROLES = { supervisor: "المشرف", reception: "الاستقبال", transfer: "التحويل", eye: "مركز العيون", eservices: "الخدمات الإلكترونية" };
@@ -624,8 +624,8 @@
 
         /* الجدول الشهري */
         /* الجدول الشهري: 4 أسابيع، أعمدة الشيت، والإجازات في عمود مستقل */
-        const COLS = [["A", "supervisor"], ["A", "reception"], ["A", "transfer"], ["A", "eye"], ["B", "supervisor"], ["B", "reception"], ["B", "transfer"], ["B", "eye"], ["C", "supervisor"], ["C", "reception"], ["B", "eservices"]];
-        const GROUPS = [["الشفت الأول", "7:30 ص – 3:30 م", 4], ["الشفت الثاني", "11:30 ص – 7:30 م", 4], ["الشفت الثالث", "3:30 م – 11:30 م", 2], ["الخدمات الإلكترونية", "11:30 ص – 7:30 م", 1]];
+        const COLS = [["A", "supervisor"], ["A", "reception"], ["A", "transfer"], ["A", "eye"], ["B", "supervisor"], ["B", "reception"], ["B", "transfer"], ["B", "eye"], ["C", "supervisor"], ["C", "reception"], ["C", "transfer"], ["B", "eservices"]];
+        const GROUPS = [["الشفت الأول", "7:30 ص – 3:30 م", 4], ["الشفت الثاني", "11:30 ص – 7:30 م", 4], ["الشفت الثالث", "3:30 م – 11:30 م", 3], ["الخدمات الإلكترونية", "11:30 ص – 7:30 م", 1]];
         const ROLE_NAMES = { supervisor: "المشرف", reception: "الاستقبال", transfer: "التحويل", eye: "مركز العيون", eservices: "الموظف" };
         function applies(r, d) {
           if (d < r.valid_from || (r.valid_to && d > r.valid_to)) return false;
