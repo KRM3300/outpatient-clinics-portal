@@ -358,11 +358,13 @@
     if (!hasSession() || document.hidden) return;
     let r; try { r = await client.rpc("opd_my_ping"); } catch (e) { return; }
     const cur = r && r.data; if (!cur || typeof cur !== "object") return;
+    /* طلبات تشغيل العيادات: القاعدة تطلب تحديث أعداد الإجازات من الشيت كل 10 دقائق، والنتيجة تُقرأ في الدورة التالية */
+    if (cur.cor_sync) { delete cur.cor_sync; try { client.functions.invoke("doctorleave", { body: { action: "stats" } }).catch(() => {}); } catch (e) {} }
     try { window.OPDPing.enabled = true; } catch (e) {}
     let prev = null; try { prev = JSON.parse(sessionStorage.getItem(PING_LAST) || "null"); } catch (e) {}
     try { sessionStorage.setItem(PING_LAST, JSON.stringify(cur)); } catch (e) {}
     if (!prev) return;
-    const up = Object.keys(cur).some((k) => Number(cur[k]) > Number(prev[k] || 0));
+    const up = Object.keys(cur).some((k) => (k.startsWith("cor_") && !(Number(prev[k]) > 0) ? false : Number(cur[k]) > Number(prev[k] || 0)));
     if (up && !pingMuted()) pingSound();
   }
   function pingStart(client) {

@@ -844,6 +844,16 @@
           <p class="desc">تحديث جداول الأطباء من Vida، والفروق مع الجدول الأسبوعي، ومهام التصحيح، والجدول الفعلي لكل تخصص.</p>
           <a class="go" href="./schedule-check/">فتح الخدمة</a>
         </article>
+        <article class="tile" data-group="active" data-perm="cor_view" data-search="طلبات تشغيل العيادات COR إغلاق عيادة اغلاق تعديل إجازة فتح جدول تعديل جدول فرز clinic operations requests">
+          <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 4V2h6v2M8 10h8M8 14h5M8 18h3" /></svg></span>
+          <div class="tile-top">
+            <h3>طلبات تشغيل العيادات</h3>
+            <span class="state">خدمة معتمدة</span>
+          </div>
+          <div class="en">Clinic Operations Requests</div>
+          <p class="desc">إغلاق العيادات وتعديل الإجازات وفتح الجداول وتعديلها، وحالة كل طلب: مغلقة أو لم تُغلق أو تنتظر القرار.</p>
+          <a class="go" href="./clinic-requests/">فتح الخدمة</a>
+        </article>
         <article class="tile" data-group="active" data-perm="doctor_leaves_view" data-search="إجازات الأطباء اجازات طبيب إقفال العيادة اغلاق عيادة doctor leave">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><path d="M8 2v4M16 2v4M3 10h18M9 15l2 2 4-4" /></svg></span>
           <div class="tile-top">
@@ -1231,6 +1241,7 @@
           userPerms = new Set(),
           fuAccess = false,
           fuTimer = null,
+          corTimer = null,
           accountApproved = false;
         const serviceStatus = { emergency: "trial", followup: "trial" };
         function searchText(value) {
@@ -1934,10 +1945,14 @@
             clearInterval(fuTimer);
             fuTimer = setInterval(() => { if (!document.hidden) fuCheck(); }, 120000);
             if (s.admin) api.rpc("opd_sc_alerts").then(({ data: n }) => {
-              if (!n || box.querySelector('a.hh-stat[href="./schedule-requests/"]')) return;
+              if (!n || box.querySelector('a.hh-stat[href="./clinic-requests/"]')) return;
               const a = document.createElement("a"), b = document.createElement("b"), sp = document.createElement("span");
-              a.className = "hh-stat"; a.href = "./schedule-requests/"; b.textContent = String(n); sp.textContent = "طلبات جداول تنتظر قرارك"; a.append(b, sp); box.prepend(a);
+              a.className = "hh-stat"; a.href = "./clinic-requests/"; b.textContent = String(n); sp.textContent = "طلبات جداول تنتظر قرارك"; a.append(b, sp); box.prepend(a);
             });
+            if (s.admin || perms.has("cor_view")) {
+              const corCheck = async () => { const { data: n, error } = await api.rpc("opd_cor_new"); if (!error) badge("./clinic-requests/", n || 0); };
+              corCheck(); clearInterval(corTimer); corTimer = setInterval(() => { if (!document.hidden) corCheck(); }, 120000);
+            }
             badge("./tasks/", s.tasks_open || 0);
             if (s.admin) badge("./performance/", s.perf_new || 0);
             hero.classList.remove("hidden");
@@ -2025,6 +2040,8 @@
           ["تنسيق العمليات", "ops_supervisor", "مشرف", "المعالجة + تعديل الملاحظات الجاهزة", true],
           ["تنسيق العمليات", "prog_register", "برنامج الخلوع الولادية: تسجيل وتوثيق", "يدخل صفحة برنامج الخلوع فقط: يسجّل المريض في القائمة ويوثّق حالته بعد عيادة الاستشاري، ولا يشوف طلبات تنسيق العمليات (فيها بيانات مرضى)"],
           ["مطابقة الجداول مع Vida", "vida_sync", "تحديث ومتابعة", "يحدّث جداول الأطباء من Vida ويشوف الفروق مع الشيت ومهام التصحيح (بدون بيانات مرضى)"],
+          ["طلبات تشغيل العيادات", "cor_view", "اطلاع", "يشوف طلبات إغلاق العيادات وتعديل الإجازات وفتح الجداول وتعديلها وحالة كل طلب (قراءة فقط، والقرار للمدير)", true],
+          ["طلبات تشغيل العيادات", "cor_alert", "تنبيه", "صوت والمنصة مفتوحة عند وصول طلب جديد أو عيادة ما انقفلت (مع صلاحية الاطلاع)", true],
           ["إجازات الأطباء", "doctor_leaves_view", "اطلاع", "يشوف طلبات إجازات الأطباء وحالة إقفال عياداتهم من شيت الإجازات (قراءة فقط)", true],
           ["كير لينك", "cl_staff", "موظفة كير لينك", "تشوف قائمة مرضى الأولوية ومواعيدهم، وتضيف وتعدّل وتسجل المتابعة وتوحيد المواعيد (فيها بيانات مرضى)", true],
           ["كير لينك", "cl_supervisor", "مشرفة كير لينك", "نفس صلاحية الموظفة، وتشرف على المتابعة", true],

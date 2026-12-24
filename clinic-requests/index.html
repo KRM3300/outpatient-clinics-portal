@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>طلبات تشغيل العيادات | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .filters { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-top: 12px; }
+      .filters input, .filters select { min-height: 44px; font-size: 16px; width: 100%; } .filters .wide { grid-column: 1 / -1; }
+      .bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 10px; } .bar button { min-height: 44px; }
+      .sum { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+      .sum button { min-height: 72px; padding: 8px 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; text-align: start; cursor: pointer; }
+      .sum b { display: block; font-size: 24px; line-height: 1.2; } .sum span { font-size: 14px; color: var(--ink-soft); }
+      .sum button[aria-pressed="true"] { border: 2px solid var(--action); background: var(--surface-alt); } .sum button.hot b { color: var(--danger); }
+      .badge.new-b { background: var(--action); color: #fff; } .badge.ok-b { background: var(--ok-bg); color: var(--ok-ink); }
+      .per { font-size: 16px; font-weight: 600; margin: 6px 0 2px; } .note { font-size: 14px; margin-top: 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+      .more { width: 100%; min-height: 46px; }
+      .req { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+      .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .top .ref { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
+      .req h3 { margin: 6px 0 2px; font-size: 18px; overflow-wrap: anywhere; }
+      .req h4 { margin: 14px 0 4px; font-size: 14.5px; color: var(--ink-soft); }
+      .chg { margin: 0; padding: 0; list-style: none; } .chg li { border-inline-start: 4px solid var(--action); background: var(--surface-alt); border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 6px; }
+      .chg li.remove { border-color: var(--danger); } .chg li.add { border-color: var(--ok-ink); }
+      .warns { margin: 6px 0 0; padding: 10px 14px; padding-inline-start: 30px; background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); }
+      .wk { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13.5px; } .wk th, .wk td { border: 1px solid var(--line); padding: 6px; vertical-align: top; text-align: start; } .wk thead th { background: var(--surface-alt); }
+      .s { border-radius: 6px; padding: 3px 6px; background: var(--surface-alt); overflow-wrap: anywhere; } .s + .s { margin-top: 4px; } .s.new { background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; } .s.old { background: #fde8e6; color: var(--danger); text-decoration: line-through; }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .acts button { flex: 1 1 150px; min-height: 46px; }
+      .req textarea { width: 100%; min-height: 64px; margin-top: 12px; }
+      .step { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
+      details { margin-top: 10px; font-size: 14px; } summary { cursor: pointer; min-height: 36px; color: var(--action); } .ev { padding: 6px 0; border-top: 1px solid var(--line); }
+      @media (max-width: 640px) {
+        .wk thead { display: none; } .wk, .wk tbody, .wk tr, .wk th, .wk td { display: block; width: 100%; } .wk tr { margin-bottom: 8px; } .wk tbody th { background: var(--surface-alt); }
+        .wk td { display: flex; gap: 8px; border-top: 0; } .wk td::before { content: attr(data-d); flex: 0 0 62px; color: var(--ink-soft); } .wk td.none { display: none; } .wk td > div { flex: 1; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>طلبات تشغيل العيادات</h1>
+          <p>إغلاق العيادات وتعديل الإجازات وفتح الجداول وتعديلها، وحالة كل طلب</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة تحتاج صلاحية «طلبات تشغيل العيادات: اطلاع». اطلبها من المنصة إذا كان عملك يحتاجها.</p><p><a href="../">الذهاب للمنصة</a></p></section>
+      <div id="app" class="hidden">
+        <section class="card">
+          <div class="sum" id="sum" aria-label="ملخص الحالات"></div>
+          <div class="filters">
+            <input class="wide" id="q" type="search" placeholder="ابحث بالاسم أو الرقم الوظيفي أو رقم الطلب" aria-label="بحث" />
+            <select id="fType" aria-label="نوع الطلب"></select>
+            <select id="fSpec" aria-label="التخصص"></select>
+            <select id="fStatus" aria-label="الحالة"></select>
+            <select id="fPeriod" aria-label="الفترة"><option value="current">الحالية والقادمة</option><option value="all">كل الطلبات</option></select>
+          </div>
+          <div class="bar">
+            <span id="count" class="muted" aria-live="polite"></span>
+            <span><button type="button" class="alt" id="xls">Excel</button> <button type="button" class="alt" id="pdf">PDF</button> <button type="button" class="alt" id="reload">تحديث</button></span>
+          </div>
+        </section>
+        <div id="list"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=10"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script src="../assets/opd-aggregate-export.js?v=4"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, fmtDate, fmt, today } = window.OPDKit;
+        const CLINIC_AR = {"Home Medicine": "الطب المنزلي", "Anesthesia": "التخدير", "Chest": "الصدرية", "Infectious disease": "الأمراض المعدية", "Hematology": "أمراض الدم", "Ophthalmology 1": "العيون 1", "Ophthalmology 2": "العيون 2", "Ophthalmology 3": "العيون 3", "Pediatric": "الأطفال", "Dev. & Beh. Disorder": "اضطرابات النمو والسلوك", "Newborn": "حديثو الولادة", "Physical Medicine & Rehabilitation": "الطب الطبيعي والتأهيل", "Neurosurgery": "جراحة المخ والأعصاب", "Psychiatric": "الطب النفسي", "Gastroenterology": "الجهاز الهضمي", "OB/Gyn": "النساء والولادة", "Medical": "الباطنية", "Cardiology": "القلب", "Minor Surgery": "الجراحة الصغرى", "Pediatric Surgery": "جراحة الأطفال", "Surgery": "الجراحة العامة", "Urology": "المسالك البولية", "Orthopedic 1": "العظام 1", "Orthopedic 2": "العظام 2", "ENT": "الأنف والأذن والحنجرة", "Dermatology": "الجلدية", "Nephrology": "الكلى", "Neurology": "الأعصاب", "Rheumatology": "الروماتيزم", "Plastic Surgery": "جراحة التجميل", "Optometry 1": "قياس النظر 1", "Optometry 2": "قياس النظر 2", "Optometry 3": "قياس النظر 3", "Audiology": "السمعيات", "Psychotherapy": "العلاج النفسي", "Quality of work life": "جودة الحياة الوظيفية", "Orthopedic": "العظام", "Orthopedic Screening": "فرز العظام", "Orthopedic Fracture": "كسور العظام", "DDH": "الخلوع الولادية", "Optometry": "بصريات", "Optometry Screening": "فرز البصريات", "Pediatric Optometry": "بصريات الأطفال", "Ophthalmology": "العيون", "Ophthalmology Screening": "فرز العيون", "Ophthalmology (Laser)": "ليزر العيون", "Phototherapy": "العلاج الضوئي"};
+        const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"], PER = ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"], TIME = ["7:30 – 11:30", "11:30 – 3:30", "3:30 – 7:30"];
+        const STATE = { new: ["ينتظر قرارك", "warn"], failed: ["تعذر في Vida، ينتظر قرارك", "danger"], approved: ["معتمد، قيد التنفيذ", "wait"], done: ["تم", ""], rejected: ["مرفوض", "danger"], returned: ["أُعيد لرئيس القسم", "wait"], withdrawn: ["مسحوب", "wait"] };
+        let ADMIN = false, busy = false, leaves = [], sched = [], shown = 60, quick = "", leavesErr = "";
+        const PAGE = 60;
+        const digits = (s) => String(s || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
+        const isoOf = (s) => String(s || "").replace(/\//g, "-");
+        const TYPES = { close: "إغلاق عيادة", change: "تعديل إجازة", cancel: "إلغاء إجازة", open: "فتح جدول جديد", edit: "تعديل جدول قائم" };
+        /* حالة الإجازة من الشيت: الاسم، اللون، والمجموعة في الملخص */
+        const LV = {
+          PENDING: ["بانتظار الإغلاق", "warn", "wait"], DONE: ["مغلقة", "ok-b", "closed"], APPTS: ["لم تُغلق: يوجد مواعيد", "danger", "open"], NOT_DONE: ["لم تُغلق", "danger", "open"],
+          CHANGED: ["عُدّلت بطلب أحدث", "wait", ""], REPLACED: ["استُبدلت بطلب أحدث", "wait", ""], WITHDRAWN: ["مسحوب", "wait", ""], NO_STATUS: ["بدون حالة", "wait", ""],
+        };
+        const lvType = (x) => (x.type === "إلغاء" ? "cancel" : x.type === "تعديل" ? "change" : "close");
+        const lvState = (x) => {
+          const s = LV[x.status] || [x.status || "", "wait", ""];
+          if (x.type === "إلغاء") return x.status === "DONE" ? ["أُلغيت الإجازة", "ok-b", ""] : x.status === "PENDING" ? ["بانتظار الإلغاء", "warn", "wait"] : s;
+          return s;
+        };
+        const cl = (c) => CLINIC_AR[c] || c || "";
+        const slot = (d, p) => DAY[d] + " " + PER[p];
+        const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
+        const KIND = { spec: "تخصصية", int: "فرز داخلي", ext: "فرز خارجي" };
+        const kindOf = (i) => (i.kind && KIND[i.kind] ? " (" + KIND[i.kind] + ")" : "");
+        const changeText = (i) => (i.op === "remove" ? "إلغاء: " + cl(i.clinic) + "، " + slot(i.d, i.p)
+          : i.op === "add" ? "إضافة: " + cl(i.clinic2) + "، " + slot(i.d2, i.p2)
+          : (i.d === i.d2 && i.p === i.p2 ? "تغيير العيادة " + slot(i.d, i.p) + ": من " + cl(i.clinic) + " إلى " + cl(i.clinic2) : "نقل " + cl(i.clinic) + ": من " + slot(i.d, i.p) + " إلى " + slot(i.d2, i.p2) + (i.clinic2 !== i.clinic ? "، وتصير " + cl(i.clinic2) : ""))) + kindOf(i);
+
+        function week(r) {
+          const days = DAY.slice(0, r.items.some((i) => (i.d2 ?? i.d) > 4) ? 7 : 5);
+          const t = node("table", null, "wk"), h = node("tr"), th = node("thead"), tb = node("tbody");
+          h.append(node("th", "")); days.forEach((d) => h.append(node("th", d))); th.append(h);
+          PER.forEach((name, p) => {
+            const tr = node("tr"), c = node("th", name + " "); c.scope = "row"; const sm = node("small", TIME[p]); sm.dir = "ltr"; c.append(sm); tr.append(c);
+            let any = false;
+            days.forEach((dn, d) => {
+              const td = node("td"), box = node("div"); td.dataset.d = dn;
+              r.current_week.filter((x) => x.d === d && x.p === p).forEach((x) => {
+                const gone = r.items.some((i) => i.op !== "add" && i.d === d && i.p === p && i.clinic === x.clinic);
+                box.append(node("div", (gone ? "قبل: " : "") + cl(x.clinic) + (x.triage ? " · فرز" : ""), "s" + (gone ? " old" : "")));
+              });
+              r.items.filter((i) => i.op !== "remove" && i.d2 === d && i.p2 === p).forEach((i) => box.append(node("div", "بعد: " + cl(i.clinic2), "s new")));
+              if (!box.childNodes.length) td.className = "none"; else any = true;
+              td.append(box); tr.append(td);
+            });
+            if (any) tb.append(tr);
+          });
+          t.append(th, tb); return t;
+        }
+        async function act(r, action, note, ok) {
+          if (busy) return; busy = true;
+          const { error } = await api.rpc("opd_sc_act", { p_id: r.id, p_action: action, p_note: note || null });
+          busy = false;
+          if (error) { msg(error.message); $("message").scrollIntoView({ block: "center" }); return; }
+          await load(); msg(ok); $("message").scrollIntoView({ block: "center" });
+        }
+        function schedCard(r) {
+          const a = node("article", null, "req"), top = node("div", null, "top"), s = STATE[r.state];
+          top.append(...(r.fresh ? [node("span", "جديد", "badge new-b")] : []), node("span", r.auto_of ? "إلغاء تلقائي لعيادة مؤقتة" : r.items.every((i) => i.op === "add") ? "فتح جدول جديد" : "تعديل جدول قائم", "badge wait"),
+            ...(r.clinic_type ? [node("span", r.clinic_type === "temporary" ? "مؤقتة حتى " + fmtDate(r.end_on) : "دائمة", "badge " + (r.clinic_type === "temporary" ? "warn" : "wait"))] : []), node("span", s[0], "badge " + s[1]), node("span", "رقم " + r.id, "ref"));
+          a.append(top, node("h3", "د. " + r.doctor), node("div", (r.specialty ? r.specialty + " · " : "") + "الرقم الوظيفي " + r.emp, "muted"), node("div", "يبدأ التعديل " + fmtDate(r.start_on) + " · وصل الطلب " + fmt(r.created_at), "muted"));
+          a.append(node("h4", "المطلوب"));
+          const ul = node("ul", null, "chg"); r.items.forEach((i) => ul.append(node("li", changeText(i), i.op))); a.append(ul, node("div", "السبب: " + r.reason));
+          if (r.warns.length) { a.append(node("h4", "انتبه قبل الاعتماد")); const w = node("ul", null, "warns"); r.warns.forEach((x) => w.append(node("li", x))); a.append(w); }
+          if (r.note) a.append(node("div", "الملاحظة: " + r.note, "warns"));
+          if (r.current_week.length || r.items.length) { const d = node("details"); d.open = ADMIN && r.state === "new"; d.append(node("summary", "الجدول قبل وبعد"), week(r)); a.append(d); }
+          if (r.state === "approved" || r.state === "done") { const st = node("div", null, "step"); st.append(node("span", (r.vida_at ? "✓ Vida: " + fmt(r.vida_at) : "○ Vida: لم يُنفذ")), node("span", (r.sched_at ? "✓ جدول المنصة: " + fmt(r.sched_at) : "○ جدول المنصة: لم يتحدث"))); a.append(st); }
+          if (ADMIN && ["new", "failed", "approved"].includes(r.state)) {
+            const n = node("textarea"), b = node("div", null, "acts"); n.maxLength = 500; n.placeholder = "ملاحظة، وهي إلزامية عند الرفض أو الإعادة"; n.setAttribute("aria-label", "ملاحظة الطلب " + r.id);
+            if (r.state !== "approved") b.append(btn("اعتماد", () => act(r, "approve", n.value, "اعتُمد الطلب " + r.id + "، وينتظر التنفيذ في Vida.")));
+            else if (!r.vida_at) b.append(btn("تم في Vida", () => act(r, "vida_done", n.value, "سُجّل التنفيذ في Vida للطلب " + r.id + ".")), btn("تعذر في Vida", () => act(r, "vida_failed", n.value, "رجع الطلب " + r.id + " لقرارك."), "alt"));
+            else b.append(btn("تحدّث جدول المنصة", () => act(r, "sched_done", n.value, "انتهى الطلب " + r.id + ".")));
+            if (!r.vida_at) b.append(btn("إعادة لرئيس القسم", () => act(r, "return", n.value, "أُعيد الطلب " + r.id + "."), "alt"), btn("رفض", () => act(r, "reject", n.value, "رُفض الطلب " + r.id + "."), "alt"));
+            a.append(n, b);
+          }
+          const d = node("details"); d.append(node("summary", "السجل (" + r.events.length + ")")); r.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by ? e.by + " · " : "") + fmt(e.at), "ev"))); a.append(d);
+          return a;
+        }
+
+        function leaveCard(x) {
+          const a = node("article", null, "req"), top = node("div", null, "top");
+          if (x.fresh) top.append(node("span", "جديد", "badge new-b"));
+          top.append(node("span", TYPES[x.t], "badge wait"), node("span", x.st[0], "badge " + x.st[1]), node("span", x.ref, "ref"));
+          a.append(top, node("h3", "د. " + String(x.name || "").replace(/^\s*د\s*[.\/]\s*/, "")), node("div", [x.spec, x.emp ? "الرقم الوظيفي " + x.emp : ""].filter(Boolean).join(" · "), "muted"),
+            node("div", "من " + fmtDate(isoOf(x.from)) + " إلى " + fmtDate(isoOf(x.to)) + (x.days ? " · المدة " + x.days + (x.days > 10 ? " يوماً" : x.days > 2 ? " أيام" : " يوم") : ""), "per"));
+          const sub = [];
+          if (x.pfrom) sub.push("كانت من " + fmtDate(isoOf(x.pfrom)) + " إلى " + fmtDate(isoOf(x.pto)));
+          if (x.submitted) sub.push("قُدّم " + fmtDate(isoOf(x.submitted)));
+          a.append(node("div", sub.join(" · "), "muted"));
+          if (x.note) a.append(node("div", "ملاحظة: " + x.note, "note"));
+          return a;
+        }
+        /* صف موحد للبحث والتصفية والتصدير */
+        const all = () => [...sched.map((r) => {
+          const s = STATE[r.state], t = r.items.every((i) => i.op === "add") ? "open" : "edit";
+          return { k: "s", r, t, name: r.doctor, emp: r.emp, ref: "SC-" + r.id, spec: r.specialty || "", status: s[0], group: ["new", "failed"].includes(r.state) ? "decide" : r.state === "approved" ? "run" : "",
+            at: Date.parse(r.created_at) || 0, current: ["new", "failed", "approved"].includes(r.state) || (r.state === "done" && (r.end_on || r.start_on) >= today()), from: r.start_on, to: r.end_on || "", sub: r.created_at.slice(0, 10), detail: r.items.map(changeText).join("، "), note: r.note || "" };
+        }), ...leaves.map((x) => ({ k: "l", r: x, t: x.t, name: x.name, emp: x.emp, ref: x.ref, spec: x.spec || "", status: x.st[0], group: x.current ? x.st[2] : "", at: Date.parse(isoOf(x.submitted)) || 0, row: x.row, current: x.current,
+          from: isoOf(x.from), to: isoOf(x.to), sub: isoOf(x.submitted), detail: x.pfrom ? "كانت من " + fmtDate(isoOf(x.pfrom)) + " إلى " + fmtDate(isoOf(x.pto)) : "", note: x.note || "" }))]
+          .sort((a, b) => b.at - a.at || (b.row || 0) - (a.row || 0));
+        const SUM = [["decide", "جداول تنتظر القرار"], ["run", "جداول قيد التنفيذ"], ["wait", "بانتظار الإغلاق"], ["open", "لم تُغلق"], ["closed", "مغلقة"]];
+        function rows(A) {
+          const q = $("q").value.trim(), qd = digits(q), qr = q.toUpperCase().replace(/\s/g, "");
+          const ty = $("fType").value, sp = $("fSpec").value, st = $("fStatus").value, cur = $("fPeriod").value === "current";
+          return A.filter((x) => (quick ? x.group === quick : !cur || x.current) && (!ty || x.t === ty) && (!sp || x.spec === sp) && (!st || x.status === st) &&
+            (!q || String(x.name || "").includes(q) || (!/[A-Za-z]/.test(q) && qd.length >= 3 && String(x.emp || "").includes(qd)) || String(x.ref || "").toUpperCase().includes(qr)));
+        }
+        function pick(id, first, list) {
+          const v = $(id).value; $(id).replaceChildren(new Option(first, ""), ...list.map(([k, t]) => new Option(t, k))); $(id).value = list.some(([k]) => k === v) ? v : "";
+        }
+        function draw() {
+          const A = all();
+          pick("fType", "كل الأنواع", Object.entries(TYPES));
+          pick("fSpec", "كل التخصصات", [...new Set(A.map((x) => x.spec).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar")).map((x) => [x, x]));
+          pick("fStatus", "كل الحالات", [...new Set(A.map((x) => x.status))].map((x) => [x, x]));
+          $("sum").replaceChildren(...SUM.map(([k, t]) => {
+            const n = A.filter((x) => x.group === k).length, b = node("button", null, (k === "open" || k === "decide") && n ? "hot" : ""); b.type = "button"; b.setAttribute("aria-pressed", String(quick === k));
+            b.append(node("b", leavesErr && ["wait", "open", "closed"].includes(k) ? "—" : String(n)), node("span", t)); b.onclick = () => { quick = quick === k ? "" : k; shown = PAGE; draw(); }; return b;
+          }));
+          const R = rows(A), v = R.slice(0, shown);
+          $("fPeriod").disabled = !!quick;
+          $("count").textContent = R.length + " طلب" + (R.length !== A.length ? " من " + A.length : "");
+          $("list").replaceChildren(...(v.length ? v.map((x) => (x.k === "s" ? schedCard(x.r) : leaveCard(x.r))) : [node("div", "ما فيه طلبات بهذا الاختيار.", "card")]));
+          if (R.length > shown) { const b = btn("عرض المزيد (" + (R.length - shown) + ")", () => { shown += PAGE; draw(); }, "alt more"); $("list").append(b); }
+        }
+        let seen;
+        async function load(refresh) {
+          $("reload").disabled = true;
+          const [s, l] = await Promise.all([api.rpc("opd_cor_sched"), api.functions.invoke("doctorleave", { body: { action: "list", refresh: !!refresh } })]);
+          if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة ثانية."); else { ADMIN = !!s.data.admin; if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
+          leavesErr = l.error || !l.data || !l.data.ok ? "تعذّر تحميل طلبات الإغلاق والإجازات من الشيت. الجداول ظاهرة، واضغط «تحديث» للمحاولة." : "";
+          if (leavesErr) msg(leavesErr); else leaves = l.data.items.map((x) => Object.assign(x, { t: lvType(x), st: lvState(x) }));
+          if (seen === undefined && !leavesErr) { const m = await api.rpc("opd_cor_seen_mark"); seen = m.error ? null : m.data; }
+          if (seen) { leaves.forEach((x) => (x.fresh = x.row > seen.row)); sched.forEach((r) => (r.fresh = !r.auto_of && r.id > seen.sc)); }
+          $("reload").disabled = false; draw();
+        }
+        ["q", "fType", "fSpec", "fStatus", "fPeriod"].forEach((id) => $(id).addEventListener(id === "q" ? "input" : "change", () => { shown = PAGE; draw(); }));
+        $("reload").onclick = () => { msg(""); load(true); };
+        const table = () => [{ title: "طلبات تشغيل العيادات", headers: ["رقم الطلب", "النوع", "الطبيب", "الرقم الوظيفي", "التخصص", "الحالة", "من", "إلى", "التفاصيل", "تاريخ التقديم", "ملاحظة"],
+          rows: rows(all()).map((x) => [x.ref || "", TYPES[x.t], x.name || "", x.emp || "", x.spec, x.status, fmtDate(x.from), fmtDate(x.to), x.detail, fmtDate(x.sub), x.note]) }];
+        const period = () => (quick ? SUM.find((x) => x[0] === quick)[1] : $("fPeriod").value === "current" ? "الحالية والقادمة" : "كل الطلبات") + " · حتى " + fmtDate(today());
+        $("xls").onclick = () => { try { window.OPDExport.downloadExcel("طلبات تشغيل العيادات", table(), period()); } catch (e) { msg(e.message); } };
+        $("pdf").onclick = async () => {
+          $("pdf").disabled = true;
+          try { const A = all(); await window.OPDExport.downloadPDF("طلبات تشغيل العيادات", table(), period(), { kpis: SUM.map(([k, t]) => ({ label: t, value: A.filter((x) => x.group === k).length })) }); } catch (e) { msg(e.message); }
+          $("pdf").disabled = false;
+        };
+        pick("fType", "كل الأنواع", Object.entries(TYPES)); pick("fSpec", "كل التخصصات", []); pick("fStatus", "كل الحالات", []);
+        window.OPDKit.start({ perm: "cor_view", onReady: () => { $("list").replaceChildren(node("div", "جاري تحميل الطلبات...", "card")); return load(false); } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
