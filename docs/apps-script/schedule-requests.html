@@ -20,6 +20,15 @@
 .kind b{display:block;font-size:16px;color:var(--blue)} .kind.k-sch b{color:var(--okT)}
 .kind span{font-size:13px;color:var(--muted);line-height:1.6;display:block}
 .kind:hover,.kind:focus-visible{border-color:var(--accent);outline:none;box-shadow:0 0 0 2px var(--infoL)}
+#vacSel{margin-top:8px}
+.vac{border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;margin-top:10px}
+.vac .vt{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px} .vac .vt button{flex:1 1 130px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.vac .vt button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.vr{border-top:1px solid var(--line);padding:10px 0} .vr b{font-size:15.5px} .vr .meta{overflow-wrap:anywhere}
+.vc{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px} .vc button{min-height:44px;padding:6px 12px;border:1px solid var(--okL);border-radius:10px;background:var(--ok);color:var(--okT);font:inherit;font-size:14.5px;cursor:pointer;text-align:start}
+.vc button.tmp{border-color:var(--warnL);background:var(--warn);color:#7a5100;flex:1 1 100%} .vc button:disabled{background:var(--gray);border-color:var(--line);color:var(--muted);cursor:not-allowed}
+.vc button:focus-visible,.vac .vt button:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.vac h4{margin:12px 0 2px;font-size:14.5px;color:var(--blue)} .vac details summary{min-height:44px;display:flex;align-items:center;cursor:pointer;color:var(--blue);font-weight:600}
 @media (max-width:420px){.kinds{grid-template-columns:1fr}.kind{min-height:0}}
 </style>
 <div id="scHost">
@@ -33,7 +42,9 @@
       <h3 data-t="scNow"></h3>
       <div id="scList"></div>
       <div class="btns" id="scAddRow"><button class="btn sec" onclick="scAdd()" data-t="scAddB"></button></div>
+      <div id="scTypeW"><label for="scTypeI"><span data-t="scType"></span> <span class="req">*</span></label><select id="scTypeI" onchange="scType()"><option value=""></option><option value="permanent" data-t="scPerm"></option><option value="temporary" data-t="scTemp"></option></select></div>
       <label><span data-t="scStart"></span> <span class="req">*</span></label><input id="scStartI" type="date">
+      <div id="scEndW" class="hidden"><label for="scEndI"><span data-t="scEnd"></span> <span class="req">*</span></label><input id="scEndI" type="date"><div class="hint" data-t="scEndHint"></div></div>
       <div class="hint" data-t="scStartHint"></div>
       <label><span data-t="scReason"></span> <span class="req">*</span></label><textarea id="scReasonI" maxlength="500"></textarea>
       <div class="btns"><button class="btn" id="bScNext" onclick="scCheck()" data-t="next"></button></div>
@@ -60,26 +71,28 @@ var X={ar:{title:'طلبات تشغيل العيادات',subtitle:'الإجاز
  kPick:'اختر نوع الطلب',kL:'الإجازات',kS:'جدول العيادة',k1:'إغلاق عيادة',k1d:'إجازة جديدة تُقفل فيها العيادة',k2:'تعديل إجازة',k2d:'تغيير تواريخ إجازة مقفلة أو إلغاؤها',k3:'فتح جدول جديد',k3d:'طبيب بدون جدول، أو فترة عيادة إضافية',k4:'تعديل جدول قائم',k4d:'نقل فترة لوقت ثاني أو إلغاؤها',
  kNoLeave:'ما فيه إجازة مقفلة قادمة لتعديلها. لإجازة جديدة اختر «إغلاق عيادة».',kNoWeek:'ما فيه جدول قائم لهذا الطبيب، فحوّلناك إلى «فتح جدول جديد».',
  scH:'تعديل جدول قائم',scHNew:'فتح جدول جديد',scHow:'انقل الفترة أو ألغها، ثم أرسل الطلب. ما يتغيّر شيء إلا بعد اعتماد مدير العيادات الخارجية.',scHowNew:'أضف فترات العيادة المطلوبة، ثم أرسل الطلب. الفترات الحالية تبقى مثل ما هي، وما يُفتح شيء إلا بعد اعتماد مدير العيادات الخارجية.',scWant:'الفترات المطلوبة',
- scNow:'الجدول الحالي',scAddB:'إضافة فترة',scStart:'تاريخ البداية',scStartHint:'كل ما كان التاريخ أبعد، قلّ احتمال وجود مواعيد للمرضى على الفترة القديمة.',scReason:'سبب الطلب',
+ scNow:'الجدول الحالي',scType:'نوع العيادة',scPerm:'عيادة دائمة',scTemp:'عيادة مؤقتة',scEnd:'تاريخ نهاية العيادة المؤقتة',scEndHint:'بعد هذا التاريخ تُلغى فترات العيادة المؤقتة تلقائياً.',scKind:'نوع الفترة',kSpec:'تخصصية',kInt:'فرز داخلي',kExt:'فرز خارجي',scUntil:'حتى',scAddB:'إضافة فترة',scStart:'تاريخ البداية',scStartHint:'كل ما كان التاريخ أبعد، قلّ احتمال وجود مواعيد للمرضى على الفترة القديمة.',scReason:'سبب الطلب',
+ vB:'اختر من الغرف الشاغرة',vHide:'إخفاء الغرف الشاغرة',vE:'فترة فاضية',vL:'طبيب في إجازة',vAllD:'كل الأيام',vAllP:'كل الفترات',vMine:'غرف قسمك',vOth:'غرف بقية العيادات',vRoom:'غرفة',vEye:'مركز العيون',vHeld:'محجوزة مبدئياً',vNone:'ما فيه شاغر بهذا الاختيار.',vSel:'الغرفة المختارة',vDel:'إزالة الغرفة',vLoad:'جاري تحميل الغرف...',vFail:'تعذر تحميل الغرف. تقدر تكمل بدون اختيار غرفة.',vOld:'إجازات الأطباء ما تحدثت، فتظهر الفترات الفاضية فقط.',vHint:'اختيار الغرفة طلب، وما تُحجز إلا بعد اعتماد مدير العيادات الخارجية.',vTmpN:'هذا الشاغر بسبب إجازة، فالعيادة مؤقتة وتواريخها داخل مدة الإجازة.',
  scMove:'نقل أو تغيير',scRem:'إلغاء الفترة',scUndo:'تراجع',scDay:'اليوم',scPer:'الفترة',scCl:'العيادة',scSave:'حفظ',scNone:'ما فيه فترات مسجلة بالجدول لهذا الطبيب. أضف الفترات المطلوبة.',
  scSent:'وصل الطلب لمدير العيادات الخارجية. تتابع حالته من نفس هذي الصفحة.',scMine:'طلباتي على الجدول',scPastH:'الطلبات السابقة',scWarnH:'ملاحظات يراجعها مدير العيادات',scStartL:'يبدأ من',scOpenMsg:'عندك طلب لم ينتهِ بعد. تقدر تقدّم طلب جديد بعد انتهائه، أو اسحبه إذا لم يُعتمد.',
  mv:function(a,b){return 'نقل من '+a+' إلى '+b;},ch:function(a,b){return 'تغيير العيادة: '+a+' ← '+b;},rm:'إلغاء',ad:'إضافة',
  scTmpH:'عيادات مؤقتة سارية',scTmpB:'مؤقتة حتى',scTmpTo:function(a,b){return 'من '+a+' إلى '+b;},scPastQ:'بحث في الطلبات السابقة بالتاريخ أو العيادة',
  scSt:{new:'ينتظر الاعتماد',approved:'معتمد، قيد التنفيذ',failed:'قيد المراجعة',done:'تم',rejected:'مرفوض',returned:'أُعيد للتعديل',withdrawn:'مسحوب'},
  e:{SC_CODE:'الكود ما يطابق طلبات القسم السابقة. استخدم كود رئيس القسم المعتاد أو تواصل مع العيادات الخارجية.',SESSION:'انتهت الجلسة، ارجع وافتح الصفحة من جديد.',START:'اختر تاريخ البداية.',START_PAST:'البداية لازم تكون بعد اليوم.',START_FAR:'تاريخ البداية بعيد جداً.',REASON:'اكتب سبب الطلب.',ITEMS:'ما فيه أي تعديل على الجدول.',
-  GONE:'الجدول تغيّر، افتح الصفحة من جديد.',CLINIC:'اختر العيادة.',SAME:'ما فيه تغيير على هذي الفترة.',CLASH:'للطبيب عيادة ثانية في نفس اليوم والفترة.',OPEN:'عندك طلب لم ينتهِ بعد.',RATE:'وصلت للحد اليومي من الطلبات.',NOT_PENDING:'الطلب عولج أو تغيّر، حدّث الصفحة.'}},
+  GONE:'الجدول تغيّر، افتح الصفحة من جديد.',ROOM_TAKEN:'الغرفة ما عادت شاغرة، اختر غيرها.',ROOM_HELD:'عليها طلب ثاني ينتظر الاعتماد، اختر غيرها.',ROOM_DATES:'الغرفة شاغرة خلال الإجازة فقط. اختر عيادة مؤقتة وتواريخ داخل مدتها.',ROOM_EYE:'غرف مركز العيون للعيون والبصريات فقط.',CLINIC:'اختر العيادة.',KIND:'اختر نوع الفترة: تخصصية أو فرز داخلي أو فرز خارجي.',CTYPE:'اختر نوع العيادة: دائمة أو مؤقتة.',END:'اكتب تاريخ نهاية العيادة المؤقتة، من تاريخ البداية وخلال سنة.',SAME:'ما فيه تغيير على هذي الفترة.',CLASH:'للطبيب عيادة ثانية في نفس اليوم والفترة.',OPEN:'عندك طلب لم ينتهِ بعد.',RATE:'وصلت للحد اليومي من الطلبات.',NOT_PENDING:'الطلب عولج أو تغيّر، حدّث الصفحة.'}},
  en:{title:'Clinic Operations Requests',subtitle:'Leaves and clinic schedules · Outpatient Clinics',loginN2:'After signing in, choose the request type: close a clinic for leave, change a leave, open a new schedule, or change an existing schedule.',
  kPick:'Choose the request type',kL:'Leaves',kS:'Clinic schedule',k1:'Close a clinic',k1d:'New leave that closes the clinic',k2:'Change a leave',k2d:'Change the dates of a closed leave, or cancel it',k3:'Open a new schedule',k3d:'A doctor without a schedule, or an extra session',k4:'Change an existing schedule',k4d:'Move a session to another time, or cancel it',
  kNoLeave:'There is no upcoming closed leave to change. For a new leave choose “Close a clinic”.',kNoWeek:'This doctor has no current schedule, so we opened “Open a new schedule”.',
  scH:'Change an existing schedule',scHNew:'Open a new schedule',scHow:'Move or cancel a session, then send the request. Nothing changes until the Director of Outpatient Clinics approves it.',scHowNew:'Add the sessions needed, then send the request. Current sessions stay as they are, and nothing opens until the Director of Outpatient Clinics approves it.',scWant:'Sessions requested',
- scNow:'Current schedule',scAddB:'Add session',scStart:'Start date',scStartHint:'The later the date, the less likely patients are already booked on the old session.',scReason:'Reason for the request',
+ scNow:'Current schedule',scType:'Clinic type',scPerm:'Permanent clinic',scTemp:'Temporary clinic',scEnd:'Temporary clinic end date',scEndHint:'After this date the temporary sessions are cancelled automatically.',scKind:'Session type',kSpec:'Specialty',kInt:'Internal triage',kExt:'External triage',scUntil:'until',scAddB:'Add session',scStart:'Start date',scStartHint:'The later the date, the less likely patients are already booked on the old session.',scReason:'Reason for the request',
+ vB:'Choose from vacant rooms',vHide:'Hide vacant rooms',vE:'Empty session',vL:'Doctor on leave',vAllD:'All days',vAllP:'All periods',vMine:'Your department’s rooms',vOth:'Other clinics’ rooms',vRoom:'Room',vEye:'Eye center',vHeld:'On hold',vNone:'No vacancy matches.',vSel:'Selected room',vDel:'Remove room',vLoad:'Loading rooms...',vFail:'Rooms could not be loaded. You can continue without choosing one.',vOld:'Doctors’ leaves are not up to date, so only empty sessions are shown.',vHint:'Choosing a room is a request. It is reserved only after the Director of Outpatient Clinics approves it.',vTmpN:'This vacancy is due to a leave, so the clinic is temporary and its dates stay within the leave.',
  scMove:'Move or change',scRem:'Cancel session',scUndo:'Undo',scDay:'Day',scPer:'Period',scCl:'Clinic',scSave:'Save',scNone:'No sessions are recorded for this doctor. Add the sessions needed.',
  scSent:'The request reached the Director of Outpatient Clinics. Follow its status on this page.',scMine:'My schedule requests',scPastH:'Previous requests',scWarnH:'Notes for the director to review',scStartL:'Starts',scOpenMsg:'You have a request in progress. You can send a new one when it is finished, or withdraw it if not yet approved.',
  mv:function(a,b){return 'Move from '+a+' to '+b;},ch:function(a,b){return 'Change clinic: '+a+' → '+b;},rm:'Cancel',ad:'Add',
  scTmpH:'Active temporary clinics',scTmpB:'Temporary until',scTmpTo:function(a,b){return 'From '+a+' to '+b;},scPastQ:'Search previous requests by date or clinic',
  scSt:{new:'Awaiting approval',approved:'Approved, in progress',failed:'Under review',done:'Done',rejected:'Rejected',returned:'Returned for changes',withdrawn:'Withdrawn'},
  e:{SC_CODE:'The code doesn’t match the department’s previous requests. Use the usual head of department code or contact the Outpatient Clinics.',SESSION:'The session expired; go back and open the page again.',START:'Choose the start date.',START_PAST:'Start must be after today.',START_FAR:'The start date is too far ahead.',REASON:'Enter the reason.',ITEMS:'There is no change to the schedule.',
-  GONE:'The schedule changed; open the page again.',CLINIC:'Choose the clinic.',SAME:'No change to this session.',CLASH:'The doctor already has a clinic on the same day and period.',OPEN:'You have a request in progress.',RATE:'Daily request limit reached.',NOT_PENDING:'The request was processed or changed; refresh.'}}};
+  GONE:'The schedule changed; open the page again.',ROOM_TAKEN:'The room is no longer vacant; choose another.',ROOM_HELD:'Another request on this room awaits approval; choose another.',ROOM_DATES:'The room is vacant only during the leave. Choose a temporary clinic with dates inside it.',ROOM_EYE:'Eye center rooms are for ophthalmology and optometry only.',CLINIC:'Choose the clinic.',KIND:'Choose the session type: specialty, internal triage or external triage.',CTYPE:'Choose the clinic type: permanent or temporary.',END:'Enter the temporary clinic end date, on or after the start and within a year.',SAME:'No change to this session.',CLASH:'The doctor already has a clinic on the same day and period.',OPEN:'You have a request in progress.',RATE:'Daily request limit reached.',NOT_PENDING:'The request was processed or changed; refresh.'}}};
 ['ar','en'].forEach(function(l){ for(var k in X[l]) if(k!=='e') T[l][k]=X[l][k]; for(var m in X[l].e) T[l].err[m]=T[l].err[m]&&m!=='SC_CODE'&&m!=='GONE'?T[l].err[m]:X[l].e[m]; });
 T.ar.err.SAME_S=X.ar.e.SAME; T.en.err.SAME_S=X.en.e.SAME;
 var G={mode:'edit',tok:'',week:[],clinics:[],reqs:[],items:[],edit:-1,doc:''}, LASTREQ=null;
@@ -105,16 +118,18 @@ function rpc(fn,body,ok,btn){
   busy(btn,true);
   fetch(URL_+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})
    .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
-   .then(function(r){ busy(btn,false); if(!r.ok){ var m=(r.j&&r.j.message)||''; toast(m==='SAME'?T[L].err.SAME_S:(T[L].err[m]||T[L].err.SERVER)); return; } ok(r.j); })
+   .then(function(r){ busy(btn,false); if(!r.ok){ var m=(r.j&&r.j.message)||''; if(/^ROOM_/.test(m)) vacLoad(); toast(m==='SAME'?T[L].err.SAME_S:(T[L].err[m]||T[L].err.SERVER)); return; } ok(r.j); })
    .catch(function(){ busy(btn,false); toast(T[L].err.NET); });
 }
 function cl(c){ return L==='ar'?(AR[c]||c):c; }
 function sl(d,p){ return D[L][d]+' · '+P[L][p]; }
-function itemText(i){
+function rm2(i){ return i.room2?'، '+t('vRoom')+' '+i.room2+(i.eye2?' ('+t('vEye')+')':''):''; }
+function itemText(i){ return itemText0(i)+rm2(i); }
+function itemText0(i){
   if(i.op==='remove') return t('rm')+': '+cl(i.clinic)+'، '+sl(i.d,i.p);
-  if(i.op==='add') return t('ad')+': '+cl(i.clinic2)+'، '+sl(i.d2,i.p2);
+  if(i.op==='add') return t('ad')+': '+cl(i.clinic2)+(i.kind?' ('+t(KN[i.kind])+')':'')+'، '+sl(i.d2,i.p2);
   var s=cl(i.clinic)+': '; if(i.d!==i.d2||i.p!==i.p2) s+=T[L].mv(sl(i.d,i.p),sl(i.d2,i.p2)); else s=sl(i.d,i.p)+': ';
-  if(i.clinic2&&i.clinic2!==i.clinic) s+=(i.d!==i.d2||i.p!==i.p2?'، ':'')+T[L].ch(cl(i.clinic),cl(i.clinic2)); return s;
+  if(i.clinic2&&i.clinic2!==i.clinic) s+=(i.d!==i.d2||i.p!==i.p2?'، ':'')+T[L].ch(cl(i.clinic),cl(i.clinic2)); if(i.kind) s+=' ('+t(KN[i.kind])+')'; return s;
 }
 window.openSched=function(mode){
   if(mode) G.mode=mode; var btn=el(G.mode==='new'?'bK3':'bK4');
@@ -124,17 +139,84 @@ window.openSched=function(mode){
       if(G.mode==='edit'&&!G.week.length&&!G.reqs.some(isOpen)){ G.mode='new'; toast(t('kNoWeek')); }
       if(G.mode==='new') G.edit='add';
       el('scName').value=S.name||''; el('scSpec').innerHTML=el('nSpec').innerHTML; el('scSpec').value=S.spec||''; el('scWho').classList.toggle('hidden',!!j.doctor);
-      var mn=iso(addD((CFG&&CFG.today)||new Date().toISOString().slice(0,10),1)); el('scStartI').min=mn; el('scStartI').value=''; el('scReasonI').value=''; draw(); show('vSched'); },btn);
+      var mn=iso(addD((CFG&&CFG.today)||new Date().toISOString().slice(0,10),1)); G.min=mn; G.pick=null; vacLoad(); el('scTypeI').value=''; el('scEndI').value=''; el('scStartI').value=''; el('scReasonI').value=''; draw(); show('vSched'); },btn);
   },btn);
 };
 function isOpen(r){ return ['new','approved','failed'].indexOf(r.state)>=0; }
 function same(i,s){ return i.op!=='add'&&i.d===s.d&&i.p===s.p&&i.clinic===s.clinic; }
-function form(d,p,c,save){
+var KN={spec:'kSpec',int:'kInt',ext:'kExt'};
+function needType(){ return G.mode==='new'||G.items.some(function(i){ return i.op!=='remove'; }); }
+window.scType=function(){ el('scEndW').classList.toggle('hidden',el('scTypeI').value!=='temporary'); };
+function form(d,p,c,save,k){
   var o=function(a,v){ return a.map(function(x,i){ return '<option value="'+i+'"'+(i===v?' selected':'')+'>'+esc(x)+'</option>'; }).join(''); };
+  if(c&&G.clinics.indexOf(c)<0) c=String(c).replace(/\s*Screening\s*$/i,'');
   var cs=G.clinics.slice().sort(function(a,b){ return cl(a).localeCompare(cl(b),L); });
-  return '<div class="sc-f"><div class="row2"><div><label for="sfD">'+esc(t('scDay'))+'</label><select id="sfD">'+o(D[L],d)+'</select></div><div><label for="sfP">'+esc(t('scPer'))+'</label><select id="sfP">'+o(P[L].map(function(x,i){return x+' ('+TM[i]+')';}),p)+'</select></div></div>'+
-   '<label for="sfC">'+esc(t('scCl'))+'</label><select id="sfC"><option value=""></option>'+cs.map(function(x){ return '<option value="'+esc(x)+'"'+(x===c?' selected':'')+'>'+esc(cl(x))+'</option>'; }).join('')+'</select>'+
+  return '<div class="sc-f"><div class="row2"><div><label for="sfD">'+esc(t('scDay'))+'</label><select id="sfD" onchange="vacChk()">'+o(D[L],d)+'</select></div><div><label for="sfP">'+esc(t('scPer'))+'</label><select id="sfP" onchange="vacChk()">'+o(P[L].map(function(x,i){return x+' ('+TM[i]+')';}),p)+'</select></div></div>'+
+   '<label for="sfC">'+esc(t('scCl'))+'</label><select id="sfC" onchange="vacChk()"><option value=""></option>'+cs.map(function(x){ return '<option value="'+esc(x)+'"'+(x===c?' selected':'')+'>'+esc(cl(x))+'</option>'; }).join('')+'</select>'+
+   '<label for="sfK">'+esc(t('scKind'))+'</label><select id="sfK"><option value=""></option>'+['spec','int','ext'].map(function(x){ return '<option value="'+x+'"'+(x===k?' selected':'')+'>'+esc(t(KN[x]))+'</option>'; }).join('')+'</select>'+
+   '<div id="vacSel"></div><div class="btns"><button type="button" class="btn small sec" id="vacBtn" aria-expanded="false" onclick="vacTog()">'+esc(t('vB'))+'</button></div><div id="vacBox" class="vac hidden"></div>'+
    '<div class="btns"><button class="btn small" onclick="'+save+'">'+esc(t('scSave'))+'</button><button class="btn small sec" onclick="scClose()">'+esc(t('back'))+'</button></div></div>';
+}
+/* الغرف الشاغرة */
+var V={src:'empty',d:'',p:''}, EYE=/Optom|Ophthal/;
+var SPEC=[['Pediatric Surgery','Pediatric Surgery'],['Plastic','Plastic Surgery'],['Neurosurgery','Neurosurgery'],['Neurology','Neurology'],['Chest','Chest'],['Rheuma','Rheumatology'],['PSYCHOLOGY','Psychotherapy'],['PSYCHIATRY','Psychiatric'],['Cardio','Cardiology'],['PEDIA','Pediatric'],['MEDICAL','Medical'],['OB-GYN','OB/Gyn'],['NEPHRO','Nephrology'],['GASTRO','Gastroenterology'],['DERMA','Dermatology'],['SURGERY','Surgery'],['UROLOGY','Urology'],['ORTHO','Orthopedic'],['ENT','ENT'],['AUDIO','Audiology'],['OPTHA','Ophthalmology'],['OPTIC','Optometry'],['Hematology','Hematology']];
+function vacLoad(){
+  G.vac=null; G.vacErr=false;
+  fetch(URL_.replace('/rest/v1/rpc/','/functions/v1/')+'scvacant',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({p_tok:G.tok})})
+   .then(function(r){ return r.json().then(function(j){ if(!r.ok||!j.slots) throw 0; G.vac=j; }); }).catch(function(){ G.vacErr=true; }).then(vacDraw);
+}
+function base(c){ return String(c||'').replace(/\s*Screening\s*$/i,''); }
+function myClinics(){
+  var a=G.week.map(function(s){ return base(s.clinic); }), c=el('sfC')&&el('sfC').value; if(c) a.push(base(c));
+  if(!G.week.length){ var sp=(el('scSpec')&&el('scSpec').value)||S.spec||''; for(var i=0;i<SPEC.length;i++) if(new RegExp('- ?'+SPEC[i][0],'i').test(sp)){ a.push(SPEC[i][1]); break; } }
+  return a;
+}
+window.vacTog=function(){ var b=el('vacBox'),o=b.classList.toggle('hidden'); el('vacBtn').textContent=t(o?'vB':'vHide'); el('vacBtn').setAttribute('aria-expanded',String(!o)); if(!o){ if(G.vacErr) vacLoad(); vacDraw(); } };
+window.vacSet=function(k,v){ V[k]=v; vacDraw(); };
+function curSkip(){ return typeof G.edit==='number'&&G.edit>=0?G.week[G.edit]:null; }
+function vacDraw(){
+  var b=el('vacBox'); if(!b||b.classList.contains('hidden')) return;
+  if(!G.vac){ b.innerHTML='<div class="empty">'+esc(t(G.vacErr?'vFail':'vLoad'))+'</div>'; return; }
+  var mine=myClinics(), c=el('sfC').value||mine[0]||'', eye=c?EYE.test(c):null;
+  var ok=G.vac.slots.map(function(s,n){ s.n=n; return s; }).filter(function(s){ return (eye===null||s.eye===eye)&&!taken(s.d,s.p,curSkip()); });
+  var cnt=function(k){ return ok.filter(function(s){ return s.src===k; }).length; };
+  var op=function(a,v,all){ return '<option value="">'+esc(all)+'</option>'+a.map(function(x,i){ return '<option value="'+i+'"'+(String(i)===v?' selected':'')+'>'+esc(x)+'</option>'; }).join(''); };
+  var tb=function(k,l){ return '<button type="button" aria-pressed="'+(V.src===k)+'" onclick="vacSet(\'src\',\''+k+'\')">'+esc(t(l))+' ('+cnt(k)+')</button>'; };
+  var list=ok.filter(function(s){ return s.src===V.src&&(V.d===''||s.d===+V.d)&&(V.p===''||s.p===+V.p); });
+  var card=function(r){
+    var ss=list.filter(function(s){ return s.room===r.room&&s.eye===r.eye; }); if(!ss.length) return '';
+    return '<div class="vr"><b>'+esc(t('vRoom'))+' '+esc(r.room)+(r.eye?' · '+esc(t('vEye')):'')+'</b><div class="meta">'+esc(r.clinics.map(cl).join('، '))+'</div><div class="vc">'+ss.map(function(s){
+      return '<button type="button"'+(s.src==='leave'?' class="tmp"':'')+(s.held?' disabled':'')+' onclick="vacPick('+s.n+')">'+esc(sl(s.d,s.p))+(s.src==='leave'?'<br>'+T[L].scTmpTo(bd(slash(s.from)),bd(slash(s.to))):'')+(s.held?' · '+esc(t('vHeld')):'')+'</button>'; }).join('')+'</div></div>';
+  };
+  var isMine=function(r){ return r.clinics.some(function(x){ return mine.indexOf(x)>=0; }); };
+  var a=G.vac.rooms.filter(isMine).map(card).join(''), o=G.vac.rooms.filter(function(r){ return !isMine(r); }).map(card).filter(Boolean);
+  b.innerHTML='<div class="vt">'+tb('empty','vE')+tb('leave','vL')+'</div>'+
+   '<div class="row2"><div><label for="vD">'+esc(t('scDay'))+'</label><select id="vD" onchange="vacSet(\'d\',this.value)">'+op(D[L],V.d,t('vAllD'))+'</select></div><div><label for="vP">'+esc(t('scPer'))+'</label><select id="vP" onchange="vacSet(\'p\',this.value)">'+op(P[L].map(function(x,i){return x+' ('+TM[i]+')';}),V.p,t('vAllP'))+'</select></div></div>'+
+   (V.src==='leave'?'<div class="note info">'+esc(t('vTmpN'))+'</div>':'')+(G.vac.leaves_ok?'':'<div class="note warn">'+esc(t('vOld'))+'</div>')+
+   (a?'<h4>'+esc(t('vMine'))+'</h4>'+a:'')+(o.length?'<details'+(a?'':' open')+'><summary>'+esc(t('vOth'))+' ('+o.length+')</summary>'+o.join('')+'</details>':'')+(a||o.length?'':'<div class="empty">'+esc(t('vNone'))+'</div>');
+}
+window.vacPick=function(n){
+  var s=G.vac.slots[n]; el('sfD').value=s.d; el('sfP').value=s.p; G.pick=s; vacSel(); vacTog(); el('vacSel').scrollIntoView({block:'center'});
+};
+function vacSel(){
+  var s=G.pick, b=el('vacSel'); if(!b) return;
+  b.innerHTML=s?'<div class="note info"><b>'+esc(t('vSel'))+': '+esc(s.room)+(s.eye?' · '+esc(t('vEye')):'')+'</b><br>'+esc(sl(s.d,s.p))+(s.src==='leave'?'<br>'+T[L].scTmpTo(bd(slash(s.from)),bd(slash(s.to))):'')+'<br>'+esc(t('vHint'))+'<div class="acts"><button type="button" class="btn small sec" onclick="vacDel()">'+esc(t('vDel'))+'</button></div></div>':'';
+}
+window.vacDel=function(){ G.pick=null; vacSel(); };
+window.vacChk=function(){ var s=G.pick,c=el('sfC').value; if(s&&(+el('sfD').value!==s.d||+el('sfP').value!==s.p||(c&&EYE.test(c)!==s.eye))) vacDel(); vacDraw(); };
+function rangeOf(items){ // تقاطع مدد الإجازات للغرف المختارة
+  var r=null; items.forEach(function(i){ if(i.src==='leave'){ r=r||{from:i.from,to:i.to}; if(i.from>r.from) r.from=i.from; if(i.to<r.to) r.to=i.to; } }); return r;
+}
+function put(i){ // يضيف البند ومعه الغرفة
+  var s=G.pick; if(s){ i.room2=s.room; if(s.eye) i.eye2=true; i.src=s.src; if(s.src==='leave'){ i.from=s.from; i.to=s.to; } }
+  var r=rangeOf(G.items.concat(i)); if(r&&r.from>r.to){ toast(T[L].err.ROOM_DATES); return false; }
+  G.items.push(i); G.pick=null; G.edit=-1; draw();
+  if(r){ el('scTypeI').value='temporary'; scType(); var a=el('scStartI'),b=el('scEndI'); if(!a.value||a.value<r.from||a.value>r.to) a.value=r.from; if(!b.value||b.value>r.to||b.value<a.value) b.value=r.to; }
+  return true;
+}
+function limits(){
+  var r=rangeOf(G.items), a=el('scStartI'), b=el('scEndI'); el('scTypeI').options[1].disabled=!!r;
+  a.min=r?r.from:G.min||''; a.max=r?r.to:''; b.min=r?r.from:G.min||''; b.max=r?r.to:'';
 }
 function draw(){
   var nw=G.mode==='new'; el('scTitle').textContent=t(nw?'scHNew':'scH'); el('scHowB').textContent=t(nw?'scHowNew':'scHow');
@@ -160,10 +242,11 @@ function draw(){
   if(nw) h+='<h3 style="margin-top:16px">'+esc(t('scWant'))+'</h3>';
   h+=G.items.map(function(i,n){ return i.op!=='add'?'':'<div class="sc-s add"><div class="to">'+esc(itemText(i))+'</div><div class="acts"><button class="btn small sec" onclick="scUndo('+n+')">'+esc(t('scUndo'))+'</button></div></div>'; }).join('');
   if(G.edit==='add') h+='<div class="sc-s add"><b>'+esc(t('scAddB'))+'</b>'+form(0,0,(G.week[0]||{}).clinic||'','scAddSave()')+'</div>';
-  el('scList').innerHTML=h; el('scAddRow').classList.toggle('hidden',!nw||G.edit==='add');
+  el('scTypeW').classList.toggle('hidden',!needType()); if(!needType()) el('scEndW').classList.add('hidden'); else scType();
+  el('scList').innerHTML=h; el('scAddRow').classList.toggle('hidden',!nw||G.edit==='add'); limits(); vacSel();
 }
 function reqCard(r){
-  return '<div class="leave"><div class="top"><div><div class="meta">'+esc(t(r.items.every(function(i){return i.op==='add';})?'scHNew':'scH'))+'</div><b>'+esc(t('scStartL'))+' '+bd(slash(r.start_on))+'</b><div class="meta">'+esc(t('submitted'))+' '+bd(slash(r.at))+' · <bdi class="ltr">SC-'+r.id+'</bdi></div></div><span class="chip st-'+r.state+'">'+esc(T[L].scSt[r.state])+'</span>'+(r.ctype==='temporary'&&r.end_on?'<span class="chip">'+esc(t('scTmpB'))+' '+bd(slash(r.end_on))+'</span>':'')+'</div>'+
+  return '<div class="leave"><div class="top"><div><div class="meta">'+esc(t(r.items.every(function(i){return i.op==='add';})?'scHNew':'scH'))+'</div><b>'+esc(t('scStartL'))+' '+bd(slash(r.start_on))+'</b>'+(r.ctype?'<div class="meta">'+esc(t(r.ctype==='temporary'?'scTemp':'scPerm'))+(r.end_on?' · '+esc(t('scUntil'))+' '+bd(slash(r.end_on)):'')+'</div>':'')+'<div class="meta">'+esc(t('submitted'))+' '+bd(slash(r.at))+' · <bdi class="ltr">SC-'+r.id+'</bdi></div></div><span class="chip st-'+r.state+'">'+esc(T[L].scSt[r.state])+'</span>'+(r.ctype==='temporary'&&r.end_on?'<span class="chip">'+esc(t('scTmpB'))+' '+bd(slash(r.end_on))+'</span>':'')+'</div>'+
    r.items.map(function(i){ return '<div class="nline">'+esc(itemText(i))+'</div>'; }).join('')+(r.note?'<div class="nline"><b>'+esc(t('noteL'))+':</b> '+esc(r.note)+'</div>':'')+
    (r.state==='new'?'<div class="acts"><button class="btn small danger" onclick="scWithdraw('+r.id+')">'+esc(t('withdraw'))+'</button></div>':'')+'</div>';
 }
@@ -176,9 +259,9 @@ function drawPast(){
   b.innerHTML=L2.length?L2.map(reqCard).join(''):'<div class="empty">—</div>';
 }
 window.scPastFind=function(v){ G.q=v; drawPast(); };
-window.scEd=function(n){ G.edit=n; draw(); };
-window.scClose=function(){ G.edit=-1; draw(); };
-window.scAdd=function(){ G.edit='add'; draw(); var f=el('sfD'); if(f) f.focus(); };
+window.scEd=function(n){ G.pick=null; G.edit=n; draw(); };
+window.scClose=function(){ G.pick=null; G.edit=-1; draw(); };
+window.scAdd=function(){ G.pick=null; G.edit='add'; draw(); var f=el('sfD'); if(f) f.focus(); };
 window.scUndo=function(n){ G.items.splice(n,1); draw(); };
 window.scRemove=function(n){ var s=G.week[n]; G.items.push({op:'remove',d:s.d,p:s.p,clinic:s.clinic}); G.edit=-1; draw(); };
 function taken(d,p,skip){ // فترة مشغولة بعد التعديلات الحالية
@@ -186,15 +269,17 @@ function taken(d,p,skip){ // فترة مشغولة بعد التعديلات ا�
 }
 window.scMove=function(n){ var s=G.week[n],d=+el('sfD').value,p=+el('sfP').value,c=el('sfC').value;
   if(!c) return toast(T[L].err.CLINIC); if(d===s.d&&p===s.p&&c===s.clinic) return toast(T[L].err.SAME_S); if(taken(d,p,s)) return toast(T[L].err.CLASH);
-  G.items.push({op:'move',d:s.d,p:s.p,clinic:s.clinic,d2:d,p2:p,clinic2:c}); G.edit=-1; draw(); };
+  var k=el('sfK').value; if(!k) return toast(T[L].err.KIND);
+  put({op:'move',d:s.d,p:s.p,clinic:s.clinic,d2:d,p2:p,clinic2:c,kind:k}); };
 window.scAddSave=function(){ var d=+el('sfD').value,p=+el('sfP').value,c=el('sfC').value;
-  if(!c) return toast(T[L].err.CLINIC); if(taken(d,p)) return toast(T[L].err.CLASH); G.items.push({op:'add',d2:d,p2:p,clinic2:c}); G.edit=-1; draw(); };
+  if(!c) return toast(T[L].err.CLINIC); if(taken(d,p)) return toast(T[L].err.CLASH); var k=el('sfK').value; if(!k) return toast(T[L].err.KIND); put({op:'add',d2:d,p2:p,clinic2:c,kind:k}); };
 window.scCheck=function(){
   if(!el('scWho').classList.contains('hidden')){ if(el('scName').value.trim().length<3) return toast(T[L].err.NAME); if(!el('scSpec').value) return toast(T[L].err.SPEC); S.name=el('scName').value.trim(); S.spec=el('scSpec').value; G.doc=S.name; }
   if(!G.items.length) return toast(T[L].err.ITEMS); if(!el('scStartI').value) return toast(T[L].err.START); if(el('scReasonI').value.trim().length<3) return toast(T[L].err.REASON);
-  LASTREQ={start_on:el('scStartI').value,reason:el('scReasonI').value.trim(),items:G.items,name:S.name||'',spec:S.spec||''};
+  var ct=needType()?el('scTypeI').value:''; if(needType()&&!ct) return toast(T[L].err.CTYPE); if(ct==='temporary'&&(!el('scEndI').value||el('scEndI').value<el('scStartI').value)) return toast(T[L].err.END);
+  LASTREQ={start_on:el('scStartI').value,reason:el('scReasonI').value.trim(),items:G.items,name:S.name||'',spec:S.spec||'',ctype:ct||null,end_on:ct==='temporary'?el('scEndI').value:null};
   rpc('opd_sc_check',{p_tok:G.tok,p:LASTREQ},function(j){
-    el('scRev').innerHTML='<dl class="sum">'+sumRows([[t('name'),esc(G.doc||S.emp)],[t('scStart'),bd(slash(LASTREQ.start_on))],[t('scReason'),esc(LASTREQ.reason)]])+'</dl>'+j.items.map(function(i){ return '<div class="nline">'+esc(itemText(i))+'</div>'; }).join('')+
+    el('scRev').innerHTML='<dl class="sum">'+sumRows([[t('name'),esc(G.doc||S.emp)],[t('scStart'),bd(slash(LASTREQ.start_on))]].concat(LASTREQ.ctype?[[t('scType'),esc(t(LASTREQ.ctype==='temporary'?'scTemp':'scPerm'))+(LASTREQ.end_on?' · '+esc(t('scUntil'))+' '+bd(slash(LASTREQ.end_on)):'')]]:[]).concat([[t('scReason'),esc(LASTREQ.reason)]]))+'</dl>'+j.items.map(function(i){ return '<div class="nline">'+esc(itemText(i))+'</div>'; }).join('')+
      (j.warns.length?'<div class="note warn"><b>'+esc(t('scWarnH'))+'</b><ul>'+j.warns.map(function(w){ return '<li>'+esc(w)+'</li>'; }).join('')+'</ul></div>':''); show('vSchedRev');
   },el('bScNext'));
 };

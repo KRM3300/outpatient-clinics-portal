@@ -1933,7 +1933,7 @@
             fuCheck();
             clearInterval(fuTimer);
             fuTimer = setInterval(() => { if (!document.hidden) fuCheck(); }, 120000);
-            if (s.admin) api.rpc("opd_sc_alerts").then(({ data: n }) => {
+            if (s.admin) api.functions.invoke("scvacant", { body: {} }).catch(() => {}).then(() => api.rpc("opd_sc_alerts")).then(({ data: n }) => {
               if (!n || box.querySelector('a.hh-stat[href="./schedule-requests/"]')) return;
               const a = document.createElement("a"), b = document.createElement("b"), sp = document.createElement("span");
               a.className = "hh-stat"; a.href = "./schedule-requests/"; b.textContent = String(n); sp.textContent = "طلبات جداول تنتظر قرارك"; a.append(b, sp); box.prepend(a);

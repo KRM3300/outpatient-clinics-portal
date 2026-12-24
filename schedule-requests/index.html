@@ -81,16 +81,17 @@
         const CLINIC_AR = {"Anesthesia": "التخدير", "Chest": "الصدرية", "Infectious disease": "الأمراض المعدية", "Hematology": "أمراض الدم", "Ophthalmology 1": "العيون 1", "Ophthalmology 2": "العيون 2", "Ophthalmology 3": "العيون 3", "Pediatric": "الأطفال", "Dev. & Beh. Disorder": "اضطرابات النمو والسلوك", "Newborn": "حديثو الولادة", "Physical Medicine & Rehabilitation": "الطب الطبيعي والتأهيل", "Neurosurgery": "جراحة المخ والأعصاب", "Psychiatric": "الطب النفسي", "Gastroenterology": "الجهاز الهضمي", "OB/Gyn": "النساء والولادة", "Medical": "الباطنية", "Cardiology": "القلب", "Minor Surgery": "الجراحة الصغرى", "Pediatric Surgery": "جراحة الأطفال", "Surgery": "الجراحة العامة", "Urology": "المسالك البولية", "Orthopedic 1": "العظام 1", "Orthopedic 2": "العظام 2", "ENT": "الأنف والأذن والحنجرة", "Dermatology": "الجلدية", "Nephrology": "الكلى", "Neurology": "الأعصاب", "Rheumatology": "الروماتيزم", "Plastic Surgery": "جراحة التجميل", "Optometry 1": "قياس النظر 1", "Optometry 2": "قياس النظر 2", "Optometry 3": "قياس النظر 3", "Audiology": "السمعيات", "Psychotherapy": "العلاج النفسي", "Quality of work life": "جودة الحياة الوظيفية", "Orthopedic": "العظام", "Orthopedic Screening": "فرز العظام", "Orthopedic Fracture": "كسور العظام", "DDH": "الخلوع الولادية", "Optometry": "بصريات", "Optometry Screening": "فرز البصريات", "Pediatric Optometry": "بصريات الأطفال", "Ophthalmology": "العيون", "Ophthalmology Screening": "فرز العيون", "Ophthalmology (Laser)": "ليزر العيون", "Phototherapy": "العلاج الضوئي"};
         const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"], PER = ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"], TIME = ["7:30 – 11:30", "11:30 – 3:30", "3:30 – 7:30"];
         const STATE = { new: ["ينتظر قرارك", "warn"], failed: ["تعذر في Vida، ينتظر قرارك", "danger"], approved: ["معتمد، قيد التنفيذ", "wait"], done: ["تم", ""], rejected: ["مرفوض", "danger"], returned: ["أُعيد لرئيس القسم", "wait"], withdrawn: ["مسحوب", "wait"] };
-        const TABS = { todo: ["تنتظر قرارك", (r) => r.state === "new" || r.state === "failed"], run: ["قيد التنفيذ", (r) => r.state === "approved"], end: ["المنتهية", (r) => ["done", "rejected", "returned", "withdrawn"].includes(r.state)] };
+        const TABS = { todo: ["تنتظر قرارك", (r) => r.state === "new" || r.state === "failed" || (["approved", "done"].includes(r.state) && r.lost && r.lost.length > 0)], run: ["قيد التنفيذ", (r) => r.state === "approved"], end: ["المنتهية", (r) => ["done", "rejected", "returned", "withdrawn"].includes(r.state)] };
         let D = null, tab = "todo", busy = false;
         const cl = (c) => CLINIC_AR[c] || c || "";
         const slot = (d, p) => DAY[d] + " " + PER[p];
         const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
         const KIND = { spec: "تخصصية", int: "فرز داخلي", ext: "فرز خارجي" };
         const kindOf = (i) => (i.kind && KIND[i.kind] ? " (" + KIND[i.kind] + ")" : "");
+        const roomOf = (i) => (i.room2 ? "، غرفة " + i.room2 + (i.eye2 ? " (مركز العيون)" : "") + (i.src === "leave" ? "، شاغرة بسبب إجازة" : "، فترة فاضية") : "");
         const changeText = (i) => (i.op === "remove" ? "إلغاء: " + cl(i.clinic) + "، " + slot(i.d, i.p)
           : i.op === "add" ? "إضافة: " + cl(i.clinic2) + "، " + slot(i.d2, i.p2)
-          : (i.d === i.d2 && i.p === i.p2 ? "تغيير العيادة " + slot(i.d, i.p) + ": من " + cl(i.clinic) + " إلى " + cl(i.clinic2) : "نقل " + cl(i.clinic) + ": من " + slot(i.d, i.p) + " إلى " + slot(i.d2, i.p2) + (i.clinic2 !== i.clinic ? "، وتصير " + cl(i.clinic2) : ""))) + kindOf(i);
+          : (i.d === i.d2 && i.p === i.p2 ? "تغيير العيادة " + slot(i.d, i.p) + ": من " + cl(i.clinic) + " إلى " + cl(i.clinic2) : "نقل " + cl(i.clinic) + ": من " + slot(i.d, i.p) + " إلى " + slot(i.d2, i.p2) + (i.clinic2 !== i.clinic ? "، وتصير " + cl(i.clinic2) : ""))) + kindOf(i) + roomOf(i);
 
         function week(r) {
           const t = node("table", null, "wk"), h = node("tr"), th = node("thead"), tb = node("tbody");
@@ -104,7 +105,7 @@
                 const gone = r.items.some((i) => i.op !== "add" && i.d === d && i.p === p && i.clinic === x.clinic);
                 box.append(node("div", (gone ? "قبل: " : "") + cl(x.clinic) + (x.triage ? " · فرز" : ""), "s" + (gone ? " old" : "")));
               });
-              r.items.filter((i) => i.op !== "remove" && i.d2 === d && i.p2 === p).forEach((i) => box.append(node("div", "بعد: " + cl(i.clinic2), "s new")));
+              r.items.filter((i) => i.op !== "remove" && i.d2 === d && i.p2 === p).forEach((i) => box.append(node("div", "بعد: " + cl(i.clinic2) + (i.room2 ? " · غرفة " + i.room2 : ""), "s new")));
               if (!box.childNodes.length) td.className = "none"; else any = true;
               td.append(box); tr.append(td);
             });
@@ -126,6 +127,7 @@
           a.append(top, node("h3", "د. " + r.doctor), node("div", (r.specialty ? r.specialty + " · " : "") + "الرقم الوظيفي " + r.emp, "muted"), node("div", "يبدأ التعديل " + fmtDate(r.start_on) + " · وصل الطلب " + fmt(r.created_at), "muted"));
           a.append(node("h4", "المطلوب"));
           const ul = node("ul", null, "chg"); r.items.forEach((i) => ul.append(node("li", changeText(i), i.op))); a.append(ul, node("div", "السبب: " + r.reason));
+          if (r.lost && r.lost.length) { a.append(node("h4", "الشاغر تغيّر")); const l = node("ul", null, "warns"); r.lost.forEach((x) => l.append(node("li", x))); a.append(l); }
           if (r.warns.length) { a.append(node("h4", "انتبه قبل الاعتماد")); const w = node("ul", null, "warns"); r.warns.forEach((x) => w.append(node("li", x))); a.append(w); }
           if (r.note) a.append(node("div", "الملاحظة: " + r.note, "warns"));
           if (r.current_week.length || r.items.length) { const d = node("details"); d.open = r.state === "new"; d.append(node("summary", "الجدول قبل وبعد"), week(r)); a.append(d); }
@@ -152,6 +154,7 @@
           D = data; draw();
         }
         $("reload").onclick = () => { msg(""); load(); };
+        api.functions.invoke("scvacant", { body: {} }).catch(() => {}).then(() => { if (D) load(); });
         window.OPDKit.start({ onReady: load });
       })();
     </script>
