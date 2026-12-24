@@ -25,8 +25,10 @@ function schedToken(emp, code) {
 /** الكود مقبول إذا كان من قائمة HEAD_CODES، أو مستخدماً في طلب سابق للطبيب، أو لطبيبين غيره في نفس التخصص.
  *  الطبيب الجديد (بدون أي طلب سابق): يكفي أن الكود مستخدم لطبيبين غيره */
 function schedCodeOk_(emp, code) {
-  if (PropertiesService.getScriptProperties().getProperty('HEAD_CODES')) return headCodeAllowed_(code);
+  const dept = DL.DEPT_CODES[code];
+  if (!dept && PropertiesService.getScriptProperties().getProperty('HEAD_CODES')) return headCodeAllowed_(code);
   const rows = readRows_(), own = rows.filter(r => r.emp === emp);
+  if (dept) return !own.length || own[own.length - 1].spec === dept; // كود قسم واحد (DL.DEPT_CODES)
   if (own.some(r => sameCode_(r.code, code))) return true;
   const spec = own.length ? own[own.length - 1].spec : '';
   const others = {};
