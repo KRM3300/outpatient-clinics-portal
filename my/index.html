@@ -60,8 +60,7 @@
         <section class="card">
           <h2>مناوباتي اليوم</h2>
           <div class="item"><div class="row-h"><strong>مناوب الهاتف</strong><span class="pill off">لم تُفعّل</span></div><div class="muted">الرد على هاتف العيادات في فترتك، ومتابعة الاتصالات اللي ما انرد عليها.</div></div>
-          <div class="item"><div class="row-h"><strong>مناوب الطلبات</strong><span class="pill off">لم تُفعّل</span></div><div class="muted">طلبات تجربة المريض والخدمات الإلكترونية اللي توصل في فترتك.</div></div>
-          <p class="muted" style="margin:6px 0 0">تتفعّل المناوبات بعد اعتماد التوزيع بالدور، وتطلع هنا باسم المناوب وفترته.</p>
+          <div id="dist"><div class="item"><div class="row-h"><strong>توزيع الطلبات</strong><span class="pill off">جاري التحميل</span></div></div></div>
         </section>
         <section class="card">
           <h2>مهامي</h2>
@@ -175,10 +174,12 @@
             tile(adm, "طلبات الاعتماد", approvals, "../#approvals", approvals ? "red" : "");
             tile(adm, "إجازات بانتظار الاعتماد", s.leaves_pending, "../staff/", s.leaves_pending ? "red" : "");
             tile(adm, "تقارير داخلية جديدة", s.perf_new || 0, "../performance/", s.perf_new ? "red" : "");
+            tile(adm, "طلبات ما لقى لها التوزيع صلاحية", s.dist_none || 0, "../shift-watch/", s.dist_none ? "red" : "");
             if (dc && dc.admin_expiring) tile(adm, "مستندات موظفين تنتهي خلال شهر", dc.admin_expiring, "../staff-docs/", "red");
             if (dc && dc.admin_old) tile(adm, "ملفات مستندات عمرها فوق سنة", dc.admin_old, "../staff-docs/", "red");
             notifyIfMore("admin", "بانتظار المدير", approvals + (s.leaves_pending || 0), approvals ? "../#approvals" : "../staff/");
             notifyIfMore("perf", "تقارير داخلية جديدة", s.perf_new || 0, "../performance/");
+            notifyIfMore("distnone", "طلب ما لقى له التوزيع أحد عنده صلاحية العيادة", s.dist_none || 0, "../shift-watch/");
           }
           const perms = new Set(s.perms || []);
           const svc = $("svc");
@@ -223,6 +224,30 @@
           ]);
           const nm = new Map((names || []).map((x) => [x.user_id, x.full_name]));
           const empty = (root, t) => root.append(node("p", t, "muted"));
+
+          /* [2026-12-25] مناوباتي: مجموعاتي اليوم من التوزيع بالدور */
+          try {
+            const dm = (await api.rpc("opd_dist_my")).data;
+            const box = $("dist"); box.replaceChildren();
+            if (!dm || !dm.active) {
+              const row = node("div", null, "item");
+              const h = node("div", null, "row-h"); h.append(node("strong", "توزيع الطلبات"), node("span", "يبدأ " + (dm ? fmtDate(dm.from) : "قريباً"), "pill off"));
+              row.append(h, node("div", "كل يوم ينعطى لك جزء من طلبات الخدمات الإلكترونية وتجربة المريض في فترتك، ويطلع هنا.", "muted"));
+              box.append(row);
+            } else {
+              if (dm.night) { const row = node("div", null, "item"); const h = node("div", null, "row-h"); h.append(node("strong", "مناوب الليل والويك اند"), node("span", "عليك", "pill")); row.append(h, node("div", "طلبات من 7:30 مساءً إلى 7:00 صباحاً، وكل طلبات الجمعة والسبت.", "muted src")); box.append(row); }
+              for (const d of dm.duties || []) {
+                const row = node("div", null, "item");
+                const h = node("div", null, "row-h"); h.append(node("strong", d.label), node("span", d.from + " – " + d.to, "pill"));
+                row.append(h);
+                if (d.grp === "G5") row.append(node("div", "أرسل كل رسائل الفترة من " + d.msg_from + "، والمهلة " + d.to + "." + (dm.msgs_open ? " باقي " + dm.msgs_open + " رسالة." : ""), "muted src"));
+                else row.append(node("div", "طلبات هذي المجموعة في الفترة تنعطى لك حسب صلاحيتك على العيادات.", "muted src"));
+                box.append(row);
+              }
+              if (!dm.night && !(dm.duties || []).length) box.append(node("p", "ما عليك مجموعة اليوم في جدول الفترات.", "muted"));
+              const tot = node("div", null, "item row-h"); const a2 = node("a", "طلباتي المفتوحة في الخدمات الإلكترونية"); a2.href = "../eservices/"; tot.append(a2, node("span", String(dm.open || 0), dm.open ? "pill late" : "pill ok")); box.append(tot);
+            }
+          } catch (e) { /* التوزيع اختياري في هذي الصفحة */ }
 
           /* مهامي: الحالية (متأخرة، اليوم، بلا تاريخ) أولاً، والقادمة عدد فقط */
           const all = tq.data || [];

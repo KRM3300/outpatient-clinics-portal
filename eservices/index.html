@@ -123,7 +123,6 @@
       </div>
     </footer>
 
-    <script src="../assets/work-claim.js?v=1"></script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=10"></script>
     <script src="../assets/clinics.js?v=2"></script>
@@ -263,7 +262,6 @@
           const p = await api.rpc("opd_has_perm", { p: "eservices" });
           if (p.data !== true) { hide("noaccess", true); return; }
           canEditNotes = (await api.rpc("opd_kpi_is_admin")).data === true;
-          if (canEditNotes && window.OPDClaim) await OPDClaim.init(api);
           if (!canEditNotes && ["noteSettings","clinicSettings"].includes(tab)) tab = "alerts";
           try { await refreshManagedClinics(); } catch (_error) { managedClinics = []; }
           hide("app", true);
@@ -275,6 +273,37 @@
           document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && !dirty && !busy && data && hoursSince(data.at) > 1 / 60) refresh(false); });
         }
 
+        /* [2026-12-25] التوزيع بالدور: المسؤول عن كل طلب، وطلباتي فقط، وعياداتي */
+        let DIST = null;
+        const esRef = (sheet, r) => "es:" + realSheet(sheet) + "#" + String(r.raw || "r" + r.row);
+        async function loadDist() {
+          try {
+            const items = [], refs = [];
+            for (const [k, rows] of Object.entries((data && data.services) || {})) {
+              const real = realSheet(k);
+              for (const r of rows || []) {
+                if (r.status !== "") continue;
+                items.push({ sheet: real, key: String(r.raw || "r" + r.row), ts: r.ts, clinic: r.clinic || "" });
+                refs.push("es:" + real + "#" + String(r.raw || "r" + r.row));
+              }
+            }
+            for (const c of fuCases()) refs.push("fu:" + c.id);
+            await api.rpc("opd_dist_sync", { p_items: items, p_msgs: null });
+            DIST = (await api.rpc("opd_dist_for", { p_refs: refs })).data || null;
+          } catch (e) { DIST = null; }
+        }
+        const distOn = () => !!(DIST && DIST.active);
+        const distMineOnly = () => distOn() && !DIST.admin && store.get("es_mine") !== "0";
+        const canClinic = (c) => !distOn() || DIST.admin || !c ? true : DIST.clinics ? DIST.clinics.includes(String(c).trim()) : !(DIST.restricted || []).includes(String(c).trim());
+        function distTag(ref) {
+          if (!distOn()) return null;
+          const a = (DIST.rows || {})[ref];
+          if (!a) return null;
+          const mine = a.u === DIST.me;
+          return node("span", mine ? "عليك" : "على: " + (a.n || "—"), "badge " + (mine ? "ok" : a.how === "none" ? "warn" : ""));
+        }
+        const distMine = (ref) => { const a = distOn() && (DIST.rows || {})[ref]; return !a || a.u === DIST.me; };
+
         async function refresh(loud) {
           if (busy) return;
           busy = true;
@@ -282,6 +311,7 @@
           try {
             data = splitVirtual(await call({ action: "list" }));
             await loadFu();
+            await loadDist();
             $("me").textContent = data.me ? "تُسجَّل الإجراءات باسم: " + data.me : "";
             $("updated").textContent = "آخر تحديث " + fmt(new Date().toISOString()).split(", ")[1];
             msg("");
@@ -551,6 +581,8 @@
           const head = node("div", null, "rec-head");
           head.append(node("strong", c.patient_name || "بدون اسم"), node("span", "طلب " + c.id, "badge"));
           if (c.claimer) head.append(node("span", "مستلمها: " + c.claimer, "badge ok"));
+          const fTag = booking ? distTag("fu:" + c.id) : null;
+          if (fTag) head.append(fTag);
           it.append(head);
           const where = (c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic;
           if (booking) it.append(node("p", "احجز مباشرة: موعد جديد في " + where + ". مو تجديد ولا تعديل، وما يحتاج تتحقق من شروطهم.", "need"));
@@ -599,14 +631,23 @@
           cb.onchange = () => { store.set("es_pending", cb.checked ? "1" : "0"); draw(); };
           lb.append(cb, document.createTextNode("المعلق فقط"));
           const q = node("input"); q.type = "search"; q.placeholder = "بحث بالاسم أو الهوية أو العيادة"; q.value = store.get("es_q");
-          bar.append(lb, q);
+          bar.append(lb);
+          if (distOn() && !DIST.admin) {
+            const lm = node("label"), cm = node("input");
+            cm.type = "checkbox"; cm.checked = distMineOnly();
+            cm.onchange = () => { store.set("es_mine", cm.checked ? "1" : "0"); draw(); };
+            lm.append(cm, document.createTextNode("طلباتي فقط"));
+            bar.append(lm);
+          }
+          bar.append(q);
           v.append(node("h2", sheet), bar);
           const list = node("div");
           v.append(list);
           const paint = () => {
             list.replaceChildren();
             const term = q.value.trim();
-            const shown = rows.filter((r) => (!onlyPending || isPending(sheet, r.status, r.staffNote)) && (!term || [r.name, r.nid, r.clinic, r.mobile, mob(r.mobile)].join(" ").includes(term)));
+            const shown = rows.filter((r) => (!onlyPending || isPending(sheet, r.status, r.staffNote)) && (!term || [r.name, r.nid, r.clinic, r.mobile, mob(r.mobile)].join(" ").includes(term))
+              && canClinic(r.clinic) && (!distMineOnly() || r.status !== "" || distMine(esRef(sheet, r))));
             if (!shown.length) return list.append(node("p", onlyPending ? "لا توجد طلبات معلقة." : "لا توجد طلبات ظاهرة.", "empty"));
             shown.forEach((r) => list.append(serviceItem(sheet, r)));
           };
@@ -786,7 +827,8 @@
           if (wasDeleted) head.append(node("span", DEL, "badge danger"));
           if (vtab) head.append(node("span", "تحديث رقم الجوال", "badge warn"));
           it.append(head);
-          if (r.status === "" && window.OPDClaim && OPDClaim.on) it.append(OPDClaim.el("es", sheet + "#" + String(r.raw || "r" + r.row)));
+          const dTag = distTag("es:" + sheet + "#" + String(r.raw || "r" + r.row));
+          if (dTag) head.append(dTag);
           if (vtab === MOB_TAB) {
             // تحديث رقم الجوال: الرد يصل للرقم الحالي عبر سجل الرسائل، وزر يرسل نفس الرد للرقم الجديد
             const extra = String(r.notes || "").trim().replace(/^طلب تحديث رقم الجوال إلى\s*05\d{8}\s*[—-]?\s*/, "");

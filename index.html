@@ -411,6 +411,11 @@
       body.guest .accessbar, body.guest .data-note, body.pending .data-note,
       body.guest #circ-card, body.pending #circ-card,
       body.pending #home-hero, body.pending .search, body.pending .intro, body.pending .chips, body.pending #services { display: none !important; }
+          .clinic-box { margin: 8px 0; border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; }
+      .clinic-box summary { cursor: pointer; font-weight: 600; }
+      .clinic-box .clinic-all { display: block; margin: 8px 0; font-weight: 600; }
+      .clinic-box .clinic-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px 12px; margin-bottom: 10px; }
+      .clinic-box .clinic-list label { overflow-wrap: anywhere; }
     </style>
   </head>
   <body>
@@ -2264,7 +2269,7 @@
         }
 
         /* لوحة المدير */
-        let staffRows = [], staffLeads = new Set();
+        let staffRows = [], staffLeads = new Set(), clinicPerms = null;
         async function staff() {
           const { data, error } = await api.rpc("opd_perm_admin_list");
           if (error) {
@@ -2272,6 +2277,8 @@
             return;
           }
           staffRows = data || [];
+          /* [2026-12-25] صلاحيات العيادات (للتوزيع بالدور) */
+          try { const cp = await api.rpc("opd_clinic_perms_all"); clinicPerms = cp.data || null; } catch (e) { clinicPerms = null; }
           /* [2026-12-20] مشرفو الفرق (تفويض المهام) لعرض «مشرفة كير لينك» في القائمة */
           try { const d = await api.from("opd_task_delegates").select("lead_user"); staffLeads = new Set((d.data || []).map((x) => x.lead_user)); } catch (e) { staffLeads = new Set(); }
           const n = staffRows.filter((m) => m.role !== "admin" && (m.req_id || m.status === "pending")).length;
@@ -2286,6 +2293,64 @@
             return;
           }
           drawStaff();
+        }
+        /* [2026-12-25] العيادات اللي يحجز لها الموظف: بدون اختيار = كل العيادات ما عدا المقيّدة (العيون) */
+        function clinicBox(m) {
+          const box = document.createElement("details");
+          box.className = "clinic-box";
+          const mine = (clinicPerms.perms || {})[m.user_id] || null;
+          const sum = document.createElement("summary");
+          const restricted = new Set(clinicPerms.restricted || []);
+          const sumText = () => (mine ? "العيادات اللي يحجز لها: " + mine.length + " عيادة" : "العيادات اللي يحجز لها: كل العيادات" + (restricted.size ? " ما عدا " + [...restricted].join("، ") : ""));
+          sum.textContent = sumText();
+          box.append(sum);
+          const hint = document.createElement("p");
+          hint.className = "page-note";
+          hint.textContent = "التوزيع يعطيه طلبات هذي العيادات بس. «كل العيادات» تعني كل العيادات ما عدا المقيّدة" + (restricted.size ? " (" + [...restricted].join("، ") + ")" : "") + "، والمقيّدة تنعطى بالاختيار.";
+          const all = document.createElement("label");
+          all.className = "clinic-all";
+          const allCb = document.createElement("input");
+          allCb.type = "checkbox";
+          allCb.checked = !mine;
+          all.append(allCb, " كل العيادات");
+          const list = document.createElement("div");
+          list.className = "clinic-list";
+          const boxes = [];
+          for (const c of clinicPerms.clinics || []) {
+            const l = document.createElement("label");
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.value = c;
+            cb.checked = mine ? mine.includes(c) : !restricted.has(c);
+            cb.onchange = () => (allCb.checked = false);
+            boxes.push(cb);
+            l.append(cb, " " + c + (restricted.has(c) ? " (مقيّدة)" : ""));
+            list.append(l);
+          }
+          allCb.onchange = () => { if (allCb.checked) for (const cb of boxes) cb.checked = !restricted.has(cb.value); };
+          const note = document.createElement("p");
+          note.className = "page-note";
+          note.setAttribute("role", "status");
+          const save = document.createElement("button");
+          save.type = "button";
+          save.textContent = "حفظ العيادات";
+          save.onclick = async () => {
+            const picked = boxes.filter((b) => b.checked).map((b) => b.value);
+            if (!allCb.checked && !picked.length) { note.textContent = "اختر عيادة وحدة على الأقل، أو «كل العيادات»."; note.style.color = "var(--danger)"; return; }
+            save.disabled = true;
+            const { error } = await api.rpc("opd_clinic_perms_set", { p_user: m.user_id, p_clinics: allCb.checked ? null : picked });
+            save.disabled = false;
+            if (error) { note.textContent = error.message; note.style.color = "var(--danger)"; return; }
+            const now = allCb.checked ? null : picked;
+            clinicPerms.perms = clinicPerms.perms || {};
+            if (now) clinicPerms.perms[m.user_id] = now; else delete clinicPerms.perms[m.user_id];
+            mine_set(now);
+            note.textContent = "✓ تم حفظ العيادات";
+            note.style.color = "var(--ok-ink)";
+          };
+          const mine_set = (v) => { sum.textContent = v ? "العيادات اللي يحجز لها: " + v.length + " عيادة" : "العيادات اللي يحجز لها: كل العيادات" + (restricted.size ? " ما عدا " + [...restricted].join("، ") : ""); };
+          box.append(hint, all, list, save, note);
+          return box;
         }
         function drawStaff() {
           const root = byId("auth-staff");
@@ -2500,6 +2565,7 @@
             grid.className = "perm-grid";
             drawPerms(grid, start);
             line.append(grid);
+            if (!pending && m.status === "approved" && clinicPerms) line.append(clinicBox(m));
             let rejectReason = null, rejectNote = null;
             if (pending) {
               const rejectBox = document.createElement("div");

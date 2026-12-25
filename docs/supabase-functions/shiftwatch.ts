@@ -1,6 +1,7 @@
 // دالة Supabase «shiftwatch»: متابعة الطلبات حسب الفترة (8 ديسمبر 2026)
 // يستدعيها الفحص الدوري (pg_cron كل 15 دقيقة) بالترويسة x-cron-key، أو المدير من صفحة «متابعة الفترات».
-// تجيب الطلبات المفتوحة في الخدمات الإلكترونية من سكربت الشيت (نوع ورقم ووقت فقط، بدون بيانات المريض)،
+// تجيب الطلبات المفتوحة في الخدمات الإلكترونية من سكربت الشيت (نوع ورقم ووقت وعيادة فقط، بدون بيانات المريض)،
+// وتسجل توزيعها بالدور (opd_dist_sync) ومهلة الرسائل،
 // ثم تمررها لدالة القاعدة opd_shift_run (تسجيل التصعيدات) أو opd_shift_preview (معاينة للمدير).
 // Verify JWT: off (التحقق داخل الدالة).
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -54,25 +55,43 @@ Deno.serve(async (req) => {
   // الطلبات المفتوحة في الخدمات الإلكترونية. إذا تعذر الوصول للسكربت نوقف الفحص (عشان ما تنحسب الطلبات مقفلة بالغلط)
   const link = await admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle();
   if (!link.data?.script_url) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
-  let es: unknown[] = [];
+  const es: Array<Record<string, unknown>> = [];
+  const msgs: Array<Record<string, unknown>> = [];
   try {
     const r = await fetch(link.data.script_url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "pending", actor: "متابعة الفترات", secret: link.data.secret }),
+      body: JSON.stringify({ action: "list", actor: "متابعة الفترات", secret: link.data.secret }),
       redirect: "follow",
       signal: AbortSignal.timeout(50000),
     });
     const j = JSON.parse(await r.text());
     if (!j.ok) throw new Error(j.error || "رد غير متوقع");
-    es = j.data?.rows ?? [];
+    // [2026-12-25] نقرأ القائمة الكاملة ونأخذ منها فقط: نوع الخدمة ورقم الطلب ووقته وعيادته (بدون اسم أو هوية أو جوال)
+    const d = j.data ?? {};
+    for (const [sheet, rows] of Object.entries((d.services ?? {}) as Record<string, Array<Record<string, unknown>>>)) {
+      for (const r of rows ?? []) {
+        if (String(r.status ?? "").trim() !== "") continue;
+        es.push({ sheet, key: String(r.raw || ("r" + r.row)), row: r.row, ts: r.ts, clinic: String(r.clinic ?? "").slice(0, 80) });
+      }
+    }
+    for (const m of (d.messages ?? []) as Array<Record<string, unknown>>) {
+      if (!m.key || !m.copied) continue;
+      msgs.push({ key: String(m.key), service: String(m.service ?? ""), ready: m.copied, sent: m.sentAt || "", status: String(m.status ?? ""), sender: String(m.employee ?? "").slice(0, 80) });
+    }
   } catch (e) {
     await admin.from("opd_shift_settings").update({ last_run: new Date().toISOString(), last_result: "تعذر قراءة الخدمات الإلكترونية: " + String((e as Error)?.message ?? e).slice(0, 150) }).eq("id", 1);
     return json({ ok: false, error: "تعذر قراءة الخدمات الإلكترونية" }, 502);
   }
 
+  // [2026-12-25] توزيع الطلبات بالدور: يسجّل المسؤول عن كل طلب جديد ومهلة الرسائل، قبل حساب التصعيد
+  let dist: unknown = null;
+  if (action === "run") {
+    const dr = await admin.rpc("opd_dist_sync", { p_items: es, p_msgs: msgs });
+    dist = dr.error ? { error: dr.error.message } : dr.data;
+  }
   const fn = action === "run" ? "opd_shift_run" : "opd_shift_preview";
   const out = await admin.rpc(fn, { p_key: key, p_es: es });
   if (out.error) return json({ ok: false, error: out.error.message }, 500);
-  return json({ ok: true, data: out.data });
+  return json({ ok: true, data: out.data, dist });
 });

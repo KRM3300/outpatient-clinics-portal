@@ -75,6 +75,18 @@
         </section>
 
         <section class="card">
+          <h2>التوزيع بالدور</h2>
+          <div class="bar"><input id="dDay" type="date" aria-label="اليوم" /><button id="dReload" type="button" class="alt">عرض</button><span id="dNote" class="muted"></span></div>
+          <div id="dNone"></div>
+          <h3>مين ماسك كل مجموعة</h3>
+          <div id="dPlan"></div>
+          <h3>الطلبات على كل موظف</h3>
+          <div id="dLoad"></div>
+          <h3>مهلة الرسائل</h3>
+          <div id="dMsgs"></div>
+          <p class="muted" style="margin-top:8px">الفترات: 7:30 ص إلى 11:30 ص، و11:30 ص إلى 3:30 م، و3:30 م إلى 7:30 م. الليل (7:30 م إلى 7:00 ص) والجمعة والسبت على مناوب الليل. صلاحيات العيادات من صفحة الصلاحيات في المنصة.</p>
+        </section>
+        <section class="card">
           <h2>الطلبات المفتوحة الآن</h2>
           <p class="muted">كل طلب مفتوح: فترته، ومتى يتصعّد، ولمين. الطلبات اللي قبل بداية التجربة تطلع للاطلاع بس وما تتصعّد.</p>
           <div class="bar">
@@ -122,7 +134,7 @@
       (() => {
         const { api, $, node, msg, fmt, start } = OPDKit;
         const SHIFT = { A: "الصباح", B: "الظهر", C: "العصر", N: "الليل والويكند" };
-        const KIND = { claim: "استلمه", assigned: "مُسند له", supervisor: "ما استلمه أحد، على المشرف" };
+        const KIND = { dist: "توكل له بالتوزيع", claim: "استلمه", assigned: "مُسند له", supervisor: "ما توكل لأحد، على المشرف" };
         const STATUS = { pending: ["بانتظار المشرف", "amber"], escalated: ["عند المسؤول الأعلى", "red"], report: ["تقرير معتمد", "red"], excused: ["مبرر مقبول", "green"] };
         let data = null, excuses = [], preview = [];
 
@@ -236,6 +248,33 @@
           if (data) drawEsc();
         }
 
+        /* [2026-12-25] التوزيع بالدور */
+        const PER = { P1: "7:30 ص – 11:30 ص", P2: "11:30 ص – 3:30 م", P3: "3:30 م – 7:30 م", N: "الليل والويك اند" };
+        const GRP = { G1: "التجديد", G2: "التعديل وحجز موعد جديد", G3: "الاستعلام والإثبات والإلغاء وتحديث الجوال", G4: "بلاغات تجربة المريض وإعادة الجدولة", G5: "الرسائل" };
+        async function loadDist() {
+          const day = $("dDay").value || null;
+          const { data: d, error } = await api.rpc("opd_dist_admin", { p_day: day });
+          if (error) return msg(error.message);
+          if (!$("dDay").value) $("dDay").value = d.day;
+          const st = d.settings || {};
+          $("dNote").textContent = d.day < st.active_from ? "التوزيع يبدأ " + st.active_from + "، وهذي خطة متوقعة حسب جدول الموظفين." : "";
+          const none = $("dNone"); none.replaceChildren();
+          if ((d.none || []).length) {
+            const w = node("div", null, "trial");
+            w.append(node("strong", (d.none.length) + " طلب ما لقى له التوزيع أحد عنده صلاحية العيادة في فترته، وصار عليك: "));
+            w.append(node("span", d.none.map((x) => (x.service || "") + (x.clinic ? " (" + x.clinic + ")" : "")).join("، ")));
+            const b = node("button", "اطلعت", "alt"); b.type = "button";
+            b.onclick = async () => { await api.rpc("opd_dist_seen"); b.remove(); };
+            w.append(b); none.append(w);
+          }
+          const plan = (d.plan || []).map((x) => [PER[x.period], GRP[x.grp] || x.grp, x.name]);
+          $("dPlan").replaceChildren(plan.length ? OPDKit.table(["الفترة", "المجموعة", "الموظف"], plan) : node("p", "ما فيه موظفين في جدول هذا اليوم (ويك اند أو الجدول فاضي).", "muted"));
+          const load = (d.load || []).map((x) => [x.name || "—", String(x.n), String(x.open)]);
+          $("dLoad").replaceChildren(load.length ? OPDKit.table(["الموظف", "طلبات اليوم", "المفتوح منها"], load) : node("p", "ما توزعت طلبات في هذا اليوم.", "muted"));
+          const ms = (d.msgs || []).map((x) => [PER[x.period] || x.period, x.name || "—", String(x.total), String(x.ontime), String(x.late), String(x.open)]);
+          $("dMsgs").replaceChildren(ms.length ? OPDKit.table(["الفترة", "المناوب", "الرسائل", "في المهلة", "متأخرة", "باقية"], ms) : node("p", "ما فيه رسائل مسجلة لهذا اليوم.", "muted"));
+        }
+
         start({ onReady: async () => {
           const adm = await api.rpc("opd_kpi_is_admin");
           if (adm.data !== true) { $("app").classList.add("hidden"); $("noaccess").classList.remove("hidden"); return; }
@@ -255,6 +294,8 @@
             finally { $("runNow").disabled = false; }
           };
           await loadExcuses();
+          $("dReload").onclick = loadDist;
+          loadDist();
           try { await loadList(); } catch (e) { msg(e.message); }
           loadPreview();
         } });

@@ -292,7 +292,6 @@
       </div>
     </footer>
 
-    <script src="../assets/work-claim.js?v=1"></script>
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=10"></script>
     <script>
@@ -419,7 +418,6 @@
           ]);
           if (member.error || grant.error) return err(member.error || grant.error);
           isAdmin = member.data?.status === "approved" && member.data?.role === "admin";
-          if (isAdmin && window.OPDClaim) await OPDClaim.init(api);
           /* الصلاحيات الموحّدة من بوابة العيادات */
           pePerms = new Set((grant.data || []).map((x) => x.perm));
           access = pePerms.has("pe_supervisor") ? "supervisor" : pePerms.has("pe_handle") ? "department" : pePerms.has("pe_submit") ? "agent" : null;
@@ -761,6 +759,7 @@
           drawStats();
           drawList();
         };
+        let PE_DIST = null;
         async function records() {
           const { data, error } = await api
             .from("opd_pe_cases")
@@ -769,6 +768,13 @@
             .limit(2000);
           if (error) return err(error);
           ALL = data || [];
+          try {
+            const open = ALL.filter((r) => r.status !== "closed").map((r) => "pe:" + r.id);
+            if (open.length && (isAdmin || pePerms.has("pe_handle") || pePerms.has("pe_supervisor"))) {
+              await api.rpc("opd_dist_sync", { p_items: [], p_msgs: null });
+              PE_DIST = (await api.rpc("opd_dist_for", { p_refs: open })).data || null;
+            }
+          } catch (e) { PE_DIST = null; }
           drawStats();
           drawList();
           drawMine();
@@ -1032,7 +1038,9 @@
               if (c.return_note) box.append(node("p", "المطلوب استكماله: " + c.return_note, "ret-note"));
             }
             if (c.description) box.append(node("p", c.description));
-            if (c.status !== "closed" && window.OPDClaim && OPDClaim.on) box.append(OPDClaim.el("pe", c.id));
+            /* [2026-12-25] التوزيع بالدور: مين عليه البلاغ */
+            const da = c.status !== "closed" && PE_DIST && PE_DIST.active ? (PE_DIST.rows || {})["pe:" + c.id] : null;
+            if (da) box.append(node("p", da.u === PE_DIST.me ? "البلاغ عليك في التوزيع." : "البلاغ في التوزيع على: " + (da.n || "—"), "muted"));
             if (isAdmin || pePerms.has("pe_handle") || pePerms.has("pe_supervisor")) {
               const status = node("select");
               for (const v of ["open", "in_progress", "escalated", "transferred", "returned", "closed"]) status.add(new Option(L("status", v), v));
