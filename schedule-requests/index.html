@@ -122,7 +122,7 @@
         }
         function card(r) {
           const a = node("article", null, "req"), top = node("div", null, "top"), s = STATE[r.state];
-          top.append(node("span", r.auto_of ? "إلغاء تلقائي لعيادة مؤقتة" : r.items.every((i) => i.op === "add") ? "فتح جدول جديد" : "تعديل جدول قائم", "badge wait"),
+          top.append(node("span", r.auto_of ? "إلغاء تلقائي لعيادة مؤقتة" : r.items.every((i) => i.op === "add") ? "فتح جدول جديد" : r.items.every((i) => i.op === "remove") ? "إلغاء عيادة" : "تعديل جدول قائم", "badge wait"),
             ...(r.clinic_type ? [node("span", r.clinic_type === "temporary" ? "مؤقتة حتى " + fmtDate(r.end_on) : "دائمة", "badge " + (r.clinic_type === "temporary" ? "warn" : "wait"))] : []), node("span", s[0], "badge " + s[1]), node("span", "رقم " + r.id, "ref"));
           a.append(top, node("h3", "د. " + r.doctor), node("div", (r.specialty ? r.specialty + " · " : "") + "الرقم الوظيفي " + r.emp, "muted"), node("div", "يبدأ التعديل " + fmtDate(r.start_on) + " · وصل الطلب " + fmt(r.created_at), "muted"));
           a.append(node("h4", "المطلوب"));

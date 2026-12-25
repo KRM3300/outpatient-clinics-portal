@@ -59,7 +59,7 @@ var HOME="Home Medicine", AR={"Home Medicine": "الطب المنزلي", "Anest
 var D={ar:['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'],en:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday']},
     P={ar:['الفترة الأولى','الفترة الثانية','الفترة الثالثة'],en:['Period 1','Period 2','Period 3']}, TM=['7:30 – 11:30','11:30 – 3:30','3:30 – 7:30'];
 var X={ar:{title:'طلبات تشغيل العيادات',subtitle:'الإجازات وجداول العيادات · العيادات الخارجية',loginN2:'بعد الدخول اختر نوع الطلب: إغلاق عيادة لإجازة، تعديل إجازة، فتح جدول جديد، أو تعديل جدول قائم.',
- kPick:'اختر نوع الطلب',kL:'الإجازات',kS:'جدول العيادة',k1:'إغلاق عيادة',k1d:'إجازة جديدة تُقفل فيها العيادة',k2:'تعديل إجازة',k2d:'تغيير تواريخ إجازة مقفلة أو إلغاؤها',k3:'فتح جدول جديد',k3d:'طبيب بدون جدول، أو فترة عيادة إضافية',k4:'تعديل جدول قائم',k4d:'نقل فترة لوقت ثاني أو إلغاؤها',
+ kPick:'اختر نوع الطلب',kL:'الإجازات',kS:'جدول العيادة',k1:'إغلاق عيادة',k1d:'إجازة جديدة تُقفل فيها العيادة',k2:'تعديل إجازة',k2d:'تغيير تواريخ إجازة مقفلة أو إلغاؤها',k3:'فتح جدول جديد',k3d:'طبيب بدون جدول، أو فترة عيادة إضافية',k4:'تعديل جدول قائم',k4d:'نقل فترة لوقت ثاني أو إلغاؤها',k5:'إلغاء عيادة',k5d:'إيقاف فترة أو أكثر، أو العيادة كلها',scHCancel:'إلغاء عيادة',scHowCancel:'اختر الفترات اللي تنلغي، أو «إلغاء كل الفترات»، ثم حدد أول يوم للإلغاء واكتب السبب. ما ينلغي شيء إلا بعد اعتماد مدير العيادات الخارجية.',scAllRem:'إلغاء كل الفترات',kNoWeekC:'ما فيه جدول قائم لهذا الطبيب علشان يُلغى.',
  kNoLeave:'ما فيه إجازة مقفلة قادمة لتعديلها. لإجازة جديدة اختر «إغلاق عيادة».',kNoWeek:'ما فيه جدول قائم لهذا الطبيب، فحوّلناك إلى «فتح جدول جديد».',
  scH:'تعديل جدول قائم',scHNew:'فتح جدول جديد',scHow:'انقل الفترة أو ألغها، ثم أرسل الطلب. ما يتغيّر شيء إلا بعد اعتماد مدير العيادات الخارجية.',scHowNew:'أضف فترات العيادة المطلوبة، ثم أرسل الطلب. الفترات الحالية تبقى مثل ما هي، وما يُفتح شيء إلا بعد اعتماد مدير العيادات الخارجية.',scWant:'الفترات المطلوبة',
  scNow:'الجدول الحالي',scType:'نوع العيادة',scPerm:'عيادة دائمة',scTemp:'عيادة مؤقتة',scEnd:'تاريخ نهاية العيادة المؤقتة',scEndHint:'بعد هذا التاريخ تُلغى فترات العيادة المؤقتة تلقائياً.',scKind:'نوع الفترة',kSpec:'تخصصية',kInt:'فرز داخلي',kExt:'فرز خارجي',scUntil:'حتى',scAddB:'إضافة فترة',scStart:'تاريخ البداية',scStartHint:'كل ما كان التاريخ أبعد، قلّ احتمال وجود مواعيد للمرضى على الفترة القديمة.',scReason:'سبب الطلب',
@@ -71,7 +71,7 @@ var X={ar:{title:'طلبات تشغيل العيادات',subtitle:'الإجاز
  e:{SC_CODE:'الكود ما يطابق طلبات القسم السابقة. استخدم كود رئيس القسم المعتاد أو تواصل مع العيادات الخارجية.',SESSION:'انتهت الجلسة، ارجع وافتح الصفحة من جديد.',START:'اختر تاريخ البداية.',START_PAST:'البداية لازم تكون بعد اليوم.',START_FAR:'تاريخ البداية بعيد جداً.',REASON:'اكتب سبب الطلب.',ITEMS:'ما فيه أي تعديل على الجدول.',
   GONE:'الجدول تغيّر، افتح الصفحة من جديد.',CLINIC:'اختر العيادة.',DAY:'الجمعة والسبت للطب المنزلي فقط.',KIND:'اختر نوع الفترة: تخصصية أو فرز داخلي أو فرز خارجي.',CTYPE:'اختر نوع العيادة: دائمة أو مؤقتة.',END:'اكتب تاريخ نهاية العيادة المؤقتة، بعد البداية وخلال سنة.',SAME:'ما فيه تغيير على هذي الفترة.',CLASH:'للطبيب عيادة ثانية في نفس اليوم والفترة.',OPEN:'عندك طلب لم ينتهِ بعد.',RATE:'وصلت للحد اليومي من الطلبات.',NOT_PENDING:'الطلب عولج أو تغيّر، حدّث الصفحة.'}},
  en:{title:'Clinic Operations Requests',subtitle:'Leaves and clinic schedules · Outpatient Clinics',loginN2:'After signing in, choose the request type: close a clinic for leave, change a leave, open a new schedule, or change an existing schedule.',
- kPick:'Choose the request type',kL:'Leaves',kS:'Clinic schedule',k1:'Close a clinic',k1d:'New leave that closes the clinic',k2:'Change a leave',k2d:'Change the dates of a closed leave, or cancel it',k3:'Open a new schedule',k3d:'A doctor without a schedule, or an extra session',k4:'Change an existing schedule',k4d:'Move a session to another time, or cancel it',
+ kPick:'Choose the request type',kL:'Leaves',kS:'Clinic schedule',k1:'Close a clinic',k1d:'New leave that closes the clinic',k2:'Change a leave',k2d:'Change the dates of a closed leave, or cancel it',k3:'Open a new schedule',k3d:'A doctor without a schedule, or an extra session',k4:'Change an existing schedule',k4d:'Move a session to another time, or cancel it',k5:'Cancel a clinic',k5d:'Stop one session or more, or the whole clinic',scHCancel:'Cancel a clinic',scHowCancel:'Pick the sessions to cancel, or “Cancel all sessions”, then set the first cancelled day and the reason. Nothing is cancelled until the Director of Outpatient Clinics approves it.',scAllRem:'Cancel all sessions',kNoWeekC:'This doctor has no current schedule to cancel.',
  kNoLeave:'There is no upcoming closed leave to change. For a new leave choose “Close a clinic”.',kNoWeek:'This doctor has no current schedule, so we opened “Open a new schedule”.',
  scH:'Change an existing schedule',scHNew:'Open a new schedule',scHow:'Move or cancel a session, then send the request. Nothing changes until the Director of Outpatient Clinics approves it.',scHowNew:'Add the sessions needed, then send the request. Current sessions stay as they are, and nothing opens until the Director of Outpatient Clinics approves it.',scWant:'Sessions requested',
  scNow:'Current schedule',scType:'Clinic type',scPerm:'Permanent clinic',scTemp:'Temporary clinic',scEnd:'Temporary clinic end date',scEndHint:'After this date the temporary sessions are cancelled automatically.',scKind:'Session type',kSpec:'Specialty',kInt:'Internal triage',kExt:'External triage',scUntil:'until',scAddB:'Add session',scStart:'Start date',scStartHint:'The later the date, the less likely patients are already booked on the old session.',scReason:'Reason for the request',
@@ -93,7 +93,7 @@ var lang0=window.applyLang; window.applyLang=function(){ lang0(); if(G.tok) draw
 if(LIVE){
   var box=document.createElement('div'); box.className='kinds';
   var k=function(n,cls,fn){ return '<button type="button" class="kind '+cls+'" id="bK'+n+'" onclick="'+fn+'"><b data-t="k'+n+'"></b><span data-t="k'+n+'d"></span></button>'; };
-  box.innerHTML='<h3 data-t="kL"></h3>'+k(1,'','openNew()')+k(2,'','kLeaves()')+'<h3 data-t="kS"></h3>'+k(3,'k-sch',"openSched(\'new\')")+k(4,'k-sch',"openSched(\'edit\')");
+  box.innerHTML='<h3 data-t="kL"></h3>'+k(1,'','openNew()')+k(2,'','kLeaves()')+'<h3 data-t="kS"></h3>'+k(3,'k-sch',"openSched(\'new\')")+k(4,'k-sch',"openSched(\'edit\')")+k(5,'k-sch',"openSched(\'cancel\')");
   var old=el('vHome').querySelector('.btns'); old.style.display='none'; old.parentNode.appendChild(box);
   var nh=document.querySelector('#vNew h2'); nh.setAttribute('data-t','k1');
 }
@@ -119,10 +119,11 @@ function itemText(i){
   if(i.clinic2&&i.clinic2!==i.clinic) s+=(i.d!==i.d2||i.p!==i.p2?'، ':'')+T[L].ch(cl(i.clinic),cl(i.clinic2)); if(i.kind) s+=' ('+t(KN[i.kind])+')'; return s;
 }
 window.openSched=function(mode){
-  if(mode) G.mode=mode; var btn=el(G.mode==='new'?'bK3':'bK4');
+  if(mode) G.mode=mode; var btn=el({'new':'bK3',edit:'bK4',cancel:'bK5'}[G.mode]);
   call('schedToken',[S.emp,S.code],function(r){
     if(!r||!r.ok) return toast(errMsg(r)); G.tok=r.token;
     rpc('opd_sc_open',{p_tok:G.tok},function(j){ G.week=j.week; G.clinics=j.clinics; G.reqs=j.requests; G.doc=j.doctor||S.name||''; G.items=[]; G.edit=-1;
+      if(G.mode==='cancel'&&!G.week.length){ toast(t('kNoWeekC')); return; }
       if(G.mode==='edit'&&!G.week.length&&!G.reqs.some(isOpen)){ G.mode='new'; toast(t('kNoWeek')); }
       if(G.mode==='new') G.edit='add';
       el('scName').value=S.name||''; el('scSpec').innerHTML=el('nSpec').innerHTML; el('scSpec').value=S.spec||''; el('scWho').classList.toggle('hidden',!!j.doctor); G.home=isHome();
@@ -147,7 +148,7 @@ function form(d,p,c,save,k){
    '<div class="btns"><button class="btn small" onclick="'+save+'">'+esc(t('scSave'))+'</button><button class="btn small sec" onclick="scClose()">'+esc(t('back'))+'</button></div></div>';
 }
 function draw(){
-  var nw=G.mode==='new'; el('scTitle').textContent=t(nw?'scHNew':'scH'); el('scHowB').textContent=t(nw?'scHowNew':'scHow');
+  var nw=G.mode==='new', cx=G.mode==='cancel'; el('scTitle').textContent=t(nw?'scHNew':cx?'scHCancel':'scH'); el('scHowB').textContent=t(nw?'scHowNew':cx?'scHowCancel':'scHow');
   el('scDoc').textContent=(G.doc?(L==='ar'?'د. ':'')+G.doc+' · ':'')+t('emp')+' '+S.emp;
   var open=G.reqs.filter(isOpen);
   el('scEdit').classList.remove('hidden'); /* [2026-12-25] يقدر يقدّم طلب ثاني وعنده طلب مفتوح */
@@ -160,9 +161,11 @@ function draw(){
     var a='<div class="sc-s'+(i?(i.op==='remove'?' rem':' chg'):'')+'"><b>'+esc(sl(s.d,s.p))+'</b><span class="meta">'+esc(cl(s.clinic))+' · <bdi class="ltr">'+TM[s.p]+'</bdi></span>';
     if(i) a+='<div class="to">'+esc(itemText(i))+'</div><div class="acts"><button class="btn small sec" onclick="scUndo('+G.items.indexOf(i)+')">'+esc(t('scUndo'))+'</button></div>';
     else if(G.edit===n) a+=form(s.d,s.p,s.clinic,'scMove('+n+')');
+    else if(cx) a+='<div class="acts"><button class="btn small danger" onclick="scRemove('+n+')">'+esc(t('scRem'))+'</button></div>';
     else if(!nw) a+='<div class="acts"><button class="btn small sec" onclick="scEd('+n+')">'+esc(t('scMove'))+'</button><button class="btn small danger" onclick="scRemove('+n+')">'+esc(t('scRem'))+'</button></div>';
     return a+'</div>';
   }).join('')||'<div class="empty">'+esc(t('scNone'))+'</div>';
+  if(cx&&G.week.some(function(s){ return !G.items.some(function(i){ return same(i,s); }); })) h='<div class="btns" style="margin-bottom:10px"><button class="btn small danger" onclick="scAllRem()">'+esc(t('scAllRem'))+'</button></div>'+h;
   var td=(CFG&&CFG.today)||new Date().toISOString().slice(0,10);
   var tmp=G.reqs.filter(function(r){ return r.state==='done'&&r.ctype==='temporary'&&r.end_on&&String(r.end_on).slice(0,10)>=td; });
   if(tmp.length) h+='<h3 style="margin-top:16px">'+esc(t('scTmpH'))+'</h3>'+tmp.map(function(r){ return r.items.filter(function(i){ return i.op!=='remove'; }).map(function(i){
@@ -174,7 +177,7 @@ function draw(){
   el('scList').innerHTML=h; el('scAddRow').classList.toggle('hidden',!nw||G.edit==='add');
 }
 function reqCard(r){
-  return '<div class="leave"><div class="top"><div><div class="meta">'+esc(t(r.items.every(function(i){return i.op==='add';})?'scHNew':'scH'))+'</div><b>'+esc(t('scStartL'))+' '+bd(slash(r.start_on))+'</b>'+(r.ctype?'<div class="meta">'+esc(t(r.ctype==='temporary'?'scTemp':'scPerm'))+(r.end_on?' · '+esc(t('scUntil'))+' '+bd(slash(r.end_on)):'')+'</div>':'')+'<div class="meta">'+esc(t('submitted'))+' '+bd(slash(r.at))+' · <bdi class="ltr">SC-'+r.id+'</bdi></div></div><span class="chip st-'+r.state+'">'+esc(T[L].scSt[r.state])+'</span>'+(r.ctype==='temporary'&&r.end_on?'<span class="chip">'+esc(t('scTmpB'))+' '+bd(slash(r.end_on))+'</span>':'')+'</div>'+
+  return '<div class="leave"><div class="top"><div><div class="meta">'+esc(t(r.items.every(function(i){return i.op==='add';})?'scHNew':r.items.every(function(i){return i.op==='remove';})?'scHCancel':'scH'))+'</div><b>'+esc(t('scStartL'))+' '+bd(slash(r.start_on))+'</b>'+(r.ctype?'<div class="meta">'+esc(t(r.ctype==='temporary'?'scTemp':'scPerm'))+(r.end_on?' · '+esc(t('scUntil'))+' '+bd(slash(r.end_on)):'')+'</div>':'')+'<div class="meta">'+esc(t('submitted'))+' '+bd(slash(r.at))+' · <bdi class="ltr">SC-'+r.id+'</bdi></div></div><span class="chip st-'+r.state+'">'+esc(T[L].scSt[r.state])+'</span>'+(r.ctype==='temporary'&&r.end_on?'<span class="chip">'+esc(t('scTmpB'))+' '+bd(slash(r.end_on))+'</span>':'')+'</div>'+
    r.items.map(function(i){ return '<div class="nline">'+esc(itemText(i))+'</div>'; }).join('')+(r.note?'<div class="nline"><b>'+esc(t('noteL'))+':</b> '+esc(r.note)+'</div>':'')+
    (r.state==='new'?'<div class="acts"><button class="btn small danger" onclick="scWithdraw('+r.id+')">'+esc(t('withdraw'))+'</button></div>':'')+'</div>';
 }
@@ -191,6 +194,7 @@ window.scEd=function(n){ G.edit=n; draw(); };
 window.scClose=function(){ G.edit=-1; draw(); };
 window.scAdd=function(){ G.edit='add'; draw(); var f=el('sfD'); if(f) f.focus(); };
 window.scUndo=function(n){ G.items.splice(n,1); draw(); };
+window.scAllRem=function(){ G.items=G.items.filter(function(i){ return i.op==='remove'; }); G.week.forEach(function(s){ if(!G.items.some(function(i){ return same(i,s); })) G.items.push({op:'remove',d:s.d,p:s.p,clinic:s.clinic}); }); G.edit=-1; draw(); };
 window.scRemove=function(n){ var s=G.week[n]; G.items.push({op:'remove',d:s.d,p:s.p,clinic:s.clinic}); G.edit=-1; draw(); };
 function taken(d,p,skip){ // فترة مشغولة بعد التعديلات الحالية
   return G.week.some(function(s){ return s!==skip&&s.d===d&&s.p===p&&!G.items.some(function(i){ return same(i,s); }); })||G.items.some(function(i){ return i.op!=='remove'&&i.d2===d&&i.p2===p; });

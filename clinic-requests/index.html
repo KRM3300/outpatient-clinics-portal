@@ -104,7 +104,7 @@
         const PAGE = 60;
         const digits = (s) => String(s || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
         const isoOf = (s) => String(s || "").replace(/\//g, "-");
-        const TYPES = { close: "إغلاق عيادة", change: "تعديل إجازة", cancel: "إلغاء إجازة", open: "فتح جدول جديد", edit: "تعديل جدول قائم" };
+        const TYPES = { close: "إغلاق عيادة", change: "تعديل إجازة", cancel: "إلغاء إجازة", open: "فتح جدول جديد", edit: "تعديل جدول قائم", sc_cancel: "إلغاء عيادة" };
         /* حالة الإجازة من الشيت: الاسم، اللون، والمجموعة في الملخص */
         const LV = {
           PENDING: ["بانتظار الإغلاق", "warn", "wait"], DONE: ["مغلقة", "ok-b", "closed"], APPTS: ["لم تُغلق: يوجد مواعيد", "danger", "open"], NOT_DONE: ["لم تُغلق", "danger", "open"],
@@ -155,7 +155,7 @@
         }
         function schedCard(r) {
           const a = node("article", null, "req"), top = node("div", null, "top"), s = STATE[r.state];
-          top.append(...(r.fresh ? [node("span", "جديد", "badge new-b")] : []), node("span", r.auto_of ? "إلغاء تلقائي لعيادة مؤقتة" : r.items.every((i) => i.op === "add") ? "فتح جدول جديد" : "تعديل جدول قائم", "badge wait"),
+          top.append(...(r.fresh ? [node("span", "جديد", "badge new-b")] : []), node("span", r.auto_of ? "إلغاء تلقائي لعيادة مؤقتة" : r.items.every((i) => i.op === "add") ? "فتح جدول جديد" : r.items.every((i) => i.op === "remove") ? "إلغاء عيادة" : "تعديل جدول قائم", "badge wait"),
             ...(r.clinic_type ? [node("span", r.clinic_type === "temporary" ? "مؤقتة حتى " + fmtDate(r.end_on) : "دائمة", "badge " + (r.clinic_type === "temporary" ? "warn" : "wait"))] : []), node("span", s[0], "badge " + s[1]), node("span", "رقم " + r.id, "ref"));
           a.append(top, node("h3", "د. " + r.doctor), node("div", (r.specialty ? r.specialty + " · " : "") + "الرقم الوظيفي " + r.emp, "muted"), node("div", "يبدأ التعديل " + fmtDate(r.start_on) + " · وصل الطلب " + fmt(r.created_at), "muted"));
           a.append(node("h4", "المطلوب"));
@@ -191,7 +191,7 @@
         }
         /* صف موحد للبحث والتصفية والتصدير */
         const all = () => [...sched.map((r) => {
-          const s = STATE[r.state], t = r.items.every((i) => i.op === "add") ? "open" : "edit";
+          const s = STATE[r.state], t = r.items.every((i) => i.op === "add") ? "open" : !r.auto_of && r.items.every((i) => i.op === "remove") ? "sc_cancel" : "edit";
           return { k: "s", r, t, name: r.doctor, emp: r.emp, ref: "SC-" + r.id, spec: r.specialty || "", status: s[0], group: ["new", "failed"].includes(r.state) ? "decide" : r.state === "approved" ? "run" : "",
             at: Date.parse(r.created_at) || 0, current: ["new", "failed", "approved"].includes(r.state) || (r.state === "done" && (r.end_on || r.start_on) >= today()), from: r.start_on, to: r.end_on || "", sub: r.created_at.slice(0, 10), detail: r.items.map(changeText).join("، "), note: r.note || "" };
         }), ...leaves.map((x) => ({ k: "l", r: x, t: x.t, name: x.name, emp: x.emp, ref: x.ref, spec: x.spec || "", status: x.st[0], group: x.current ? x.st[2] : "", at: Date.parse(isoOf(x.submitted)) || 0, row: x.row, current: x.current,
