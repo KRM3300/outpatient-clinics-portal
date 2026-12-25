@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>مبادرات تحسين العيادات | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 12px; }
+      .sum div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+      .sum b { display: block; font-size: 22px; } .sum span { color: var(--ink-soft); font-size: 13.5px; }
+      .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+      .filters input, .filters select { width: 100%; min-height: 44px; }
+      .imp { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; break-inside: avoid; }
+      .imp .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .imp .top .d { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
+      .imp h3 { margin: 8px 0 6px; font-size: 18px; overflow-wrap: anywhere; }
+      .ba { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+      .ba > div, .chgx { border-radius: var(--radius-sm); padding: 8px 12px; background: var(--surface-alt); overflow-wrap: anywhere; white-space: pre-line; }
+      .ba .b { border-inline-start: 4px solid var(--danger); } .ba .a { border-inline-start: 4px solid var(--ok-ink); } .chgx { border-inline-start: 4px solid var(--action); margin-top: 8px; }
+      .ba h4, .chgx h4 { margin: 0 0 4px; font-size: 13.5px; color: var(--ink-soft); }
+      .metric { margin-top: 8px; font-weight: 600; } .ref { margin-top: 6px; font-size: 13.5px; color: var(--ink-soft); overflow-wrap: anywhere; }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .acts button { min-height: 44px; flex: 0 1 140px; }
+      #form label { display: block; margin-top: 10px; font-weight: 600; } #form input, #form select, #form textarea { width: 100%; }
+      #form textarea { min-height: 80px; } .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      .printhead { display: none; }
+      @media (max-width: 640px) { .ba, .row2 { grid-template-columns: 1fr; } }
+      @media print {
+        .site-header, .site-footer, .card.tools, .acts, #message, #form, .noprint { display: none !important; }
+        .printhead { display: block; border-bottom: 2px solid #B08D57; margin-bottom: 12px; padding-bottom: 6px; }
+        .printhead b { font-size: 18px; } body { background: #fff; } .imp { border-color: #ccc; }
+        @page { size: A4; margin: 14mm; @bottom-left { content: "Prepared by Khalid Rumayh Alrumayh"; font-size: 9pt; } }
+        .printfoot { display: block !important; text-align: left; direction: ltr; margin-top: 16px; font-size: 12px; color: #444; }
+      }
+      .printfoot { display: none; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>مبادرات تحسين العيادات</h1>
+          <p>كل تطوير أو تحسين: وش كان قبل، وش سوينا، ووش صار بعد</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة لمدير العيادات الخارجية ومن يعطيه صلاحية «مبادرات التحسين».</p></section>
+      <div id="app" class="hidden">
+        <div class="printhead"><b>مستشفى الرس العام · العيادات الخارجية</b><div>مبادرات تحسين العيادات · <span id="pdate"></span></div></div>
+        <div id="sum" class="sum"></div>
+        <div class="card tools">
+          <div class="toolbar"><strong id="identity"></strong>
+            <span class="noprint" style="display:flex;gap:8px;flex-wrap:wrap">
+              <button id="add" type="button" class="hidden">إضافة مبادرة</button>
+              <button id="pdf" type="button" class="alt">تصدير PDF</button>
+            </span>
+          </div>
+          <div class="filters">
+            <input id="q" type="search" placeholder="بحث في المبادرات" aria-label="بحث في المبادرات" />
+            <select id="fKind" aria-label="المجال"></select>
+            <select id="fAxis" aria-label="المحور"></select>
+            <select id="fStatus" aria-label="الحالة"></select>
+          </div>
+        </div>
+        <section id="form" class="card hidden" aria-label="نموذج المبادرة">
+          <h2 id="formT">إضافة مبادرة</h2>
+          <label for="iTitle">اسم المبادرة</label><input id="iTitle" maxlength="200" />
+          <div class="row2">
+            <div><label for="iKind">المجال</label><select id="iKind"></select></div>
+            <div><label for="iAxis">المحور</label><select id="iAxis"></select></div>
+          </div>
+          <div class="row2">
+            <div><label for="iStatus">الحالة</label><select id="iStatus"></select></div>
+            <div><label for="iDate">التاريخ</label><input id="iDate" type="date" /></div>
+          </div>
+          <label for="iBefore">قبل: وش كان الوضع أو المشكلة</label><textarea id="iBefore" maxlength="2000"></textarea>
+          <label for="iChange">وش سوينا</label><textarea id="iChange" maxlength="3000"></textarea>
+          <label for="iAfter">بعد: الأثر والفايدة</label><textarea id="iAfter" maxlength="2000"></textarea>
+          <label for="iMetric">رقم قبل وبعد (اختياري)</label><input id="iMetric" maxlength="300" placeholder="مثال: 6 خطوات ← خطوتين" />
+          <label for="iRef">المكان أو المرجع (اختياري)</label><input id="iRef" maxlength="300" placeholder="مثال: رابط الأطباء، صفحة طلبات الجداول" />
+          <div class="acts"><button id="save" type="button">حفظ</button><button id="cancel" type="button" class="alt">إلغاء</button></div>
+        </section>
+        <div id="view"></div>
+        <div class="printfoot">Prepared by Khalid Rumayh Alrumayh</div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=10"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, fmtDate, today } = window.OPDKit;
+        const KIND = { platform: "المنصة", script: "سكربت", app: "تطبيق", policy: "سياسة", report: "تقرير أو مؤشر", process: "إجراء عمل", other: "أخرى" };
+        const AXIS = { patient: "تجربة المريض", staff: "كفاءة الموظف", efficiency: "كفاءة التشغيل", quality: "الجودة", safety: "سلامة المرضى", governance: "الحوكمة" };
+        const STATUS = { live: ["مطبّقة", ""], trial: ["تجريبية", "wait"], draft: ["مسودة تحتاج مراجعتك", "warn"], stopped: ["موقوفة", "danger"] };
+        let D = [], admin = false, editing = null;
+        const opts = (sel, obj, all, label) => { sel.replaceChildren(...(all ? [new Option(all, "")] : []), ...Object.entries(obj).map(([k, v]) => new Option(label ? label(v) : v, k))); };
+        const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
+        function box(cls, h, t) { const d = node("div", null, cls); d.append(node("h4", h), document.createTextNode(t || "—")); return d; }
+        function card(r) {
+          const a = node("article", null, "imp"), top = node("div", null, "top"), s = STATUS[r.status];
+          top.append(node("span", KIND[r.kind] || r.kind, "badge wait"), ...(r.axis ? [node("span", AXIS[r.axis], "badge")] : []), node("span", s[0], "badge " + s[1]), node("span", fmtDate(r.done_on), "d"));
+          a.append(top, node("h3", r.title));
+          const ba = node("div", null, "ba"); ba.append(box("b", "قبل", r.before), box("a", "بعد", r.after)); a.append(ba, box("chgx", "وش سوينا", r.change));
+          if (r.metric) a.append(node("div", r.metric, "metric"));
+          if (r.ref) a.append(node("div", "المكان: " + r.ref, "ref"));
+          if (admin) {
+            const b = node("div", null, "acts");
+            if (r.status === "draft") b.append(btn("اعتماد كمطبّقة", () => setStatus(r, "live")));
+            b.append(btn("تعديل", () => openForm(r), "alt"), btn("حذف", () => del(r), "alt"));
+            a.append(b);
+          }
+          return a;
+        }
+        function filtered() {
+          const q = $("q").value.trim().toLowerCase(), k = $("fKind").value, x = $("fAxis").value, st = $("fStatus").value;
+          return D.filter((r) => (!k || r.kind === k) && (!x || r.axis === x) && (!st || r.status === st) && (!q || [r.title, r.before, r.change, r.after, r.metric, r.ref].join(" ").toLowerCase().includes(q)));
+        }
+        function draw() {
+          const L = filtered(), c = (f) => D.filter(f).length;
+          $("sum").replaceChildren(...[["كل المبادرات", D.length], ["مطبّقة", c((r) => r.status === "live")], ["تجريبية", c((r) => r.status === "trial")], ["مسودات", c((r) => r.status === "draft")]].map(([t, n]) => { const d = node("div"); d.append(node("b", String(n)), node("span", t)); return d; }));
+          $("view").replaceChildren(...(L.length ? L.map(card) : [node("div", D.length ? "ما فيه مبادرات تطابق البحث." : "ما فيه مبادرات مسجلة بعد.", "card")]));
+        }
+        async function load() {
+          const { data, error } = await api.from("opd_improvements").select("*").order("done_on", { ascending: false }).order("id", { ascending: false });
+          if (error) { msg("تعذّر تحميل المبادرات، حاول مرة ثانية."); return; }
+          D = data || []; draw();
+        }
+        function openForm(r) {
+          editing = r || null; $("formT").textContent = r ? "تعديل مبادرة" : "إضافة مبادرة";
+          $("iTitle").value = r ? r.title : ""; $("iKind").value = r ? r.kind : "platform"; $("iAxis").value = r ? r.axis || "" : ""; $("iStatus").value = r ? r.status : "live";
+          $("iDate").value = r ? r.done_on : today(); ["before", "change", "after", "metric", "ref"].forEach((f) => { $("i" + f[0].toUpperCase() + f.slice(1)).value = r ? r[f] || "" : ""; });
+          hide("form", true); $("form").scrollIntoView({ block: "start" }); $("iTitle").focus();
+        }
+        async function save() {
+          const row = { title: $("iTitle").value.trim(), kind: $("iKind").value, axis: $("iAxis").value || null, status: $("iStatus").value, done_on: $("iDate").value || today(),
+            before: $("iBefore").value.trim() || null, change: $("iChange").value.trim() || null, after: $("iAfter").value.trim() || null, metric: $("iMetric").value.trim() || null, ref: $("iRef").value.trim() || null };
+          if (row.title.length < 3) return msg("اكتب اسم المبادرة.");
+          if (!row.before || !row.after) return msg("اكتب «قبل» و«بعد» علشان يبان أثر المبادرة.");
+          const q = editing ? api.from("opd_improvements").update(row).eq("id", editing.id) : api.from("opd_improvements").insert(row);
+          const { error } = await q; if (error) return msg("ما انحفظت المبادرة: " + error.message);
+          hide("form", false); msg(editing ? "انحفظ التعديل." : "انضافت المبادرة."); editing = null; await load();
+        }
+        async function setStatus(r, s) { const { error } = await api.from("opd_improvements").update({ status: s }).eq("id", r.id); if (error) return msg(error.message); msg("اعتُمدت المبادرة."); await load(); }
+        async function del(r) { if (!confirm("حذف المبادرة «" + r.title + "»؟ ما تقدر ترجعها.")) return; const { error } = await api.from("opd_improvements").delete().eq("id", r.id); if (error) return msg(error.message); msg("انحذفت المبادرة."); await load(); }
+        opts($("fKind"), KIND, "كل المجالات"); opts($("fAxis"), AXIS, "كل المحاور"); opts($("fStatus"), STATUS, "كل الحالات", (v) => v[0]);
+        opts($("iKind"), KIND); opts($("iAxis"), AXIS, "—"); opts($("iStatus"), STATUS, null, (v) => v[0]);
+        ["q", "fKind", "fAxis", "fStatus"].forEach((i) => $(i).addEventListener(i === "q" ? "input" : "change", draw));
+        $("add").onclick = () => openForm(null); $("cancel").onclick = () => { hide("form", false); editing = null; }; $("save").onclick = save;
+        $("pdf").onclick = () => { $("pdate").textContent = new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh" }).replace(/\//g, "-"); window.print(); };
+        window.OPDKit.start({ perm: "imp_view", onReady: async () => { const a = await api.rpc("opd_kpi_is_admin"); admin = a.data === true; hide("add", admin); await load(); } });
+      })();
+    </script>
+  </body>
+</html>
