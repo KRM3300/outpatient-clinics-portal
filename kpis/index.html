@@ -503,7 +503,7 @@
             if (error || !res || !res.ok) return;
             hide("ovd-kpi", true);
             const d = res.data, T = d.total;
-            $("ov-tiles").replaceChildren(box("المضافة خلال الفترة", T.added), box("تم التقديم", T.done), box("تم التقديم قبل المهلة", T.doneInTime), box("انحلت", T.resolved), box("انتهت المهلة بدون حل", T.expired), box("نسبة الحل", T.rate === null ? "—" : T.rate + "%"), box("المفتوحة الآن", T.open), box("العاجلة الآن", T.urgent), box("المتعذرة الآن", T.failed));
+            $("ov-tiles").replaceChildren(box("المضافة خلال الفترة", T.added), box("تم التقديم", T.done), box("تم التقديم قبل المهلة", T.doneInTime), box("انحلت", T.resolved), box("رجعت بطلب المريض", T.back || 0), box("انتهت المهلة بدون حل", T.expired), box("نسبة الحل", T.rate === null ? "—" : T.rate + "%"), box("المفتوحة الآن", T.open), box("العاجلة الآن", T.urgent), box("المتعذرة الآن", T.failed));
             const t = $("ov-table"); t.replaceChildren();
             const head = document.createElement("tr");
             ["العيادة", "المضافة", "تم التقديم", "انحلت", "انتهت المهلة", "المفتوحة الآن"].forEach((h) => { const th = document.createElement("th"); th.textContent = h; head.append(th); });

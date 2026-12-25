@@ -12,7 +12,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["ovdMe", "ovdImport", "ovdList", "ovdCounts", "ovdStats", "ovdDone", "ovdFail"];
+const ACTIONS = ["ovdMe", "ovdImport", "ovdList", "ovdCounts", "ovdStats", "ovdDone", "ovdFail", "ovdBack"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 function serviceKey(): string {
   try {
@@ -94,7 +94,7 @@ Deno.serve(async (req) => {
     has("overdue_book"), has("overdue_supervise"), sb.rpc("opd_kpi_is_admin").then((r) => r.data === true),
   ]);
   if (!isAdmin && !book && !sup) return json({ ok: false, error: "not_authorized" }, 403);
-  if (action === "ovdImport" && !isAdmin) return json({ ok: false, error: "not_authorized" }, 403);
+  if ((action === "ovdImport" || action === "ovdBack") && !isAdmin) return json({ ok: false, error: "not_authorized" }, 403);
   if ((action === "ovdDone" || action === "ovdFail") && !isAdmin && !book && !sup) return json({ ok: false, error: "not_authorized" }, 403);
 
   const who = await sb.auth.getUser();
@@ -104,7 +104,11 @@ Deno.serve(async (req) => {
   if (action === "ovdMe") return json({ ok: true, data: { book: book || isAdmin, supervise: sup || isAdmin, admin: isAdmin, name: actor } });
 
   try {
-    const out = await script({ action, file: body.file, mid: body.mid, new_appt: body.new_appt, reason: body.reason, from: body.from, to: body.to, actor, admin: isAdmin });
+    const out = await script({ action, file: body.file, mid: body.mid, new_appt: body.new_appt, reason: body.reason, from: body.from, to: body.to, nomsg: isAdmin && body.nomsg === true, actor, admin: isAdmin });
+    if (out && out.ok && out.data && action === "ovdBack") {
+      const s = await sb.rpc("opd_overdue_audit", { p_action: "overdue_back", p_detail: { mid: String(body.mid ?? "") } });
+      if (s.error) console.log("audit: " + s.error.message);
+    }
     if (out && out.ok && out.data && (action === "ovdImport" || action === "ovdDone" || action === "ovdFail")) {
       const d = out.data;
       await sb.rpc("opd_overdue_audit", {

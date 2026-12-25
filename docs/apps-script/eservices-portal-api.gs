@@ -101,6 +101,7 @@ function portalList_() {
                 msgStatuses: OPD.MESSAGE_STATUS_LIST, services: {}, noteOptions: {}, clinics: [], messages: [] };
   const clinicSet = {};
 
+  const adv = ovdAdvanced_(); // [2026-12-25] المواعيد المقدّمة اللي مهلتها ما انتهت، بالسجل المدني
   PORTAL_API.SERVICE_SHEETS.forEach(name => {
     const sh = ss.getSheetByName(name);
     const rows = [];
@@ -142,6 +143,7 @@ function portalList_() {
         });
       });
     }
+    if (name === 'تعديل الموعد') rows.forEach(r => { const a = ovdMatch_(adv, r.nid, r.clinic); if (a) r.adv = a; });
     res.services[name] = rows;
     res.noteOptions[name] = sh ? portalNoteOptions_(sh) : [];
   });

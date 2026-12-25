@@ -24,6 +24,8 @@
       .bar input[type="checkbox"] { width: auto; }
       .bar select, .bar input[type="search"], .bar input[type="date"], .bar input[type="time"], .bar input:not([type]) { width: auto; min-width: 180px; margin: 0; }
       .item.age-mid { border-inline-start: 4px solid #e69138; padding-inline-start: 10px; }
+      .adv-bar, .adv-box { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; margin-block: 8px; border: 1px solid var(--danger); border-radius: 8px; }
+      .adv-bar span { flex: 1 1 200px; font-weight: 600; } .adv-box p { flex: 1 1 200px; margin: 0; }
       .item.age-red { border-inline-start: 4px solid var(--danger); padding-inline-start: 10px; }
       .item.age-ok { border-inline-start: 4px solid #38761d; padding-inline-start: 10px; }
       .item.done { background: #f2f8f4; }
@@ -245,6 +247,7 @@
         };
         $("refresh").onclick = () => refresh(true);
 
+        let onlyAdv = false;
         let canEditNotes = false, currentUser = null, managedClinics = [];
         const activeClinicNames = () => {
           const names = managedClinics.filter(c => c.active).map(c => String(c.name || "").trim()).filter(Boolean);
@@ -544,6 +547,15 @@
           v.append(table(["التبويب", "المعلق", "متأخر (أكثر من 24 ساعة)", "بين 8 و24 ساعة", "عمر أقدم طلب (ساعة)"], a.summary, (td, r, j) => {
             if (j === 2) td.className = Number(r[2]) > 0 ? "red" : "green";
           }));
+          const advs = (data.services["تعديل الموعد"] || []).filter((r) => r.adv && isPending("تعديل الموعد", r.status, r.staffNote));
+          if (advs.length) {
+            v.append(node("h3", "طلبات تعديل لمواعيد مقدّمة (يعالجها مدير العيادات)"));
+            v.append(table(["الاسم", "العيادة", "آخر يوم", ""], advs.map((r) => {
+              const b = node("button", "انتقل", "linkbtn"); b.type = "button";
+              b.onclick = () => { tab = "تعديل الموعد"; store.set("es_tab", tab); drawTabs(); draw(); const el = document.querySelector('[data-row="' + r.row + '"]'); if (el) { el.scrollIntoView({ block: "center" }); el.focus(); } };
+              return [r.name, r.clinic, advDate(r.adv.due), b];
+            })));
+          }
           v.append(node("h3", "قائمة المتأخرات (الأقدم أولاً)"));
           if (!a.overdue.length) return v.append(node("p", "لا توجد متأخرات", "empty"));
           v.append(table(["التبويب", "الاسم", "العيادة", "الحالة", "العمر (ساعة)", ""], a.overdue.slice(0, 150).map(([s, r, st, h]) => {
@@ -628,7 +640,10 @@
         }
 
         function drawService(v, sheet) {
-          const rows = (data.services[sheet] || []).slice().sort((a, b) => String(a.ts).localeCompare(String(b.ts)));
+          const isAdv = (r) => !!r.adv && isPending(sheet, r.status, r.staffNote);
+          const rows = (data.services[sheet] || []).slice().sort((a, b) => isAdv(b) - isAdv(a) || String(a.ts).localeCompare(String(b.ts)));
+          const nAdv = rows.filter(isAdv).length;
+          if (!nAdv) onlyAdv = false;
           const onlyPending = store.get("es_pending") !== "0";
           const bar = node("div", null, "bar");
           const lb = node("label"), cb = node("input");
@@ -646,13 +661,22 @@
           }
           bar.append(q);
           v.append(node("h2", sheet), bar);
+          // [2026-12-25] طلبات التعديل لمرضى قُدّمت مواعيدهم: عدّاد وفلتر فوق القائمة
+          if (nAdv) {
+            const box = node("div", null, "adv-bar");
+            box.append(node("span", "طلبات لمواعيد مقدّمة: " + nAdv + "، يعالجها مدير العيادات"));
+            const fb = node("button", onlyAdv ? "عرض الكل" : "عرضها فقط", "alt"); fb.type = "button";
+            fb.setAttribute("aria-pressed", String(onlyAdv));
+            fb.onclick = () => { onlyAdv = !onlyAdv; draw(); };
+            box.append(fb); v.append(box);
+          }
           const list = node("div");
           v.append(list);
           const paint = () => {
             list.replaceChildren();
             const term = q.value.trim();
-            const shown = rows.filter((r) => (!onlyPending || isPending(sheet, r.status, r.staffNote)) && (!term || [r.name, r.nid, r.clinic, r.mobile, mob(r.mobile)].join(" ").includes(term))
-              && canClinic(r.clinic) && (!distMineOnly() || r.status !== "" || distMine(esRef(sheet, r))));
+            const shown = rows.filter((r) => (!onlyAdv || isAdv(r)) && (!onlyPending || isPending(sheet, r.status, r.staffNote)) && (!term || [r.name, r.nid, r.clinic, r.mobile, mob(r.mobile)].join(" ").includes(term))
+              && canClinic(r.clinic) && (isAdv(r) || !distMineOnly() || r.status !== "" || distMine(esRef(sheet, r))));
             if (!shown.length) return list.append(node("p", onlyPending ? "لا توجد طلبات معلقة." : "لا توجد طلبات ظاهرة.", "empty"));
             shown.forEach((r) => list.append(serviceItem(sheet, r)));
           };
@@ -818,6 +842,30 @@
           return { el: wrap, active: () => active, value: editor.value, error: () => active ? editor.error() : "" };
         }
 
+        const advDate = (v) => /^\d{4}-\d{2}-\d{2}/.test(String(v || "")) ? new Date(String(v).slice(0, 10) + "T12:00:00Z").toLocaleDateString("ar-u-ca-gregory-nu-latn", { day: "numeric", month: "long" }) : String(v || "—");
+        /* [2026-12-25] طلب تعديل لموعد قدّمناه قبل انتهاء المهلة: يعالجه مدير العيادات، والإرجاع لموعده السابق يتسجل «بطلب المريض» */
+        function advBox(r) {
+          const b = node("div", null, "adv-box");
+          b.append(node("p", canEditNotes ? "قدّمنا موعده من " + advDate(r.adv.old) + " إلى " + advDate(r.adv.cur) + ". والمهلة تنتهي " + advDate(r.adv.due) + "."
+            : "هذا موعد مقدّم، يُعالج من مدير العيادات. لا تغيّر الموعد ولا حالة الطلب."));
+          if (canEditNotes) {
+            const k = node("button", "رجع لموعده السابق بطلبه", "alt"); k.type = "button";
+            let sure = false;
+            k.onclick = async () => {
+              if (!sure) { sure = true; k.textContent = "تأكيد: رجّعت الموعد في Vida"; return; }
+              k.disabled = true;
+              try {
+                const { data: res, error } = await api.functions.invoke("overdue", { body: { action: "ovdBack", mid: r.adv.mid } });
+                if (error || !res || !res.ok) throw new Error((res && res.error) || "تعذر التسجيل");
+                msg("تسجّل «بطلب المريض». باقي إقفال الطلب بالحالة والملاحظة.");
+                b.replaceChildren(node("p", "تسجّل: رجع لموعده السابق بطلب المريض."));
+              } catch (e) { msg(e.message); k.disabled = false; }
+            };
+            b.append(k);
+          }
+          return b;
+        }
+
         function serviceItem(sheet, r) {
           const vtab = VIRTUAL[sheet] ? sheet : "";
           sheet = realSheet(sheet);
@@ -831,7 +879,9 @@
           const DEL = "موعد ملغي بالغلط", wasDeleted = sheet === "تجديد الموعد" && String(r.notes || "").trim().startsWith(DEL);
           if (wasDeleted) head.append(node("span", DEL, "badge danger"));
           if (vtab) head.append(node("span", "تحديث رقم الجوال", "badge warn"));
+          if (r.adv) head.append(node("span", "موعد مقدّم، آخر يوم " + advDate(r.adv.due), "badge danger"));
           it.append(head);
+          if (r.adv && pend) it.append(advBox(r));
           const dTag = distTag("es:" + sheet + "#" + String(r.raw || "r" + r.row));
           if (dTag) head.append(dTag);
           if (vtab === MOB_TAB) {

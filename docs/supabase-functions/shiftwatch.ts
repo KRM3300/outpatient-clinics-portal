@@ -56,6 +56,7 @@ Deno.serve(async (req) => {
   const link = await admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle();
   if (!link.data?.script_url) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
   const es: Array<Record<string, unknown>> = [];
+  const adv: Array<Record<string, unknown>> = [];
   const msgs: Array<Record<string, unknown>> = [];
   try {
     const r = await fetch(link.data.script_url, {
@@ -73,6 +74,9 @@ Deno.serve(async (req) => {
       for (const r of rows ?? []) {
         if (String(r.status ?? "").trim() !== "") continue;
         es.push({ sheet, key: String(r.raw || ("r" + r.row)), row: r.row, ts: r.ts, clinic: String(r.clinic ?? "").slice(0, 80) });
+        // [2026-12-25] طلب تعديل لموعد مقدّم: العيادة وآخر يوم فقط، لتنبيه المدير والمشرف
+        const a = r.adv as Record<string, unknown> | undefined;
+        if (a) adv.push({ ref: sheet + "#" + String(r.raw || ("r" + r.row)), clinic: String(a.clinic ?? "").slice(0, 80), due: String(a.due ?? "").slice(0, 10) });
       }
     }
     for (const m of (d.messages ?? []) as Array<Record<string, unknown>>) {
@@ -89,6 +93,10 @@ Deno.serve(async (req) => {
   if (action === "run") {
     const dr = await admin.rpc("opd_dist_sync", { p_items: es, p_msgs: msgs });
     dist = dr.error ? { error: dr.error.message } : dr.data;
+  }
+  if (action === "run") {
+    const ar = await admin.rpc("opd_adv_sync", { p_rows: adv, p_es: es });
+    if (ar.error) console.log("adv: " + ar.error.message);
   }
   const fn = action === "run" ? "opd_shift_run" : "opd_shift_preview";
   const out = await admin.rpc(fn, { p_key: key, p_es: es });

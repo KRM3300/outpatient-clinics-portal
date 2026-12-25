@@ -5,7 +5,7 @@
  * - المصدر: المهمة المسائية (تقارير موعد) تستورد ملف JSON من صفحة المهام (للمدير) عبر دالة Supabase «overdue».
  * - التخزين: شيت مستقل «مواعيد تحتاج حجز – العيادات الخارجية» في درايف صاحب السكربت (يُنشأ تلقائياً).
  *   المفتاح «رقم الموعد». بيانات المرضى هنا فقط، ولا تُخزَّن في Supabase.
- * - الحالات: مفتوح · تعذر · تم التقديم · انحلت · انتهت المهلة
+ * - الحالات: مفتوح · تعذر · تم التقديم · انحلت · انتهت المهلة · بطلب المريض (رجع لموعده السابق بطلبه، ما ينحسب)
  * - «تم التقديم» يضيف رسالة للمريض في «سجل رسائل العمليات» (يرسلها موظف تنسيق العمليات).
  ********************************************************/
 const OVD = {
@@ -58,6 +58,7 @@ function ovdPortal_(req) {
     if (a === 'ovdStats') return { ok: true, data: ovdStats_(req) };
     if (a === 'ovdDone') return { ok: true, data: ovdAct_(req, 'done') };
     if (a === 'ovdFail') return { ok: true, data: ovdAct_(req, 'fail') };
+    if (a === 'ovdBack') return { ok: true, data: ovdBack_(req) };
     return { ok: false, error: 'unknown_action' };
   } catch (err) {
     console.log('ovd ' + req.action + ': ' + (err && err.stack || err));
@@ -165,6 +166,7 @@ function ovdAct_(req, kind) {
       r[11] = 'تم التقديم'; r[12] = nd; r[13] = ''; r[14] = actor; r[16] = now; r[17] = now;
       sh.getRange(i + 2, 1, 1, OVD.HEAD.length).setNumberFormat('@').setValues([r]);
       const msgSh = opsSheet_(OPS.SHEET_MSG);
+      if (req.nomsg === true && req.admin === true) return { mid: mid, status: r[11] }; // الرسالة تنرسل من خارج السجل، فلا تتكرر
       const text = 'تم تقديم الموعد إلى ' + nd + (r[5] ? ' في ' + r[5] : '') + '.\nالعيادات الخارجية – مستشفى الرس العام';
       opsAppendMsg_(msgSh, { 'رقم الطلب': mid, 'تاريخ الدخول': new Date(), 'الخدمة': OVD.SVC, 'الاسم': r[3], 'رقم الجوال': "'" + r[4], 'نص الرسالة': text });
       return { mid: mid, status: r[11] };
@@ -179,11 +181,57 @@ function ovdAct_(req, kind) {
   }
 }
 
+/* [2026-12-25] المريض طلب يرجع لموعده السابق بعد التقديم: تُقفل «بطلب المريض» مع التاريخ (للمدير فقط) */
+function ovdBack_(req) {
+  if (req.admin !== true) throw new Error('الإرجاع للمدير فقط');
+  const mid = ovdC_(req.mid, 40), actor = ovdC_(req.actor, 80), lock = LockService.getScriptLock();
+  if (!mid) throw new Error('رقم الموعد ناقص');
+  lock.waitLock(20000);
+  try {
+    const sh = ovdSheet_(), rows = ovdRead_(sh), i = rows.findIndex(r => r[0] === mid);
+    if (i === -1) throw new Error('الحالة غير موجودة');
+    const r = rows[i], now = ovdNow_();
+    if (r[11] !== 'تم التقديم') throw new Error('الإرجاع للمواعيد المقدّمة فقط. الحالة: ' + r[11]);
+    r[13] = 'قُدّم إلى ' + r[12] + '، ورجع إلى ' + r[7] + ' بطلب المريض بتاريخ ' + now.slice(0, 10);
+    r[11] = 'بطلب المريض'; r[12] = r[7]; r[14] = actor; r[16] = now; r[17] = now;
+    sh.getRange(i + 2, 1, 1, OVD.HEAD.length).setNumberFormat('@').setValues([r]);
+    CacheService.getScriptCache().remove(PORTAL_API.CACHE_LIST);
+    return { mid: mid, status: r[11], clinic: r[5], back_to: r[7] };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* المواعيد المقدّمة اللي مهلتها ما انتهت، مفهرسة بالسجل المدني (لعلامة «موعد مقدّم» في طلبات التعديل). الخطأ هنا ما يوقف القائمة */
+function ovdAdvanced_() {
+  const map = {};
+  try {
+    const today = ovdToday_();
+    ovdRead_(ovdSheet_()).forEach(r => {
+      if (r[11] !== 'تم التقديم' || !/^\d{4}-\d{2}-\d{2}/.test(r[8]) || r[8].slice(0, 10) < today) return;
+      const id = ovdDigits_(r[2]);
+      if (id) (map[id] = map[id] || []).push({ mid: r[0], clinic: r[5], due: r[8].slice(0, 10), old: r[7], cur: r[12] });
+    });
+  } catch (e) { console.log('ovdAdvanced: ' + e); }
+  return map;
+}
+function ovdDigits_(v) { return String(v || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\D/g, ''); }
+function ovdWords_(v) {
+  return String(v || '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').split(/[^\u0621-\u064A]+/).map(w => w.replace(/^ال/, ''))
+    .filter(w => w.length > 2 && ['عياده', 'عيادات', 'فرز', 'تخصص', 'عامه', 'طب'].indexOf(w) === -1);
+}
+/* نفس المريض ونفس العيادة (كلمة مشتركة تكفي لأن أسماء العيادات تختلف بين موعد والنموذج)، أو عيادة الطلب فاضية */
+function ovdMatch_(map, nid, clinic) {
+  const list = map[ovdDigits_(nid)], w = ovdWords_(clinic);
+  if (!list) return null;
+  return list.find(a => !w.length || ovdWords_(a.clinic).some(x => w.indexOf(x) !== -1)) || null;
+}
+
 /* مؤشرات (أعداد فقط، بدون بيانات مرضى): المقفلة خلال الفترة حسب تاريخ الإقفال + الوضع الحالي */
 function ovdStats_(req) {
   const from = /^\d{4}-\d{2}-\d{2}$/.test(String(req.from)) ? String(req.from) : '0000-00-00';
   const to = /^\d{4}-\d{2}-\d{2}$/.test(String(req.to)) ? String(req.to) : '9999-99-99';
-  const T = { added: 0, done: 0, doneInTime: 0, resolved: 0, expired: 0, open: 0, urgent: 0, failed: 0 };
+  const T = { added: 0, back: 0, done: 0, doneInTime: 0, resolved: 0, expired: 0, open: 0, urgent: 0, failed: 0 };
   const by = {};
   const k = c => (by[c || '—'] = by[c || '—'] || { clinic: c || '—', added: 0, done: 0, resolved: 0, expired: 0, open: 0 });
   ovdRead_(ovdSheet_()).forEach(r => {
@@ -199,6 +247,7 @@ function ovdStats_(req) {
     if (closed < from || closed > to) return;
     if (st === 'تم التقديم') { T.done++; c.done++; if (r[12] && r[8] && r[12] <= r[8]) T.doneInTime++; }
     else if (st === 'انحلت') { T.resolved++; c.resolved++; }
+    else if (st === 'بطلب المريض') T.back++; // للعلم فقط، ما يدخل نسبة الحل
     else if (st === 'انتهت المهلة') { T.expired++; c.expired++; }
   });
   const fin = T.done + T.resolved + T.expired;
