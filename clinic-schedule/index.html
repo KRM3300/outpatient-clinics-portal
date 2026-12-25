@@ -42,6 +42,7 @@
       .meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
       .pill { font-size: 12.5px; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-alt); font-weight: 600; white-space: nowrap; }
       .pill.leave { background: var(--warn-bg); color: var(--warn-ink); border-color: #f0c27a; }
+      .pill.temp { background: #efe7f8; color: #5a2a8f; border-color: #cdb5e6; }
       .pill.now { background: var(--ok-bg); color: var(--ok-ink); border-color: #b6dfc5; }
       .slot.onleave .doc { color: var(--ink-soft); text-decoration: line-through; text-decoration-color: rgba(122, 81, 0, 0.5); }
       .slot.isnow { background: #f2faf5; }
@@ -144,6 +145,11 @@
 
         <section id="results"></section>
 
+        <section class="card hidden" id="tempCard">
+          <h2 data-t="tempTitle">عيادات مؤقتة قادمة</h2>
+          <ul class="leaves" id="temps"></ul>
+        </section>
+
         <section class="card" id="leaveCard">
           <h2 data-t="leavesTitle">إجازات هذا الأسبوع</h2>
           <ul class="leaves" id="leaves"></ul>
@@ -193,7 +199,7 @@
             vClinic: "حسب العيادة", vWeek: "الأسبوع", leavesTitle: "إجازات هذا الأسبوع", lang: "English",
             search: "ابحث بالطبيب أو التخصص أو رقم الغرفة", allClinics: "كل التخصصات", allDays: "كل الأيام", today: "اليوم",
             days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"], period: ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"],
-            week: (a, b) => "أسبوع " + a + " إلى " + b, count: (n) => n + " فترة", room: "غرفة", noRoom: "الغرفة غير محددة", onLeave: "في إجازة", until: "حتى", now: "الآن", triIn: "فرز داخلي", triEx: "فرز خارجي", legend: "الألوان:",
+            week: (a, b) => "أسبوع " + a + " إلى " + b, count: (n) => n + " فترة", room: "غرفة", noRoom: "الغرفة غير محددة", onLeave: "في إجازة", until: "حتى", now: "الآن", temp: "مؤقتة", tempTitle: "عيادات مؤقتة بعد هذا الأسبوع", triIn: "فرز داخلي", triEx: "فرز خارجي", legend: "الألوان:",
             empty: "ما فيه نتائج. جرّب كلمة ثانية أو اختر «كل الأيام».", noLeaves: "ما فيه إجازات هذا الأسبوع.", pickClinic: "اختر تخصصاً من القائمة لعرض أسبوعه كاملاً.",
             loadErr: "تعذّر تحميل الجدول. تأكد من الاتصال وحدّث الصفحة.", updated: "آخر تحديث للجدول: ", noClinic: "لا توجد عيادة",
             errName: "اكتب اسمك (3 أحرف على الأقل).", errEmp: "الرقم الوظيفي أرقام فقط (4 إلى 10).", errBusy: "حاول بعد شوي.", errGen: "تعذّر التسجيل، حاول مرة ثانية.",
@@ -207,7 +213,7 @@
             vClinic: "By clinic", vWeek: "Week", leavesTitle: "Leaves this week", lang: "عربي",
             search: "Search by doctor, specialty or room", allClinics: "All specialties", allDays: "All days", today: "Today",
             days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday"], period: ["Period 1", "Period 2", "Period 3"],
-            week: (a, b) => "Week of " + a + " to " + b, count: (n) => n + (n === 1 ? " session" : " sessions"), room: "Room", noRoom: "Room not set", onLeave: "On leave", until: "until", now: "Now", triIn: "Internal triage", triEx: "External triage", legend: "Colors:",
+            week: (a, b) => "Week of " + a + " to " + b, count: (n) => n + (n === 1 ? " session" : " sessions"), room: "Room", noRoom: "Room not set", onLeave: "On leave", until: "until", now: "Now", temp: "Temporary", tempTitle: "Temporary clinics after this week", triIn: "Internal triage", triEx: "External triage", legend: "Colors:",
             empty: "No results. Try another word or choose “All days”.", noLeaves: "No leaves this week.", pickClinic: "Choose a specialty to see its full week.",
             loadErr: "Could not load the schedule. Check your connection and refresh.", updated: "Schedule last updated: ", noClinic: "No clinic",
             errName: "Enter your name (at least 3 letters).", errEmp: "Employee number must be 4 to 10 digits.", errBusy: "Please try again shortly.", errGen: "Registration failed. Please try again.",
@@ -218,7 +224,7 @@
         const START = [450, 690, 930], END = [690, 930, 1170];
 
         let lang = store.get("opd-sched-lang") === "en" ? "en" : "ar";
-        let DATA = [], WEEK = [], updatedAt = null, day = null, view = "clinic";
+        let DATA = [], LATER = [], WEEK = [], updatedAt = null, day = null, view = "clinic";
         const t = (k) => T[lang][k];
         const norm = (s) => String(s || "").toLowerCase().replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/\s+/g, " ").trim();
         const digits = (s) => String(s || "").replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g, (d) => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/\D/g, "");
@@ -248,7 +254,7 @@
           $("q").setAttribute("aria-label", t("search"));
           $("clinic").setAttribute("aria-label", t("allClinics"));
           $("days").setAttribute("aria-label", t("allDays"));
-          if (WEEK.length) { $("weekLine").textContent = t("week")(fmtD(WEEK[0]), fmtD(WEEK[4]) + "/" + WEEK[4].slice(0, 4)); fillClinics(); fillDays(); render(); renderLeaves(); }
+          if (WEEK.length) { $("weekLine").textContent = t("week")(fmtD(WEEK[0]), fmtD(WEEK[4]) + "/" + WEEK[4].slice(0, 4)); fillClinics(); fillDays(); render(); renderLeaves(); renderTemps(); }
         }
         $("langBtn").onclick = () => { lang = lang === "ar" ? "en" : "ar"; store.set("opd-sched-lang", lang); applyLang(); };
 
@@ -291,6 +297,7 @@
           if (lang === "ar") d.append(node("span", shown(x.name), "en"));
           const meta = node("div", null, "meta");
           meta.append(node("span", x.room ? t("room") + " " + x.room : t("noRoom"), "pill"));
+          if (x.temp) meta.append(node("span", t("temp"), "pill temp"));
           if (triCls(x)) meta.append(node("span", t(x.triage === "internal" ? "triIn" : "triEx"), "pill " + triCls(x)));
           if (x.leave) meta.append(node("span", t("onLeave") + (leaveEnd(x) ? " " + t("until") + " " + leaveEnd(x) : ""), "pill leave"));
           else if (slotNow(x)) meta.append(node("span", t("now"), "pill now"));
@@ -349,6 +356,13 @@
           });
           tbl.append(thead, tb); sec.append(tbl); box.append(sec);
         }
+        function renderTemps() { // المؤقت بعد الأسبوع المعروض؛ يدخل الجدول نفسه لما يجي أسبوعه
+          $("tempCard").classList.toggle("hidden", !LATER.length);
+          $("temps").replaceChildren(...LATER.map((x) => {
+            const li = node("li", clinicName(x.clinic) + " · " + shown(lang === "ar" ? docAr(x) : x.name) + " · " + t("days")[new Date(x.date + "T12:00:00Z").getUTCDay()] + " " + fmtD(x.date) + " · ");
+            li.append(ltr(TIMES[x.period])); if (triCls(x)) li.append(" · " + t(x.triage === "internal" ? "triIn" : "triEx")); return li;
+          }));
+        }
         function renderLeaves() {
           const ul = $("leaves"), seen = new Map();
           DATA.filter((x) => x.leave).forEach((x) => { const k = x.name + "|" + x.clinic; if (!seen.has(k)) seen.set(k, x); });
@@ -368,10 +382,19 @@
           const d = await rpc("opd_clinic_schedule_get");
           if (!d || !Array.isArray(d.SCH_DATA) || !Array.isArray(d.WEEK) || d.WEEK.length !== 5) throw new Error("data");
           WEEK = d.WEEK; updatedAt = d.updated_at || null;
-          DATA = d.SCH_DATA.map((x) => { const y = { ...x, clinic: clinicKey(x.clinic) }; y._s = norm([y.name, y.fullName, docAr(y), y.clinic, CLINIC_AR[y.clinic], y.clinic === "DDH" ? DDH_TERMS.join(" ") : "", y.room].join(" ")); return y; });
+          const temp = (Array.isArray(d.TEMP) ? d.TEMP : []).map((x) => ({ ...x, temp: true, leave: false, room: x.room || "", day: WEEK.indexOf(x.date) }));
+          LATER = temp.filter((x) => x.date > WEEK[4]).map((x) => ({ ...x, clinic: clinicKey(x.clinic) }));
+          DATA = d.SCH_DATA.concat(temp.filter((x) => x.day >= 0)).map((x) => { const y = { ...x, clinic: clinicKey(x.clinic) }; y._s = norm([y.name, y.fullName, docAr(y), y.clinic, CLINIC_AR[y.clinic], y.clinic === "DDH" ? DDH_TERMS.join(" ") : "", y.room].join(" ")); return y; });
           const td = riyadh().date, i = WEEK.indexOf(td);
           if (day === null) day = i >= 0 ? i : "all";
         }
+        // الرجوع للصفحة المفتوحة يحدّث الجدول، فالعيادة المؤقتة تظهر بدون إعادة فتح
+        let lastLoad = 0;
+        document.addEventListener("visibilitychange", async () => {
+          if (document.hidden || !WEEK.length || Date.now() - lastLoad < 15000) return;
+          lastLoad = Date.now();
+          try { await loadSchedule(); applyLang(); } catch (e) {}
+        });
         async function showApp() {
           $("app").classList.remove("hidden");
           try { await loadSchedule(); } catch (e) { $("message").textContent = t("loadErr"); return; }

@@ -132,7 +132,7 @@
         const NES = /nose ear/i;
         const TYPES = { missing: ["ناقص في Vida", "الشيت فيه فترة، وVida ما فيه جلسة لها"], cover: ["عيادة مستمرة في إجازة: يلزم بديل", "الطبيب في إجازة معتمدة، والعيادة مستمرة ما تنقفل"], extra: ["زائد في Vida", "جلسة في Vida ما لها فترة في الشيت"], double: ["عيادتين بوقت واحد", "جلستين متداخلتين لنفس الطبيب"], holiday: ["مفتوح في إجازة رسمية", "جلسة في يوم إجازة رسمية"], dup: ["عيادة مستمرة مكررة", "طبيبين بنفس العيادة المستمرة ونفس الوقت، والاثنين متاحين للحجز (غالباً بديل بقي بعد تعديل إجازة)"] };
 
-        let D = null, SCH = [], LEAVES = {}, MM = [], isAdmin = false, leavesOk = true;
+        let D = null, SCH = [], LEAVES = {}, TEMP = new Set(), MM = [], isAdmin = false, leavesOk = true;
         const tm = (s) => { const [h, m] = String(s).split(":"); return +h * 60 + +m; };
         const inR = (d, R) => R.some(([a, b]) => d >= a && d <= b);
         const wd = (d) => new Date(d + "T12:00:00").getDay();
@@ -165,6 +165,7 @@
           D = d.data; isAdmin = !!D.admin;
           const byName = {}; (D.doctors || []).forEach((x) => (byName[String(x.name).trim().toUpperCase()] = x.emp));
           SCH = ((sch.data && sch.data.SCH_DATA) || []).map((x) => ({ ...x, emp: byName[String(x.fullName || "").trim().toUpperCase()] || "" })).filter((x) => x.emp);
+          TEMP = new Set(((sch.data && sch.data.TEMP) || []).map((x) => [byName[String(x.fullName || "").trim().toUpperCase()] || "", x.date, x.period].join("|")));
           LEAVES = {}; leavesOk = !lv.error && lv.data && lv.data.ok;
           if (leavesOk) (lv.data.items || []).filter((x) => x.status === "DONE").forEach((x) => { const a = iso(x.from), b = iso(x.to); if (a && b) (LEAVES[String(x.emp)] = LEAVES[String(x.emp)] || []).push([a, b]); });
           D.S = {}; (D.sessions || []).forEach((r) => { const s = { emp: r[0], d: r[1], cid: r[2], clinic: r[3], s: r[4], e: r[5], n: r[6], m: r[7], cat: r[8], tpl: r[9] }; ((D.S[s.emp] = D.S[s.emp] || {})[s.d] = D.S[s.emp][s.d] || []).push(s); });
@@ -184,6 +185,7 @@
             const g = (G[k] = G[k] || { k, type, emp, day, p, clinic, name: (nm[emp] || {}).name || emp, full: (nm[emp] || {}).fullName || "", spec: clinic || (nm[emp] || {}).clinic, dates: [], info: {} });
             if (!g.dates.includes(d)) g.dates.push(d); if (info) g.info[d] = info;
           };
+          const isTemp = (s) => [0, 1, 2].some((p) => ov(s, p) >= 90 && TEMP.has([s.emp, s.d, p].join("|"))); // عيادة مؤقتة معتمدة: مو فرق
           const sheetHas = {}; SCH.forEach((x) => (sheetHas[x.emp + "|" + x.day + "|" + x.period] = x));
           dates.forEach((d) => {
             const w = wd(d), hol = inR(d, HOLI);
@@ -208,7 +210,7 @@
               if (onLeave(emp, d)) return;
               ses.forEach((s) => {
                 const ps = [0, 1, 2].filter((p) => ov(s, p) >= 90);
-                if (ps.length && !ps.some((p) => sheetHas[emp + "|" + w + "|" + p])) add("extra", emp, w, ps[0], d, s.s + "–" + s.e + " " + s.clinic);
+                if (ps.length && !isTemp(s) && !ps.some((p) => sheetHas[emp + "|" + w + "|" + p])) add("extra", emp, w, ps[0], d, s.s + "–" + s.e + " " + s.clinic);
               });
               for (let i = 0; i < ses.length; i++) for (let j = i + 1; j < ses.length; j++) {
                 const a = ses[i], b = ses[j];
@@ -223,7 +225,7 @@
               Object.values(byC).forEach((L) => {
                 for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
                   const a = L[i], b = L[j];
-                  if (String(a.emp) === String(b.emp)) continue;
+                  if (String(a.emp) === String(b.emp) || isTemp(a) || isTemp(b)) continue;
                   if (Math.min(tm(a.e), tm(b.e)) - Math.max(tm(a.s), tm(b.s)) < 60) continue;
                   const p = [0, 1, 2].find((q) => ov(a, q) > 0) ?? 0;
                   const who = !sheetHas[b.emp + "|" + w + "|" + p] ? b : a, oth = who === a ? b : a;
