@@ -59,6 +59,7 @@
       .np-chosen { margin-top: 6px; padding: 8px 12px; background: var(--ok-bg); color: var(--ok-ink); border-radius: 8px; font-size: 14px; line-height: 1.8; }
       .act.act-msg { grid-template-columns: auto minmax(0, 260px) auto; }
       @media (max-width: 680px) { .act, .act.act-msg { grid-template-columns: 1fr; } }
+          .flash-focus { outline: 3px solid var(--action); outline-offset: 2px; box-shadow: 0 0 0 6px rgba(43,108,176,.18); }
     </style>
   </head>
   <body>
@@ -205,6 +206,10 @@
 
         let fu = null;
         let data = null, tab = store.get("es_tab") || "alerts", dirty = false, busy = false, timer = null, lastStats = null;
+        /* [2026-12-25] رابط مباشر من «حجز موعد إضافي»: ?tab=messages&mob=آخر 9 أرقام من الجوال */
+        const QS = new URLSearchParams(location.search);
+        let focusMob = (QS.get("mob") || "").replace(/\D/g, "").slice(-9);
+        if (QS.get("tab") === "messages") { tab = "messages"; store.set("es_tab", "messages"); }
 
         async function call(body) {
           const { data: res, error } = await api.functions.invoke("eservices", { body });
@@ -997,6 +1002,7 @@
           /* [2026-12-23] غير المرسلة أولاً، ومن الأحدث للأقدم، عشان اللي دخل تو يطلع أول */
           const rows = data.messages.filter((m) => !onlyOpen || m.status !== "تم").sort((a, b) => (a.status === "تم") - (b.status === "تم") || ageOf(a.copied) - ageOf(b.copied));
           if (!rows.length) return v.append(node("p", onlyOpen ? "كل الرسائل مرسلة." : "لا توجد رسائل.", "empty"));
+          let focusEl = null;
           rows.forEach((m) => {
             const h = hoursSince(m.copied);
             const convertedInquiry = ["تجديد الموعد","تعديل الموعد"].includes(m.service) && /^موعدكم في عيادة\s+/.test(String(m.note || ""));
@@ -1004,6 +1010,7 @@
             const serviceLabel = displayService === "طلبات الحجز" ? "حجز موعد إضافي" : displayService;
             const it = node("div", null, "item " + (m.status === "تم" ? "done" : m.status ? "fail" : h > RED_H ? "age-red" : h >= GREEN_H ? "age-mid" : "age-ok"));
             it.dataset.row = m.row; it.tabIndex = -1;
+            if (focusMob && m.status !== "تم" && String(m.mobile || "").replace(/\D/g, "").endsWith(focusMob)) focusEl = it;
             const head = node("div", null, "rec-head");
             head.append(node("strong", m.name || "بدون اسم"));
             head.append(node("span", m.status || "لم تُرسل · " + Math.round(h) + " ساعة", "badge " + (m.status === "تم" ? "" : m.status ? "warn" : h > RED_H ? "danger" : h >= GREEN_H ? "warn" : "wait")));
@@ -1039,6 +1046,12 @@
             it.dataset.key = m.key || "";
             v.append(it);
           });
+          if (focusEl) {
+            focusMob = "";
+            const fe = focusEl;
+            setTimeout(() => { fe.scrollIntoView({ block: "center" }); fe.classList.add("flash-focus"); fe.focus({ preventScroll: true }); }, 50);
+            setTimeout(() => fe.classList.remove("flash-focus"), 4000);
+          } else if (focusMob) { msg("ما لقيت رسالة غير مرسلة لهذا الرقم. يمكن انرسلت، أو لسا ما وصلت السجل: حدّث الصفحة بعد دقيقة."); focusMob = ""; }
           /* [2026-12-23] هل فتح المريض رابط البطاقة؟ */
           const keys = rows.map((m) => m.key).filter(Boolean);
           if (keys.length) api.rpc("opd_card_opens", { p_keys: keys }).then(({ data }) => {

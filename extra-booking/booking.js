@@ -27,6 +27,13 @@
   const KINDS = { rr: ["تحويل مرفوض", "rr_book"], pe: ["تجربة المريض", "pe_book"], clinic: ["العيادات", "clinic_book"] };
   let ALLOWED = [], kind = "", RR = [], rrSel = null, lastExtra = null;
   /* [2026-12-23] الرسالة تطلع حيث يشوفها الموظف (كانت فوق الصفحة وهو عند زر الحفظ)، ونوع الحجز الأخير يُتذكّر */
+  /* [2026-12-25] رابط يفتح «سجل الرسائل» على رسالة هذا المراجع، وزر الإرسال هناك يرسل النص والبطاقة لجواله */
+  const msgsUrl = (mobile) => "../eservices/?tab=messages&mob=" + encodeURIComponent(String(mobile || "").replace(/\D/g, "").slice(-9));
+  function sendNow(mobile) {
+    const a = node("a", "إرسال الرسالة الآن من «سجل الرسائل» 📲", "btn-link");
+    a.href = msgsUrl(mobile);
+    const m = $("message"); if (m) { m.append(document.createElement("br"), a); }
+  }
   const say = (t) => { msg(t); const m = $("message"); if (m && t) { m.scrollIntoView({ behavior: "smooth", block: "center" }); m.classList.add("flash"); setTimeout(() => m.classList.remove("flash"), 2500); } };
   const remember = (k) => { try { localStorage.setItem("eb_kind", k); } catch (e) { /* تجاهل */ } };
   const recall = () => { try { return localStorage.getItem("eb_kind") || ""; } catch (e) { return ""; } };
@@ -211,6 +218,7 @@
       if (r.error) throw r.error;
       const err = await queueMsg({ id: rrSel.id });
       say(err ? "تم الحجز، لكن الرسالة ما دخلت «سجل الرسائل»: " + err : "تم الحجز ✓ ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية.");
+      if (!err) sendNow(data.phone);
       resetForm(); await loadRR();
     } catch (e) { say(errText(e)); } finally { busy(false); }
   }
@@ -224,6 +232,7 @@
       resetForm();
       go("list");
       say(err ? "تم الحجز ✓ لكن الرسالة ما دخلت «سجل الرسائل»: " + err + ". تقدر تعيد إرسالها من الجدول تحت." : "تم الحجز ✓ ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية. الحجز أول سطر تحت.");
+      if (!err) sendNow(data.phone);
     } catch (e) { say(errText(e)); } finally { busy(false); }
   }
   /* ===== التحويل المرفوض: القائمة ===== */
@@ -284,7 +293,7 @@
       if (x.id === lastExtra) tr.className = "new-row";
       [String(x.created_at).slice(0, 10).split("-").reverse().join("/"), x.patient_name, x.patient_identifier, x.clinic_name + (x.room ? " (" + x.room + ")" : ""), x.doctor_name, DAYN[wd(x.booked_date)] + " " + dmy(x.booked_date), x.booked_time, x.created_by_name, x.reason].forEach((v) => tr.append(node("td", v || "—")));
       const td = node("td");
-      if (x.msg_status === "queued") td.textContent = "في سجل الرسائل";
+      if (x.msg_status === "queued") { td.append(node("span", "في سجل الرسائل · ")); const a = node("a", "إرسال الآن 📲"); a.href = msgsUrl(x.patient_mobile); td.append(a); }
       else {
         const b = node("button", "إعادة الإرسال", "alt"); b.type = "button";
         b.onclick = async () => { b.disabled = true; const e = await queueMsg({ extra: x.id }); say(e ? "ما دخلت الرسالة: " + e : "دخلت الرسالة «سجل الرسائل» ✓"); if (!e) loadClinicList(); else b.disabled = false; };
