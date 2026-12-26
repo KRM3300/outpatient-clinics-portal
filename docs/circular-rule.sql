@@ -11,3 +11,5 @@
 -- opd_circulars_late(): تنبيه المدير حسب المهلة الجديدة
 -- opd_circulars_mine(): يضيف due لغير المقروء
 -- opd_my_done(): إنجازي هذا الشهر {tasks, pe, es, booked}
+
+-- [2026-12-26] opd_circ_excused + opd_perf_report_excuse(p_id, p_reason); opd_circ_enforce يتخطى المعذورين ويكتب source='portal'.

@@ -676,9 +676,19 @@
             k.append(node("span", x.kind === "positive" ? "إيجابي" : "سلبي", "pill " + (x.kind === "positive" ? "pos" : "neg")));
             tr.append(k);
             [x.items.join("، "), x.notes || "", x.author_name || ""].forEach((v) => tr.append(node("td", v)));
-            const del = node("button", "حذف", "alt");
+            const isCirc = x.ref_type === "circular";
+            const del = node("button", isCirc ? "إلغاء بعذر" : "حذف", "alt");
             del.style.cssText = "padding:3px 9px;font-size:12.5px";
             del.onclick = async () => {
+              if (isCirc) {
+                /* تقرير التعميم التلقائي: يُلغى بسبب مكتوب، ولا يرجع النظام يكتبه لنفس الموظف ونفس التعميم */
+                const why = (prompt("سبب العذر (مثل: إجازة مرضية غير مسجلة في المنصة):") || "").trim();
+                if (!why) return;
+                if (why.length < 3) return err({ message: "اكتب سبب العذر" });
+                const { error } = await api.rpc("opd_perf_report_excuse", { p_id: x.id, p_reason: why });
+                if (error) return err(error);
+                return loadAdmin();
+              }
               if (!confirm("حذف هذا التقرير نهائياً؟")) return;
               const { error } = await api.rpc("opd_perf_report_delete", { p_id: x.id });
               if (error) return err(error);
