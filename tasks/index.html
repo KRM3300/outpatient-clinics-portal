@@ -16,6 +16,9 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../assets/portal.css?v=7" />
     <style>
+      .transfer { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; }
+      .transfer summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+      .transfer select, .transfer textarea { width: 100%; margin: 6px 0; } .transfer button { min-height: 44px; }
       .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
       .col { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
       .col.over { outline: 2px dashed var(--action); }
@@ -184,7 +187,7 @@
         const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
         const SRC = { other: "عامة", nc: "عدم التزام", pe: "تجربة المريض", audit: "تدقيق", meeting: "اجتماع", capa: "إجراء تصحيحي", overdue: "مواعيد تحتاج حجز", vida: "مطابقة Vida" };
         const REC = { "": "لا تتكرر", daily: "يومياً", weekly: "أسبوعياً", monthly: "شهرياً" };
-        let me = null, manage = false, admin = false, team = [], series = [], names = [], nameOf = new Map(), tasks = [], lastNote = new Map(), pickWho = "", openDone = new Set();
+        let me = null, manage = false, admin = false, team = [], series = [], names = [], nameOf = new Map(), tasks = [], lastNote = new Map(), pickWho = "", openDone = new Set(), shiftTeam = [];
 
         async function load() {
           const since = new Date(Date.now() - 14 * 864e5).toISOString();
@@ -193,7 +196,7 @@
           tasks = data || [];
           /* آخر تعليق لكل مهمة (للقسم «كلّفت بها غيري») */
           lastNote = new Map();
-          const ids = tasks.filter((t) => t.created_by === me && t.assignee !== me).map((t) => t.id);
+          const ids = tasks.filter((t) => (t.created_by === me || t.handed_by === me) && t.assignee !== me).map((t) => t.id);
           if (ids.length) {
             const { data: cm } = await api.from("opd_task_comments").select("task_id,body,created_at").in("task_id", ids.slice(0, 300)).order("created_at", { ascending: false }).limit(1000);
             for (const c of cm || []) if (!lastNote.has(c.task_id)) lastNote.set(c.task_id, c);
@@ -204,7 +207,8 @@
         }
         function visible() {
           const sc = $("scope").value, w = $("who").value, q = $("q").value.trim();
-          return tasks.filter((t) => (sc === "both" ? t.assignee === me || t.created_by === me : sc === "mine" ? t.assignee === me : sc === "created" ? t.created_by === me && t.assignee !== me : true)
+          const byMe = (t) => t.created_by === me || t.handed_by === me; /* [2026-12-26] اللي حوّلها مشرف الفترة تطلع له في «كلّفت بها غيري» */
+          return tasks.filter((t) => (sc === "both" ? t.assignee === me || byMe(t) : sc === "mine" ? t.assignee === me : sc === "created" ? byMe(t) && t.assignee !== me : true)
             && (!w || t.assignee === w) && (!q || t.title.includes(q)));
         }
         /* [2026-12-08] العرض الافتراضي قسمين: «مهامي» ثم «كلّفت بها غيري»، كل قسم بأعمدته.
@@ -412,6 +416,23 @@
             if (!(evs || []).length) hd.append(node("p", "لا توجد حركات مسجلة (السجل يبدأ من 12 ديسمبر 2026).", "muted"));
             box.append(hd);
           }
+          /* [2026-12-26] مشرف الفترة يحوّل المهمة اللي عليه لموظف من شفته اليوم، مع ملاحظة إجبارية */
+          if (t.assignee === me && t.status !== "done" && shiftTeam.length) {
+            const tr = node("details", null, "transfer"); tr.append(node("summary", "تحويل لموظف من شفتي"));
+            const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.map((x) => new Option(x.full_name, x.user_id)));
+            const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "ملاحظة التحويل (وش المطلوب منه)"; nt.setAttribute("aria-label", "ملاحظة التحويل");
+            const go = node("button", "تحويل"); go.type = "button";
+            go.onclick = async () => {
+              if (!sel.value) return msg("اختر الموظف.");
+              if (nt.value.trim().length < 3) return msg("اكتب ملاحظة التحويل.");
+              go.disabled = true;
+              const r = await api.rpc("opd_task_transfer", { p_task: t.id, p_to: sel.value, p_note: nt.value.trim() });
+              go.disabled = false;
+              if (r.error) return msg(r.error.message);
+              msg("تحوّلت المهمة إلى " + (shiftTeam.find((x) => x.user_id === sel.value) || {}).full_name + "."); $("dlg").close(); await load();
+            };
+            tr.append(sel, nt, go); box.append(tr);
+          }
           const canEdit = manage || t.created_by === me;
           if (canEdit) {
             const d = node("details"); d.append(node("summary", "تعديل المهمة"), editor(t)); box.append(d);
@@ -590,6 +611,7 @@
           await load();
           OPDOverdue.init();
           team = admin ? [] : (await api.rpc("opd_task_my_team")).data || [];
+          shiftTeam = admin ? [] : (await api.rpc("opd_task_shift_team")).data || [];
           $("serNew").onclick = () => serEditor(null); $("serRun").onclick = serRunNow;
           if (admin || team.length) { hide("serCard", true); await loadSeries(); }
           else { const { count } = await api.from("opd_task_series").select("id", { count: "exact", head: true }).eq("assignee", me); if (count) { hide("serCard", true); await loadSeries(); } }
