@@ -23,6 +23,19 @@ function serviceKey(): string {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
 
+const words = (v: unknown) => String(v ?? "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").split(/[^\u0621-\u064A]+/).map((w) => w.replace(/^ال/, ""))
+  .filter((w) => w.length > 2 && !["عياده", "عيادات", "فرز", "تخصص", "عامه", "طب"].includes(w));
+// deno-lint-ignore no-explicit-any
+async function fromPortal(admin: any, adv: Record<string, Array<Record<string, unknown>>>): Promise<any> {
+  const r = await admin.rpc("opd_es_list");
+  if (r.error) return { ok: false, error: "جداول الخدمات الإلكترونية" };
+  for (const x of r.data.services["تعديل الموعد"] ?? []) {
+    const w = words(x.clinic), hit = (adv[String(x.nid)] ?? []).find((v) => !w.length || words(v.clinic).some((y) => w.includes(y)));
+    if (hit) x.adv = hit;
+  }
+  return { ok: true, data: r.data };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
@@ -59,14 +72,16 @@ Deno.serve(async (req) => {
   const adv: Array<Record<string, unknown>> = [];
   const msgs: Array<Record<string, unknown>> = [];
   try {
-    const r = await fetch(link.data.script_url, {
+    // [الحفظ المباشر] نفس شكل القائمة من جداول المنصة، والمواعيد المقدّمة من آخر نسخة محفوظة
+    const st = await admin.from("opd_es_settings").select("live, adv").eq("id", 1).maybeSingle();
+    if (st.error) throw new Error("إعداد الحفظ المباشر");
+    const j = st.data?.live === true ? await fromPortal(admin, st.data.adv ?? {}) : JSON.parse(await (await fetch(link.data.script_url, {
       method: "POST",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ action: "list", actor: "متابعة الفترات", secret: link.data.secret }),
       redirect: "follow",
       signal: AbortSignal.timeout(50000),
-    });
-    const j = JSON.parse(await r.text());
+    })).text());
     if (!j.ok) throw new Error(j.error || "رد غير متوقع");
     // [2026-12-25] نقرأ القائمة الكاملة ونأخذ منها فقط: نوع الخدمة ورقم الطلب ووقته وعيادته (بدون اسم أو هوية أو جوال)
     const d = j.data ?? {};
