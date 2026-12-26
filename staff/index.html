@@ -48,6 +48,8 @@
       .slot button { min-height: 36px; padding: 4px 12px; font-size: 14px; }
       .addrow { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 8px; border-radius: var(--radius); background: var(--surface-alt); }
       .addrow .addlbl { flex: 1 1 100%; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+      .addrow .dlbl { flex: 1 1 130px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+      .addrow .dlbl input { flex: none; width: 100%; }
       .addrow select, .addrow input { flex: 1 1 130px; min-height: 40px; padding: 6px 8px; font-size: 15px; margin: 0; }
       .addrow button { min-height: 40px; padding: 6px 16px; font-size: 15px; }
       .namein { min-width: 160px; min-height: 34px; padding: 4px 8px; margin: 0; font-weight: 600; }
@@ -201,8 +203,8 @@
             <span class="addlbl">تسجيل إجازة لموظف (تُسجَّل معتمدة مباشرة)</span>
             <select id="admWho" aria-label="الموظف"></select>
             <select id="admType" aria-label="نوع الإجازة"><option>اعتيادية</option><option>مرضية</option><option>تعويضية</option></select>
-            <input id="admFrom" type="date" aria-label="من تاريخ" />
-            <input id="admTo" type="date" aria-label="إلى تاريخ" />
+            <label class="dlbl"><span>من تاريخ</span><input id="admFrom" type="date" /></label>
+            <label class="dlbl"><span>إلى تاريخ</span><input id="admTo" type="date" /></label>
             <input id="admNote" maxlength="300" placeholder="ملاحظة (اختياري)" aria-label="ملاحظة" />
             <button type="submit" id="admSave">تسجيل الإجازة</button>
           </form>
@@ -866,6 +868,10 @@
           sh.value = x.shift; fillRoles(); ro.value = x.role;
           const st = mk("من تاريخ", el("input")); st.type = "date"; st.dir = "ltr"; st.value = d; st.min = x.valid_from;
           const en = mk("إلى تاريخ (فاضي = دائم)", el("input")); en.type = "date"; en.dir = "ltr";
+          /* [2026-12-27] الأيام: كانت تنقل أيام الخانة القديمة بدون ما تبين (مثل «الخميس فقط»)، الحين تظهر وتقدر تغيّرها */
+          const dy = mk("الأيام", el("select"));
+          dy.add(new Option(x.weekday == null ? "كل أيام الأسبوع (الأحد إلى الخميس)" : "نفس أيامه الحالية: " + DAYS[x.weekday] + " فقط", "keep"));
+          if (x.weekday != null) dy.add(new Option("كل أيام الأسبوع (الأحد إلى الخميس)", "all"));
           f.append(g);
           const note = el("p", "إذا حددت تاريخ نهاية: يرجع لخانته الحالية بعدها تلقائياً.", "muted"); note.style.margin = "6px 0";
           const go = el("button", "نقل"); go.type = "button";
@@ -874,20 +880,20 @@
             const from = st.value, to = en.value || null;
             if (!from) return ($("edMsg").textContent = "اختر تاريخ البداية");
             if (to && to < from) return ($("edMsg").textContent = "تاريخ النهاية قبل البداية");
-            if (sh.value === x.shift && ro.value === x.role) return ($("edMsg").textContent = "اختر شفتاً أو دوراً مختلفاً");
+            if (sh.value === x.shift && ro.value === x.role && dy.value === "keep") return ($("edMsg").textContent = "اختر شفتاً أو دوراً أو أياماً مختلفة");
             go.disabled = true;
             const name = x.staff_id ? staffName(x.staff_id) : x.label;
-            const e2 = await moveRows([x], x.staff_id, sh.value, ro.value, from, to);
+            const e2 = await moveRows([x], x.staff_id, sh.value, ro.value, from, to, dy.value === "all" ? null : undefined);
             go.disabled = false;
             if (e2) return ($("edMsg").textContent = e2.message);
-            afterEdit("نُقل " + name + " إلى " + ROLES[ro.value] + " بالشفت " + SHIFT_NAME[sh.value] + " من " + dm(from) + (to ? " إلى " + dm(to) + "، ويرجع لخانته بعدها" : " فصاعداً") + ".");
+            afterEdit("نُقل " + name + " إلى " + ROLES[ro.value] + " بالشفت " + SHIFT_NAME[sh.value] + (dy.value === "all" ? " كل أيام الأسبوع" : x.weekday != null ? " يوم " + DAYS[x.weekday] + " فقط" : "") + " من " + dm(from) + (to ? " إلى " + dm(to) + "، ويرجع لخانته بعدها" : " فصاعداً") + ".");
           };
           row.append(f);
         }
 
         /* نقل خانات موظف: ينهي كل خانة قبل يوم البداية (أو تُحذف إن كانت تبدأ منه)، ويضيف الجديدة،
            ومع تاريخ نهاية يرجع لخانته بعدها بنفس نهايتها الأصلية. xs فاضية = إضافة بدون خانة سابقة */
-        async function moveRows(xs, staffId, shift, role, from2, to) {
+        async function moveRows(xs, staffId, shift, role, from2, to, days) {
           for (const x of xs) {
             const r = x.valid_from >= from2 ? await api.from("opd_team_roster").delete().eq("id", x.id) : await api.from("opd_team_roster").update({ valid_to: add(from2, -1) }).eq("id", x.id);
             if (r.error) return r.error;
@@ -896,7 +902,7 @@
           const sort = ROSTER.filter((z) => z.shift === shift && z.role === role).length + 1;
           for (const x of xs.length ? xs : [{ staff_id: staffId, label: null, weekday: null }]) {
             const base = { staff_id: x.staff_id, label: x.label || null, weekday: x.weekday ?? null, one_day: false };
-            rows.push(Object.assign({}, base, { shift, role, valid_from: from2, valid_to: to, sort }));
+            rows.push(Object.assign({}, base, { shift, role, valid_from: from2, valid_to: to, sort }, days === null ? { weekday: null } : {}));
             if (x.id && to && (!x.valid_to || x.valid_to > to)) rows.push(Object.assign({}, base, { shift: x.shift, role: x.role, valid_from: add(to, 1), valid_to: x.valid_to || null, sort: x.sort || 1 }));
           }
           const r = await api.from("opd_team_roster").insert(rows);
