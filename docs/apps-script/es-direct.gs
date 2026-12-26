@@ -77,7 +77,10 @@ function esUp_() { try { return esCall_('byNid', { nid: '', days: 90 }).ok === t
 /* يرفع المعلّق. اللي ترفضه المنصة يبقى ظاهراً «مرفوض» وما ينحذف، وطلب واحد خربان ما يوقف اللي بعده.
    بدون قفل: الصفوف تنضاف بس وما تنحذف، وإعادة الإرسال بنفس المفتاح ما تكرر الطلب */
 function esFlush() {
-  if (!esOn_()) return PropertiesService.getScriptProperties().getProperty('ES_SYNC') ? esSync_() : esQueueToSheet_({});
+  const p = PropertiesService.getScriptProperties(), shut = p.getProperty('ES_CLOSING');
+  if (!esOn_()) return p.getProperty('ES_SYNC') ? esSync_() : esQueueToSheet_();
+  // رجوع وقف في نصه والمنصة مقفلة (أطول تشغيل للسكربت 6 دقائق): نفتحها، فما تبقى معلّقة بين الاثنين
+  if (shut && Date.now() - Number(shut) > 42e4) esReopen_();
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ES.QUEUE), n = sh ? sh.getLastRow() - 1 : 0;
   let sent = 0, left = 0, rejected = 0, oldest = '', down = false;
   const rows = n > 0 ? sh.getRange(2, 1, n, ES.QHEAD.length).getValues() : [];
@@ -114,7 +117,7 @@ function esX_(r, k) { return (r.extra && r.extra[k]) || ''; }
 /* في صف موجود نكتب خانات الموظف فقط. بيانات المراجع ما تنلمس */
 const ES_STAFF = ['حالة الطلب', 'اسم الموظف', 'ملاحظات موظف الاستقبال', 'تاريخ آخر تغيير للحالة', 'تم نسخه لسجل الرسائل'];
 /* رسالة انسحبت بعد تصحيح الطلب إلى «تم»: ما تنضاف للشيت، والموجودة تتعلّم وتنخفي */
-const ES_GONE = 'منسحبة';
+const ES_GONE = 'منسحبة', ES_MSG_ST = ['تم', 'لم يتم', 'لا يوجد واتساب (الرجاء التواصل هاتفياً)'];
 const ES_MSG_STAFF = ['تاريخ النسخ إلى سجل الرسائل', 'ملاحظات موظف الاستقبال', 'حالة الرسالة', 'اسم الموظف', 'وقت إرسال الرسالة', 'SLA'];
 const ES_MSG_COLS = {
   'تاريخ النسخ إلى سجل الرسائل': m => new Date(m.copied_at), 'طابع زمني': m => new Date(m.ts), 'الإسم رباعي': m => m.name, 'رقم الجوال': m => String(m.mobile).replace(/^0/, ''),
@@ -128,7 +131,7 @@ function esCell_(v) { return typeof v === 'string' && /^[-=+@]/.test(v) ? "'" + 
 /* يحدّث خانات الموظف في الصف الموجود، أو يضيف صف جديد كامل.
    الصف ما ينكتب إلا إذا الرقم مطابق وصاحبه نفسه (الهوية، أو الاسم إذا ما فيه هوية)، لأن فيه أرقام قديمة مكررة في الشيت */
 function esUpsert_(sh, items, cols, staff, keyHeader, keyOf, mode) {
-  if (!items.length) return 0;
+  if (!items.length) return [];
   const norm = h => String(h || '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u00A0\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim();
   const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(norm);
   const kC = h.indexOf(keyHeader), nC = h.indexOf('الإسم رباعي'), iC = h.indexOf('رقم الهوية'), bC = h.indexOf('تاريخ الميلاد'), isMsg = staff === ES_MSG_STAFF;
@@ -158,9 +161,13 @@ function esUpsert_(sh, items, cols, staff, keyHeader, keyOf, mode) {
     if (i === undefined && isMsg && it.hidden) return;
     if (i === undefined) { add.push(h.map((x, c) => { if (!use[c]) return ''; const v = cols[x](it); return /^'/.test(v) ? v : esCell_(v); })); return; }
     if (mode === 'skip') return;
-    // بعد رجوع طارئ: صف تغيّر في الشيت عن آخر نقل يعني عدّله موظف، فما نكتب فوقه
-    if (mode === 'guard' && it.was && (cell(i, stN) !== norm(it.was.status) || cell(i, 'اسم الموظف') !== norm(it.was.employee) || (!isMsg && cell(i, 'ملاحظات موظف الاستقبال') !== norm(it.was.note)))) { left.push(key); return; }
-    const put = (c, v) => { const g = sh.getRange(i + 2, c + 1); if (i > 0) g.clearDataValidations(); g.setValue(v); };
+    // بعد رجوع طارئ: صف تغيّر في الشيت عن آخر نقل يعني عدّله موظف، فما نكتب فوقه (إلا إذا اللي فيه هو نفسه المنقول من محاولة سابقة)
+    if (mode === 'guard' && it.was) {
+      const now = cell(i, stN), st = (isMsg ? ES_MSG_ST.indexOf(now) < 0 : now === esX_(it, 'oldStatus')) ? '' : now;
+      const is = (a, b, c) => st === norm(a) && cell(i, 'اسم الموظف') === norm(b) && (isMsg || cell(i, 'ملاحظات موظف الاستقبال') === norm(c));
+      if (!is(it.was.status, it.was.employee, it.was.note) && !is(it.status, it.employee, it.staff_note)) { left.push(key); return; }
+    }
+    const put = (c, v) => { const g = sh.getRange(i + 2, c + 1), dv = i > 0 ? null : g.getDataValidation(); g.clearDataValidations(); g.setValue(v); if (dv) g.setDataValidation(dv); };
     staff.forEach(x => { const c = h.indexOf(x); if (c < 0) return; const v = cols[x](it); if (x !== 'تم نسخه لسجل الرسائل' || v) put(c, esCell_(v)); });
     if (isMsg && it.hidden) sh.hideRows(i + 2); else if (isMsg && cell(i, stN) === ES_GONE) sh.showRows(i + 2);
     // تاريخ ميلاد انكتب قبل الإصلاح بصيغة تقنية يرجع لصيغته الصحيحة
@@ -171,18 +178,19 @@ function esUpsert_(sh, items, cols, staff, keyHeader, keyOf, mode) {
     if (lack > 0) sh.insertRowsAfter(sh.getMaxRows(), lack);
     sh.getRange(at0, 1, add.length, h.length).clearDataValidations().setValues(add);
   }
-  if (left.length) console.log('es kept sheet edits: ' + left.length);
-  return items.length;
+  return left;
 }
 
 function esWriteRequests_(list, mode) {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), by = {};
+  let kept = [];
   list.forEach(r => (by[r.sheet] = by[r.sheet] || []).push(r));
   Object.keys(by).forEach(name => {
     const sh = ss.getSheetByName(name);
     if (!sh) throw new Error('تبويب غير موجود: ' + name);
-    esUpsert_(sh, by[name], ES_COLS, ES_STAFF, 'رقم صف الرد الخام', r => r.ref, mode);
+    kept = kept.concat(esUpsert_(sh, by[name], ES_COLS, ES_STAFF, 'رقم صف الرد الخام', r => r.ref, mode));
   });
+  return kept;
 }
 /* كل ما تغيّر في المنصة بعد آخر نقل ينكتب في الشيت. نرجع 10 دقائق زيادة علشان ما يفوت حفظ كان يكتمل وقت النقل السابق،
    أو من وقت أقدم طلب معلّق، علشان نعرف إذا وصل المنصة وانقطع رده */
@@ -193,18 +201,26 @@ function esExport_(mode) {
   const res = esCall_('export', { since: new Date(since).toISOString(), last: mode === 'guard' ? last : null });
   if (!res.ok) throw new Error('export: ' + res.error);
   const lock = LockService.getScriptLock();
+  let kept = [];
   lock.waitLock(30000);
   try {
-    esWriteRequests_(res.data.requests, mode);
-    esUpsert_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('سجل الرسائل'), res.data.messages, ES_MSG_COLS, ES_MSG_STAFF, 'مفتاح سجل الرسائل', m => m.key, mode);
+    // تحوّل الوضع أو اكتمل نقل ثاني وقت الانتظار: بياناتنا صارت قديمة، فما نكتبها
+    if (mode !== '' && ((mode === 'guard' ? !p.getProperty('ES_SYNC') : !esOn_()) || (p.getProperty('ES_LAST_EXPORT') || last) !== last)) return { skipped: true, requests: 0, messages: 0, notes: [], kept: 0 };
+    kept = esWriteRequests_(res.data.requests, mode);
+    // طلب خلّصه موظف في الشيت: رسالته من الشيت، ورسالة المنصة القديمة ما تنزل
+    const mine = new Set(kept), msgs = res.data.messages.filter(m => !m.ref || !mine.has(String(m.ref)));
+    kept = kept.concat(esUpsert_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('سجل الرسائل'), msgs, ES_MSG_COLS, ES_MSG_STAFF, 'مفتاح سجل الرسائل', m => m.key, mode));
+    // معلّق وصل المنصة وانقطع رده، ونزل في الشيت برقمه: ما ينزل مرة ثانية
+    const got = {};
+    res.data.requests.forEach(r => { if (r.idem_key) got[r.idem_key] = r.ref; });
+    esQueueRows_().forEach(q => { if (q.v[3] === 'معلّق' && got[q.v[0]]) esQueueMark_(q.row, 'وصل', got[q.v[0]], ''); });
     SpreadsheetApp.flush();
     // ما يتقدم التاريخ إلا بعد ما ينكتب كل شي، فلو فشل يعيد من نفس النقطة
     p.setProperty('ES_LAST_EXPORT', res.data.at);
   } finally { lock.releaseLock(); }
-  const got = {};
-  res.data.requests.forEach(r => { if (r.idem_key) got[r.idem_key] = r.ref; });
-  return { requests: res.data.requests.length, messages: res.data.messages.length, notes: res.data.notes || [], got: got };
+  return { requests: res.data.requests.length, messages: res.data.messages.length, notes: res.data.notes || [], kept: kept.length };
 }
+function esQueueMark_(row, state, ref, data) { esQueueSheet_().getRange(row, 3, 1, 4).setValues([[data, state, ref, new Date().toISOString()]]); }
 function esQueueRows_() {
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ES.QUEUE), n = sh ? sh.getLastRow() - 1 : 0;
   return n < 1 ? [] : sh.getRange(2, 1, n, ES.QHEAD.length).getValues().map((v, i) => ({ v: v, row: i + 2 }));
@@ -303,50 +319,68 @@ function esCutover() {
     const lost = miss(open.map(r => r.sheet + '#' + r.ref), c.open) + miss(unsent.map(m => m.key), c.unsent);
     if (lost || c.open.length !== open.length || c.unsent.length !== unsent.length || c.total !== d.requests.length || c.messages !== shown)
       return { live: false, reason: 'ما تطابق', lost: lost, sheet: [d.requests.length, open.length, shown, unsent.length], portal: [c.total, c.open.length, c.messages, c.unsent.length] };
-    if (!esCall_('live', { on: true }).ok) throw new Error('live');
-    PropertiesService.getScriptProperties().setProperties({ ES_DIRECT: 'on', ES_LAST_EXPORT: new Date(Date.now() - 6e5).toISOString() });
+    const live = esCall_('live', { on: true });
+    if (!live.ok) throw new Error('live');
+    PropertiesService.getScriptProperties().setProperties({ ES_DIRECT: 'on', ES_LAST_EXPORT: (live.data && live.data.at) || new Date().toISOString() });
     return { live: true, open: open.length, unsent: unsent.length };
   } finally { lock.releaseLock(); }
 }
 /* الرجوع للشيت.
-   المنصة شغالة: نرفع المعلّق، ثم تنقفل المنصة عن أي طلب أو حفظ (الطلب الجديد يصير «معلّق»)، ثم ينتقل كل شي مرة وحدة، ثم نحوّل للشيت.
-   المنصة طايحة: نحوّل للشيت فوراً وينزل المعلّق فيه، ويكمّل النقل لحاله أول ما ترجع (esFlush كل 10 دقائق) بدون ما يكتب فوق شغل الموظفين */
+   المنصة شغالة: تنقفل عن أي طلب أو حفظ (الطلب الجديد يصير «معلّق»)، ثم ينتقل كل شي مرة وحدة، ثم نحوّل للشيت وينزل المعلّق فيه.
+   المنصة طايحة: نحوّل للشيت فوراً وينزل المعلّق فيه، ويكمّل النقل لحاله أول ما ترجع (esFlush كل 10 دقائق) بدون ما يكتب فوق شغل الموظفين.
+   ES_CLOSING: وقت بداية الإقفال. لو وقف السكربت في النص يفتح esFlush المنصة من جديد وكأن الرجوع ما صار */
 function esRollback() {
   const p = PropertiesService.getScriptProperties();
   if (!esOn_()) return p.getProperty('ES_SYNC') ? esSync_() : { off: true };
-  esFlush();
+  p.setProperty('ES_CLOSING', String(Date.now()));
   let closed = false;
   try { closed = esCall_('live', { on: false }).ok === true; } catch (e) { console.log('rollback, portal down: ' + e); }
   if (!closed) {
     p.setProperties({ ES_DIRECT: 'off', ES_SYNC: 'emergency' });
-    return Object.assign({ off: true, emergency: true }, esQueueToSheet_({}));
+    p.deleteProperty('ES_CLOSING');
+    return Object.assign({ off: true, emergency: true }, esQueueToSheet_());
   }
   let r;
   try { r = esExport_(''); }
   catch (e) {
-    // ما اكتمل النقل: ترجع المنصة تستقبل، وما تغيّر شي على أحد. لو ما رجعت، الطلبات تنحفظ «معلّقة»
-    try { esCall_('live', { on: true }); } catch (x) { console.log('rollback, reopen: ' + x); }
+    // ما اكتمل النقل: ترجع المنصة تستقبل، وما تغيّر شي على أحد. لو ما رجعت، الطلبات تنحفظ «معلّقة» ويعيد esFlush فتحها
+    p.setProperty('ES_CLOSING', '0');
+    esReopen_();
     throw e;
   }
   p.setProperty('ES_DIRECT', 'off');
+  p.deleteProperty('ES_CLOSING');
   esNotesBack_(r.notes);
-  return Object.assign({ off: true, done: true }, esQueueToSheet_(r.got));
+  return Object.assign({ off: true, done: true }, esQueueToSheet_());
+}
+function esReopen_() {
+  try { if (esCall_('live', { on: true }).ok === true) PropertiesService.getScriptProperties().deleteProperty('ES_CLOSING'); } catch (e) { console.log('reopen: ' + e); }
 }
 /* يكمّل بعد الرجوع الطارئ */
 function esSync_() {
-  try { if (esCall_('live', { on: false }).ok !== true) throw new Error('live'); } catch (e) { return Object.assign({ waiting: true }, esQueueToSheet_({})); }
+  try { if (esCall_('live', { on: false }).ok !== true) throw new Error('live'); } catch (e) { return Object.assign({ waiting: true }, esQueueToSheet_()); }
   const r = esExport_('guard');
   esNotesBack_(r.notes);
-  const q = esQueueToSheet_(r.got);
   PropertiesService.getScriptProperties().deleteProperty('ES_SYNC');
-  return Object.assign({ off: true, done: true }, q);
+  return Object.assign({ off: true, done: true, kept: r.kept }, esQueueToSheet_());
 }
 function esNotesBack_(list) {
   if (typeof portalEditNote_ === 'function') list.forEach(x => { try { portalEditNote_(x); } catch (e) { /* معدّلة من قبل */ } });
 }
 /* المعلّق بعد الرجوع ينزل في تبويب خدمته في الشيت، لأن الموظفين صاروا عليه */
-function esQueueToSheet_(got) {
-  got = got || {};
+function esQueueToSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), got = {};
+  // اكتمل الرجوع وانكتب «معلّق» متأخر: نتأكد أول إنه ما وصل المنصة، لأن اللي وصلها نزل في الشيت برقمه
+  if (!PropertiesService.getScriptProperties().getProperty('ES_SYNC')) {
+    try {
+      esQueueRows_().forEach(q => {
+        if (q.v[3] !== 'معلّق') return;
+        let d; try { d = JSON.parse(q.v[2]); } catch (e) { return; }
+        const x = (esCall_('byNid', { nid: d.nid, days: null }).data || []).find(y => y.key === q.v[0]);
+        if (x) got[q.v[0]] = x.ref;
+      });
+    } catch (e) { console.log('es queue check: ' + e); }
+  }
   const TAB = { 'استعلام عن موعد': 'الاستعلام عن موعد', 'إثبات مراجعة': 'إثبات المراجعة' }, lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
@@ -354,23 +388,27 @@ function esQueueToSheet_(got) {
     all.forEach(q => {
       if (q.v[3] !== 'معلّق') return;
       // وصل المنصة وانقطع رده، ونزل في الشيت مع النقل برقمه
-      if (got[q.v[0]]) { done.push([q.row, 'وصل', got[q.v[0]]]); return; }
-      let d; try { d = JSON.parse(q.v[2]); } catch (e) { return; }
+      if (got[q.v[0]]) { done.push([q.row, 'وصل', got[q.v[0]], '']); return; }
+      let d; try { d = JSON.parse(q.v[2]); } catch (e) { done.push([q.row, 'مرفوض: بيانات غير مقروءة', '', q.v[2]]); return; }
       const temp = (d.extra && d.extra.temp) || esTemp_(d.key), out = d.service === 'تجديد الموعد' && /^إعادة جدولة بعد تعطل النظام/.test(String(d.notes || '').trim());
-      done.push([q.row, 'نزل في الشيت', temp]);
+      const tab = out ? 'إعادة جدولة تعطل النظام' : TAB[d.service] || d.service;
+      if (ES_TABS.indexOf(tab) < 0 || !ss.getSheetByName(tab)) { done.push([q.row, 'مرفوض: خدمة غير معروفة', '', q.v[2]]); return; }
+      done.push([q.row, 'نزل في الشيت', temp, '']);
       // نفس النموذج انرسل مرتين وقت الانقطاع: صف واحد
       if (seen[temp]) return;
       seen[temp] = true;
-      items.push({ ref: temp, sheet: out ? 'إعادة جدولة تعطل النظام' : TAB[d.service] || d.service, service: d.service, source: d.source, created_at: d.ts, name: d.name || '', nid: d.nid || '', dob: d.dob || '', mobile: d.mobile || '',
+      items.push({ ref: temp, sheet: tab, service: d.service, source: d.source, created_at: d.ts, name: d.name || '', nid: d.nid || '', dob: d.dob || '', mobile: d.mobile || '',
         clinic: d.clinic || '', period: d.period || '', doctor: d.doctor || '', reason: d.reason || d.purpose || '', appt_date: d.apptDate || '', notes: d.notes || '', employer: d.employer || '', visit_date: d.visitDate || '', arrival: d.arrival || '', end_time: d.endTime || '',
         status: '', employee: '', staff_note: '', final_at: '', idem_key: d.key, extra: d.extra || {} });
     });
     // موجود في الشيت من محاولة سابقة: ما نلمسه
     esWriteRequests_(items, 'skip');
-    const sh = done.length ? esQueueSheet_() : null;
-    done.forEach(x => sh.getRange(x[0], 3, 1, 4).setValues([['', x[1], x[2], new Date().toISOString()]]));
+    done.forEach(x => esQueueMark_(x[0], x[1], x[2], x[3]));
     SpreadsheetApp.flush();
-    return { moved: items.length, rejected: all.filter(q => /^مرفوض/.test(q.v[3])).length };
+    // المرفوض يحتاج شخص يشوفه: التبويب يبقى ظاهر
+    const rejected = all.filter(q => /^مرفوض/.test(q.v[3])).length + done.filter(x => /^مرفوض/.test(x[1])).length;
+    if (rejected) esQueueSheet_().showSheet();
+    return { moved: items.length, rejected: rejected };
   } finally { lock.releaseLock(); }
 }
 

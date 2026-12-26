@@ -75,12 +75,13 @@ begin
   if not has_opts and not inq then n := ''; ok := true; end if;
   if not ok then raise exception 'اختر الملاحظة من القائمة'; end if;
 
+  -- طلب نزل في الشيت برقم مؤقت وقت الانقطاع: رسالته بمفتاحه المؤقت، فنحدّثها هي
+  k := coalesce((select x.key from public.opd_es_messages x where x.key = r.sheet || '#RAW#' || (r.extra->>'temp')), r.sheet || '#RAW#' || r.ref);
   to_msg := n <> '' and r.sheet <> 'إلغاء الموعد' and (p_status = 'لم يتم' or inq);
   fin := p_status = 'تم' or to_msg or r.sheet = 'إلغاء الموعد';
   update public.opd_es_requests set status = p_status, staff_note = n, employee = a, updated_at = now(), extra = extra - 'hidden' - 'noFinal',
     final_at = case when fin then coalesce(final_at, now()) end where ref = r.ref;
   if to_msg then
-    k := r.sheet || '#RAW#' || r.ref;
     insert into public.opd_es_messages (key, ref, service, ts, name, mobile, clinic, note) values (k, r.ref, r.sheet, r.created_at, r.name, r.mobile, r.clinic, n)
     on conflict (key) do update set note = excluded.note, copied_at = now(), updated_at = now(), hidden = false,
       -- ملاحظة جديدة بعد الإرسال: ترجع الرسالة غير مرسلة علشان توصل المراجع
@@ -88,7 +89,7 @@ begin
       sent_at = case when public.opd_es_messages.note <> excluded.note then null else public.opd_es_messages.sent_at end;
   else
     -- تصحيح إلى «تم»: رسالة الاعتذار اللي ما انرسلت تنسحب من السجل
-    update public.opd_es_messages set hidden = true, updated_at = now() where key = r.sheet || '#RAW#' || r.ref and status <> 'تم' and not hidden;
+    update public.opd_es_messages set hidden = true, updated_at = now() where key = k and status <> 'تم' and not hidden;
   end if;
   insert into public.opd_es_events (ref, actor, action, before, after) values (r.ref, a, 'update',
     jsonb_build_object('status', r.status, 'note', r.staff_note, 'employee', r.employee), jsonb_build_object('status', p_status, 'note', n, 'employee', a));
@@ -196,6 +197,15 @@ language sql stable security definer set search_path = '' as $$
     'open', coalesce((select jsonb_agg(sheet || '#' || ref order by sheet || '#' || ref collate "C") from public.opd_es_requests where final_at is null), '[]'::jsonb),
     'unsent', coalesce((select jsonb_agg(key order by key collate "C") from public.opd_es_messages where status <> 'تم' and not hidden), '[]'::jsonb));
 $$;
+
+-- وقت التحويل من القاعدة نفسها: بداية حساب «آخر نقل»
+create or replace function public.opd_es_go_live(p_live boolean) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.opd_es_settings set live = p_live, updated_at = now() where id = 1;
+  insert into public.opd_es_events (actor, action, after) values ('النظام', 'live', to_jsonb(p_live));
+  return jsonb_build_object('ok', true, 'live', p_live, 'at', now());
+end $$;
 
 -- was = حالة الصف في الشيت وقت آخر نقل (p_last)، علشان بعد الرجوع الطارئ ما نكتب فوق شغل الموظف في الشيت
 drop function if exists public.opd_es_export(timestamptz);
