@@ -78,7 +78,7 @@ function esUp_() { try { return esCall_('byNid', { nid: '', days: 90 }).ok === t
    بدون قفل: الصفوف تنضاف بس وما تنحذف، وإعادة الإرسال بنفس المفتاح ما تكرر الطلب */
 function esFlush() {
   const p = PropertiesService.getScriptProperties(), shut = p.getProperty('ES_CLOSING');
-  if (!esOn_()) return p.getProperty('ES_SYNC') ? esSync_() : esQueueToSheet_();
+  if (!esOn_()) { const o = p.getProperty('ES_SYNC') ? esSync_() : esQueueToSheet_(); esRevive_(); return o; }
   // رجوع وقف في نصه والمنصة مقفلة (أطول تشغيل للسكربت 6 دقائق): نفتحها، فما تبقى معلّقة بين الاثنين
   if (shut && Date.now() - Number(shut) > 42e4) esReopen_();
   const sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ES.QUEUE), n = sh ? sh.getLastRow() - 1 : 0;
@@ -147,7 +147,7 @@ function esUpsert_(sh, items, cols, staff, keyHeader, keyOf, mode) {
     return a && b ? a === b : norm(r[nC]) === norm(it.name);
   };
   const cell = (i, x) => { const c = h.indexOf(x); return c < 0 ? '' : norm(all[i][c]); }, stN = isMsg ? 'حالة الرسالة' : 'حالة الطلب';
-  const add = [], left = [];
+  const add = [], left = [], gone = [];
   items.forEach(it => {
     const key = String(keyOf(it)), m = (isMsg ? /#(?:r|ROW#)(\d+)$/ : /-r(\d+)$/).exec(key), temp = esX_(it, 'temp');
     let i = (at[key] || []).find(x => same(it, x));
@@ -159,6 +159,11 @@ function esUpsert_(sh, items, cols, staff, keyHeader, keyOf, mode) {
     // رقم منتهي برقم الصف: نرجع لنفس الصف إذا صاحبه نفسه، ونترك رقمه الأصلي
     if (i === undefined && m && same(it, Number(m[1]) - 2)) i = Number(m[1]) - 2;
     if (i === undefined && isMsg && it.hidden) return;
+    // رسالة من المنصة لطلب خلّصه موظف في الشيت: ما تنرسل، وتنزل «منسحبة» مخفية علشان يتطابق العدد لو رجعنا للمنصة. اللي انرسلت أو انسحبت في المنصة تتحدّث
+    if (it.kept) {
+      if (i === undefined && it.status !== 'تم') { it = Object.assign({}, it, { hidden: true }); gone.push(add.length); }
+      else if (i !== undefined && !((it.hidden || it.status === 'تم') && cell(i, 'ملاحظات موظف الاستقبال') === norm(it.note))) { left.push(key); return; }
+    }
     if (i === undefined) { add.push(h.map((x, c) => { if (!use[c]) return ''; const v = cols[x](it); return /^'/.test(v) ? v : esCell_(v); })); return; }
     if (mode === 'skip') return;
     // بعد رجوع طارئ: صف تغيّر في الشيت عن آخر نقل يعني عدّله موظف، فما نكتب فوقه (إلا إذا اللي فيه هو نفسه المنقول من محاولة سابقة)
@@ -177,6 +182,7 @@ function esUpsert_(sh, items, cols, staff, keyHeader, keyOf, mode) {
     const at0 = sh.getLastRow() + 1, lack = at0 + add.length - 1 - sh.getMaxRows();
     if (lack > 0) sh.insertRowsAfter(sh.getMaxRows(), lack);
     sh.getRange(at0, 1, add.length, h.length).clearDataValidations().setValues(add);
+    gone.forEach(x => sh.hideRows(at0 + x));
   }
   return left;
 }
@@ -207,8 +213,7 @@ function esExport_(mode) {
     // تحوّل الوضع أو اكتمل نقل ثاني وقت الانتظار: بياناتنا صارت قديمة، فما نكتبها
     if (mode !== '' && ((mode === 'guard' ? !p.getProperty('ES_SYNC') : !esOn_()) || (p.getProperty('ES_LAST_EXPORT') || last) !== last)) return { skipped: true, requests: 0, messages: 0, notes: [], kept: 0 };
     kept = esWriteRequests_(res.data.requests, mode);
-    // طلب خلّصه موظف في الشيت: رسالته من الشيت، ورسالة المنصة القديمة ما تنزل
-    const mine = new Set(kept), msgs = res.data.messages.filter(m => !m.ref || !mine.has(String(m.ref)));
+    const mine = new Set(kept), msgs = res.data.messages.map(m => (m.ref && mine.has(String(m.ref)) ? Object.assign({}, m, { kept: true }) : m));
     kept = kept.concat(esUpsert_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('سجل الرسائل'), msgs, ES_MSG_COLS, ES_MSG_STAFF, 'مفتاح سجل الرسائل', m => m.key, mode));
     // معلّق وصل المنصة وانقطع رده، ونزل في الشيت برقمه: ما ينزل مرة ثانية
     const got = {};
@@ -299,7 +304,7 @@ function esNotes_() {
   return out;
 }
 /* الخطوة 1: نسخ كامل والخدمة شغالة (بدون قفل، ويُعاد بأمان) */
-function esPreload() { const d = esReadSheet_(); esPush_(d); return { requests: d.requests.length, messages: d.messages.length }; }
+function esPreload() { if (!esOn_()) esRevive_(); const d = esReadSheet_(); esPush_(d); return { requests: d.requests.length, messages: d.messages.length }; }
 
 /* الخطوة 2: التحويل. القفل نفسه اللي يمسكه استقبال الطلبات، فاللي يرسل وقتها ينتظر ثواني.
    ينقل ما تغيّر، يطابق كل المفتوح بالاسم، وإذا اختلف طلب واحد يلغي التحويل ويبقى كل شي على وضعه. */
@@ -310,6 +315,7 @@ function esCutover() {
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
+    esRevive_();
     const d = esReadSheet_(), since = Date.now() - 2 * 864e5;
     const open = d.requests.filter(esOpen_), unsent = d.messages.filter(m => m.status !== 'تم' && !m.hidden);
     esPush_({ requests: d.requests.filter(r => esOpen_(r) || new Date(r.changed || r.ts).getTime() > since), messages: d.messages.filter(m => m.status !== 'تم' || new Date(m.copied).getTime() > since) });
@@ -332,6 +338,8 @@ function esCutover() {
 function esRollback() {
   const p = PropertiesService.getScriptProperties();
   if (!esOn_()) return p.getProperty('ES_SYNC') ? esSync_() : { off: true };
+  // رجوع ثاني والأول شغال: ما نبدأ، علشان ما يفتح واحد اللي يقفله الثاني
+  if (Date.now() - Number(p.getProperty('ES_CLOSING') || 0) < 42e4) return { busy: true };
   p.setProperty('ES_CLOSING', String(Date.now()));
   let closed = false;
   try { closed = esCall_('live', { on: false }).ok === true; } catch (e) { console.log('rollback, portal down: ' + e); }
@@ -354,7 +362,13 @@ function esRollback() {
   return Object.assign({ off: true, done: true }, esQueueToSheet_());
 }
 function esReopen_() {
-  try { if (esCall_('live', { on: true }).ok === true) PropertiesService.getScriptProperties().deleteProperty('ES_CLOSING'); } catch (e) { console.log('reopen: ' + e); }
+  if (!esOn_()) return;
+  try {
+    const ok = esCall_('live', { on: true }).ok === true;
+    // تحوّلنا للشيت في نفس اللحظة: نقفلها من جديد
+    if (!esOn_()) { PropertiesService.getScriptProperties().setProperty('ES_SYNC', 'emergency'); return; }
+    if (ok) PropertiesService.getScriptProperties().deleteProperty('ES_CLOSING');
+  } catch (e) { console.log('reopen: ' + e); }
 }
 /* يكمّل بعد الرجوع الطارئ */
 function esSync_() {
@@ -363,6 +377,24 @@ function esSync_() {
   esNotesBack_(r.notes);
   PropertiesService.getScriptProperties().deleteProperty('ES_SYNC');
   return Object.assign({ off: true, done: true, kept: r.kept }, esQueueToSheet_());
+}
+/* على الشيت: موظف اعتذر عن طلب رسالته «منسحبة» من قبل. سكربت الشيت يحدّث نصها فقط، فنرجّعها ظاهرة وغير مرسلة علشان توصل المراجع */
+function esRevive_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), log = ss.getSheetByName('سجل الرسائل'), tabs = {}, clean = v => String(v == null ? '' : v).trim();
+  const read = sh => { const v = sh && sh.getLastRow() > 1 ? sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues() : [[]], h = v[0].map(clean); return { rows: v.slice(1), col: n => h.indexOf(n) }; };
+  const m = read(log), st = m.col('حالة الرسالة');
+  let n = 0;
+  m.rows.forEach((x, i) => {
+    if (clean(x[st]) !== ES_GONE) return;
+    const k = /^(.+)#RAW#(.+)$/.exec(clean(x[m.col('مفتاح سجل الرسائل')])), name = clean(x[m.col('الإسم رباعي')]);
+    if (!k || k[1] === 'إلغاء الموعد') return;
+    const t = (tabs[k[1]] = tabs[k[1]] || read(ss.getSheetByName(k[1])));
+    const q = t.rows.find(y => clean(y[t.col('رقم صف الرد الخام')]) === k[2] && clean(y[t.col('الإسم رباعي')]) === name);
+    if (!q || !clean(q[t.col('ملاحظات موظف الاستقبال')])) return;
+    const s = clean(q[t.col('حالة الطلب')]);
+    if (s === 'لم يتم' || (s === 'تم' && k[1] === 'الاستعلام عن موعد')) { log.getRange(i + 2, st + 1).setValue(''); log.showRows(i + 2); n++; }
+  });
+  return n;
 }
 function esNotesBack_(list) {
   if (typeof portalEditNote_ === 'function') list.forEach(x => { try { portalEditNote_(x); } catch (e) { /* معدّلة من قبل */ } });
