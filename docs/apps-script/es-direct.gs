@@ -277,3 +277,16 @@ function esBotStatus_(req) {
 
 /* المواعيد المقدّمة من شيت «مواعيد تحتاج حجز» (تبقى في مكانها)، تقرأها المنصة كل 10 دقائق */
 function esAdv_() { return ovdAdvanced_(); }
+
+/* بروفة: نسخ ومطابقة بدون تحويل ولا قفل. تطبع أعداداً فقط */
+function esDryRun() {
+  if (esOn_()) throw new Error('الخدمة محوّلة');
+  let t = Date.now(); const d = esReadSheet_(), read = Date.now() - t;
+  t = Date.now(); esPush_(d); const push = Date.now() - t;
+  const c = esCall_('check', {}).data, open = d.requests.filter(esOpen_), unsent = d.messages.filter(m => m.status !== 'تم' && !m.hidden);
+  const miss = (w, h) => { const s = new Set(h); return w.filter(x => !s.has(x)).length; };
+  const refs = {}, keys = {}; let dupRef = 0, dupKey = 0;
+  d.requests.forEach(r => { if (refs[r.ref]) dupRef++; refs[r.ref] = 1; }); d.messages.forEach(m => { if (keys[m.key]) dupKey++; keys[m.key] = 1; });
+  console.log(JSON.stringify({ sheet: { requests: d.requests.length, open: open.length, messages: d.messages.length, unsent: unsent.length, hiddenOpen: d.requests.filter(r => r.hidden).length, hiddenMsg: d.messages.filter(m => m.hidden).length, dupRef: dupRef, dupKey: dupKey },
+    portal: { requests: c.total, open: c.open.length, messages: c.messages, unsent: c.unsent.length }, missing: { open: miss(open.map(r => r.sheet + '#' + r.ref), c.open), unsent: miss(unsent.map(m => m.key), c.unsent) }, ms: { read: read, push: push } }));
+}
