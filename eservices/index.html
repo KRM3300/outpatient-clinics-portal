@@ -36,7 +36,7 @@
       .wa { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 8px; background: #1f8a4c; color: #fff; text-decoration: none; font-weight: 600; }
       .wa:hover { background: #17703c; }
       button.wa { border: 0; cursor: pointer; font: inherit; }
-      .preview { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; color: var(--ink-soft); margin: 6px 0; }
+      .preview { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; color: var(--ink-soft); margin: 6px 0; overflow-wrap: anywhere; }
       .tw { overflow-x: auto; }
       table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
       table.t th { text-align: right; color: var(--ink-soft); font-weight: 500; border-bottom: 1px solid var(--line-strong); padding: 7px 6px; white-space: nowrap; }
@@ -186,6 +186,7 @@
         const fmtDate = (v) => {
           if (!v) return "";
           if (/^\d{4}-\d{2}-\d{2}T/.test(String(v))) return new Date(v).toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh" });
+          if (/^\d{4}-\d{2}-\d{2}$/.test(String(v))) return String(v).split("-").reverse().join("/");
           return String(v);
         };
         const isPending = (sheet, st, nt) => (sheet = realSheet(sheet), st === "") || ((sheet === "تجديد الموعد" || sheet === OUT_SHEET || sheet === "تعديل الموعد") && st === "لم يتم" && !String(nt || "").trim());
@@ -312,6 +313,16 @@
         }
         const distMine = (ref) => { const a = distOn() && (DIST.rows || {})[ref]; return !a || a.u === DIST.me; };
 
+        /* طلبات ما اكتمل وصولها للمنصة (وقت انقطاع)، أو توقف تقرير رابط المراجعين */
+        function drawQueue() {
+          let box = $("queueWarn");
+          if (!box) { box = node("div"); box.id = "queueWarn"; box.setAttribute("role", "alert"); $("view").before(box); }
+          const q = data.queue || {}, out = [], hm = (t) => fmt(t).split(", ")[1];
+          if (q.rejected) out.push("طلبات ما قبلتها المنصة: " + q.rejected + ". بياناتها في شيت الخدمات، تبويب «طلبات معلقة». تواصل مع أصحابها، ثم غيّر الحالة هناك إلى «تم».");
+          if (q.pending && hoursSince(q.oldest) > 1 / 3) out.push("طلبات بانتظار الوصول للمنصة: " + q.pending + "، من الساعة " + hm(q.oldest) + ". يُعاد إرسالها كل 10 دقائق.");
+          if (q.at && hoursSince(q.at) > 0.75) out.push("ما وصل تحديث من رابط المراجعين من الساعة " + hm(q.at) + ". ممكن فيه طلبات ما وصلت، بلّغ مدير العيادات.");
+          box.replaceChildren(...out.map((t) => node("p", t, "np-warn")));
+        }
         async function refresh(loud) {
           if (busy) return;
           busy = true;
@@ -323,6 +334,7 @@
             $("me").textContent = data.me ? "تُسجَّل الإجراءات باسم: " + data.me : "";
             $("updated").textContent = "آخر تحديث " + fmt(new Date().toISOString()).split(", ")[1];
             msg("");
+            drawQueue();
             drawTabs();
             if (!["search", "stats"].includes(tab) || loud) draw();
           } catch (e) {
@@ -931,7 +943,7 @@
             warnBox.hidden = true;
             sv.disabled = true; msg("جاري الحفظ…");
             try {
-              await call({ action: "update", sheet, row: r.row, raw: r.raw, prev: r.status, status: finalStatus, staffNote: finalNote });
+              await call({ action: "update", sheet, row: r.row, raw: r.raw, prev: r.status, ver: r.v, status: finalStatus, staffNote: finalNote });
               dirty = false;
               const toMsg = MSG_SOURCES.includes(sheet) && finalNote && (finalStatus === "لم يتم" || (sheet === "الاستعلام عن موعد" && finalStatus === "تم"));
               msg(converted
@@ -1084,7 +1096,7 @@
             sv.onclick = async () => {
               sv.disabled = true; msg("جاري الحفظ…");
               try {
-                await call({ action: "msg", row: m.row, key: m.key, status: st.value });
+                await call({ action: "msg", row: m.row, key: m.key, prev: m.status, status: st.value });
                 dirty = false; msg("تم الحفظ.");
                 await refresh(false); draw();
               } catch (e) { msg(e.message); sv.disabled = false; }

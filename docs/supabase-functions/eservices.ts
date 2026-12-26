@@ -36,6 +36,8 @@ async function advMap(admin: any, st: Row, link: Row | null): Promise<Record<str
     const r = await fetch(String(link?.script_url), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "esAdv", secret: link?.secret }), redirect: "follow", signal: AbortSignal.timeout(20000) });
     const j = await r.json();
     if (!j.ok) return old;
+    // رد فاضي مع نسخة سابقة: غالباً تعذر قراءة شيت المواعيد. تبقى النسخة لين يمر عليها يوم
+    if (!Object.keys(j.data ?? {}).length && Object.keys(old).length && Date.now() - new Date(String(st.adv_at)).getTime() < 864e5) return old;
     await admin.from("opd_es_settings").update({ adv: j.data, adv_at: new Date().toISOString() }).eq("id", 1);
     return j.data;
   } catch { return old; } // شيت المواعيد ما رد: القائمة تطلع بآخر نسخة
@@ -49,8 +51,11 @@ async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: s
     return r.error ? json({ ok: false, error: "تعذر قراءة الطلبات" }, 502) : json({ ok: true, data: { n: r.data, at: new Date().toISOString() } });
   }
   if (a === "list") {
+    const adv = advMap(admin, st, link);
+    // deno-lint-ignore no-explicit-any
+    (globalThis as any).EdgeRuntime?.waitUntil?.(adv); // التحديث يكمل بعد ما يطلع الرد
     const [r, me, fresh] = await Promise.all([admin.rpc("opd_es_list"), admin.rpc("opd_es_actor", { p_name: actor }),
-      Promise.race([advMap(admin, st, link), new Promise<Record<string, Row[]>>((ok) => setTimeout(() => ok((st.adv ?? {}) as Record<string, Row[]>), 1500))])]);
+      Promise.race([adv, new Promise<Record<string, Row[]>>((ok) => setTimeout(() => ok((st.adv ?? {}) as Record<string, Row[]>), 1500))])]);
     if (r.error) return json({ ok: false, error: "تعذر قراءة الطلبات" }, 502);
     for (const x of (r.data.services["تعديل الموعد"] ?? []) as Row[]) {
       const w = words(x.clinic), hit = (fresh[String(x.nid)] ?? []).find((v) => !w.length || words(v.clinic).some((y) => w.includes(y)));
@@ -68,8 +73,8 @@ async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: s
     return r.error ? json({ ok: false, error: "تعذر حساب الإحصائية" }, 502) : json({ ok: true, data: r.data.esvc });
   }
   const who = (await admin.rpc("opd_es_actor", { p_name: actor })).data || actor;
-  const r = a === "update" ? await admin.rpc("opd_es_update", { p_ref: String(body.raw ?? body.row ?? ""), p_sheet: String(body.sheet ?? ""), p_status: String(body.status ?? ""), p_note: String(body.staffNote ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev) })
-    : a === "msg" ? await admin.rpc("opd_es_msg", { p_id: Number(body.row), p_key: String(body.key ?? ""), p_status: String(body.status ?? ""), p_actor: who })
+  const r = a === "update" ? await admin.rpc("opd_es_update", { p_ref: String(body.raw ?? body.row ?? ""), p_sheet: String(body.sheet ?? ""), p_status: String(body.status ?? ""), p_note: String(body.staffNote ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev), p_ver: body.ver === undefined ? null : String(body.ver) })
+    : a === "msg" ? await admin.rpc("opd_es_msg", { p_id: Number(body.row), p_key: String(body.key ?? ""), p_status: String(body.status ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev) })
     : await admin.rpc("opd_es_edit_note", { p_sheet: String(body.sheet ?? ""), p_prev: String(body.previous ?? ""), p_note: String(body.note ?? ""), p_actor: who });
   // P0001 = رسالة موجهة للموظف (مثل «الطلب تحدّث من موظف ثاني»)
   if (r.error) return json({ ok: false, error: r.error.code === "P0001" ? r.error.message : "تعذر الحفظ، حاول مرة ثانية" });
