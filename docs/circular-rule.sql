@@ -1,6 +1,6 @@
 -- قاعدة الاطلاع على التعاميم (26 ديسمبر 2026): migrations circular_ack_rule + circular_enforce_fix
 -- opd_circ_rules(id=1, active_from '2027-01-03'
--- [2026-12-26] opd_circ_group: nurse → 'nursing' (فئة مستقلة)، و opd_circular_save يقبل 'nursing'. migrations circ_group_nursing و circular_save_nursing (كانت 2026-12-27؛ أسبوع تجريبي بتنبيه فقط قبلها), hours 24)
+-- [2026-12-26] opd_circ_group: nurse → 'nursing' (فئة مستقلة)، و opd_circular_save يقبل 'nursing'. migrations circ_group_nursing و circular_save_nursing و circ_groups_students_pe (students, pe) (كانت 2026-12-27؛ أسبوع تجريبي بتنبيه فقط قبلها), hours 24)
 -- opd_work_add(ts, hours): يضيف ساعات عمل (الأحد-الخميس، توقيت الرياض)
 -- opd_circ_due_(published_at, staff_id): المهلة، وإذا تقاطعت مع إجازة معتمدة تبدأ من أول يوم بعدها 7:30
 -- opd_circ_pending_(): الموظفون الذين لم يطلعوا على تعاميم سارية (بدون المدير وكاتب التعميم)
