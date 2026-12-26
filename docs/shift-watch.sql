@@ -58,7 +58,7 @@ create table if not exists public.opd_shift_escalations (
   supervisor uuid,
   supervisor_note text,
   responsible uuid,
-  responsible_kind text check (responsible_kind in ('claim', 'assigned', 'supervisor')),
+  responsible_kind text check (responsible_kind in ('claim', 'assigned', 'supervisor', 'dist')),
   status text not null default 'pending' check (status in ('pending', 'report', 'excused', 'escalated')),
   excuse text,
   decided_by uuid,
