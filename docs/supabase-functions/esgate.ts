@@ -11,12 +11,9 @@ function serviceKey(): string {
   } catch { /* تجاهل */ }
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
-async function same(a: string, b: string) {
-  const h = async (s: string) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
-  const [x, y] = await Promise.all([h(a), h(b)]);
-  let d = 0;
-  for (let i = 0; i < x.length; i++) d |= x[i] ^ y[i];
-  return d === 0;
+async function sha(s: string) {
+  const b = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
 Deno.serve(async (req) => {
@@ -24,9 +21,9 @@ Deno.serve(async (req) => {
   let b: Record<string, unknown> = {};
   try { b = await req.json(); } catch { return json({ ok: false, error: "bad_request" }, 400); }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
-  const link = await db.from("opd_eservices_link").select("secret").eq("id", 1).maybeSingle();
-  if (link.error) return json({ ok: false, error: "unavailable" }, 503);
-  if (!link.data?.secret || !(await same(String(b.secret ?? ""), link.data.secret))) return json({ ok: false, error: "unauthorized" }, 401);
+  const gate = await db.rpc("opd_es_gate_ok", { p_hash: await sha(String(b.secret ?? "")) });
+  if (gate.error) return json({ ok: false, error: "unavailable" }, 503);
+  if (gate.data !== true) return json({ ok: false, error: "unauthorized" }, 401);
 
   const r = b.action === "submit" ? await db.rpc("opd_es_submit", { p: b.data ?? {} })
     : b.action === "byNid" ? await db.rpc("opd_es_by_nid", { p_nid: String(b.nid ?? ""), p_days: 90 })

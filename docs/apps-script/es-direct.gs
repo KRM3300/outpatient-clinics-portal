@@ -13,7 +13,7 @@ function esCall_(action, body) {
   const p = PropertiesService.getScriptProperties();
   const r = UrlFetchApp.fetch(p.getProperty('ES_GATE_URL'), {
     method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-    payload: JSON.stringify(Object.assign({ action: action, secret: p.getProperty('PORTAL_SECRET') }, body))
+    payload: JSON.stringify(Object.assign({ action: action, secret: p.getProperty('ES_KEY') }, body))
   });
   if (r.getResponseCode() !== 200) throw new Error('gate ' + r.getResponseCode());
   return JSON.parse(r.getContentText());
@@ -195,4 +195,13 @@ function esRollback() {
   esCall_('live', { on: false });
   PropertiesService.getScriptProperties().setProperty('ES_DIRECT', 'off');
   return r;
+}
+
+/* مرة وحدة من المحرر: يولّد المفتاح ويطبع بصمته فقط (تتسجل في opd_es_settings.gate_hash) */
+function esSetup() {
+  const p = PropertiesService.getScriptProperties();
+  if (!p.getProperty('ES_KEY')) p.setProperty('ES_KEY', (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, ''));
+  p.setProperty('ES_GATE_URL', 'https://omugonzzrulsdpnycact.supabase.co/functions/v1/esgate');
+  const h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, p.getProperty('ES_KEY'), Utilities.Charset.UTF_8);
+  console.log('gate hash ' + h.map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join(''));
 }

@@ -6,6 +6,7 @@
 create table if not exists public.opd_es_settings (
   id int primary key default 1 check (id = 1),
   live boolean not null default false,
+  gate_hash text,  -- بصمة SHA-256 لمفتاح السكربت المسموح (المفتاح نفسه في خصائص السكربت فقط)
   updated_at timestamptz not null default now()
 );
 insert into public.opd_es_settings (id) values (1) on conflict do nothing;
@@ -242,6 +243,11 @@ begin
   get diagnostics b = row_count;
   return jsonb_build_object('ok', true, 'requests', a, 'messages', b);
 end $$;
+
+create or replace function public.opd_es_gate_ok(p_hash text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select gate_hash = p_hash from public.opd_es_settings where id = 1 and length(gate_hash) = 64), false);
+$$;
 
 -- أعداد وأرقام المفتوح للمطابقة مع الشيت قبل التشغيل
 create or replace function public.opd_es_check() returns jsonb
