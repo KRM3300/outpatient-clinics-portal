@@ -77,3 +77,26 @@ function estClean() {
   ['EST_FIRST', 'ES_LAST_EXPORT', 'ES_DIRECT', 'ES_KEY', 'ES_GATE_URL'].forEach(k => p.deleteProperty(k));
   console.log('cleaned ' + n);
 }
+
+/* 5: المساعد على نسخة الاختبار: نفس الطلبات اللي يرسلها، بدون لمس المساعد الشغال */
+function estBot() {
+  estGuard_();
+  const p = PropertiesService.getScriptProperties(), L = botLists_(), tag = String(Date.now()).slice(-6), wa = '9665' + '00000001';
+  const data = o => Object.assign({ service: 'استعلام عن موعد', name: EST.TAG + ' للمساعد رباعي', nid: '10009' + tag.slice(1), dob: '1990-01-01', mobile: '05' + '00000001', clinic: L.clinics && L.clinics[0] || '' }, o || {});
+  const ask = (k, o, x) => { const t = Date.now(), r = esBotSubmit_(Object.assign({ idempotencyKey: 'est-bot-' + tag + '-' + k, waFrom: wa, requester: { type: 'self' }, data: data(o) }, x || {})); r.ms = Date.now() - t; return r; };
+  const stat = o => esBotStatus_(Object.assign({ nid: data().nid, dob: '1990-01-01', waFrom: wa }, o || {}));
+  const a = ask(1); console.log('bot submit ' + JSON.stringify(a));
+  console.log('bot retry ' + JSON.stringify(ask(1)));
+  console.log('bot similar ' + JSON.stringify(ask(2, { notes: 'طلب ثاني' })));
+  const t = Date.now(), s = stat(); console.log('bot status ' + JSON.stringify(s) + ' ms ' + (Date.now() - t));
+  console.log('other mobile ' + JSON.stringify(stat({ waFrom: '9665' + '00000002' })) + ' other dob ' + JSON.stringify(stat({ dob: '1991-01-01' })));
+  const url = p.getProperty('ES_GATE_URL');
+  let q; try { p.setProperty('ES_GATE_URL', url + '-off'); q = ask(3, { service: 'إلغاء الموعد', clinic: L.clinics && L.clinics[1] || 'العيون', apptDate: '2027-01-10' }); } finally { p.setProperty('ES_GATE_URL', url); }
+  console.log('bot outage ' + JSON.stringify(q) + ' flush ' + JSON.stringify(esFlush()));
+  console.log('temp ref ' + JSON.stringify(stat({ dob: '1990', ref: q.ref }).requests.map(x => x.service + ' ' + x.status)));
+  p.setProperty('EST_BOT', JSON.stringify({ nid: data().nid, ref: a.ref }));
+}
+function estBotAfter() { // بعد ما «يخلّص» الموظف الطلب في المنصة
+  const b = JSON.parse(PropertiesService.getScriptProperties().getProperty('EST_BOT'));
+  console.log('after staff ' + JSON.stringify(esBotStatus_({ nid: b.nid, dob: '1990-01-01', waFrom: '9665' + '00000001' }).requests.find(x => x.ref === b.ref)));
+}

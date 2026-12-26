@@ -190,7 +190,7 @@ begin
   has_opts := exists (select 1 from public.opd_es_notes where sheet = r.sheet);
   ok := n = '' or n = r.staff_note or exists (select 1 from public.opd_es_notes where sheet = r.sheet and public.opd_es_clean_(note) = n)
      or (inq and (n = 'لا يوجد موعد' or public.opd_es_appt_ok_(n) or n in ('تم تحديث رقم جوالكم في الملف الطبي إلى الرقم الجديد','تعذر تحديث رقم الجوال إلكترونياً، نأمل مراجعة استقبال العيادات الخارجية مع الهوية الوطنية')))
-     or (r.sheet in ('تجديد الموعد','تعديل الموعد') and p_status = 'لم يتم' and public.opd_es_appt_ok_(n));
+     or (r.sheet in ('تجديد الموعد','إعادة جدولة تعطل النظام','تعديل الموعد') and p_status = 'لم يتم' and public.opd_es_appt_ok_(n));
   if not has_opts and not inq then n := ''; ok := true; end if;
   if not ok then raise exception 'اختر الملاحظة من القائمة'; end if;
 
