@@ -1,6 +1,7 @@
 // دالة Supabase الوسيطة «eservices»: صفحة الخدمات الإلكترونية في المنصة ← سكربت شيت OPD Services Responses
 // المتصفح يكلّم Supabase فقط، وSupabase يكلّم سكربت قوقل من خوادمه (شبكة المستشفى تحجب قوقل).
 // تتحقق من صلاحية eservices للمستخدم، ثم تمرر الطلب للسكربت بمفتاح سري.
+// [الحفظ المباشر] إذا opd_es_settings.live = true تقرأ وتكتب في جداول opd_es_* بدل الشيت، بنفس شكل الرد. الإطفاء يرجّعها للشيت.
 // رابط السكربت والمفتاح السري في جدول opd_eservices_link (يُقرأ بمفتاح الخدمة المدمج في Supabase)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -23,6 +24,58 @@ function serviceKey(): string {
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
 
+type Row = Record<string, unknown>;
+// المواعيد المقدّمة: تبقى في شيتها، ونسخة منها تتجدد كل 10 دقائق (نفس مطابقة ovdMatch_ في السكربت)
+const words = (v: unknown) => String(v ?? "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").split(/[^\u0621-\u064A]+/).map((w) => w.replace(/^ال/, ""))
+  .filter((w) => w.length > 2 && !["عياده", "عيادات", "فرز", "تخصص", "عامه", "طب"].includes(w));
+// deno-lint-ignore no-explicit-any
+async function advMap(admin: any, st: Row, link: Row | null): Promise<Record<string, Row[]>> {
+  const old = (st.adv ?? {}) as Record<string, Row[]>;
+  if (st.adv_at && Date.now() - new Date(String(st.adv_at)).getTime() < 6e5) return old;
+  try {
+    const r = await fetch(String(link?.script_url), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "esAdv", secret: link?.secret }), redirect: "follow", signal: AbortSignal.timeout(20000) });
+    const j = await r.json();
+    if (!j.ok) return old;
+    await admin.from("opd_es_settings").update({ adv: j.data, adv_at: new Date().toISOString() }).eq("id", 1);
+    return j.data;
+  } catch { return old; } // شيت المواعيد ما رد: القائمة تطلع بآخر نسخة
+}
+// deno-lint-ignore no-explicit-any
+async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: string): Promise<Response> {
+  const a = String(body.action), day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : null);
+  if (a === "timing") return json({ ok: true, data: { since: "", summary: {}, recent: [] } });
+  if (a === "count") {
+    const r = await admin.rpc("opd_es_count");
+    return r.error ? json({ ok: false, error: "تعذر قراءة الطلبات" }, 502) : json({ ok: true, data: { n: r.data, at: new Date().toISOString() } });
+  }
+  if (a === "list") {
+    const [r, me, fresh] = await Promise.all([admin.rpc("opd_es_list"), admin.rpc("opd_es_actor", { p_name: actor }),
+      Promise.race([advMap(admin, st, link), new Promise<Record<string, Row[]>>((ok) => setTimeout(() => ok((st.adv ?? {}) as Record<string, Row[]>), 1500))])]);
+    if (r.error) return json({ ok: false, error: "تعذر قراءة الطلبات" }, 502);
+    for (const x of (r.data.services["تعديل الموعد"] ?? []) as Row[]) {
+      const w = words(x.clinic), hit = (fresh[String(x.nid)] ?? []).find((v) => !w.length || words(v.clinic).some((y) => w.includes(y)));
+      if (hit) x.adv = hit;
+    }
+    return json({ ok: true, data: { ...r.data, me: me.data ?? actor } });
+  }
+  if (a === "search") {
+    if (!/^\d{10}$/.test(String(body.nid ?? ""))) return json({ ok: false, error: "رقم الهوية 10 أرقام" });
+    const r = await admin.rpc("opd_es_search", { p_nid: String(body.nid) });
+    return r.error ? json({ ok: false, error: "تعذر البحث" }, 502) : json({ ok: true, data: r.data });
+  }
+  if (a === "stats") {
+    const r = await admin.rpc("opd_es_stats", { p_from: day(body.from), p_to: day(body.to) });
+    return r.error ? json({ ok: false, error: "تعذر حساب الإحصائية" }, 502) : json({ ok: true, data: r.data.esvc });
+  }
+  const who = (await admin.rpc("opd_es_actor", { p_name: actor })).data || actor;
+  const r = a === "update" ? await admin.rpc("opd_es_update", { p_ref: String(body.raw ?? body.row ?? ""), p_sheet: String(body.sheet ?? ""), p_status: String(body.status ?? ""), p_note: String(body.staffNote ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev) })
+    : a === "msg" ? await admin.rpc("opd_es_msg", { p_id: Number(body.row), p_key: String(body.key ?? ""), p_status: String(body.status ?? ""), p_actor: who })
+    : await admin.rpc("opd_es_edit_note", { p_sheet: String(body.sheet ?? ""), p_prev: String(body.previous ?? ""), p_note: String(body.note ?? ""), p_actor: who });
+  // P0001 = رسالة موجهة للموظف (مثل «الطلب تحدّث من موظف ثاني»)
+  if (r.error) return json({ ok: false, error: r.error.code === "P0001" ? r.error.message : "تعذر الحفظ، حاول مرة ثانية" });
+  return json({ ok: true, data: r.data });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
@@ -40,12 +93,13 @@ Deno.serve(async (req) => {
   // [2026-12-07] التحققات تعمل بالتوازي بدل واحد بعد الثاني (أسرع لكل عملية، ونفس الشروط)
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
   const needAdmin = body.action === "editNote" || body.action === "timing";
-  const [perm, check, who, mem, link] = await Promise.all([
+  const [perm, check, who, mem, link, st] = await Promise.all([
     sb.rpc("opd_has_perm", { p: "eservices" }),
     needAdmin ? sb.rpc("opd_kpi_is_admin") : Promise.resolve({ data: true, error: null }),
     sb.auth.getUser(),
     sb.rpc("opd_my_full_name"),
     admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle(),
+    admin.from("opd_es_settings").select("live, adv, adv_at").eq("id", 1).maybeSingle(),
   ]);
   if (perm.error || perm.data !== true) return json({ ok: false, error: "not_authorized" }, 403);
   if (needAdmin && (check.error || check.data !== true)) return json({ ok: false, error: "هذا الإجراء متاح للمدير فقط" }, 403);
@@ -53,6 +107,7 @@ Deno.serve(async (req) => {
   const uid = who.data.user?.id;
   if (!uid) return json({ ok: false, error: "not_signed_in" }, 401);
   const actor = String(mem.data ?? "").trim() || String(who.data.user?.email ?? "");
+  if (st.data?.live === true) return await direct(admin, st.data, link.data, body, actor);
   const url = link.data?.script_url, secret = link.data?.secret;
   if (!url || !secret) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
 

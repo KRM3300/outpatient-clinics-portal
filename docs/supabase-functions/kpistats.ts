@@ -50,6 +50,16 @@ Deno.serve(async (req) => {
         });
         const t = await r.text();
         const j = JSON.parse(t);
+        if (j.ok) {
+          // [الحفظ المباشر] أرقام الخدمات الإلكترونية وسجل الرسائل من المنصة، والباقي من الشيتات كما هو
+          const st = await admin.from("opd_es_settings").select("live").eq("id", 1).maybeSingle();
+          if (st.data?.live === true) {
+            const x = await admin.rpc("opd_es_stats", { p_from: from, p_to: to });
+            const bad = { error: "تعذر حساب أرقام الخدمات الإلكترونية" };
+            j.data.esvc = x.error ? bad : { ...x.data.esvc, employees: undefined };
+            j.data.esvcX = x.error ? bad : x.data.esvcX;
+          }
+        }
         return j.ok ? j.data : { error: j.error || "خطأ من سكربت الشيت" };
       } catch (e) { return { error: "تعذر الوصول لسكربت الشيت: " + String((e as Error).message || e) }; }
     })();

@@ -26,18 +26,22 @@ function esQueueSheet_() {
   return sh;
 }
 
-function esSubmit_(d, source, key) {
+/* رقم مؤقت للمراجع إذا انحفظ طلبه «معلّق». يبقى مع الطلب، ويتعرّف عليه المساعد */
+function esTemp_() { return 'W' + Date.now().toString(36).toUpperCase(); }
+
+function esSubmit_(d, source, key, extra) {
   const now = new Date().toISOString();
-  const data = Object.assign({}, d, { source: source, key: key || Utilities.getUuid(), ts: now });
+  const data = Object.assign({}, d, { source: source, key: key || Utilities.getUuid(), ts: now, extra: extra || {} });
   let res;
   try { res = esCall_('submit', { data: data }); }
   catch (err) {
     console.log('es submit queued: ' + err);
+    data.extra = Object.assign({}, data.extra, { temp: esTemp_() });
     const lock = LockService.getScriptLock();
     lock.waitLock(25000);
     try { esQueueSheet_().appendRow([data.key, now, JSON.stringify(data), 'معلّق', '', now]); SpreadsheetApp.flush(); }
     finally { lock.releaseLock(); }
-    return { ref: '', queued: true };
+    return { ref: data.extra.temp, queued: true };
   }
   if (!res.ok) throw new Error(res.error || 'تعذر حفظ الطلب');
   return { ref: res.ref, duplicate: !!res.duplicate, queued: false };
@@ -135,6 +139,8 @@ function esText_(v) { return v instanceof Date ? esIso_(v) : String(v == null ? 
 /* يقرأ الشيت كما هو. أي صف له وقت طلب ينحسب، ولو ناقص رقم ياخذ رقم صفه */
 function esReadSheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), requests = [], messages = [];
+  const hiddenMap = typeof getHiddenMap_ === 'function' ? getHiddenMap_(ss) : null;
+  const hid = (name, row) => (hiddenMap && hiddenMap[name] && hiddenMap[name][row - 1] ? 'true' : '');
   const rowsOf = sh => {
     if (!sh || sh.getLastRow() < 2) return [];
     const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
@@ -149,22 +155,31 @@ function esReadSheet_() {
       dob: esText_(g('تاريخ الميلاد')), mobile: esMob_(g('رقم الجوال')), clinic: esText_(g('العيادة')), period: esText_(g('الفترة')), doctor: esText_(g('الطبيب', 'اسم الطبيب')),
       reason: esText_(g('سبب عدم الحضور', 'الغرض من التعديل')), apptDate: esText_(g('تاريخ الموعد المراد تعديله', 'تاريخ الموعد المراد إلغاؤه', 'تاريخ الموعد')), notes: esText_(g('ملاحظات أو طلبات خاصة', 'ملاحظات')),
       employer: esText_(g('جهة العمل')), visitDate: esText_(g('تاريخ المراجعة')), arrival: esText_(g('وقت تسجيل الوصول')), endTime: esText_(g('وقت نهاية الموعد')),
-      status: esText_(g('حالة الطلب')), staffNote: esText_(g('ملاحظات موظف الاستقبال')), employee: esText_(g('اسم الموظف')), changed: esIso_(g('تاريخ آخر تغيير للحالة')) });
+      status: esText_(g('حالة الطلب')), staffNote: esText_(g('ملاحظات موظف الاستقبال')), employee: esText_(g('اسم الموظف')), changed: esIso_(g('تاريخ آخر تغيير للحالة')),
+      source: esText_(g('مصدر الطلب')), key: esText_(g('مفتاح الطلب الخارجي')), fp: esText_(g('بصمة الطلب')), requester: esText_(g('مقدم الطلب')), verify: esText_(g('التحقق')), hidden: '' });
+    // مخفي وبدون حالة = طلب قديم مقفل في الشيت، ينتقل للبحث والأرقام وما يطلع للموظفين كأنه جديد
+    const q = requests[requests.length - 1]; if (esOpen_(q)) q.hidden = hid(name, o.row);
   }));
   rowsOf(ss.getSheetByName('سجل الرسائل')).forEach(o => {
     const g = o.g, copied = esIso_(g('تاريخ النسخ إلى سجل الرسائل'));
     if (!copied) return;
     const sla = Number(g('SLA', 'مدة الإنجاز (ساعة)'));
     messages.push({ key: esText_(g('مفتاح سجل الرسائل')) || 'سجل الرسائل#ROW#' + o.row, ref: esText_(g('رقم صف الرد الخام')), copied: copied, ts: esIso_(g('طابع زمني')), name: esText_(g('الإسم رباعي')),
-      mobile: esMob_(g('رقم الجوال')), clinic: esText_(g('العيادة')), note: esText_(g('ملاحظات موظف الاستقبال')), status: esText_(g('حالة الرسالة')), employee: esText_(g('اسم الموظف')), sentAt: '', sla: sla > 0 ? String(sla) : '' });
+      mobile: esMob_(g('رقم الجوال')), clinic: esText_(g('العيادة')), note: esText_(g('ملاحظات موظف الاستقبال')), status: esText_(g('حالة الرسالة')), employee: esText_(g('اسم الموظف')), sentAt: '', sla: sla > 0 ? String(sla) : '', hidden: esText_(g('حالة الرسالة')) === 'تم' ? '' : hid('سجل الرسائل', o.row) });
   });
   return { requests: requests, messages: messages };
 }
-function esOpen_(r) { return !(r.status === 'تم' || (r.status === 'لم يتم' && (r.staffNote !== '' || r.sheet === 'إلغاء الموعد'))); }
+function esOpen_(r) { return !r.hidden && !(r.status === 'تم' || (r.status === 'لم يتم' && (r.staffNote !== '' || r.sheet === 'إلغاء الموعد'))); }
 function esPush_(d) {
   const N = 400;
   for (let i = 0; i < d.requests.length; i += N) { const x = esCall_('import', { data: { requests: d.requests.slice(i, i + N) } }); if (!x.ok) throw new Error('import'); }
   for (let i = 0; i < d.messages.length; i += N) { const x = esCall_('import', { data: { messages: d.messages.slice(i, i + N) } }); if (!x.ok) throw new Error('import'); }
+}
+/* قوائم ملاحظات الموظف من الشيت كما هي */
+function esNotes_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), out = {};
+  ES_TABS.forEach(n => { const sh = ss.getSheetByName(n); out[n] = sh && typeof portalNoteOptions_ === 'function' ? portalNoteOptions_(sh) : []; });
+  return out;
 }
 /* الخطوة 1: نسخ كامل والخدمة شغالة (بدون قفل، ويُعاد بأمان) */
 function esPreload() { const d = esReadSheet_(); esPush_(d); return { requests: d.requests.length, messages: d.messages.length }; }
@@ -177,8 +192,9 @@ function esCutover() {
   lock.waitLock(30000);
   try {
     const d = esReadSheet_(), week = Date.now() - 7 * 864e5;
-    const open = d.requests.filter(esOpen_), unsent = d.messages.filter(m => m.status !== 'تم');
+    const open = d.requests.filter(esOpen_), unsent = d.messages.filter(m => m.status !== 'تم' && !m.hidden);
     esPush_({ requests: d.requests.filter(r => esOpen_(r) || new Date(r.changed || r.ts).getTime() > week), messages: d.messages.filter(m => m.status !== 'تم' || new Date(m.copied).getTime() > week) });
+    if (!esCall_('notes', { data: esNotes_() }).ok) throw new Error('notes');
     const c = esCall_('check', {}).data;
     const miss = (want, have) => { const s = new Set(have); return want.filter(x => !s.has(x)).length; };
     const lost = miss(open.map(r => r.sheet + '#' + r.ref), c.open) + miss(unsent.map(m => m.key), c.unsent);
@@ -205,3 +221,55 @@ function esSetup() {
   const h = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, p.getProperty('ES_KEY'), Utilities.Charset.UTF_8);
   console.log('gate hash ' + h.map(b => ((b + 256) % 256).toString(16).padStart(2, '0')).join(''));
 }
+
+/* ================= مساعد الواتساب =================
+   نفس شروط BotApi.gs ونفس شكل الرد، والقراءة من المنصة بدل الشيت. في BotApi.gs سطر واحد أول كل دالة:
+     botSubmit_: if (esOn_()) return esBotSubmit_(req);     botStatus_: if (esOn_()) return esBotStatus_(req); */
+function esBotSubmit_(req) {
+  const key = botKey_(req), wa = normalizeSaMobile_(req.waFrom), d = botValidate_(req.data, req.waFrom), fp = botFingerprint_(d, wa);
+  const rk = botRecentGet_('k', key), rf = botRecentGet_('f', fp);
+  if (rk) return { ok: true, ref: rk.ref, duplicate: true, reason: 'same_key', routed: rk.routed };
+  if (rf) return { ok: true, ref: rf.ref, duplicate: true, reason: 'same_content', routed: rf.routed };
+  const affects = d.service === 'إلغاء الموعد' || d.service === 'تعديل الموعد';
+  let rows = null, known = false;
+  try { rows = esCall_('byNid', { nid: d.nid, days: null }).data; } catch (e) { console.log('es bot read: ' + e); }
+  if (rows) {
+    const k = rows.find(r => r.key === key);
+    if (k) return { ok: true, ref: k.ref, duplicate: true, reason: 'same_key', routed: true };
+    const f = rows.find(r => r.fp === fp && new Date(r.ts).getTime() >= Date.now() - BOT_API.FP_WINDOW_MS);
+    if (f) return { ok: true, ref: f.ref, duplicate: true, reason: 'same_content', routed: true };
+    if (req.confirmNew !== true) {
+      const o = rows.find(r => r.sheet === botTabOf_(d.service) && r.status === '' && r.clinic === String(d.clinic || '') && (d.service !== 'إثبات مراجعة' || r.visitDate === d.visitDate));
+      if (o) return { ok: false, error: 'similar_open', openRef: o.ref };
+    }
+    known = rows.some(r => normalizeSaMobile_(r.mobile) === wa);
+  }
+  // المنصة ما ردت: ما نقدر نتأكد من الرقم، فيبقى الطلب محتاج تأكيد الموظف
+  const verify = known ? 'رقم معروف' : (affects ? 'يلزم تأكيد من المراجع قبل التنفيذ' : 'رقم جديد');
+  const res = esSubmit_(d, BOT_API.SOURCE_VALUE, key, { fp: fp, requester: botRequester_(req.requester), verify: verify });
+  const rec = { ref: String(res.ref), routed: true };
+  botRecentPut_('k', key, rec); botRecentPut_('f', fp, rec);
+  return { ok: true, ref: rec.ref, duplicate: !!res.duplicate, routed: true, verification: known ? 'known_number' : (affects ? 'staff_confirmation' : 'new_number') };
+}
+
+function esBotStatus_(req) {
+  const nid = botClean_(req.nid, 20).replace(/\D/g, ''), wa = normalizeSaMobile_(req.waFrom), refIn = botClean_(req.ref, 20).toUpperCase();
+  const none = { ok: true, verified: false, requests: [] };
+  if (!/^[12]\d{9}$/.test(nid) || !wa || !botParseDob_(req.dob)) return none;
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), notes = {}, NAMES = { 'الاستعلام عن موعد': 'استعلام عن موعد', 'إثبات المراجعة': 'إثبات مراجعة' };
+  const found = esCall_('byNid', { nid: nid }).data.filter(r => {
+    if (normalizeSaMobile_(r.mobile) !== wa || new Date(r.ts).getTime() < Date.now() - BOT_API.STATUS_DAYS * 864e5) return false;
+    const m = botDobMatch_(req.dob, r.dob);
+    return m === 'full' || (m === 'year' && refIn && (refIn === String(r.ref).toUpperCase() || refIn === r.temp));
+  }).map(r => {
+    const sh = ss.getSheetByName(r.sheet), note = sh ? botPatientNote_(sh, r.staffNote, notes) : '';
+    let status = 'قيد المعالجة', show = '';
+    if (r.status === 'تم') { status = 'تم'; show = r.sheet === OPD.SHEET_INQUIRY ? note : ''; }
+    else if (r.status === 'لم يتم' && (r.staffNote || !isPendingService_(r.sheet, r.status, r.staffNote))) { status = 'لم يتم'; show = note || 'تم التواصل معكم بخصوص طلبكم عبر رسالة من العيادات الخارجية.'; }
+    return { ref: String(r.ref).toUpperCase(), service: NAMES[r.sheet] || r.sheet, clinic: r.clinic, submittedAt: Utilities.formatDate(new Date(r.ts), 'Asia/Riyadh', 'yyyy-MM-dd'), status: status, note: show };
+  });
+  return found.length ? { ok: true, verified: true, requests: found.slice(0, BOT_API.STATUS_MAX) } : none;
+}
+
+/* المواعيد المقدّمة من شيت «مواعيد تحتاج حجز» (تبقى في مكانها)، تقرأها المنصة كل 10 دقائق */
+function esAdv_() { return ovdAdvanced_(); }

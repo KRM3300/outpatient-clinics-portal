@@ -931,7 +931,7 @@
             warnBox.hidden = true;
             sv.disabled = true; msg("جاري الحفظ…");
             try {
-              await call({ action: "update", sheet, row: r.row, raw: r.raw, status: finalStatus, staffNote: finalNote });
+              await call({ action: "update", sheet, row: r.row, raw: r.raw, prev: r.status, status: finalStatus, staffNote: finalNote });
               dirty = false;
               const toMsg = MSG_SOURCES.includes(sheet) && finalNote && (finalStatus === "لم يتم" || (sheet === "الاستعلام عن موعد" && finalStatus === "تم"));
               msg(converted
