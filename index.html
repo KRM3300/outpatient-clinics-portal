@@ -409,6 +409,8 @@
       .sp-h { margin: 12px 0 4px; font-size: 17px; } .sp-note { margin: 0 0 8px; color: var(--ink-soft); font-size: 14px; }
       .sp-c { border: 1px solid var(--line); border-radius: var(--radius-sm); margin: 0 0 8px; padding: 0 12px; }
       .sp-c.unread { border-inline-start: 4px solid #b42318; }
+      .notify-banner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; padding: 10px 14px; border-radius: 10px; background: #eef6fb; border: 1px solid #c9e1ef; font-size: 14.5px; line-height: 1.6; }
+      .notify-banner span { flex: 1 1 220px; } .notify-banner button { min-height: 44px; }
       .cc-due:empty { display: none; } .cc-due { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #fff7e6; color: #7a4a00; font-size: 14.5px; line-height: 1.6; } .cc-due.late { background: #fdecea; color: #b42318; font-weight: 700; }
       .sp-c .sp-st.late { color: #b42318; font-weight: 700; }
       .sp-c summary { cursor: pointer; padding: 10px 0; min-height: 44px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
@@ -605,8 +607,9 @@
             <div id="ping-pref" class="hidden" style="margin: 10px 0 4px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
               <label style="display: flex; gap: 8px; align-items: center; margin: 0"><input type="checkbox" id="ping-on" /> <span>صوت التنبيه في المنصة (لهذا الجهاز)</span></label>
               <button type="button" class="alt" id="ping-test">جرّب الصوت</button>
+              <button type="button" class="alt hidden" id="ping-notify">تفعيل إشعارات الجهاز</button>
             </div>
-            <p class="page-note hidden" id="ping-note" style="margin: 2px 0">يطلع صوت قصير إذا وصلك شي جديد وأنت فاتح المنصة: مهمة، أو طلب مسند لك، أو طلبات حجز. المنصة تفحص كل دقيقتين.</p>
+            <p class="page-note hidden" id="ping-note" style="margin: 2px 0">يطلع صوت قصير إذا وصلك شي جديد وأنت فاتح المنصة: مهمة، أو طلب مسند لك، أو طلبات حجز. وإذا فعّلت إشعارات الجهاز يوصلك إشعار والمنصة بالخلفية. المنصة تفحص كل دقيقتين.</p>
           </details>
           <div id="auth-profile" class="line hidden" style="margin: 4px 0 14px">
             <label><span>الوظيفة</span>
@@ -1269,7 +1272,7 @@
     </footer>
 
     <script src="assets/supabase-2.57.0.js"></script>
-    <script src="./assets/auth-otp.js?v=10"></script>
+    <script src="./assets/auth-otp.js?v=11"></script>
     <script src="./assets/portal-language.js"></script>
     <script>
       (function () {
@@ -1938,6 +1941,21 @@
               const cb = document.getElementById("ping-on"); cb.checked = !P.muted();
               cb.onchange = () => P.setMuted(!cb.checked);
               document.getElementById("ping-test").onclick = () => P.test();
+              /* [2026-12-26] إشعار الجهاز للجميع: زر في «تحديث بياناتي» وشريط مرة وحدة في الرئيسية لين يفعّله أو يخفيه */
+              if ("Notification" in window && Notification.permission === "default") {
+                const nb = document.getElementById("ping-notify"); nb.classList.remove("hidden");
+                const ask = async () => { try { await Notification.requestPermission(); } catch (e) {} if (Notification.permission !== "default") { nb.classList.add("hidden"); const bn = document.getElementById("notify-banner"); if (bn) bn.remove(); } };
+                nb.onclick = ask;
+                let dismissed = false; try { dismissed = localStorage.getItem("opd_notify_banner") === "0"; } catch (e) {}
+                const hero = document.getElementById("home-hero");
+                if (!dismissed && hero && !document.getElementById("notify-banner")) {
+                  const bn = document.createElement("div"); bn.id = "notify-banner"; bn.className = "notify-banner"; bn.setAttribute("role", "status");
+                  const tx = document.createElement("span"); tx.textContent = "فعّل إشعارات المنصة على جهازك عشان توصلك المهام والطلبات الجديدة حتى لو المنصة بالخلفية.";
+                  const on = document.createElement("button"); on.type = "button"; on.textContent = "تفعيل"; on.onclick = ask;
+                  const no = document.createElement("button"); no.type = "button"; no.className = "alt"; no.textContent = "لاحقاً"; no.onclick = () => { try { localStorage.setItem("opd_notify_banner", "0"); } catch (e) {} bn.remove(); };
+                  bn.append(tx, on, no); hero.parentNode.insertBefore(bn, hero);
+                }
+              }
             } else if (tries > 20) clearInterval(t);
           }, 1000);
         })();

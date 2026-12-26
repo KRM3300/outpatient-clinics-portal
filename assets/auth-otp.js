@@ -354,8 +354,21 @@
       o.start(st); o.stop(st + d + 0.05);
     });
   }
+  /* [2026-12-26] التنبيه للجميع: صوت والمنصة قدامك، وإشعار على الجهاز (إذا الموظف فعّله) والمنصة بالخلفية */
+  const PING_LABEL = { tasks: "مهمة جديدة لك", tstuck: "مهمة أسندتها ما بدأت أو الموظف مشغول", tlate: "مهمة متأخرة", fu: "حالة متابعة مسندة لك", fubook: "حالة متابعة تحتاج حجز",
+    fulate: "متابعة متأخرة", distnone: "طلب ما انوزع", booking: "طلب حجز جديد", rr: "إحالة مرفوضة تحتاج حجز", extref: "تحويل خارجي جديد" };
+  function pingNotify(keys) {
+    try {
+      if (!("Notification" in window) || Notification.permission !== "granted") return;
+      const body = keys.map((k) => PING_LABEL[k] || (k.startsWith("cor_") ? "طلب تشغيل عيادات" : "تحديث جديد")).filter((v, i, a) => a.indexOf(v) === i).join("، ");
+      const opt = { body, icon: "/outpatient-clinics-portal/assets/app-icon-192.png", dir: "rtl", lang: "ar", tag: "opd-ping", renotify: true, data: { url: "/outpatient-clinics-portal/" } };
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((reg) => { if (reg) reg.showNotification("منصة العيادات الخارجية", opt); else new Notification("منصة العيادات الخارجية", opt); }).catch(() => {});
+      else new Notification("منصة العيادات الخارجية", opt);
+    } catch (e) {}
+  }
   async function pingCheck(client) {
-    if (!hasSession() || document.hidden) return;
+    if (!hasSession()) return;
+    if (document.hidden && !("Notification" in window && Notification.permission === "granted")) return;
     let r; try { r = await client.rpc("opd_my_ping"); } catch (e) { return; }
     const cur = r && r.data; if (!cur || typeof cur !== "object") return;
     /* طلبات تشغيل العيادات: القاعدة تطلب تحديث أعداد الإجازات من الشيت كل 10 دقائق، والنتيجة تُقرأ في الدورة التالية */
@@ -364,14 +377,16 @@
     let prev = null; try { prev = JSON.parse(sessionStorage.getItem(PING_LAST) || "null"); } catch (e) {}
     try { sessionStorage.setItem(PING_LAST, JSON.stringify(cur)); } catch (e) {}
     if (!prev) return;
-    const up = Object.keys(cur).some((k) => (k.startsWith("cor_") && !(Number(prev[k]) > 0) ? false : Number(cur[k]) > Number(prev[k] || 0)));
-    if (up && !pingMuted()) pingSound();
+    const upKeys = Object.keys(cur).filter((k) => (k.startsWith("cor_") && !(Number(prev[k]) > 0) ? false : Number(cur[k]) > Number(prev[k] || 0)));
+    if (!upKeys.length) return;
+    if (document.hidden) pingNotify(upKeys); else if (!pingMuted()) pingSound();
   }
   function pingStart(client) {
     if (pingTimer || typeof client.rpc !== "function") return;
     document.addEventListener("pointerdown", pingUnlock, { once: true });
     setTimeout(() => pingCheck(client), 5000);
     pingTimer = setInterval(() => pingCheck(client), 120000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) pingCheck(client); });
   }
   window.OPDPing = { enabled: false, muted: pingMuted, setMuted: (on) => { try { localStorage.setItem(PING_MUTE, on ? "1" : "0"); } catch (e) {} }, test: pingSound };
   const create = window.supabase.createClient.bind(window.supabase);
