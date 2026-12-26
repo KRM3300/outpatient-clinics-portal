@@ -53,7 +53,9 @@ Deno.serve(async (req) => {
         if (j.ok) {
           // [الحفظ المباشر] أرقام الخدمات الإلكترونية وسجل الرسائل من المنصة، والباقي من الشيتات كما هو
           const st = await admin.from("opd_es_settings").select("live").eq("id", 1).maybeSingle();
-          if (st.data?.live === true) {
+          if (st.error) {
+            j.data.esvc = { error: "تعذر قراءة أرقام الخدمات الإلكترونية" }; j.data.esvcX = j.data.esvc;
+          } else if (st.data?.live === true) {
             const x = await admin.rpc("opd_es_stats", { p_from: from, p_to: to });
             const bad = { error: "تعذر حساب أرقام الخدمات الإلكترونية" };
             j.data.esvc = x.error ? bad : { ...x.data.esvc, employees: undefined };

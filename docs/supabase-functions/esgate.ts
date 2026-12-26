@@ -1,5 +1,5 @@
 // دالة Supabase «esgate»: سكربت المراجعين والمساعد -> جداول opd_es_* مباشرة (Verify JWT off، والتحقق بمفتاح السكربت السري)
-// الإجراءات: submit (طلب جديد)، byNid (طلبات مراجع للمساعد)، export (تحديث الشيت آخر اليوم)، import وcheck وlive (النقل والمطابقة والتشغيل). ما تُستدعى من المتصفح.
+// الإجراءات: submit (طلب جديد)، byNid (طلبات مراجع للمساعد)، export (تحديث الشيت آخر اليوم)، import وcheck وlive (النقل والمطابقة والتشغيل)، queue (عدد المعلّق). ما تُستدعى من المتصفح.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -31,9 +31,12 @@ Deno.serve(async (req) => {
     : b.action === "import" ? await db.rpc("opd_es_import", { p: b.data ?? {} })
     : b.action === "notes" ? await db.rpc("opd_es_set_notes", { p: b.data ?? {} })
     : b.action === "check" ? await db.rpc("opd_es_check")
+    : b.action === "queue" ? await db.rpc("opd_es_queue", { p: b.data ?? {} })
     : b.action === "live" ? await db.rpc("opd_es_go_live", { p_live: b.on === true })
     : null;
   if (!r) return json({ ok: false, error: "unknown_action" }, 400);
+  // بيانات ما تقبلها القاعدة أبداً (رمز تالف أو قيمة غلط): رفض نهائي، علشان ما توقف باقي المعلّق
+  if (r.error && b.action === "submit" && /^(22|23)/.test(String(r.error.code))) { console.log("submit rejected: " + r.error.code); return json({ ok: false, error: "في البيانات رمز غير مقبول. اكتبها من جديد وأعد الإرسال" }); }
   // 503 = السكربت يحفظ الطلب «معلّق» ويعيد إرساله بنفس المفتاح
   if (r.error) { console.log(String(b.action) + ": " + r.error.code); return json({ ok: false, error: "unavailable" }, 503); }
   return json(b.action === "submit" ? r.data : { ok: true, data: r.data });

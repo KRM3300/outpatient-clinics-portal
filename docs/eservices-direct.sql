@@ -1,3 +1,4 @@
+-- تنبيه: شغّل الأجزاء الثلاثة بالترتيب (هذا، ثم -2، ثم -3). تشغيل هذا وحده يرجّع دوال قديمة.
 -- الخدمات الإلكترونية: الحفظ المباشر في المنصة (إضافة فقط، ولا يغيّر الخدمة الحالية لين يتحول opd_es_settings.live)
 -- الطلب يوصل من سكربت المراجعين أو المساعد -> opd_es_submit، والموظف يعالج من الجداول هذي، والشيت نسخة آخر اليوم.
 -- كل الوصول عن طريق service_role (دالة eservices والسكربت بمفتاحه)، وما فيه قراءة ولا كتابة مباشرة من المتصفح.
@@ -7,7 +8,8 @@ create table if not exists public.opd_es_settings (
   id int primary key default 1 check (id = 1),
   live boolean not null default false,
   gate_hash text,  -- بصمة SHA-256 لمفتاح السكربت المسموح (المفتاح نفسه في خصائص السكربت فقط)
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  adv jsonb, adv_at timestamptz  -- نسخة المواعيد المقدّمة من شيتها
 );
 insert into public.opd_es_settings (id) values (1) on conflict do nothing;
 
