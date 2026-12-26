@@ -350,7 +350,7 @@ function esQueueToSheet_(got) {
   const TAB = { 'استعلام عن موعد': 'الاستعلام عن موعد', 'إثبات مراجعة': 'إثبات المراجعة' }, lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const all = esQueueRows_(), done = [], items = [];
+    const all = esQueueRows_(), done = [], items = [], seen = {};
     all.forEach(q => {
       if (q.v[3] !== 'معلّق') return;
       // وصل المنصة وانقطع رده، ونزل في الشيت مع النقل برقمه
@@ -358,6 +358,9 @@ function esQueueToSheet_(got) {
       let d; try { d = JSON.parse(q.v[2]); } catch (e) { return; }
       const temp = (d.extra && d.extra.temp) || esTemp_(d.key), out = d.service === 'تجديد الموعد' && /^إعادة جدولة بعد تعطل النظام/.test(String(d.notes || '').trim());
       done.push([q.row, 'نزل في الشيت', temp]);
+      // نفس النموذج انرسل مرتين وقت الانقطاع: صف واحد
+      if (seen[temp]) return;
+      seen[temp] = true;
       items.push({ ref: temp, sheet: out ? 'إعادة جدولة تعطل النظام' : TAB[d.service] || d.service, service: d.service, source: d.source, created_at: d.ts, name: d.name || '', nid: d.nid || '', dob: d.dob || '', mobile: d.mobile || '',
         clinic: d.clinic || '', period: d.period || '', doctor: d.doctor || '', reason: d.reason || d.purpose || '', appt_date: d.apptDate || '', notes: d.notes || '', employer: d.employer || '', visit_date: d.visitDate || '', arrival: d.arrival || '', end_time: d.endTime || '',
         status: '', employee: '', staff_note: '', final_at: '', idem_key: d.key, extra: d.extra || {} });
