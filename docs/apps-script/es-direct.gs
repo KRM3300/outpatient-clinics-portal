@@ -170,10 +170,14 @@ function esReadSheet_() {
   return { requests: requests, messages: messages };
 }
 function esOpen_(r) { return !r.hidden && !(r.status === 'تم' || (r.status === 'لم يتم' && (r.staffNote !== '' || r.sheet === 'إلغاء الموعد'))); }
+/* الدفعات بالتوازي: الطلبات أول، ثم رسائلها (الرسالة مربوطة بطلبها) */
 function esPush_(d) {
-  const N = 400;
-  for (let i = 0; i < d.requests.length; i += N) { const x = esCall_('import', { data: { requests: d.requests.slice(i, i + N) } }); if (!x.ok) throw new Error('import'); }
-  for (let i = 0; i < d.messages.length; i += N) { const x = esCall_('import', { data: { messages: d.messages.slice(i, i + N) } }); if (!x.ok) throw new Error('import'); }
+  const p = PropertiesService.getScriptProperties(), url = p.getProperty('ES_GATE_URL'), key = p.getProperty('ES_KEY'), N = 400;
+  ['requests', 'messages'].forEach(k => {
+    const reqs = [];
+    for (let i = 0; i < d[k].length; i += N) reqs.push({ url: url, method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify({ action: 'import', secret: key, data: { [k]: d[k].slice(i, i + N) } }) });
+    for (let i = 0; i < reqs.length; i += 5) UrlFetchApp.fetchAll(reqs.slice(i, i + 5)).forEach(x => { if (x.getResponseCode() !== 200 || !JSON.parse(x.getContentText()).ok) throw new Error('import ' + x.getResponseCode()); });
+  });
 }
 /* قوائم ملاحظات الموظف من الشيت كما هي */
 function esNotes_() {
@@ -188,13 +192,13 @@ function esPreload() { const d = esReadSheet_(); esPush_(d); return { requests: 
    ينقل ما تغيّر، يطابق كل المفتوح بالاسم، وإذا اختلف طلب واحد يلغي التحويل ويبقى كل شي على وضعه. */
 function esCutover() {
   if (esOn_()) return { already: true };
+  if (!esCall_('notes', { data: esNotes_() }).ok) throw new Error('notes');
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    const d = esReadSheet_(), week = Date.now() - 7 * 864e5;
+    const d = esReadSheet_(), since = Date.now() - 2 * 864e5;
     const open = d.requests.filter(esOpen_), unsent = d.messages.filter(m => m.status !== 'تم' && !m.hidden);
-    esPush_({ requests: d.requests.filter(r => esOpen_(r) || new Date(r.changed || r.ts).getTime() > week), messages: d.messages.filter(m => m.status !== 'تم' || new Date(m.copied).getTime() > week) });
-    if (!esCall_('notes', { data: esNotes_() }).ok) throw new Error('notes');
+    esPush_({ requests: d.requests.filter(r => esOpen_(r) || new Date(r.changed || r.ts).getTime() > since), messages: d.messages.filter(m => m.status !== 'تم' || new Date(m.copied).getTime() > since) });
     const c = esCall_('check', {}).data;
     const miss = (want, have) => { const s = new Set(have); return want.filter(x => !s.has(x)).length; };
     const lost = miss(open.map(r => r.sheet + '#' + r.ref), c.open) + miss(unsent.map(m => m.key), c.unsent);
