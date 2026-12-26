@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
   const admin = createClient(url0, serviceKey(), { auth: { persistSession: false } });
   // [الحفظ المباشر] سجل الرسائل في المنصة إذا الخدمات الإلكترونية شغالة منها
   const st = await admin.from("opd_es_settings").select("live").eq("id", 1).maybeSingle();
+  if (st.error) return json({ ok: false, error: "تعذر الاتصال، حاول بعد لحظات" }, 503);
   if (st.data?.live === true) {
     let mob = String(mobile ?? "").replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/\D/g, "").replace(/^(00966|966)/, "");
     if (/^5\d{8}$/.test(mob)) mob = "0" + mob;

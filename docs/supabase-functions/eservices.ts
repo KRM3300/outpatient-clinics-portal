@@ -107,6 +107,7 @@ Deno.serve(async (req) => {
   const uid = who.data.user?.id;
   if (!uid) return json({ ok: false, error: "not_signed_in" }, 401);
   const actor = String(mem.data ?? "").trim() || String(who.data.user?.email ?? "");
+  if (st.error) return json({ ok: false, error: "تعذر الاتصال، حاول بعد لحظات" }, 503);
   if (st.data?.live === true) return await direct(admin, st.data, link.data, body, actor);
   const url = link.data?.script_url, secret = link.data?.secret;
   if (!url || !secret) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
