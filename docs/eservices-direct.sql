@@ -63,6 +63,8 @@ do $$ declare t text; begin
   end loop;
 end $$;
 revoke all on sequence public.opd_es_ref_seq from public, anon, authenticated;
+-- دوال المنصة تقرأ حالة التشغيل مباشرة: الأعمدة اللازمة فقط، وبصمة المفتاح تبقى مقفلة
+grant select (id, live, adv, adv_at), update (adv, adv_at) on table public.opd_es_settings to service_role;
 
 create or replace function public.opd_es_clean_(v text, n int default 500) returns text
 language sql immutable set search_path = '' as $$ select left(btrim(regexp_replace(coalesce(v, ''), '\s+', ' ', 'g')), n) $$;
