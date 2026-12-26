@@ -49,6 +49,12 @@
       dialog { border: 0; border-radius: 14px; padding: 0; width: min(560px, 94vw); max-height: 90vh; }
       dialog::backdrop { background: rgba(15, 58, 87, 0.5); }
       dialog .in { padding: 18px; overflow: auto; max-height: 86vh; }
+      #waitDlg select, #waitDlg textarea { width: 100%; margin: 6px 0; min-height: 44px; } #waitDlg .row { display: flex; gap: 8px; } #waitDlg button { min-height: 44px; }
+      .steps { list-style: none; padding: 0; margin: 6px 0; } .steps li { display: flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--line); }
+      .steps li label { flex: 1; display: flex; align-items: center; gap: 8px; } .steps li input { width: 20px; height: 20px; } .steps li.done span { text-decoration: line-through; color: var(--ink-soft); }
+      .addrow { display: flex; gap: 6px; flex-wrap: wrap; } .addrow > * { flex: 1 1 160px; min-height: 44px; } .addrow button { flex: 0 0 auto; }
+      .wip { color: #9b2c1f; font-weight: 600; }
+      .aging table { width: 100%; border-collapse: collapse; font-size: 14px; } .aging th, .aging td { border-bottom: 1px solid var(--line); padding: 6px; text-align: start; }
       .cm { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
       @media (max-width: 900px) { .board { grid-template-columns: 1fr 1fr; } }
       @media (max-width: 560px) { .board { grid-template-columns: 1fr; } }
@@ -119,6 +125,7 @@
             <select id="scope" aria-label="عرض"><option value="both" selected>مهامي واللي كلّفت بها</option><option value="mine">مهامي فقط</option><option value="created">كلّفت بها غيري</option><option value="all" class="mg">كل المهام</option></select>
             <select id="who" aria-label="الموظف" class="hidden"><option value="">كل الموظفين</option></select>
             <input id="q" type="search" placeholder="بحث في العنوان" aria-label="بحث" />
+            <button id="agingBtn" type="button" class="alt">تقرير المهام العالقة</button>
             <button id="newBtn" type="button">مهمة جديدة</button>
           </div>
         </div>
@@ -185,9 +192,13 @@
         const { api, $, node, msg, hide, today, fmtDate, fmt, start, memberNames } = OPDKit;
         const COLS = [["new", "جديدة"], ["doing", "قيد التنفيذ"], ["waiting", "بانتظار"], ["done", "منجزة"]];
         const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
+        /* [2026-12-26] أسباب الانتظار: قسم/مريض/طبيب توقف العداد، و«مشغول» يطلع للمشرف فوراً */
+        const WAIT = { dept: "ينتظر قسم ثاني", patient: "ينتظر المريض", doctor: "ينتظر الطبيب", busy: "مشغول بمهمة ثانية", other: "سبب آخر" };
+        const PAUSE = new Set(["dept", "patient", "doctor"]);
+        const WIP_MAX = 5;
         const SRC = { other: "عامة", nc: "عدم التزام", pe: "تجربة المريض", audit: "تدقيق", meeting: "اجتماع", capa: "إجراء تصحيحي", overdue: "مواعيد تحتاج حجز", vida: "مطابقة Vida" };
         const REC = { "": "لا تتكرر", daily: "يومياً", weekly: "أسبوعياً", monthly: "شهرياً" };
-        let me = null, manage = false, admin = false, team = [], series = [], names = [], nameOf = new Map(), tasks = [], lastNote = new Map(), pickWho = "", openDone = new Set(), shiftTeam = [];
+        let me = null, manage = false, admin = false, team = [], series = [], names = [], nameOf = new Map(), tasks = [], lastNote = new Map(), pickWho = "", openDone = new Set(), shiftTeam = [], watching = new Set(), stepsOf = new Map(), teamLoad = new Map();
 
         async function load() {
           const since = new Date(Date.now() - 14 * 864e5).toISOString();
@@ -196,18 +207,26 @@
           tasks = data || [];
           /* آخر تعليق لكل مهمة (للقسم «كلّفت بها غيري») */
           lastNote = new Map();
-          const ids = tasks.filter((t) => (t.created_by === me || t.handed_by === me) && t.assignee !== me).map((t) => t.id);
+          const ids = tasks.filter((t) => (t.created_by === me || t.handed_by === me || t.owner === me || watching.has(t.id)) && t.assignee !== me).map((t) => t.id);
           if (ids.length) {
             const { data: cm } = await api.from("opd_task_comments").select("task_id,body,created_at").in("task_id", ids.slice(0, 300)).order("created_at", { ascending: false }).limit(1000);
             for (const c of cm || []) if (!lastNote.has(c.task_id)) lastNote.set(c.task_id, c);
           }
+          /* [2026-12-26] المتابَعة والخطوات */
+          const [wq, sq] = await Promise.all([
+            api.from("opd_task_watchers").select("task_id").eq("user_id", me),
+            tasks.length ? api.from("opd_task_steps").select("task_id,done").in("task_id", tasks.filter((t) => t.status !== "done").map((t) => t.id).slice(0, 300)) : Promise.resolve({ data: [] }),
+          ]);
+          watching = new Set((wq.data || []).map((x) => x.task_id));
+          stepsOf = new Map();
+          for (const x of sq.data || []) { const v = stepsOf.get(x.task_id) || [0, 0]; v[1]++; if (x.done) v[0]++; stepsOf.set(x.task_id, v); }
           draw();
           const h = location.hash.slice(1);
           if (h) { const t = tasks.find((x) => x.id === h); if (t) openTask(t); history.replaceState(null, "", location.pathname); }
         }
         function visible() {
           const sc = $("scope").value, w = $("who").value, q = $("q").value.trim();
-          const byMe = (t) => t.created_by === me || t.handed_by === me; /* [2026-12-26] اللي حوّلها مشرف الفترة تطلع له في «كلّفت بها غيري» */
+          const byMe = (t) => t.created_by === me || t.handed_by === me || t.owner === me; /* [2026-12-26] اللي حوّلها مشرف الفترة تطلع له في «كلّفت بها غيري» */
           return tasks.filter((t) => (sc === "both" ? t.assignee === me || byMe(t) : sc === "mine" ? t.assignee === me : sc === "created" ? byMe(t) && t.assignee !== me : true)
             && (!w || t.assignee === w) && (!q || t.title.includes(q)));
         }
@@ -218,7 +237,7 @@
         const dueKey = (t) => t.due ? t.due + " " + (t.due_time ? t.due_time.slice(0, 5) : "23:59") : null;
         /* [2026-12-26] SLA: المهمة بدون موعد لها مهلة إنجاز تلقائية (sla_done_due) حسب الأولوية بساعات الدوام */
         /* موعد الموظف: الوقت اللي حدده المشرف أو التلقائي (sla_done_due)، وإلا تاريخ الاستحقاق. والمهمة تتأخر كذلك لو فاتت مهلتها الأصلية عند المشرف (owner_due) */
-        const isLate = (t) => t.status !== "done" && ((t.sla_done_due ? new Date(t.sla_done_due) < new Date() : t.due && dueKey(t) < nowRiyadh()) || (!!t.owner_due && new Date(t.owner_due) < new Date()));
+        const isLate = (t) => t.status !== "done" && !(t.status === "waiting" && PAUSE.has(t.wait_reason)) && ((t.sla_done_due ? new Date(t.sla_done_due) < new Date() : t.due && dueKey(t) < nowRiyadh()) || (!!t.owner_due && new Date(t.owner_due) < new Date()));
         const isStuck = (t) => t.status === "new" && !!t.sla_start_due && new Date(t.sla_start_due) < new Date();
         const fmtSla = (v) => new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "short", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit" }).format(new Date(v));
         function sortCol(a, b) {
@@ -279,6 +298,8 @@
             wrap.append(bar);
           }
           wrap.append(boardFor(pickWho ? deleg.filter((t) => t.assignee === pickWho) : deleg, "deleg", true));
+          const watched = tasks.filter((t) => watching.has(t.id) && t.assignee !== me && !list.includes(t));
+          if (watched.length) { wrap.append(head("أتابعها", watched), boardFor(watched, "watch", true)); }
         }
         function ago(ts) {
           const d = Math.floor((Date.now() - new Date(ts).getTime()) / 864e5);
@@ -303,6 +324,8 @@
           else if (t.due) m.append(node("span", fmtDate(t.due) + (t.due_time ? " " + t.due_time.slice(0, 5) : ""), "pill" + (isLate(t) ? " late" : "")));
           if (t.owner === me && t.owner_due && t.status !== "done" && t.assignee !== me) m.append(node("span", "مهلتك " + fmtSla(t.owner_due), "pill" + (new Date(t.owner_due) < new Date() ? " late" : "")));
           if (delegated && isStuck(t)) m.append(node("span", "ما بدأ", "pill late"));
+          if (t.status === "waiting" && t.wait_reason) m.append(node("span", "بانتظار: " + (WAIT[t.wait_reason] || "—"), "pill" + (t.wait_reason === "busy" ? " late" : "")));
+          const stp = stepsOf.get(t.id); if (stp) m.append(node("span", "الخطوات " + stp[0] + " من " + stp[1], "pill"));
           if (admin && t.counts_in_eval) m.append(node("span", "تُحتسب في التقييم", "pill eval"));
           if (t.priority !== "normal") m.append(node("span", PRI[t.priority], "pill " + t.priority));
           if (t.source !== "other") m.append(node("span", SRC[t.source] + (t.source_ref ? " " + t.source_ref : ""), "pill"));
@@ -317,8 +340,25 @@
           c.onkeydown = (e) => { if (e.key === "Enter") openTask(t); };
           return c;
         }
+        function askWait() {
+          return new Promise((res) => {
+            let d = $("waitDlg");
+            if (!d) { d = node("dialog"); d.id = "waitDlg"; document.body.append(d); }
+            const f = node("div", null, "in"); f.append(node("h2", "سبب الانتظار"));
+            const sel = node("select"); sel.setAttribute("aria-label", "سبب الانتظار"); sel.append(new Option("اختر السبب", ""), ...Object.entries(WAIT).map(([k, v]) => new Option(v, k)));
+            const note = node("textarea"); note.rows = 2; note.maxLength = 300; note.placeholder = "تفاصيل (إجباري لـ«سبب آخر»)"; note.setAttribute("aria-label", "تفاصيل");
+            const hint = node("p", "انتظار قسم أو مريض أو طبيب يوقف عداد المهمة. «مشغول» يطلع للمشرف عشان يحوّلها لغيرك.", "muted");
+            const ok = node("button", "حفظ"); ok.type = "button"; const no = node("button", "إلغاء", "alt"); no.type = "button";
+            ok.onclick = () => { if (!sel.value) return msg("اختر سبب الانتظار."); if (sel.value === "other" && note.value.trim().length < 3) return msg("اكتب سبب الانتظار."); d.close(); res({ reason: sel.value, note: note.value.trim() || null }); };
+            no.onclick = () => { d.close(); res(null); };
+            const row = node("div", null, "row"); row.append(ok, no);
+            f.append(sel, note, hint, row); d.replaceChildren(f); d.showModal();
+          });
+        }
         async function move(t, s) {
-          const { error } = await api.from("opd_tasks").update({ status: s }).eq("id", t.id);
+          const upd = { status: s };
+          if (s === "waiting") { const w = await askWait(); if (!w) return draw(); upd.wait_reason = w.reason; upd.wait_note = w.note; }
+          const { error } = await api.from("opd_tasks").update(upd).eq("id", t.id);
           if (error) return msg(error.message);
           msg(s === "done" && t.recurrence ? (t.series_id ? "أُنجزت. التالية تنشأ في موعدها من الجدول الدوري." : "أُنجزت، وأُنشئت المهمة التالية تلقائياً.") : "");
           await load();
@@ -427,6 +467,56 @@
             }
             box.append(tk);
           }
+          /* [2026-12-26] الخطوات: المنشئ أو المشرف يضيف، والمكلَّف يأشّر */
+          const canPlan = manage || t.created_by === me || t.owner === me || t.handed_by === me;
+          {
+            const { data: st } = await api.from("opd_task_steps").select("id,body,done").eq("task_id", t.id).order("sort").order("id");
+            if ((st || []).length || canPlan) {
+              const sd = node("details", null, "transfer"); sd.open = (st || []).length > 0;
+              sd.append(node("summary", "الخطوات" + ((st || []).length ? " (" + st.filter((x) => x.done).length + " من " + st.length + ")" : "")));
+              const ul = node("ul", null, "steps");
+              for (const x of st || []) {
+                const li = node("li", null, x.done ? "done" : ""); const lb = node("label"); const cb = node("input"); cb.type = "checkbox"; cb.checked = x.done;
+                cb.disabled = !(t.assignee === me || canPlan) || t.status === "done";
+                cb.onchange = async () => { const r = await api.from("opd_task_steps").update({ done: cb.checked }).eq("id", x.id); if (r.error) { cb.checked = !cb.checked; return msg(r.error.message); } li.classList.toggle("done", cb.checked); };
+                lb.append(cb, node("span", x.body)); li.append(lb);
+                if (canPlan) { const del = node("button", "حذف", "alt"); del.type = "button"; del.onclick = async () => { const r = await api.from("opd_task_steps").delete().eq("id", x.id); if (r.error) return msg(r.error.message); li.remove(); }; li.append(del); }
+                ul.append(li);
+              }
+              sd.append(ul);
+              if (canPlan && t.status !== "done") {
+                const row = node("div", null, "addrow"); const inp = node("input"); inp.maxLength = 200; inp.placeholder = "خطوة جديدة"; inp.setAttribute("aria-label", "خطوة جديدة");
+                const add = node("button", "إضافة"); add.type = "button";
+                add.onclick = async () => { if (inp.value.trim().length < 2) return; const r = await api.from("opd_task_steps").insert({ task_id: t.id, body: inp.value.trim(), sort: (st || []).length }); if (r.error) return msg(r.error.message); openTask(t); };
+                row.append(inp, add); sd.append(row);
+              }
+              box.append(sd);
+            }
+          }
+          /* المتابعون: يشوفون المهمة وتعليقاتها */
+          {
+            const { data: ws } = await api.from("opd_task_watchers").select("user_id").eq("task_id", t.id);
+            if ((ws || []).length || canPlan) {
+              const wd = node("details", null, "transfer"); wd.append(node("summary", "المتابعون" + ((ws || []).length ? " (" + ws.length + ")" : "")));
+              const ul = node("ul", null, "steps");
+              for (const w of ws || []) {
+                const li = node("li"); li.append(node("span", nameOf.get(w.user_id) || "—"));
+                if (canPlan) { const rm = node("button", "إزالة", "alt"); rm.type = "button"; rm.onclick = async () => { const r = await api.rpc("opd_task_watch_set", { p_task: t.id, p_user: w.user_id, p_on: false }); if (r.error) return msg(r.error.message); li.remove(); }; li.append(rm); }
+                ul.append(li);
+              }
+              wd.append(ul);
+              if (canPlan) {
+                const row = node("div", null, "addrow"); const sel = node("select"); sel.setAttribute("aria-label", "إضافة متابع");
+                const have = new Set([(ws || []).map((w) => w.user_id), t.assignee].flat());
+                sel.append(new Option("أضف متابع", ""), ...names.filter((x) => !have.has(x.user_id)).sort((a, b) => (a.full_name || "").localeCompare(b.full_name || "", "ar")).map((x) => new Option(x.full_name, x.user_id)));
+                const add = node("button", "إضافة"); add.type = "button";
+                add.onclick = async () => { if (!sel.value) return; const r = await api.rpc("opd_task_watch_set", { p_task: t.id, p_user: sel.value, p_on: true }); if (r.error) return msg(r.error.message); openTask(t); };
+                row.append(sel, add); wd.append(row);
+              }
+              box.append(wd);
+            }
+          }
+          if (t.status === "waiting" && t.wait_reason) box.append(node("p", "بانتظار: " + WAIT[t.wait_reason] + (t.wait_note ? " · " + t.wait_note : "") + (t.wait_since ? " · من " + fmtSla(t.wait_since) : "") + (PAUSE.has(t.wait_reason) ? " (العداد واقف)" : ""), "muted"));
           if (t.done_at) box.append(node("p", "أُنجزت: " + fmt(t.done_at) + (admin ? " · أنجزها: " + (t.completed_by ? nameOf.get(t.completed_by) || "—" : "النظام") : ""), "muted"));
           if (admin) {
             const hd = node("details"); hd.append(node("summary", "سجل الحركات"));
@@ -447,14 +537,21 @@
           const again = t.handed_by === me && t.assignee !== me;
           if ((t.assignee === me || again) && t.status !== "done" && shiftTeam.length) {
             const tr = node("details", null, "transfer"); tr.append(node("summary", again ? "إعادة التحويل لموظف ثاني من شفتي" : "تحويل لموظف من شفتي"));
-            const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.filter((x) => x.user_id !== t.assignee).map((x) => new Option(x.full_name, x.user_id)));
+            const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.filter((x) => x.user_id !== t.assignee).map((x) => new Option(x.full_name + (teamLoad.has(x.user_id) ? " (" + teamLoad.get(x.user_id) + " مفتوحة)" : ""), x.user_id)));
             const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "ملاحظة التحويل (وش المطلوب منه)"; nt.setAttribute("aria-label", "ملاحظة التحويل");
             /* المشرف يحدد وقت الموظف: يطلع التلقائي حسب الأولوية ودوام الموظف، وما يتجاوز المهلة الأصلية */
             const dl = node("label", "تخلص قبل"); const du = node("input"); du.type = "datetime-local"; du.setAttribute("aria-label", "تخلص قبل"); dl.append(du);
             const dh = node("p", "", "muted");
             const toLocal = (v) => new Date(v).toLocaleString("sv-SE", { timeZone: "Asia/Riyadh" }).slice(0, 16).replace(" ", "T");
+            /* حد المهام المفتوحة: تنبيه فقط، مع اقتراح أقل موظف في الشفت */
+            const wip = node("p", "", "wip"); wip.setAttribute("role", "status");
             sel.onchange = async () => {
-              du.value = ""; dh.textContent = ""; if (!sel.value) return;
+              du.value = ""; dh.textContent = ""; wip.textContent = ""; if (!sel.value) return;
+              const n = teamLoad.get(sel.value) || 0;
+              if (n >= WIP_MAX) {
+                const best = shiftTeam.filter((x) => x.user_id !== t.assignee && x.user_id !== sel.value).map((x) => [x, teamLoad.get(x.user_id) || 0]).sort((a, b) => a[1] - b[1])[0];
+                wip.textContent = "عنده " + n + " مهام مفتوحة." + (best && best[1] < n ? " أقل واحد في الشفت: " + best[0].full_name + " (" + best[1] + ")." : "");
+              }
               const pv = await api.rpc("opd_task_sla_preview", { p_task: t.id, p_to: sel.value });
               if (pv.error || !pv.data) return;
               if (pv.data.auto) du.value = toLocal(pv.data.auto);
@@ -470,7 +567,7 @@
               if (r.error) return msg(r.error.message);
               msg("تحوّلت المهمة إلى " + (shiftTeam.find((x) => x.user_id === sel.value) || {}).full_name + "."); $("dlg").close(); await load();
             };
-            tr.append(sel, nt, dl, dh, go); box.append(tr);
+            tr.append(sel, wip, nt, dl, dh, go); box.append(tr);
           }
           /* الموظف يرجّع المهمة اللي حوّلها له مشرف الفترة، مع سبب */
           if (t.assignee === me && t.handed_by && t.handed_by !== me && t.status !== "done") {
@@ -661,11 +758,30 @@
           try { localStorage.removeItem("opd_tasks_scope"); } catch (e) {}
           $("scope").onchange = draw;
           $("who").onchange = draw; $("q").oninput = draw;
+          /* تقرير المهام العالقة: حسب العمر والمكلّف وأسباب الانتظار (المدير يشوف الكل، وغيره اللي أسندها أو حوّلها) */
+          $("agingBtn").onclick = () => {
+            const open = tasks.filter((t) => t.status !== "done" && (manage || admin || ((t.created_by === me || t.handed_by === me || t.owner === me) && t.assignee !== me)));
+            const box = $("dlgIn"); box.replaceChildren(node("h2", "تقرير المهام العالقة"));
+            const age = (t) => (Date.now() - new Date(t.created_at)) / 864e5;
+            const B = [["أقل من يوم", (a) => a < 1], ["من يوم إلى 3 أيام", (a) => a >= 1 && a <= 3], ["أكثر من 3 أيام", (a) => a > 3]];
+            box.append(node("p", "المهام المفتوحة: " + open.length + " · متأخرة: " + open.filter(isLate).length + " · بانتظار: " + open.filter((t) => t.status === "waiting").length, "muted"));
+            const sec = (title, rows, cols) => { const d = node("div", null, "aging"); d.append(node("h3", title)); const tb = node("table"); const h = node("tr"); cols.forEach((c) => h.append(node("th", c))); tb.append(h); rows.forEach((r) => { const tr = node("tr"); r.forEach((v) => tr.append(node("td", String(v)))); tb.append(tr); }); if (!rows.length) { const tr = node("tr"); const td = node("td", "لا يوجد."); td.colSpan = cols.length; tr.append(td); tb.append(tr); } d.append(tb); box.append(d); };
+            sec("حسب العمر", B.map(([l, f]) => [l, open.filter((t) => f(age(t))).length, open.filter((t) => f(age(t)) && isLate(t)).length]), ["العمر", "العدد", "متأخرة"]);
+            const by = new Map(); open.forEach((t) => { const v = by.get(t.assignee) || [0, 0, 0]; v[0]++; if (isLate(t)) v[1]++; if (t.status === "waiting") v[2]++; by.set(t.assignee, v); });
+            sec("حسب المكلّف", [...by.entries()].sort((a, b) => b[1][0] - a[1][0]).map(([u, v]) => [nameOf.get(u) || "—", v[0], v[1], v[2]]), ["المكلّف", "مفتوحة", "متأخرة", "بانتظار"]);
+            const wr = new Map(); open.filter((t) => t.status === "waiting").forEach((t) => wr.set(t.wait_reason, (wr.get(t.wait_reason) || 0) + 1));
+            sec("أسباب الانتظار", [...wr.entries()].map(([k, n]) => [WAIT[k] || "—", n]), ["السبب", "العدد"]);
+            const oldest = open.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(0, 10);
+            sec("أقدم 10 مهام", oldest.map((t) => [t.title, nameOf.get(t.assignee) || "—", Math.floor(age(t)) + " يوم"]), ["المهمة", "المكلّف", "العمر"]);
+            const cl = node("button", "إغلاق", "alt"); cl.type = "button"; cl.onclick = () => $("dlg").close(); box.append(cl);
+            $("dlg").showModal();
+          };
           $("newBtn").onclick = () => { const box = $("dlgIn"); box.replaceChildren(node("h2", "مهمة جديدة"), editor(null)); $("dlg").showModal(); };
           await load();
           OPDOverdue.init();
           team = admin ? [] : (await api.rpc("opd_task_my_team")).data || [];
           shiftTeam = admin ? [] : (await api.rpc("opd_task_shift_team")).data || [];
+          if (shiftTeam.length) { const tl = await api.rpc("opd_task_team_load"); teamLoad = new Map((tl.data || []).map((x) => [x.user_id, x.open_n])); }
           $("serNew").onclick = () => serEditor(null); $("serRun").onclick = serRunNow;
           if (admin || team.length) { hide("serCard", true); await loadSeries(); }
           else { const { count } = await api.from("opd_task_series").select("id", { count: "exact", head: true }).eq("assignee", me); if (count) { hide("serCard", true); await loadSeries(); } }
