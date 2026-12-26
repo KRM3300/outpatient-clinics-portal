@@ -27,7 +27,7 @@ Deno.serve(async (req) => {
 
   const r = b.action === "submit" ? await db.rpc("opd_es_submit", { p: b.data ?? {} })
     : b.action === "byNid" ? await db.rpc("opd_es_by_nid", { p_nid: String(b.nid ?? ""), p_days: b.days === null ? null : 90 })
-    : b.action === "export" ? await db.rpc("opd_es_export", { p_since: String(b.since ?? "") })
+    : b.action === "export" ? await db.rpc("opd_es_export", { p_since: String(b.since ?? ""), p_last: b.last ?? null })
     : b.action === "import" ? await db.rpc("opd_es_import", { p: b.data ?? {} })
     : b.action === "notes" ? await db.rpc("opd_es_set_notes", { p: b.data ?? {} })
     : b.action === "check" ? await db.rpc("opd_es_check")

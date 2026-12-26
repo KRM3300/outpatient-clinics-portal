@@ -74,7 +74,7 @@ async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: s
   }
   const who = (await admin.rpc("opd_es_actor", { p_name: actor })).data || actor;
   const r = a === "update" ? await admin.rpc("opd_es_update", { p_ref: String(body.raw ?? body.row ?? ""), p_sheet: String(body.sheet ?? ""), p_status: String(body.status ?? ""), p_note: String(body.staffNote ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev), p_ver: body.ver === undefined ? null : String(body.ver) })
-    : a === "msg" ? await admin.rpc("opd_es_msg", { p_id: Number(body.row), p_key: String(body.key ?? ""), p_status: String(body.status ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev) })
+    : a === "msg" ? await admin.rpc("opd_es_msg", { p_id: Number(body.row), p_key: String(body.key ?? ""), p_status: String(body.status ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev), p_ver: body.ver === undefined ? null : String(body.ver) })
     : await admin.rpc("opd_es_edit_note", { p_sheet: String(body.sheet ?? ""), p_prev: String(body.previous ?? ""), p_note: String(body.note ?? ""), p_actor: who });
   // P0001 = رسالة موجهة للموظف (مثل «الطلب تحدّث من موظف ثاني»)
   if (r.error) return json({ ok: false, error: r.error.code === "P0001" ? r.error.message : "تعذر الحفظ، حاول مرة ثانية" });

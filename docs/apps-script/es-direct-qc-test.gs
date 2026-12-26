@@ -40,7 +40,15 @@ function qcRun() {
     ok('انقطاع: رقم مؤقت ثابت', w1.queued && /^W/.test(w1.ref) && w1.ref === w2.ref);
     ok('المنصة طايحة: المعلّق يبقى', esFlush().left === 2);
     const e = esRollback(); ok('رجوع طارئ ينزّل المعلّق', e.emergency === true && !esOn_() && rowOf(w1.ref) > 0);
+    // موظف عدّل في الشيت وقت الانقطاع، والمنصة فيها حفظ أقدم لنفس الصف، وصف ثاني ما لمسه أحد
+    put(A, { 'حالة الطلب': 'لم يتم' });
+    g.req[0].was = { status: 'تم', employee: 'موظف جديد', note: '' }; g.req[0].updated_at = new Date().toISOString();
+    Object.assign(g.req[1], { was: { status: '', employee: '', note: '' }, status: 'تم', employee: 'موظف جديد', final_at: new Date().toISOString(), updated_at: new Date().toISOString() });
+    // طلب وصل المنصة وانقطع رده: نزل برقمه المؤقت، فياخذ رقم المنصة في نفس الصف
+    g.req.push(qcReq_('200050', f2.name, f2.nid, { extra: { temp: w1.ref } }));
     QC = g; const s = esFlush(); ok('يكمّل لحاله بعد رجوع المنصة', s.done === true && QC.live === false && !p.getProperty('ES_SYNC') && rowOf(r1.ref) > 0);
+    ok('شغل الموظف في الشيت باقي', get(A, 'حالة الطلب') === 'لم يتم' && get(rowOf(200002), 'حالة الطلب') === 'تم');
+    ok('انقطاع الرد: صف واحد برقم المنصة', rowOf(w1.ref) === 0 && rowOf(200050) > 0);
     out.push('rows ' + (sh.getLastRow() - from) + ' ' + JSON.stringify(e) + JSON.stringify(s));
   } catch (x) { out.push('FAIL ' + x + ' ' + x.stack); }
   finally {

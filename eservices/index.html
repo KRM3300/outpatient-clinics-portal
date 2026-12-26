@@ -1096,7 +1096,7 @@
             sv.onclick = async () => {
               sv.disabled = true; msg("جاري الحفظ…");
               try {
-                await call({ action: "msg", row: m.row, key: m.key, prev: m.status, status: st.value });
+                await call({ action: "msg", row: m.row, key: m.key, prev: m.status, ver: m.v, status: st.value });
                 dirty = false; msg("تم الحفظ.");
                 await refresh(false); draw();
               } catch (e) { msg(e.message); sv.disabled = false; }
