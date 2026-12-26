@@ -409,6 +409,8 @@
       .sp-h { margin: 12px 0 4px; font-size: 17px; } .sp-note { margin: 0 0 8px; color: var(--ink-soft); font-size: 14px; }
       .sp-c { border: 1px solid var(--line); border-radius: var(--radius-sm); margin: 0 0 8px; padding: 0 12px; }
       .sp-c.unread { border-inline-start: 4px solid #b42318; }
+      .cc-due:empty { display: none; } .cc-due { margin-top: 10px; padding: 8px 12px; border-radius: 8px; background: #fff7e6; color: #7a4a00; font-size: 14.5px; line-height: 1.6; } .cc-due.late { background: #fdecea; color: #b42318; font-weight: 700; }
+      .sp-c .sp-st.late { color: #b42318; font-weight: 700; }
       .sp-c summary { cursor: pointer; padding: 10px 0; min-height: 44px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
       .sp-c summary b { flex: 1 1 200px; } .sp-c .sp-st { font-size: 13.5px; color: var(--ink-soft); } .sp-c.unread .sp-st { color: #b42318; font-weight: 700; }
       .sp-c p { white-space: pre-line; margin: 0 0 10px; } .sp-c button { min-height: 44px; margin-bottom: 10px; }
@@ -720,6 +722,7 @@
         <h2 id="cc-title"></h2>
         <div class="cc-meta" id="cc-meta"></div>
         <div class="cc-body" id="cc-body"></div>
+        <div class="cc-due" id="cc-due" role="status"></div>
         <div class="cc-act"><button type="button" id="cc-ack">اطلعت</button><a href="./circulars/">كل التعاميم</a></div>
       </section>
       <section class="circ-late hidden" id="circ-late" role="status">
@@ -2245,6 +2248,15 @@
         }
         /* الخدمات الذاتية: كل التعاميم بزر «اطلعت» والمهلة، وإنجازي هذا الشهر */
         const fmtDT = (v) => new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit" }).format(new Date(v));
+        /* الأسبوع التجريبي لقاعدة الاطلاع: تنبيه فقط حتى 3 يناير 2027، بعدها تقرير سلبي تلقائي (opd_circ_rules.active_from) */
+        const CIRC_LIVE = new Date("2027-01-03T00:00:00+03:00");
+        function circDue(c) {
+          if (c.read || !c.due) return null;
+          const due = new Date(c.due), now = new Date(), late = due < now, trial = now < CIRC_LIVE;
+          if (late) return { late, text: trial ? "تأخرت في الاطلاع. من الأحد 3 يناير يُكتب على التأخير تقرير سلبي." : "انتهت المهلة، اضغط «اطلعت» الحين." };
+          const h = Math.ceil((due - now) / 3600000);
+          return { late, text: "المهلة تنتهي " + fmtDT(due) + " (باقي " + (h < 48 ? h + " ساعة" : Math.ceil(h / 24) + " أيام") + ")" + (trial ? ". أسبوع تجريبي بدون تقرير حتى 3 يناير." : ".") };
+        }
         function selfCircs(L) {
           const box = document.getElementById("sp-circs");
           if (!box) return;
@@ -2254,7 +2266,9 @@
             d.className = "sp-c" + (c.read ? "" : " unread");
             t.textContent = c.title;
             st.className = "sp-st";
-            st.textContent = c.read ? "اطلعت " + fmtDT(c.read_at) : c.due ? (new Date(c.due) < new Date() ? "انتهت المهلة، اضغط «اطلعت» الحين" : "المهلة تنتهي " + fmtDT(c.due)) : "لم تطّلع";
+            const dd = circDue(c);
+            st.textContent = c.read ? "اطلعت " + fmtDT(c.read_at) : dd ? dd.text : "لم تطّلع";
+            if (dd && dd.late) st.classList.add("late");
             sm.append(t, st);
             p.textContent = c.body;
             d.append(sm, p);
@@ -2291,6 +2305,8 @@
           byId("cc-title").textContent = c.title;
           byId("cc-meta").textContent = (c.by ? c.by + " · " : "") + new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(c.at));
           byId("cc-body").textContent = c.body;
+          const dd = circDue(c), ce = byId("cc-due");
+          ce.textContent = dd ? dd.text : ""; ce.classList.toggle("late", !!(dd && dd.late));
           byId("cc-count").textContent = unread.length > 1 ? "1 من " + unread.length : "";
           const b = byId("cc-ack");
           b.disabled = false;
