@@ -403,6 +403,15 @@
       .circ-card .cc-act { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
       .circ-card .cc-act button { min-height: 44px; min-width: 120px; }
       .circ-card .cc-act a { min-height: 44px; display: inline-flex; align-items: center; }
+      .self-panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 14px; overflow-wrap: anywhere; }
+      .sp-done { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+      .sp-done strong { font-size: 18px; } .sp-break { color: var(--ink-soft); font-size: 14px; }
+      .sp-h { margin: 12px 0 4px; font-size: 17px; } .sp-note { margin: 0 0 8px; color: var(--ink-soft); font-size: 14px; }
+      .sp-c { border: 1px solid var(--line); border-radius: var(--radius-sm); margin: 0 0 8px; padding: 0 12px; }
+      .sp-c.unread { border-inline-start: 4px solid #b42318; }
+      .sp-c summary { cursor: pointer; padding: 10px 0; min-height: 44px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+      .sp-c summary b { flex: 1 1 200px; } .sp-c .sp-st { font-size: 13.5px; color: var(--ink-soft); } .sp-c.unread .sp-st { color: #b42318; font-weight: 700; }
+      .sp-c p { white-space: pre-line; margin: 0 0 10px; } .sp-c button { min-height: 44px; margin-bottom: 10px; }
       .circ-late { border: 1px solid #b42318; border-inline-start-width: 5px; background: var(--surface); border-radius: var(--radius); padding: 12px 16px; margin: 12px 0; overflow-wrap: anywhere; }
       .circ-late > strong { color: #b42318; }
       .circ-late summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
@@ -714,7 +723,7 @@
         <div class="cc-act"><button type="button" id="cc-ack">اطلعت</button><a href="./circulars/">كل التعاميم</a></div>
       </section>
       <section class="circ-late hidden" id="circ-late" role="status">
-        <strong>تنبيه: تعاميم مضى عليها يوم ولم يطلع عليها الكل</strong>
+        <strong>تنبيه: تعاميم انتهت مهلة الاطلاع عليها (24 ساعة عمل) وفيه من لم يطلع</strong>
         <div id="cl-list"></div>
         <a href="./circulars/#admin">فتح إدارة التعاميم</a>
       </section>
@@ -736,12 +745,19 @@
       <nav class="chips" aria-label="تصنيف الخدمات">
         <button class="chip active" type="button" data-cat="all" aria-pressed="true">الكل</button>
         <button class="chip" type="button" data-cat="day" aria-pressed="false">عملي اليوم</button>
-        <button class="chip" type="button" data-cat="hr" aria-pressed="false">شؤون الموظفين</button>
+        <button class="chip" type="button" data-cat="hr" aria-pressed="false">الخدمات الذاتية</button>
         <button class="chip" type="button" data-cat="pt" aria-pressed="false">المراجعين</button>
         <button class="chip" type="button" data-cat="clin" aria-pressed="false">العيادات والأطباء</button>
         <button class="chip" type="button" data-cat="data" aria-pressed="false">الأداء والجودة</button>
         <button class="chip" type="button" data-cat="ref" aria-pressed="false">السياسات والمراجع</button>
       </nav>
+
+      <section class="self-panel hidden" id="self-panel" aria-label="الخدمات الذاتية">
+        <div class="sp-done"><strong>أنجزت هذا الشهر: <span id="sp-total">—</span></strong><span id="sp-break" class="sp-break"></span></div>
+        <h3 class="sp-h">التعاميم</h3>
+        <p class="sp-note">اقرأ كل تعميم واضغط «اطلعت» خلال 24 ساعة عمل من نشره (الجمعة والسبت لا تُحسب).</p>
+        <div id="sp-circs"></div>
+      </section>
 
       <section class="services" id="services" aria-label="الخدمات">
         <article class="tile" data-group="active" data-search="مهامي صفحتي المعلق اليوم الإشعارات مناوب الهاتف التعاميم التذكيرات">
@@ -1344,6 +1360,8 @@
             if (ok) n++;
           });
           buttons.forEach((b) => b.classList.toggle("hidden", b.dataset.cat !== "all" && !catHas[b.dataset.cat]));
+          const sp = document.getElementById("self-panel"), spOn = cat === "hr" && !!currentUser && (isAdmin || accountApproved);
+          if (sp) { if (spOn && sp.classList.contains("hidden")) selfLoad(); sp.classList.toggle("hidden", !spOn); }
           if (cat !== "all" && !catHas[cat] && Object.keys(catHas).length) { cat = "all"; buttons.forEach((x) => { const on = x.dataset.cat === "all"; x.classList.toggle("active", on); x.setAttribute("aria-pressed", String(on)); }); return render(); }
           count.textContent = n + " " + (n === 1 ? "خدمة" : "خدمات");
           if (n === 0) {
@@ -1438,7 +1456,7 @@
           "المرفوضين والموقوفين": "Rejected and suspended users",
           "الكل": "All",
           "عملي اليوم": "My day",
-          "شؤون الموظفين": "Staff affairs",
+          "الخدمات الذاتية": "Self-service",
           "المراجعين": "Patients",
           "العيادات والأطباء": "Clinics & doctors",
           "الأداء والجودة": "Performance & quality",
@@ -2225,6 +2243,39 @@
             return d;
           }));
         }
+        /* الخدمات الذاتية: كل التعاميم بزر «اطلعت» والمهلة، وإنجازي هذا الشهر */
+        const fmtDT = (v) => new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit" }).format(new Date(v));
+        function selfCircs(L) {
+          const box = document.getElementById("sp-circs");
+          if (!box) return;
+          if (!L.length) { box.replaceChildren(Object.assign(document.createElement("p"), { className: "sp-note", textContent: "ما فيه تعاميم سارية." })); return; }
+          box.replaceChildren(...L.map((c) => {
+            const d = document.createElement("details"), sm = document.createElement("summary"), t = document.createElement("b"), st = document.createElement("span"), p = document.createElement("p");
+            d.className = "sp-c" + (c.read ? "" : " unread");
+            t.textContent = c.title;
+            st.className = "sp-st";
+            st.textContent = c.read ? "اطلعت " + fmtDT(c.read_at) : c.due ? (new Date(c.due) < new Date() ? "انتهت المهلة، اضغط «اطلعت» الحين" : "المهلة تنتهي " + fmtDT(c.due)) : "لم تطّلع";
+            sm.append(t, st);
+            p.textContent = c.body;
+            d.append(sm, p);
+            if (!c.read) {
+              const b = document.createElement("button");
+              b.type = "button"; b.textContent = "اطلعت";
+              b.onclick = async () => { b.disabled = true; const a = await api.rpc("opd_circular_ack", { p_id: c.id }); if (a.error) { b.disabled = false; return; } circCheck(); };
+              d.append(b);
+            }
+            return d;
+          }));
+        }
+        async function selfLoad() {
+          circCheck();
+          const r = await api.rpc("opd_my_done");
+          const x = r.error ? null : r.data;
+          if (!x) return;
+          const parts = [["طلبات إلكترونية", x.es], ["بلاغات تجربة المريض", x.pe], ["مواعيد حجزتها", x.booked], ["مهام", x.tasks]].filter((v) => v[1] > 0);
+          byId("sp-total").textContent = (x.es + x.pe + x.booked + x.tasks) + " إنجاز";
+          byId("sp-break").textContent = parts.map((v) => v[0] + ": " + v[1]).join(" · ");
+        }
         async function circCheck() {
           circLate();
           const card = document.getElementById("circ-card"), tile = document.getElementById("circ-tile");
@@ -2232,6 +2283,7 @@
           const r = await api.rpc("opd_circulars_mine");
           if (r.error) return;
           const L = r.data || [], unread = L.filter((c) => !c.read);
+          selfCircs(L);
           if (tile) tile.querySelector(".state").textContent = unread.length ? "غير مقروء: " + unread.length : "خدمة معتمدة";
           const c = unread[0];
           card.classList.toggle("hidden", !c);
