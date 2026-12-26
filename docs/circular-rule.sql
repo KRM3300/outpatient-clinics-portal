@@ -1,5 +1,5 @@
 -- قاعدة الاطلاع على التعاميم (26 ديسمبر 2026): migrations circular_ack_rule + circular_enforce_fix
--- opd_circ_rules(id=1, active_from '2026-12-27', hours 24)
+-- opd_circ_rules(id=1, active_from '2027-01-03' (كانت 2026-12-27؛ أسبوع تجريبي بتنبيه فقط قبلها), hours 24)
 -- opd_work_add(ts, hours): يضيف ساعات عمل (الأحد-الخميس، توقيت الرياض)
 -- opd_circ_due_(published_at, staff_id): المهلة، وإذا تقاطعت مع إجازة معتمدة تبدأ من أول يوم بعدها 7:30
 -- opd_circ_pending_(): الموظفون الذين لم يطلعوا على تعاميم سارية (بدون المدير وكاتب التعميم)
