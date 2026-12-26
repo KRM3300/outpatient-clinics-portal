@@ -97,9 +97,12 @@ function esUpsert_(sh, items, cols, keyHeader, keyOf) {
   if (n > 0) sh.getRange(2, kC + 1, n, 1).getValues().forEach((r, i) => { at[String(r[0]).trim()] = i + 2; });
   const add = [];
   items.forEach(it => {
-    const row = at[String(keyOf(it))];
+    // رقم منتهي برقم الصف: نرجع لنفس الصف إذا اسمه ما تغيّر، ونترك رقمه الأصلي
+    const key = String(keyOf(it)), m = at[key] ? null : /[-#]r(\d+)$/.exec(key), nC = h.indexOf('الإسم رباعي');
+    const byRow = m && Number(m[1]) <= n + 1 && nC >= 0 && String(sh.getRange(Number(m[1]), nC + 1).getValue()).trim() === String(it.name).trim();
+    const row = at[key] || (byRow ? Number(m[1]) : 0);
     const base = row ? sh.getRange(row, 1, 1, h.length).getValues()[0] : new Array(h.length).fill('');
-    const out = base.map((v, i) => (cols[h[i]] ? (/^'/.test(cols[h[i]](it)) ? cols[h[i]](it) : esCell_(cols[h[i]](it))) : v));
+    const out = base.map((v, i) => (cols[h[i]] && !(byRow && i === kC) ? (/^'/.test(cols[h[i]](it)) ? cols[h[i]](it) : esCell_(cols[h[i]](it))) : v));
     if (row) sh.getRange(row, 1, 1, h.length).setValues([out]); else add.push(out);
   });
   if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, h.length).setValues(add);
@@ -151,7 +154,7 @@ function esReadSheet_() {
     const g = o.g, ts = esIso_(g('طابع زمني'));
     if (g('طابع زمني') === '') return;
     if (!ts) throw new Error('وقت غير مقروء في ' + name + ' صف ' + o.row);
-    requests.push({ ref: esText_(g('رقم صف الرد الخام')) || name + '-r' + o.row, sheet: name, service: esText_(g('نوع الخدمة')), ts: ts, name: esText_(g('الإسم رباعي')), nid: esText_(g('رقم الهوية')),
+    requests.push({ row: o.row, ref: esText_(g('رقم صف الرد الخام')) || name + '-r' + o.row, sheet: name, service: esText_(g('نوع الخدمة')), ts: ts, name: esText_(g('الإسم رباعي')), nid: esText_(g('رقم الهوية')),
       dob: esText_(g('تاريخ الميلاد')), mobile: esMob_(g('رقم الجوال')), clinic: esText_(g('العيادة')), period: esText_(g('الفترة')), doctor: esText_(g('الطبيب', 'اسم الطبيب')),
       reason: esText_(g('سبب عدم الحضور', 'الغرض من التعديل')), apptDate: esText_(g('تاريخ الموعد المراد تعديله', 'تاريخ الموعد المراد إلغاؤه', 'تاريخ الموعد')), notes: esText_(g('ملاحظات أو طلبات خاصة', 'ملاحظات')),
       employer: esText_(g('جهة العمل')), visitDate: esText_(g('تاريخ المراجعة')), arrival: esText_(g('وقت تسجيل الوصول')), endTime: esText_(g('وقت نهاية الموعد')),
@@ -164,10 +167,16 @@ function esReadSheet_() {
     const g = o.g, copied = esIso_(g('تاريخ النسخ إلى سجل الرسائل'));
     if (!copied) return;
     const sla = Number(g('SLA', 'مدة الإنجاز (ساعة)'));
-    messages.push({ key: esText_(g('مفتاح سجل الرسائل')) || 'سجل الرسائل#ROW#' + o.row, ref: esText_(g('رقم صف الرد الخام')), copied: copied, ts: esIso_(g('طابع زمني')), name: esText_(g('الإسم رباعي')),
+    messages.push({ row: o.row, key: esText_(g('مفتاح سجل الرسائل')) || 'سجل الرسائل#ROW#' + o.row, ref: esText_(g('رقم صف الرد الخام')), copied: copied, ts: esIso_(g('طابع زمني')), name: esText_(g('الإسم رباعي')),
       mobile: esMob_(g('رقم الجوال')), clinic: esText_(g('العيادة')), note: esText_(g('ملاحظات موظف الاستقبال')), status: esText_(g('حالة الرسالة')), employee: esText_(g('اسم الموظف')), sentAt: '', sla: sla > 0 ? String(sla) : '', hidden: esText_(g('حالة الرسالة')) === 'تم' ? '' : hid('سجل الرسائل', o.row) });
   });
-  return { requests: requests, messages: messages };
+  return { requests: esUnique_(requests, 'ref', '-r'), messages: esUnique_(messages, 'key', '#r') };
+}
+/* رقم مكرر في الشيت: الأول يحتفظ برقمه، والثاني ياخذ الرقم مع رقم صفه (مثل 57-r88)، وبه يرجع لصفه في تحديث نهاية اليوم */
+function esUnique_(list, field, sep) {
+  const seen = {};
+  list.forEach(x => { if (seen[x[field]]) { x[field] += sep + x.row; x.dup = true; } seen[x[field]] = 1; });
+  return list;
 }
 function esOpen_(r) { return !r.hidden && !(r.status === 'تم' || (r.status === 'لم يتم' && (r.staffNote !== '' || r.sheet === 'إلغاء الموعد'))); }
 /* الدفعات بالتوازي: الطلبات أول، ثم رسائلها (الرسالة مربوطة بطلبها) */
@@ -285,8 +294,6 @@ function esDryRun() {
   t = Date.now(); esPush_(d); const push = Date.now() - t;
   const c = esCall_('check', {}).data, open = d.requests.filter(esOpen_), unsent = d.messages.filter(m => m.status !== 'تم' && !m.hidden);
   const miss = (w, h) => { const s = new Set(h); return w.filter(x => !s.has(x)).length; };
-  const refs = {}, keys = {}; let dupRef = 0, dupKey = 0;
-  d.requests.forEach(r => { if (refs[r.ref]) dupRef++; refs[r.ref] = 1; }); d.messages.forEach(m => { if (keys[m.key]) dupKey++; keys[m.key] = 1; });
-  console.log(JSON.stringify({ sheet: { requests: d.requests.length, open: open.length, messages: d.messages.length, unsent: unsent.length, hiddenOpen: d.requests.filter(r => r.hidden).length, hiddenMsg: d.messages.filter(m => m.hidden).length, dupRef: dupRef, dupKey: dupKey },
+  console.log(JSON.stringify({ sheet: { requests: d.requests.length, open: open.length, messages: d.messages.length, unsent: unsent.length, hiddenOpen: d.requests.filter(r => r.hidden).length, hiddenMsg: d.messages.filter(m => m.hidden).length, dupRef: d.requests.filter(r => r.dup).length, dupRefOpen: open.filter(r => r.dup).length, dupKey: d.messages.filter(m => m.dup).length },
     portal: { requests: c.total, open: c.open.length, messages: c.messages, unsent: c.unsent.length }, missing: { open: miss(open.map(r => r.sheet + '#' + r.ref), c.open), unsent: miss(unsent.map(m => m.key), c.unsent) }, ms: { read: read, push: push } }));
 }
