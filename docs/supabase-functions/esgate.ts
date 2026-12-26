@@ -1,5 +1,5 @@
 // دالة Supabase «esgate»: سكربت المراجعين والمساعد -> جداول opd_es_* مباشرة (Verify JWT off، والتحقق بمفتاح السكربت السري)
-// الإجراءات: submit (طلب جديد)، byNid (طلبات مراجع للمساعد)، export (تحديث الشيت آخر اليوم). ما تُستدعى من المتصفح.
+// الإجراءات: submit (طلب جديد)، byNid (طلبات مراجع للمساعد)، export (تحديث الشيت آخر اليوم)، import وcheck وlive (النقل والمطابقة والتشغيل). ما تُستدعى من المتصفح.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -31,6 +31,9 @@ Deno.serve(async (req) => {
   const r = b.action === "submit" ? await db.rpc("opd_es_submit", { p: b.data ?? {} })
     : b.action === "byNid" ? await db.rpc("opd_es_by_nid", { p_nid: String(b.nid ?? ""), p_days: 90 })
     : b.action === "export" ? await db.rpc("opd_es_export", { p_since: String(b.since ?? "") })
+    : b.action === "import" ? await db.rpc("opd_es_import", { p: b.data ?? {} })
+    : b.action === "check" ? await db.rpc("opd_es_check")
+    : b.action === "live" ? await db.rpc("opd_es_go_live", { p_live: b.on === true })
     : null;
   if (!r) return json({ ok: false, error: "unknown_action" }, 400);
   // 503 = السكربت يحفظ الطلب «معلّق» ويعيد إرساله بنفس المفتاح

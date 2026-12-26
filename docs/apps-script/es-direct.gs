@@ -125,3 +125,74 @@ function esNightly() {
   } finally { lock.releaseLock(); }
   return { requests: res.data.requests.length, messages: res.data.messages.length, flushed: flushed };
 }
+
+/* ================= النقل والتشغيل ================= */
+const ES_TABS = ['تجديد الموعد', 'إعادة جدولة تعطل النظام', 'تعديل الموعد', 'إلغاء الموعد', 'الاستعلام عن موعد', 'إثبات المراجعة'];
+function esIso_(v) { const t = v instanceof Date ? v : new Date(v); return v === '' || v == null || isNaN(t.getTime()) ? '' : t.toISOString(); }
+function esMob_(v) { const d = String(v == null ? '' : v).replace(/\D/g, '').replace(/^(00966|966)/, ''); return /^5\d{8}$/.test(d) ? '0' + d : d; }
+function esText_(v) { return v instanceof Date ? esIso_(v) : String(v == null ? '' : v).replace(/^'/, '').trim(); }
+
+/* يقرأ الشيت كما هو. أي صف له وقت طلب ينحسب، ولو ناقص رقم ياخذ رقم صفه */
+function esReadSheet_() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), requests = [], messages = [];
+  const rowsOf = sh => {
+    if (!sh || sh.getLastRow() < 2) return [];
+    const v = sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues();
+    const h = v[0].map(x => String(x || '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u00A0\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim());
+    return v.slice(1).map((r, i) => ({ row: i + 2, g: (...n) => { for (const k of n) { const c = h.indexOf(k); if (c >= 0 && r[c] !== '') return r[c]; } return ''; } }));
+  };
+  ES_TABS.forEach(name => rowsOf(ss.getSheetByName(name)).forEach(o => {
+    const g = o.g, ts = esIso_(g('طابع زمني'));
+    if (g('طابع زمني') === '') return;
+    if (!ts) throw new Error('وقت غير مقروء في ' + name + ' صف ' + o.row);
+    requests.push({ ref: esText_(g('رقم صف الرد الخام')) || name + '-r' + o.row, sheet: name, service: esText_(g('نوع الخدمة')), ts: ts, name: esText_(g('الإسم رباعي')), nid: esText_(g('رقم الهوية')),
+      dob: esText_(g('تاريخ الميلاد')), mobile: esMob_(g('رقم الجوال')), clinic: esText_(g('العيادة')), period: esText_(g('الفترة')), doctor: esText_(g('الطبيب', 'اسم الطبيب')),
+      reason: esText_(g('سبب عدم الحضور', 'الغرض من التعديل')), apptDate: esText_(g('تاريخ الموعد المراد تعديله', 'تاريخ الموعد المراد إلغاؤه', 'تاريخ الموعد')), notes: esText_(g('ملاحظات أو طلبات خاصة', 'ملاحظات')),
+      employer: esText_(g('جهة العمل')), visitDate: esText_(g('تاريخ المراجعة')), arrival: esText_(g('وقت تسجيل الوصول')), endTime: esText_(g('وقت نهاية الموعد')),
+      status: esText_(g('حالة الطلب')), staffNote: esText_(g('ملاحظات موظف الاستقبال')), employee: esText_(g('اسم الموظف')), changed: esIso_(g('تاريخ آخر تغيير للحالة')) });
+  }));
+  rowsOf(ss.getSheetByName('سجل الرسائل')).forEach(o => {
+    const g = o.g, copied = esIso_(g('تاريخ النسخ إلى سجل الرسائل'));
+    if (!copied) return;
+    const sla = Number(g('SLA', 'مدة الإنجاز (ساعة)'));
+    messages.push({ key: esText_(g('مفتاح سجل الرسائل')) || 'سجل الرسائل#ROW#' + o.row, ref: esText_(g('رقم صف الرد الخام')), copied: copied, ts: esIso_(g('طابع زمني')), name: esText_(g('الإسم رباعي')),
+      mobile: esMob_(g('رقم الجوال')), clinic: esText_(g('العيادة')), note: esText_(g('ملاحظات موظف الاستقبال')), status: esText_(g('حالة الرسالة')), employee: esText_(g('اسم الموظف')), sentAt: '', sla: sla > 0 ? String(sla) : '' });
+  });
+  return { requests: requests, messages: messages };
+}
+function esOpen_(r) { return !(r.status === 'تم' || (r.status === 'لم يتم' && (r.staffNote !== '' || r.sheet === 'إلغاء الموعد'))); }
+function esPush_(d) {
+  const N = 400;
+  for (let i = 0; i < d.requests.length; i += N) { const x = esCall_('import', { data: { requests: d.requests.slice(i, i + N) } }); if (!x.ok) throw new Error('import'); }
+  for (let i = 0; i < d.messages.length; i += N) { const x = esCall_('import', { data: { messages: d.messages.slice(i, i + N) } }); if (!x.ok) throw new Error('import'); }
+}
+/* الخطوة 1: نسخ كامل والخدمة شغالة (بدون قفل، ويُعاد بأمان) */
+function esPreload() { const d = esReadSheet_(); esPush_(d); return { requests: d.requests.length, messages: d.messages.length }; }
+
+/* الخطوة 2: التحويل. القفل نفسه اللي يمسكه استقبال الطلبات، فاللي يرسل وقتها ينتظر ثواني.
+   ينقل ما تغيّر، يطابق كل المفتوح بالاسم، وإذا اختلف طلب واحد يلغي التحويل ويبقى كل شي على وضعه. */
+function esCutover() {
+  if (esOn_()) return { already: true };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000);
+  try {
+    const d = esReadSheet_(), week = Date.now() - 7 * 864e5;
+    const open = d.requests.filter(esOpen_), unsent = d.messages.filter(m => m.status !== 'تم');
+    esPush_({ requests: d.requests.filter(r => esOpen_(r) || new Date(r.changed || r.ts).getTime() > week), messages: d.messages.filter(m => m.status !== 'تم' || new Date(m.copied).getTime() > week) });
+    const c = esCall_('check', {}).data;
+    const miss = (want, have) => { const s = new Set(have); return want.filter(x => !s.has(x)).length; };
+    const lost = miss(open.map(r => r.sheet + '#' + r.ref), c.open) + miss(unsent.map(m => m.key), c.unsent);
+    if (lost || c.open.length !== open.length || c.unsent.length !== unsent.length || c.total !== d.requests.length || c.messages !== d.messages.length)
+      return { live: false, reason: 'ما تطابق', lost: lost, sheet: [d.requests.length, open.length, d.messages.length, unsent.length], portal: [c.total, c.open.length, c.messages, c.unsent.length] };
+    if (!esCall_('live', { on: true }).ok) throw new Error('live');
+    PropertiesService.getScriptProperties().setProperties({ ES_DIRECT: 'on', ES_LAST_EXPORT: new Date(Date.now() - 6e5).toISOString() });
+    return { live: true, open: open.length, unsent: unsent.length };
+  } finally { lock.releaseLock(); }
+}
+/* الرجوع: يكتب آخر حالة في الشيت أول، ثم يطفي. اللي وصل المنصة يصير في الشيت */
+function esRollback() {
+  const r = esNightly();
+  esCall_('live', { on: false });
+  PropertiesService.getScriptProperties().setProperty('ES_DIRECT', 'off');
+  return r;
+}
