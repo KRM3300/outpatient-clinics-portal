@@ -7,8 +7,9 @@ create or replace function public.opd_es_by_nid(p_nid text, p_days int default 9
 language sql stable security definer set search_path = '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('ref', ref, 'sheet', sheet, 'service', service, 'ts', created_at, 'name', name, 'nid', nid, 'dob', dob, 'mobile', mobile, 'clinic', clinic,
     'doctor', doctor, 'apptDate', appt_date, 'visitDate', visit_date, 'notes', notes, 'status', status, 'staffNote', staff_note, 'employee', employee,
-    'fp', coalesce(extra->>'fp', ''), 'temp', coalesce(extra->>'temp', ''), 'key', coalesce(idem_key, '')) order by created_at desc), '[]'::jsonb)
-  from public.opd_es_requests where nid = p_nid and p_nid ~ '^[12]\d{9}$' and (p_days is null or created_at > now() - make_interval(days => p_days));
+    'fp', coalesce(extra->>'fp', ''), 'temp', coalesce(extra->>'temp', ''), 'key', coalesce(idem_key, ''),
+    'noteOk', staff_note <> '' and exists (select 1 from public.opd_es_notes n where n.sheet = r.sheet and public.opd_es_clean_(n.note) = staff_note)) order by created_at desc), '[]'::jsonb)
+  from public.opd_es_requests r where nid = p_nid and p_nid ~ '^[12]\d{9}$' and (p_days is null or created_at > now() - make_interval(days => p_days));
 $$;
 
 -- اسم الموظف بنفس كتابته السابقة إذا تطابق أول اسم وآخر اسم مع واحد فقط، علشان الإنتاجية ما تنقسم

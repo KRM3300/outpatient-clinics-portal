@@ -29,6 +29,11 @@ function esQueueSheet_() {
 /* رقم مؤقت للمراجع إذا انحفظ طلبه «معلّق». يبقى مع الطلب، ويتعرّف عليه المساعد */
 function esTemp_() { return 'W' + Date.now().toString(36).toUpperCase(); }
 
+/* من صفحة المراجعين. تُفحص قبل القفل وبعده، علشان طلب وصل لحظة التحويل ما يروح للشيت بعد ما انتقلت الخدمة */
+function esWeb_(d) { return { ref: esSubmit_(d, 'صفحة المريض').ref }; }
+/* حفظ موظف وصل للسكربت لحظة التحويل: ما نكتبه في الشيت، ونطلب منه يعيد الحفظ */
+function esMoved_() { if (esOn_()) throw new Error('انتقلت الخدمة للحفظ المباشر في المنصة. حدّث الصفحة وأعد الحفظ'); }
+
 function esSubmit_(d, source, key, extra) {
   const now = new Date().toISOString();
   const data = Object.assign({}, d, { source: source, key: key || Utilities.getUuid(), ts: now, extra: extra || {} });
@@ -103,9 +108,14 @@ function esUpsert_(sh, items, cols, keyHeader, keyOf) {
     const row = at[key] || (byRow ? Number(m[1]) : 0);
     const base = row ? sh.getRange(row, 1, 1, h.length).getValues()[0] : new Array(h.length).fill('');
     const out = base.map((v, i) => (cols[h[i]] && !(byRow && i === kC) ? (/^'/.test(cols[h[i]](it)) ? cols[h[i]](it) : esCell_(cols[h[i]](it))) : v));
-    if (row) sh.getRange(row, 1, 1, h.length).setValues([out]); else add.push(out);
+    // القوائم المنسدلة ترفض اسم موظف جديد أو رد موعد، فتنشال من الصف المكتوب فقط (الصف 2 يبقى، منه تُقرأ القوائم)
+    if (row) { const g = sh.getRange(row, 1, 1, h.length); if (row > 2) g.clearDataValidations(); g.setValues([out]); } else add.push(out);
   });
-  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, h.length).setValues(add);
+  if (add.length) {
+    const at0 = sh.getLastRow() + 1, lack = at0 + add.length - 1 - sh.getMaxRows();
+    if (lack > 0) sh.insertRowsAfter(sh.getMaxRows(), lack);
+    sh.getRange(at0, 1, add.length, h.length).clearDataValidations().setValues(add);
+  }
   return items.length;
 }
 
@@ -275,7 +285,7 @@ function esBotStatus_(req) {
     const m = botDobMatch_(req.dob, r.dob);
     return m === 'full' || (m === 'year' && refIn && (refIn === String(r.ref).toUpperCase() || refIn === r.temp));
   }).map(r => {
-    const sh = ss.getSheetByName(r.sheet), note = sh ? botPatientNote_(sh, r.staffNote, notes) : '';
+    const sh = ss.getSheetByName(r.sheet), note = r.noteOk ? r.staffNote : (sh ? botPatientNote_(sh, r.staffNote, notes) : '');
     let status = 'قيد المعالجة', show = '';
     if (r.status === 'تم') { status = 'تم'; show = r.sheet === OPD.SHEET_INQUIRY ? note : ''; }
     else if (r.status === 'لم يتم' && (r.staffNote || !isPendingService_(r.sheet, r.status, r.staffNote))) { status = 'لم يتم'; show = note || 'تم التواصل معكم بخصوص طلبكم عبر رسالة من العيادات الخارجية.'; }
@@ -296,4 +306,12 @@ function esDryRun() {
   const miss = (w, h) => { const s = new Set(h); return w.filter(x => !s.has(x)).length; };
   console.log(JSON.stringify({ sheet: { requests: d.requests.length, open: open.length, messages: d.messages.length, unsent: unsent.length, hiddenOpen: d.requests.filter(r => r.hidden).length, hiddenMsg: d.messages.filter(m => m.hidden).length, dupRef: d.requests.filter(r => r.dup).length, dupRefOpen: open.filter(r => r.dup).length, dupKey: d.messages.filter(m => m.dup).length },
     portal: { requests: c.total, open: c.open.length, messages: c.messages, unsent: c.unsent.length }, missing: { open: miss(open.map(r => r.sheet + '#' + r.ref), c.open), unsent: miss(unsent.map(m => m.key), c.unsent) }, ms: { read: read, push: push } }));
+}
+
+/* مرة وحدة بعد التحويل: رفع المعلّق كل 10 دقائق، وتحديث الشيت الساعة 1 بعد منتصف الليل */
+function esTriggers() {
+  const have = ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction());
+  if (have.indexOf('esFlush') === -1) ScriptApp.newTrigger('esFlush').timeBased().everyMinutes(10).create();
+  if (have.indexOf('esNightly') === -1) ScriptApp.newTrigger('esNightly').timeBased().atHour(1).everyDays(1).inTimezone('Asia/Riyadh').create();
+  console.log('triggers ' + ScriptApp.getProjectTriggers().map(t => t.getHandlerFunction()).join(', '));
 }
