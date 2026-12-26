@@ -417,9 +417,10 @@
             box.append(hd);
           }
           /* [2026-12-26] مشرف الفترة يحوّل المهمة اللي عليه لموظف من شفته اليوم، مع ملاحظة إجبارية */
-          if (t.assignee === me && t.status !== "done" && shiftTeam.length) {
-            const tr = node("details", null, "transfer"); tr.append(node("summary", "تحويل لموظف من شفتي"));
-            const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.map((x) => new Option(x.full_name, x.user_id)));
+          const again = t.handed_by === me && t.assignee !== me;
+          if ((t.assignee === me || again) && t.status !== "done" && shiftTeam.length) {
+            const tr = node("details", null, "transfer"); tr.append(node("summary", again ? "إعادة التحويل لموظف ثاني من شفتي" : "تحويل لموظف من شفتي"));
+            const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.filter((x) => x.user_id !== t.assignee).map((x) => new Option(x.full_name, x.user_id)));
             const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "ملاحظة التحويل (وش المطلوب منه)"; nt.setAttribute("aria-label", "ملاحظة التحويل");
             const go = node("button", "تحويل"); go.type = "button";
             go.onclick = async () => {
@@ -432,6 +433,21 @@
               msg("تحوّلت المهمة إلى " + (shiftTeam.find((x) => x.user_id === sel.value) || {}).full_name + "."); $("dlg").close(); await load();
             };
             tr.append(sel, nt, go); box.append(tr);
+          }
+          /* الموظف يرجّع المهمة اللي حوّلها له مشرف الفترة، مع سبب */
+          if (t.assignee === me && t.handed_by && t.handed_by !== me && t.status !== "done") {
+            const rb = node("details", null, "transfer"); rb.append(node("summary", "ترجيع المهمة لمشرف الفترة"));
+            const why = node("textarea"); why.rows = 2; why.maxLength = 900; why.placeholder = "سبب الترجيع"; why.setAttribute("aria-label", "سبب الترجيع");
+            const back = node("button", "ترجيع"); back.type = "button";
+            back.onclick = async () => {
+              if (why.value.trim().length < 3) return msg("اكتب سبب الترجيع.");
+              back.disabled = true;
+              const r = await api.rpc("opd_task_return", { p_task: t.id, p_note: why.value.trim() });
+              back.disabled = false;
+              if (r.error) return msg(r.error.message);
+              msg("رجعت المهمة لمشرف الفترة."); $("dlg").close(); await load();
+            };
+            rb.append(why, back); box.append(rb);
           }
           const canEdit = manage || t.created_by === me;
           if (canEdit) {
