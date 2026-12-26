@@ -130,9 +130,11 @@ function esCell_(v) { return typeof v === 'string' && /^[-=+@]/.test(v) ? "'" + 
 
 /* يحدّث خانات الموظف في الصف الموجود، أو يضيف صف جديد كامل.
    الصف ما ينكتب إلا إذا الرقم مطابق وصاحبه نفسه (الهوية، أو الاسم إذا ما فيه هوية)، لأن فيه أرقام قديمة مكررة في الشيت */
+/* عناوين وأسماء فيها رموز مخفية أو مسافات زايدة */
+function esNorm_(v) { return String(v == null ? '' : v).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u00A0\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim(); }
 function esUpsert_(sh, items, cols, staff, keyHeader, keyOf, mode) {
   if (!items.length) return [];
-  const norm = h => String(h || '').replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u00A0\uFEFF]/g, ' ').replace(/\s+/g, ' ').trim();
+  const norm = esNorm_;
   const h = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(norm);
   const kC = h.indexOf(keyHeader), nC = h.indexOf('الإسم رباعي'), iC = h.indexOf('رقم الهوية'), bC = h.indexOf('تاريخ الميلاد'), isMsg = staff === ES_MSG_STAFF;
   if (kC < 0 || nC < 0) throw new Error('عمود «' + (kC < 0 ? keyHeader : 'الإسم رباعي') + '» غير موجود في ' + sh.getName());
@@ -154,7 +156,7 @@ function esUpsert_(sh, items, cols, staff, keyHeader, keyOf, mode) {
     if (i === undefined && temp) {
       i = (at[temp] || []).find(x => same(it, x));
       // نزل في الشيت برقمه المؤقت وقت الانقطاع: ياخذ رقمه في المنصة، فما ينحسب طلب ثاني
-      if (i !== undefined && mode !== 'skip') sh.getRange(i + 2, kC + 1).setValue(key);
+      if (i !== undefined && mode !== 'skip') { esRenameMsg_(sh.getName(), temp, key); sh.getRange(i + 2, kC + 1).setValue(key); }
     }
     // رقم منتهي برقم الصف: نرجع لنفس الصف إذا صاحبه نفسه، ونترك رقمه الأصلي
     if (i === undefined && m && same(it, Number(m[1]) - 2)) i = Number(m[1]) - 2;
@@ -310,6 +312,7 @@ function esPreload() { if (!esOn_()) esRevive_(); const d = esReadSheet_(); esPu
    ينقل ما تغيّر، يطابق كل المفتوح بالاسم، وإذا اختلف طلب واحد يلغي التحويل ويبقى كل شي على وضعه. */
 function esCutover() {
   if (esOn_()) return { already: true };
+  if (PropertiesService.getScriptProperties().getProperty('ES_SYNC')) esSync_();
   if (PropertiesService.getScriptProperties().getProperty('ES_SYNC')) throw new Error('الرجوع السابق ما اكتمل. شغّل esFlush أول');
   if (!esCall_('notes', { data: esNotes_() }).ok) throw new Error('notes');
   const lock = LockService.getScriptLock();
@@ -359,7 +362,10 @@ function esRollback() {
   p.setProperty('ES_DIRECT', 'off');
   p.deleteProperty('ES_CLOSING');
   esNotesBack_(r.notes);
-  return Object.assign({ off: true, done: true }, esQueueToSheet_());
+  const q = esQueueToSheet_();
+  // أول esFlush بعده يتأكد إن المنصة مقفلة وما فات شي
+  p.setProperty('ES_SYNC', 'check');
+  return Object.assign({ off: true, done: true }, q);
 }
 function esReopen_() {
   if (!esOn_()) return;
@@ -378,9 +384,20 @@ function esSync_() {
   PropertiesService.getScriptProperties().deleteProperty('ES_SYNC');
   return Object.assign({ off: true, done: true, kept: r.kept }, esQueueToSheet_());
 }
+/* صف أخذ رقمه في المنصة: رسالته اللي كتبها الشيت بالرقم المؤقت تاخذ الرقم نفسه، فما تصير رسالتين */
+function esRenameMsg_(tab, from, to) {
+  const log = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('سجل الرسائل'), n = log ? log.getLastRow() - 1 : 0;
+  if (n < 1) return;
+  const h = log.getRange(1, 1, 1, log.getLastColumn()).getValues()[0].map(esNorm_), k = h.indexOf('مفتاح سجل الرسائل'), ref = h.indexOf('رقم صف الرد الخام');
+  log.getRange(2, k + 1, n, 1).getValues().forEach((x, i) => {
+    if (esNorm_(x[0]) !== tab + '#RAW#' + from) return;
+    log.getRange(i + 2, k + 1).setValue(tab + '#RAW#' + to);
+    if (ref >= 0) log.getRange(i + 2, ref + 1).setValue(to);
+  });
+}
 /* على الشيت: موظف اعتذر عن طلب رسالته «منسحبة» من قبل. سكربت الشيت يحدّث نصها فقط، فنرجّعها ظاهرة وغير مرسلة علشان توصل المراجع */
 function esRevive_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet(), log = ss.getSheetByName('سجل الرسائل'), tabs = {}, clean = v => String(v == null ? '' : v).trim();
+  const ss = SpreadsheetApp.getActiveSpreadsheet(), log = ss.getSheetByName('سجل الرسائل'), tabs = {}, clean = esNorm_;
   const read = sh => { const v = sh && sh.getLastRow() > 1 ? sh.getRange(1, 1, sh.getLastRow(), sh.getLastColumn()).getValues() : [[]], h = v[0].map(clean); return { rows: v.slice(1), col: n => h.indexOf(n) }; };
   const m = read(log), st = m.col('حالة الرسالة');
   let n = 0;
@@ -394,6 +411,7 @@ function esRevive_() {
     const s = clean(q[t.col('حالة الطلب')]);
     if (s === 'لم يتم' || (s === 'تم' && k[1] === 'الاستعلام عن موعد')) { log.getRange(i + 2, st + 1).setValue(''); log.showRows(i + 2); n++; }
   });
+  if (n) SpreadsheetApp.flush();
   return n;
 }
 function esNotesBack_(list) {
