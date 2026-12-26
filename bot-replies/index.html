@@ -14,6 +14,9 @@
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="../assets/portal.css?v=7" />
     <style>
+      .pub .pub-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+      .pub .pub-acts button { min-height: 44px; flex: 1 1 180px; }
+      .pub .pub-txt { margin: 10px 0 0; color: var(--ink-soft); font-size: 14.5px; overflow-wrap: anywhere; }
       .muted { color: var(--ink-soft); font-size: 14px; }
       .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
       .chips button { min-height: 44px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: none; font-weight: 500; padding: 0 14px; }
@@ -80,6 +83,14 @@
           <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
           <nav class="tabs" id="tabs" aria-label="أقسام الصفحة"></nav>
         </div>
+        <section id="pubBar" class="card pub hidden" aria-label="نشر الردود في المساعد">
+          <div class="pub-acts">
+            <button id="pubGo" type="button" class="hidden"></button>
+            <button id="pubUndo" type="button" class="alt hidden">عكس آخر نشر</button>
+            <button id="pubCancel" type="button" class="alt hidden">إلغاء الطلب</button>
+          </div>
+          <p id="pubTxt" class="pub-txt"></p>
+        </section>
         <section id="importBox" class="card hidden">
           <h2>تحميل القاموس الحالي</h2>
           <p class="muted">مرة وحدة: اختر ملف القاموس، ويتوزع تلقائياً بين المنتظر والمعتمد.</p>
@@ -250,7 +261,38 @@
           const { data, error } = await api.rpc("opd_bot_list");
           if (error) return msg("تعذر تحميل الردود: " + error.message);
           items = (data || []).map((i) => ({ ...i, key: norm([i.q, i.intent, i.topic, i.reply, i.final_text, i.note].join(" ")) }));
+          await pubLoad();
         }
+        /* [2026-12-26] شريط النشر للمدير: الطلب يتنفذ على جهاز المساعد، والصفحة تعرض حالته */
+        const pubWhen = (v) => (v ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit" }).format(new Date(v)) : "");
+        const pubKind = (k) => (k === "undo" ? "عكس" : "نشر");
+        async function pubLoad() {
+          if (!admin) return hide("pubBar", false);
+          const { data, error } = await api.rpc("opd_bot_publish_state");
+          if (error) { hide("pubBar", false); if (!/not authorized/i.test(error.message)) msg("تعذر قراءة حالة النشر: " + error.message); return; }
+          const st = data || {}, open = st.open, last = st.last, n = items.filter((i) => i.state === "approved").length;
+          $("pubGo").textContent = "نشر الردود المعتمدة (" + n + ")";
+          hide("pubGo", n > 0 && !open); hide("pubUndo", !!st.can_undo && !open); hide("pubCancel", !!open);
+          let t;
+          if (open) t = "طلب " + pubKind(open.kind) + " " + (open.count ?? 0) + " رد ينتظر التنفيذ، منذ " + pubWhen(open.at) + ".";
+          else if (last) t = "آخر " + pubKind(last.kind) + ": " + (last.count ?? 0) + " رد، " + (last.status === "done" ? "تم" : "تعذّر") + "، " + pubWhen(last.at) + (last.result ? ". " + last.result : ".");
+          else t = n ? "ما فيه نشر سابق." : "ما فيه ردود معتمدة تنتظر النشر.";
+          $("pubTxt").textContent = t;
+          hide("pubBar", true);
+        }
+        async function pubCall(fn, args, ok) {
+          ["pubGo", "pubUndo", "pubCancel"].forEach((b) => ($(b).disabled = true));
+          const { error } = await api.rpc(fn, args);
+          ["pubGo", "pubUndo", "pubCancel"].forEach((b) => ($(b).disabled = false));
+          if (error) { msg(error.message); await pubLoad(); return; }
+          msg(ok); await refresh(); draw();
+        }
+        $("pubGo").onclick = () => {
+          const n = items.filter((i) => i.state === "approved").length;
+          if (confirm("بيتم نشر " + n + " رد في المساعد، متأكد؟")) pubCall("opd_bot_publish_request", { p_kind: "publish" }, "انرسل طلب النشر، وينفذ على جهاز المساعد.");
+        };
+        $("pubUndo").onclick = () => { if (confirm("بيتم عكس آخر نشر في المساعد، متأكد؟")) pubCall("opd_bot_publish_request", { p_kind: "undo" }, "انرسل طلب عكس آخر نشر."); };
+        $("pubCancel").onclick = () => pubCall("opd_bot_publish_cancel", {}, "انلغى الطلب.");
         $("status").replaceChildren(new Option("كل الحالات", ""), ...TABS.archive[1].map((s) => new Option(ST[s][0], s)));
         $("search").oninput = $("topic").onchange = $("status").onchange = () => { cur = null; draw(); };
         $("send").onclick = async () => {
