@@ -1960,6 +1960,9 @@
               items.push(["بانتظار اعتمادك", approvals + (s.leaves_pending || 0), approvals ? "./#approvals" : "./staff/"]);
             }
             else items.push(["قوائم اليوم", (s.checklists_done || 0) + " / " + (s.checklists || 0), "./checklists/"]);
+            /* [2026-12-26] SLA المهام: اللي أسندتها وما بدأ فيها أحد، وللمدير كل المتأخرة */
+            if (s.tasks_stuck) items.push(["مهام أسندتها وما بدأت", s.tasks_stuck, "./tasks/"]);
+            if (s.admin && s.tasks_late_all) items.push(["مهام متأخرة", s.tasks_late_all, "./tasks/"]);
             /* أرقام الخدمات حسب الصلاحية: تظهر «…» ثم تكتمل بدون ما تأخر الملخص */
             const perms = new Set(s.perms || []);
             const late = [];

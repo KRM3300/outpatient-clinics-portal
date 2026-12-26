@@ -216,7 +216,10 @@
         /* [2026-12-12] الاستحقاق = التاريخ + الوقت (فاضي = 11:59 م بتوقيت الرياض) */
         const nowRiyadh = () => new Date().toLocaleString("sv-SE", { timeZone: "Asia/Riyadh" }).slice(0, 16);
         const dueKey = (t) => t.due ? t.due + " " + (t.due_time ? t.due_time.slice(0, 5) : "23:59") : null;
-        const isLate = (t) => t.status !== "done" && t.due && dueKey(t) < nowRiyadh();
+        /* [2026-12-26] SLA: المهمة بدون موعد لها مهلة إنجاز تلقائية (sla_done_due) حسب الأولوية بساعات الدوام */
+        const isLate = (t) => t.status !== "done" && (t.due ? dueKey(t) < nowRiyadh() : !!t.sla_done_due && new Date(t.sla_done_due) < new Date());
+        const isStuck = (t) => t.status === "new" && !!t.sla_start_due && new Date(t.sla_start_due) < new Date();
+        const fmtSla = (v) => new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "short", day: "2-digit", month: "2-digit", hour: "numeric", minute: "2-digit" }).format(new Date(v));
         function sortCol(a, b) {
           const la = isLate(a) ? 0 : 1, lb = isLate(b) ? 0 : 1;
           if (la !== lb) return la - lb;
@@ -296,6 +299,8 @@
           const m = node("div", null, "meta");
           if (!delegated) m.append(node("span", nameOf.get(t.assignee) || "—"));
           if (t.due) m.append(node("span", fmtDate(t.due) + (t.due_time ? " " + t.due_time.slice(0, 5) : ""), "pill" + (isLate(t) ? " late" : "")));
+          else if (t.sla_done_due && t.status !== "done") m.append(node("span", "قبل " + fmtSla(t.sla_done_due), "pill" + (isLate(t) ? " late" : "")));
+          if (delegated && isStuck(t)) m.append(node("span", "ما بدأ", "pill late"));
           if (admin && t.counts_in_eval) m.append(node("span", "تُحتسب في التقييم", "pill eval"));
           if (t.priority !== "normal") m.append(node("span", PRI[t.priority], "pill " + t.priority));
           if (t.source !== "other") m.append(node("span", SRC[t.source] + (t.source_ref ? " " + t.source_ref : ""), "pill"));
