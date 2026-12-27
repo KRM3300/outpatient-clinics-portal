@@ -528,6 +528,9 @@
           const box = $("dlgIn"); box.replaceChildren();
           box.append(node("h2", t.title));
           box.append(node("p", "المكلَّف: " + (nameOf.get(t.assignee) || "—") + " · أنشأها: " + (nameOf.get(t.created_by) || "—") + " · " + fmt(t.created_at), "muted"));
+          /* [2026-12-27] زر واضح للتحويل فوق (المدير ومن عنده إدارة المهام) يفتح قسم التحويل مباشرة */
+          const topTr = (manage || admin) && t.status !== "done" ? node("button", "تحويل المهمة لموظف ثاني") : null;
+          if (topTr) { topTr.type = "button"; topTr.style.cssText = "width:100%;min-height:46px;margin:6px 0 10px"; box.append(topTr); }
           if (t.details) { const dp = node("p", t.details); dp.style.whiteSpace = "pre-line"; box.append(dp); }
           /* [2026-12-27] مهام «مواعيد لم تُحجز»: زر يفتح الطلب نفسه (بيانات المريض هناك، مو في المهمة) */
           { const fm = /^fu-(\d+)$/.exec(t.source_ref || ""); if (t.source === "followup" && fm) { const ol = node("a", "افتح الطلب في «مواعيد لم تُحجز»", "btn"); ol.href = "../follow-up/#case-" + fm[1]; ol.style.cssText = "display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin:4px 0 8px;border-radius:10px;background:#0f6e8c;color:#fff;text-decoration:none;font-weight:600"; box.append(ol); } }
@@ -653,6 +656,7 @@
               msg("تحوّلت المهمة."); $("dlg").close(); await load();
             };
             mt.append(ms, mw, mn, ml, mg); box.append(mt);
+            if (topTr) topTr.onclick = () => { mt.open = true; mt.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => ms.focus(), 300); };
           }
           const again = t.handed_by === me && t.assignee !== me;
           if ((t.assignee === me || again) && t.status !== "done" && shiftTeam.length) {
