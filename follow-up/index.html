@@ -41,6 +41,7 @@
       .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .chips button { min-height: 44px; }
       .ct { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-bottom: 10px; }
       @media (max-width: 640px) { .form { grid-template-columns: 1fr; } }
+          .case.hl { outline: 3px solid #1f7ae0; outline-offset: 2px; }
     </style>
   </head>
   <body>
@@ -97,6 +98,7 @@
         const TITLE = document.title;
         const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
         const ended = (c) => c.state === "done" || c.state === "closed";
+        let focusId = null;
         const pick = { triage: (c) => (c.state === "triage" || c.state === "decide") && !c.waiting, book: (c) => c.state === "book", late: (c) => c.level > 0, wait: (c) => c.waiting && !ended(c), done: ended };
         const who = (r) => ((D.contacts.find((x) => x.role === r) || {}).users || []).map((u) => u.name).join("، ");
         const LEVEL = () => ["", "تأخرت: تحولت إلى " + (who("manager") || "مدير كير لينك"), "تأخرت: تنبيه للمدير"];
@@ -111,7 +113,7 @@
           await refresh(); draw(); msg(ok || ""); return true;
         }
         function card(c) {
-          const a = node("article", null, "case l" + c.level);
+          const a = node("article", null, "case l" + c.level); a.id = "case-" + c.id;
           const top = node("div", null, "top");
           top.append(node("span", KIND[c.kind], "badge wait"));
           if (c.level) top.append(node("span", LEVEL()[c.level], "badge " + (c.level === 2 ? "danger" : "warn")));
@@ -270,11 +272,17 @@
           const L = D.cases.filter(pick[tab]), v = [];
           v.push(...(L.length ? L.map(card) : [node("p", "ما فيه حالات هنا.", "muted")]));
           $("view").replaceChildren(...v);
+          if (focusId) { const el = document.getElementById("case-" + focusId); focusId = null; if (el) { el.classList.add("hl"); setTimeout(() => el.scrollIntoView({ block: "center" }), 50); } }
         }
         async function refresh() { const { data, error } = await api.rpc("opd_fu_list"); if (error) return msg("تعذر تحميل الحالات: " + error.message); D = data;
           const a = (await api.rpc("opd_fu_alerts")).data || {}, p = [["triage", "تنتظر الاعتماد"], ["book", "للحجز"], ["late", "متأخرة عندك"]].filter(([k]) => a[k]).map(([k, t]) => a[k] + " " + t);
           hide("alert", p.length > 0); $("alert").textContent = p.join(" · "); document.title = (a.n ? "(" + a.n + ") " : "") + TITLE;
-          if (start) { start = false; tab = a.triage ? "triage" : a.book ? "book" : a.late ? "late" : tab; } }
+          if (start) { start = false; tab = a.triage ? "triage" : a.book ? "book" : a.late ? "late" : tab;
+            /* [2026-12-27] من زر «افتح الطلب» في المهام: #case-<رقم> يفتح التبويب اللي فيه الطلب ويوصل له */
+            const m = /^#case-(\d+)$/.exec(location.hash); const c = m && D.cases.find((x) => String(x.id) === m[1]);
+            if (c) { tab = ["triage", "book", "late", "wait", "done"].find((k) => pick[k](c)) || tab; focusId = c.id; }
+            else if (m) msg("الطلب " + m[1] + " ما هو ظاهر لك هنا (ممكن انقفل أو ما عندك صلاحيته).");
+          } }
         /* تحديث كل دقيقتين إذا الموظف ما يكتب */
         setInterval(async () => { const f = document.activeElement; if (busy || !D || document.hidden || tab === "add" || tab === "settings" || (f && f.tagName === "TEXTAREA") || [...document.querySelectorAll("#view textarea")].some((t) => t.value)) return; await refresh(); draw(); }, 120000);
         $("add").onclick = () => { tab = "add"; msg(""); draw(); };

@@ -528,7 +528,9 @@
           const box = $("dlgIn"); box.replaceChildren();
           box.append(node("h2", t.title));
           box.append(node("p", "المكلَّف: " + (nameOf.get(t.assignee) || "—") + " · أنشأها: " + (nameOf.get(t.created_by) || "—") + " · " + fmt(t.created_at), "muted"));
-          if (t.details) box.append(node("p", t.details));
+          if (t.details) { const dp = node("p", t.details); dp.style.whiteSpace = "pre-line"; box.append(dp); }
+          /* [2026-12-27] مهام «مواعيد لم تُحجز»: زر يفتح الطلب نفسه (بيانات المريض هناك، مو في المهمة) */
+          { const fm = /^fu-(\d+)$/.exec(t.source_ref || ""); if (t.source === "followup" && fm) { const ol = node("a", "افتح الطلب في «مواعيد لم تُحجز»", "btn"); ol.href = "../follow-up/#case-" + fm[1]; ol.style.cssText = "display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin:4px 0 8px;border-radius:10px;background:#0f6e8c;color:#fff;text-decoration:none;font-weight:600"; box.append(ol); } }
           /* [2026-12-26] مسار المهمة: المشرف المسؤول ومهلته الأصلية، ومن مسكها ومدة كل واحد، والنتيجة */
           /* [2026-12-27] المسار يطلع كذلك للمهمة اللي تنقلت بين أكثر من شخص (مثل تصعيد «مواعيد لم تُحجز») */
           const { data: hs0 } = await api.from("opd_task_holds").select("user_id,from_at,to_at").eq("task_id", t.id).order("from_at");
