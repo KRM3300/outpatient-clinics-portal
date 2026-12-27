@@ -666,8 +666,8 @@
             if (topTr) topTr.onclick = () => { mt.open = true; mt.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => ms.focus(), 300); };
           }
           const again = t.handed_by === me && t.assignee !== me;
-          if ((t.assignee === me || again) && t.status !== "done" && shiftTeam.length) {
-            const tr = node("details", null, "transfer"); tr.append(node("summary", again ? "إعادة التحويل لموظف ثاني من شفتي" : "تحويل لموظف من شفتي"));
+          if ((t.assignee === me || again) && t.status !== "done" && shiftTeam.length && t.source !== "followup") {
+            const tr = node("details", null, "transfer"); tr.append(node("summary", again ? "إعادة التحويل لموظف ثاني من فريقي" : "تحويل لموظف من فريقي"));
             const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.filter((x) => x.user_id !== t.assignee).map((x) => new Option(x.full_name + (teamLoad.has(x.user_id) ? " (" + teamLoad.get(x.user_id) + " مفتوحة)" : ""), x.user_id)));
             const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "ملاحظة التحويل (وش المطلوب منه)"; nt.setAttribute("aria-label", "ملاحظة التحويل");
             /* المشرف يحدد وقت الموظف: يطلع التلقائي حسب الأولوية ودوام الموظف، وما يتجاوز المهلة الأصلية */
