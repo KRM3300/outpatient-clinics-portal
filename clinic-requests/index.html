@@ -38,6 +38,14 @@
       .req textarea { width: 100%; min-height: 64px; margin-top: 12px; }
       .step { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
       details { margin-top: 10px; font-size: 14px; } summary { cursor: pointer; min-height: 36px; color: var(--action); } .ev { padding: 6px 0; border-top: 1px solid var(--line); }
+      .mg { margin-top: 12px; } .mg label { display: block; font-size: 14px; margin: 10px 0 4px; color: var(--ink-soft); }
+      .mg input, .mg select, .mg textarea { width: 100%; min-height: 44px; font-size: 16px; } .mg textarea { min-height: 70px; }
+      .mg .row { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+      .mg .tabs { display: flex; gap: 8px; margin: 14px 0 6px; flex-wrap: wrap; } .mg .tabs button { flex: 1 1 140px; min-height: 44px; }
+      .mg .tabs button[aria-pressed="true"] { outline: 2px solid var(--action); }
+      .mg .box { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; margin-top: 10px; background: var(--surface); }
+      .mg .box.add { border-color: var(--ok-ink); } .mg .box.rem { border-color: var(--danger); } .mg .box.chg { border-color: var(--action); }
+      .mg h3 { margin: 14px 0 4px; font-size: 16px; }
       @media (max-width: 640px) {
         .wk thead { display: none; } .wk, .wk tbody, .wk tr, .wk th, .wk td { display: block; width: 100%; } .wk tr { margin-bottom: 8px; } .wk tbody th { background: var(--surface-alt); }
         .wk td { display: flex; gap: 8px; border-top: 0; } .wk td::before { content: attr(data-d); flex: 0 0 62px; color: var(--ink-soft); } .wk td.none { display: none; } .wk td > div { flex: 1; }
@@ -75,7 +83,16 @@
           </div>
           <div class="bar">
             <span id="count" class="muted" aria-live="polite"></span>
-            <span><button type="button" class="alt" id="xls">Excel</button> <button type="button" class="alt" id="pdf">PDF</button> <button type="button" class="alt" id="reload">تحديث</button> <a class="btn-link hidden" id="schedLink" href="../schedule-requests/">طلبات الجداول (التنفيذ)</a></span>
+            <span><button type="button" class="alt" id="xls">Excel</button> <button type="button" class="alt" id="pdf">PDF</button> <button type="button" class="alt" id="reload">تحديث</button> <a class="btn-link hidden" id="schedLink" href="../schedule-requests/">طلبات الجداول (التنفيذ)</a> <button type="button" class="hidden" id="mgOpen" aria-expanded="false" aria-controls="mgPanel">إدخال يدوي</button></span>
+          </div>
+        </section>
+        <section class="card hidden" id="mgPanel" aria-labelledby="mgTitle">
+          <h2 id="mgTitle">إدخال يدوي</h2>
+          <p class="muted">تدخل الطلب عن الطبيب بدون كود رئيس القسم. نفس قواعد التعارض والمدة، وينكتب على الطلب اسمك. الإجازة تروح لشيت الإجازات وتمشي عليها مهمة الإقفال في Vida، والجدول يصير طلب ينتظر الاعتماد.</p>
+          <div class="mg">
+            <div class="row"><div><label for="mgEmp">الرقم الوظيفي للطبيب</label><input id="mgEmp" inputmode="numeric" autocomplete="off" maxlength="12" /></div>
+            <div style="display:flex;align-items:flex-end"><button type="button" id="mgFind" style="min-height:44px">عرض الطبيب</button></div></div>
+            <div id="mgBody"></div>
           </div>
         </section>
         <div id="list"></div>
@@ -222,11 +239,178 @@
           $("list").replaceChildren(...(v.length ? v.map((x) => (x.k === "s" ? schedCard(x.r) : leaveCard(x.r))) : [node("div", "ما فيه طلبات بهذا الاختيار.", "card")]));
           if (R.length > shown) { const b = btn("عرض المزيد (" + (R.length - shown) + ")", () => { shown += PAGE; draw(); }, "alt more"); $("list").append(b); }
         }
+
+        /* ===== [2026-12-27] إدخال يدوي للمدير ونائبه (cor_manage): إجازات عبر doctorleave mgr_*، وجداول عبر opd_sc_mgr_* ===== */
+        const ERR = { EMP: "اكتب الرقم الوظيفي صحيح.", NAME: "اكتب اسم الطبيب (3 أحرف على الأقل).", SPEC: "اختر التخصص.", DATES: "اختر تاريخ البداية والنهاية.", ORDER: "النهاية قبل البداية.",
+          PAST: "البداية لا تكون قبل اليوم.", TOO_FAR: "البداية بعيدة أكثر من المسموح.", TOO_LONG: "المدة أطول من المسموح (180 يوم).", DUPLICATE: "نفس الطلب موجود وينتظر الإقفال.",
+          INSIDE: "التواريخ داخل إجازة مقفلة من قبل.", TARGET: "الطلب ما عاد متاح للتعديل، حدّث الصفحة.", PENDING_CHANGE: "على هذي الإجازة طلب تعديل أو إلغاء ينتظر الإقفال.",
+          ENDED: "الإجازة انتهت.", STARTED: "الإجازة بدأت، تقدر تغيّر النهاية فقط.", SAME: "ما فيه تغيير على التواريخ.", OTHER_OVERLAP: "التواريخ الجديدة تتداخل مع إجازة ثانية.",
+          STARTED_CANCEL: "الإجازة بدأت، ما تنلغي. عدّل نهايتها بدل الإلغاء.", NOT_PENDING: "الطلب انعالج أو انسحب من قبل.", NOT_CONTIG: "الدمج يحتاج إجازة ملاصقة أو متداخلة.",
+          CODE_MISMATCH: "ما يطابق كود الطلب الأصلي.", BUSY: "السكربت مشغول، حاول بعد ثواني.", not_authorized: "ما عندك صلاحية الإدخال اليدوي.",
+          START: "اختر تاريخ البداية.", START_PAST: "البداية لازم بعد اليوم.", START_FAR: "تاريخ البداية بعيد.", REASON: "اكتب السبب.", ITEMS: "ما فيه تغيير على الجدول.",
+          CLINIC: "اختر العيادة.", DAY: "الجمعة والسبت للطب المنزلي فقط.", KIND: "اختر نوع الفترة.", CTYPE: "اختر نوع العيادة: دائمة أو مؤقتة.", END: "تاريخ نهاية المؤقتة لازم بعد البداية وخلال سنة.",
+          CLASH: "الطبيب عنده عيادة بنفس الفترة.", GONE: "الجدول تغيّر، اعرض الطبيب من جديد.", RATE: "وصلت حد الطلبات لهذا اليوم." };
+        const errText = (e) => { const m = String((e && (e.message || e.error)) || e || ""); return ERR[m] || ERR[m.replace(/^.*?([A-Z_]{3,}).*$/, "$1")] || m || "صار خطأ، حاول مرة ثانية."; };
+        const MG = { emp: "", lv: null, sc: null, tab: "leave", specs: [], items: [], edit: -1, last: null, busy: false };
+        const KINDS = [["spec", "تخصصية"], ["int", "فرز داخلي"], ["ext", "فرز خارجي"]];
+        const label = (t, el) => { const w = node("div"), l = node("label", t); if (el.id) l.htmlFor = el.id; w.append(l, el); return w; };
+        const inp = (id, type, val) => { const i = node("input"); i.id = id; i.type = type || "text"; if (val) i.value = val; return i; };
+        const sel = (id, opts, val) => { const x = node("select"); x.id = id; x.append(new Option("", "")); opts.forEach(([k, t]) => x.append(new Option(t, k))); if (val !== undefined) x.value = String(val); return x; };
+        const slash = (d) => String(d || "").replace(/\//g, "-");
+        async function dl(action, req) {
+          const { data, error } = await api.functions.invoke("doctorleave", { body: { action, req } });
+          if (error) { let j = null; try { j = await error.context.json(); } catch (_) {} throw new Error((j && j.error) || "تعذر الوصول لسكربت الإجازات."); }
+          return data;
+        }
+        async function guard(b, fn) {
+          if (MG.busy) return; MG.busy = true; const t = b && b.textContent; if (b) { b.disabled = true; b.textContent = "جاري…"; }
+          try { await fn(); } catch (e) { msg(errText(e)); $("message").scrollIntoView({ block: "center" }); }
+          MG.busy = false; if (b && b.isConnected) { b.disabled = false; b.textContent = t; }
+        }
+        $("mgOpen").onclick = () => { const h = $("mgPanel").classList.toggle("hidden"); $("mgOpen").setAttribute("aria-expanded", String(!h)); if (!h) $("mgEmp").focus(); };
+        $("mgEmp").addEventListener("keydown", (e) => { if (e.key === "Enter") $("mgFind").click(); });
+        $("mgFind").onclick = () => guard($("mgFind"), async () => {
+          const emp = digits($("mgEmp").value); if (emp.length < 3) throw new Error("EMP");
+          msg(""); $("mgBody").replaceChildren(node("div", "جاري جلب بيانات الطبيب…", "muted"));
+          const [lv, sc, cf] = await Promise.all([dl("mgr_lookup", { emp }), api.rpc("opd_sc_mgr_open", { p_emp: emp }), MG.specs.length ? null : dl("config")]);
+          if (!lv || !lv.ok) throw new Error((lv && lv.error) || "EMP");
+          if (sc.error) throw new Error(sc.error.message);
+          if (cf && cf.ok) MG.specs = cf.specialties || [];
+          Object.assign(MG, { emp, lv, sc: sc.data, items: [], edit: -1, last: null }); mgDraw();
+        });
+        function mgDraw() {
+          const b = $("mgBody"), name = MG.sc.doctor || MG.lv.name || "";
+          const tabs = node("div", null, "tabs");
+          [["leave", "الإجازات وإغلاق العيادة"], ["sched", "جدول العيادة"]].forEach(([k, t]) => { const x = btn(t, () => { MG.tab = k; mgDraw(); }, "alt"); x.setAttribute("aria-pressed", String(MG.tab === k)); tabs.append(x); });
+          b.replaceChildren(node("h3", (name ? "د. " + name.replace(/^\s*د\s*[.\/]\s*/, "") : "طبيب بدون طلبات سابقة") + " · " + MG.emp), node("div", MG.lv.specialty || "", "muted"), tabs, MG.tab === "leave" ? mgLeaves() : mgSched());
+        }
+        /* ---- الإجازات ---- */
+        function mgLeaves() {
+          const w = node("div"), L = MG.lv.leaves || [];
+          const live = L.filter((x) => x.canModify || x.canCancel || x.canWithdraw);
+          w.append(node("h3", "إجازات قائمة"));
+          if (!live.length) w.append(node("div", "ما فيه إجازة قادمة أو طلب ينتظر الإقفال.", "muted"));
+          live.forEach((x) => {
+            const c = node("div", null, "box"), st = LV[x.status] || [x.status];
+            c.append(node("div", (x.type || "جديد") + " · " + st[0] + " · " + x.ref, "muted"), node("div", "من " + fmtDate(slash(x.from)) + " إلى " + fmtDate(slash(x.to)), "per"));
+            if (x.pendingChange) c.append(node("div", "عليها طلب تعديل أو إلغاء ينتظر الإقفال.", "muted"));
+            const a = node("div", null, "acts");
+            if (x.canModify) a.append(btn("تعديل التواريخ", () => {
+              const f = inp("mgMf" + x.row, "date", slash(x.from)), t = inp("mgMt" + x.row, "date", slash(x.to)), r = node("div", null, "row");
+              if (x.started) f.disabled = true;
+              r.append(label("من", f), label("إلى", t));
+              const s = btn("حفظ التعديل", () => guard(s, async () => { const o = await dl("mgr_modify", { emp: MG.emp, targetRow: x.row, from: f.value, to: t.value }); if (!o.ok) throw new Error(o.error); await mgDone("انحفظ تعديل الإجازة " + o.ref + "، وينتظر الإقفال في Vida."); }));
+              a.replaceWith(r, s);
+            }, "alt"));
+            if (x.canCancel) a.append(btn("إلغاء الإجازة", (e) => {
+              const b2 = e.currentTarget; if (b2.dataset.sure !== "1") { b2.dataset.sure = "1"; b2.textContent = "تأكيد الإلغاء"; return; }
+              guard(b2, async () => { const o = await dl("mgr_cancel", { emp: MG.emp, targetRow: x.row }); if (!o.ok) throw new Error(o.error); await mgDone("انحفظ طلب إلغاء الإجازة " + o.ref + "."); });
+            }, "alt"));
+            if (x.canWithdraw) a.append(btn("سحب الطلب", (e) => {
+              const b2 = e.currentTarget; if (b2.dataset.sure !== "1") { b2.dataset.sure = "1"; b2.textContent = "تأكيد السحب"; return; }
+              guard(b2, async () => { const o = await dl("mgr_withdraw", { emp: MG.emp, targetRow: x.row }); if (!o.ok) throw new Error(o.error); await mgDone("انسحب الطلب " + x.ref + " قبل الإقفال."); });
+            }, "alt"));
+            c.append(a); w.append(c);
+          });
+          w.append(node("h3", "إجازة جديدة (إغلاق عيادة)"));
+          const nm = inp("mgNm", "text", String(MG.lv.name || MG.sc.doctor || "").replace(/^\s*د\s*[.\/]\s*/, "")), sp = sel("mgSp", MG.specs.map((x) => [x, x]), MG.lv.specialty || ""), f = inp("mgF", "date"), t = inp("mgT", "date");
+          nm.maxLength = 80; f.min = today(); t.min = today();
+          const r1 = node("div", null, "row"), r2 = node("div", null, "row"); r1.append(label("اسم الطبيب", nm), label("التخصص", sp)); r2.append(label("من تاريخ", f), label("إلى تاريخ", t));
+          const out = node("div"), go = btn("تحقق من التعارض", () => guard(go, async () => {
+            const req = { emp: MG.emp, name: nm.value.trim(), spec: sp.value, from: f.value, to: t.value };
+            const o = await dl("mgr_check", req); if (!o.ok) throw new Error(o.error);
+            const a = o.analysis || {}, acts = node("div", null, "acts"), info = node("div", null, "box");
+            const send = (mode, row, txt) => { const x = btn(txt, () => guard(x, async () => { const r = await dl("mgr_new", Object.assign({}, req, mode ? { mode, targetRow: row } : {})); if (!r.ok) throw new Error(r.needChoice ? "INSIDE" : r.error); await mgDone("انحفظت الإجازة " + r.ref + "، وتمشي عليها مهمة الإقفال في Vida."); })); return x; };
+            if (a.kind === "CLEAR") { info.append(node("div", "ما فيه تعارض.")); acts.append(send("", null, "حفظ الإجازة")); }
+            else if (a.kind === "DUPLICATE" || a.kind === "INSIDE") { info.append(node("div", ERR[a.kind])); }
+            else {
+              info.append(node("div", "تتداخل مع:"), ...(a.conflicts || []).map((c) => node("div", "• " + (c.type || "") + " من " + fmtDate(slash(c.from)) + " إلى " + fmtDate(slash(c.to)) + " (" + (LV[c.status] || [c.status])[0] + ")")));
+              if (a.canExtend && a.extendTo) acts.append(send("extend", a.extendTo.row, "دمجها مع المقفلة: من " + fmtDate(slash(a.extendTo.from)) + " إلى " + fmtDate(slash(a.extendTo.to))));
+              if (a.canEditPending) acts.append(send("pendingEdit", a.pendingRow, "تعديل الطلب المنتظر لهذي التواريخ"));
+              if (a.kind === "OVERLAP_DONE") acts.append(send("force", null, "حفظها طلب مستقل"));
+              if (!acts.childNodes.length) info.append(node("div", "عدّل التواريخ أو اسحب الطلب المتداخل أولاً.", "muted"));
+            }
+            out.replaceChildren(info, acts);
+          }));
+          w.append(r1, r2, go, out);
+          return w;
+        }
+        async function mgDone(t) {
+          msg(t); $("message").scrollIntoView({ block: "center" });
+          const lv = await dl("mgr_lookup", { emp: MG.emp }); if (lv && lv.ok) MG.lv = lv;
+          mgDraw(); load(true);
+        }
+        /* ---- الجدول ---- */
+        const same = (i, s) => i.op !== "add" && i.d === s.d && i.p === s.p && i.clinic === s.clinic;
+        const taken = (d, p, skip) => MG.sc.week.some((s) => s !== skip && s.d === d && s.p === p && !MG.items.some((i) => same(i, s))) || MG.items.some((i) => i.op !== "remove" && i.d2 === d && i.p2 === p);
+        function slotForm(d, p, c, k, onSave) {
+          const home = /HOME MEDICINE/i.test(MG.lv.specialty || "");
+          const cs = home ? ["Home Medicine"] : MG.sc.clinics.slice().sort((a, b) => cl(a).localeCompare(cl(b), "ar"));
+          const D = sel("mgD", DAY.slice(0, home ? 7 : 5).map((x, i) => [i, x]), d), P = sel("mgP", PER.map((x, i) => [i, x + " (" + TIME[i] + ")"]), p),
+            C = sel("mgC", cs.map((x) => [x, cl(x)]), c || ""), K = sel("mgK", KINDS, k || "");
+          const f = node("div"), r = node("div", null, "row"); r.append(label("اليوم", D), label("الفترة", P), label("العيادة", C), label("نوع الفترة", K));
+          const a = node("div", null, "acts"); a.append(btn("حفظ", () => {
+            if (D.value === "" || P.value === "") return msg("اختر اليوم والفترة."); if (!C.value) return msg(ERR.CLINIC); if (!K.value) return msg(ERR.KIND);
+            onSave(+D.value, +P.value, C.value, K.value);
+          }), btn("رجوع", () => { MG.edit = -1; mgDraw(); }, "alt"));
+          f.append(r, a); return f;
+        }
+        function itemTxt(i) { return changeText(i); }
+        function mgSched() {
+          const w = node("div"), wk = MG.sc.week || [];
+          w.append(node("h3", "الجدول الحالي"));
+          if (!wk.length) w.append(node("div", "ما فيه فترات مسجلة لهذا الطبيب. أضف الفترات المطلوبة.", "muted"));
+          wk.forEach((s, n) => {
+            const i = MG.items.find((x) => same(x, s)), c = node("div", null, "box" + (i ? (i.op === "remove" ? " rem" : " chg") : ""));
+            c.append(node("div", slot(s.d, s.p) + " · " + cl(s.clinic), "per"));
+            if (i) { c.append(node("div", itemTxt(i)), btn("تراجع", () => { MG.items.splice(MG.items.indexOf(i), 1); mgDraw(); }, "alt")); }
+            else if (MG.edit === n) c.append(slotForm(s.d, s.p, s.clinic, "", (d, p, cc, k) => {
+              if (d === s.d && p === s.p && cc === s.clinic) return msg(ERR.SAME); if (taken(d, p, s)) return msg(ERR.CLASH);
+              MG.items.push({ op: "move", d: s.d, p: s.p, clinic: s.clinic, d2: d, p2: p, clinic2: cc, kind: k }); MG.edit = -1; msg(""); mgDraw();
+            }));
+            else { const a = node("div", null, "acts"); a.append(btn("نقل أو تغيير", () => { MG.edit = n; mgDraw(); }, "alt"), btn("إلغاء الفترة", () => { MG.items.push({ op: "remove", d: s.d, p: s.p, clinic: s.clinic }); mgDraw(); }, "alt")); c.append(a); }
+            w.append(c);
+          });
+          const tmp = (MG.sc.requests || []).filter((r) => r.state === "done" && r.ctype === "temporary" && r.end_on && r.end_on >= today());
+          if (tmp.length) { w.append(node("h3", "عيادات مؤقتة سارية")); tmp.forEach((r) => r.items.filter((i) => i.op !== "remove").forEach((i) => w.append(node("div", slot(i.d2, i.p2) + " · " + cl(i.clinic2) + " · حتى " + fmtDate(r.end_on) + " · SC-" + r.id, "box add")))); }
+          const open = (MG.sc.requests || []).filter((r) => ["new", "approved", "failed"].includes(r.state));
+          if (open.length) w.append(node("div", "عند الطبيب طلب جدول مفتوح: " + open.map((r) => "SC-" + r.id + " (" + STATE[r.state][0] + ")").join("، "), "warns"));
+          w.append(node("h3", "فترات مضافة"));
+          MG.items.forEach((i, n) => { if (i.op !== "add") return; const c = node("div", null, "box add"); c.append(node("div", itemTxt(i)), btn("تراجع", () => { MG.items.splice(n, 1); mgDraw(); }, "alt")); w.append(c); });
+          if (MG.edit === "add") { const c = node("div", null, "box add"); c.append(slotForm(0, 0, "", "", (d, p, cc, k) => { if (taken(d, p)) return msg(ERR.CLASH); MG.items.push({ op: "add", d2: d, p2: p, clinic2: cc, kind: k }); MG.edit = -1; msg(""); mgDraw(); })); w.append(c); }
+          else w.append(btn("إضافة فترة", () => { MG.edit = "add"; mgDraw(); }, "alt"));
+          const need = MG.items.some((i) => i.op !== "remove");
+          const ty = sel("mgTy", [["permanent", "عيادة دائمة"], ["temporary", "عيادة مؤقتة"]], MG.ty || ""), st = inp("mgSt", "date", MG.st || ""), en = inp("mgEn", "date", MG.en || ""), rs = node("textarea");
+          rs.id = "mgRs"; rs.maxLength = 500; rs.value = MG.rs || ""; st.min = today();
+          const enW = label("تاريخ نهاية العيادة المؤقتة", en); enW.classList.toggle("hidden", !need || ty.value !== "temporary");
+          ty.onchange = () => { MG.ty = ty.value; enW.classList.toggle("hidden", ty.value !== "temporary"); };
+          [[st, "st"], [en, "en"], [rs, "rs"]].forEach(([e, k]) => e.addEventListener("input", () => (MG[k] = e.value)));
+          const tyW = label("نوع العيادة", ty); tyW.classList.toggle("hidden", !need);
+          const r = node("div", null, "row"); r.append(tyW, label("يبدأ من", st), enW);
+          const out = node("div"), chk = btn("مراجعة الطلب", () => guard(chk, async () => {
+            if (!MG.items.length) throw new Error("ITEMS"); if (!st.value) throw new Error("START"); if (rs.value.trim().length < 3) throw new Error("REASON");
+            const ct = need ? ty.value : ""; if (need && !ct) throw new Error("CTYPE"); if (ct === "temporary" && (!en.value || en.value <= st.value)) throw new Error("END");
+            MG.last = { start_on: st.value, reason: rs.value.trim(), items: MG.items, name: MG.sc.doctor || MG.lv.name || "", spec: MG.lv.specialty || "", ctype: ct || null, end_on: ct === "temporary" ? en.value : null };
+            const { data: j, error } = await api.rpc("opd_sc_mgr_check", { p_emp: MG.emp, p: MG.last }); if (error) throw new Error(error.message);
+            const bx = node("div", null, "box"); bx.append(node("div", "يبدأ " + fmtDate(MG.last.start_on) + (MG.last.ctype ? " · " + (MG.last.ctype === "temporary" ? "مؤقتة حتى " + fmtDate(MG.last.end_on) : "دائمة") : ""), "per"), ...j.items.map((i) => node("div", "• " + itemTxt(i))));
+            if (j.warns && j.warns.length) { const u = node("ul", null, "warns"); j.warns.forEach((x) => u.append(node("li", x))); bx.append(u); }
+            const go = btn("إرسال الطلب", () => guard(go, async () => {
+              const { data: s2, error: e2 } = await api.rpc("opd_sc_mgr_submit", { p_emp: MG.emp, p: MG.last }); if (e2) throw new Error(e2.message);
+              const ap = btn("اعتماده الآن", () => guard(ap, async () => { const { error: e3 } = await api.rpc("opd_sc_act", { p_id: s2.id, p_action: "approve", p_note: null }); if (e3) throw new Error(e3.message); msg("اعتُمد الطلب SC-" + s2.id + "، وينتظر التنفيذ في Vida."); out.replaceChildren(); load(); }));
+              Object.assign(MG, { items: [], last: null, ty: "", st: "", en: "", rs: "" });
+              const { data: o2 } = await api.rpc("opd_sc_mgr_open", { p_emp: MG.emp }); if (o2) MG.sc = o2;
+              mgDraw(); load(); msg("وصل الطلب SC-" + s2.id + " وينتظر الاعتماد."); $("mgBody").append(ap);
+            }));
+            out.replaceChildren(bx, go);
+          }));
+          w.append(r, label("السبب", rs), chk, out);
+          return w;
+        }
         let seen;
         async function load(refresh) {
           $("reload").disabled = true;
           const [s, l] = await Promise.all([api.rpc("opd_cor_sched"), api.functions.invoke("doctorleave", { body: { action: "list", refresh: !!refresh } })]);
-          if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة ثانية."); else { ADMIN = !!s.data.admin; $("schedLink").classList.toggle("hidden", !ADMIN); if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
+          if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة ثانية."); else { ADMIN = !!s.data.admin; $("schedLink").classList.toggle("hidden", !ADMIN); $("mgOpen").classList.toggle("hidden", !ADMIN); if (!ADMIN) $("mgPanel").classList.add("hidden"); if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
           leavesErr = l.error || !l.data || !l.data.ok ? "تعذّر تحميل طلبات الإغلاق والإجازات من الشيت. الجداول ظاهرة، واضغط «تحديث» للمحاولة." : "";
           if (leavesErr) msg(leavesErr); else leaves = l.data.items.map((x) => Object.assign(x, { t: lvType(x), st: lvState(x) }));
           if (seen === undefined && !leavesErr) { const m = await api.rpc("opd_cor_seen_mark"); seen = m.error ? null : m.data; }
