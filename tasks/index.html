@@ -38,7 +38,7 @@
       .dlg-msg { position: sticky; top: 0; z-index: 2; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #fff4e5; color: #7a4100; border: 1px solid #f0c48a; font-weight: 600; }
       .pill.late { background: #fde8e6; color: #9b2c1f; border-color: #f3b8b0; }
       .tcard.is-late { border-inline-start: 4px solid #c0392b; }
-      .tcard .owner { font-weight: 700; color: var(--brand, #1e3a5f); font-size: 14px; margin-bottom: 2px; }
+      .tcard .owner { font-weight: 700; color: var(--brand, #1e3a5f); font-size: 13.5px; margin-bottom: 2px; }
       .tcard .upd { display: grid; gap: 2px; font-size: 12.5px; color: var(--ink-soft); margin-top: 6px; }
       .tcard .upd .note { color: var(--ink); }
       .fold { width: 100%; min-height: 40px; margin: 0; }
@@ -48,7 +48,9 @@
       .group-h { display: flex; align-items: center; gap: 10px; font-size: 18px; margin: 18px 0 10px; }
       .group-h:first-child { margin-top: 0; }
       .col h3 { margin: 0 0 8px; font-size: 15px; display: flex; justify-content: space-between; }
-      .tcard { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; cursor: grab; }
+      .tcard { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color .15s; }
+      .tcard:hover { border-color: var(--action); }
+      .tcard h4 { margin: 0 0 6px; }
       .tcard:focus-visible { outline: 3px solid var(--action); }
       .tcard h4 { margin: 0 0 4px; font-size: 15px; line-height: 1.5; }
       .tcard .meta { display: flex; flex-wrap: wrap; gap: 4px 6px; font-size: 12.5px; color: var(--ink-soft); }
@@ -153,7 +155,7 @@
         <section class="card">
           <div class="bulkbar hidden" id="bulkBar" role="region" aria-label="إجراء على المحدد"></div>
           <div class="boards" id="board"></div>
-          <p class="muted" style="margin-top:10px">اسحب البطاقة بين الأعمدة على الكمبيوتر، أو اضغط زر الخطوة الجاية في البطاقة («ابدأ» ثم «تمت»). للتحويل أو الإرجاع أو التوقف المؤقت افتح «تفاصيل». المنجزة تظهر آخر 14 يوماً.</p>
+          <p class="muted" style="margin-top:10px">اضغط على أي بطاقة تنفتح المهمة بكل تفاصيلها. زر البطاقة للخطوة الجاية («ابدأ» ثم «تمت»)، وعلى الكمبيوتر تقدر تسحب البطاقة بين الأعمدة. المنجزة تظهر آخر 14 يوماً.</p>
         </section>
         <section class="card hidden" id="ovdCard">
           <h2>مواعيد تحتاج حجز</h2>
@@ -340,44 +342,37 @@
           const d = Math.floor((Date.now() - new Date(ts).getTime()) / 864e5);
           return d <= 0 ? "اليوم" : d === 1 ? "أمس" : d === 2 ? "قبل يومين" : "قبل " + d + " أيام";
         }
+        /* [2026-12-28] بطاقة صغيرة مريحة للعين: العنوان، المكلّف (للمحوّلة)، الموعد، علامة وحدة مهمة، وزر الخطوة الجاية.
+           الضغط على البطاقة في أي مكان يفتح المهمة بكل تفاصيلها */
         function card(t, delegated) {
-          const c = node("div", null, "tcard" + (isLate(t) ? " is-late" : "")); c.draggable = true; c.tabIndex = 0;
+          const late = isLate(t);
+          const c = node("div", null, "tcard" + (late ? " is-late" : "")); c.draggable = true; c.tabIndex = 0;
+          c.setAttribute("role", "button"); c.setAttribute("aria-label", "افتح المهمة: " + t.title);
           c.ondragstart = (e) => e.dataTransfer.setData("text/plain", t.id);
-          if (delegated) c.append(node("div", "المكلّف: " + (nameOf.get(t.assignee) || "—"), "owner"));
           if (pickMode && t.status !== "done") {
             const pl = node("label", null, "pickline"); const pc = node("input"); pc.type = "checkbox"; pc.checked = picked.has(t.id); pc.setAttribute("aria-label", "تحديد " + t.title);
             pc.onchange = () => { pc.checked ? picked.add(t.id) : picked.delete(t.id); bulkBar(); }; pl.append(pc, node("span", "تحديد")); c.append(pl);
           }
+          if (delegated) c.append(node("div", nameOf.get(t.assignee) || "—", "owner"));
           c.append(node("h4", t.title));
-          if (delegated) {
-            const n = lastNote.get(t.id);
-            const last = [t.updated_at, n && n.created_at].filter(Boolean).sort().pop();
-            const u = node("div", null, "upd");
-            if (last) u.append(node("span", "آخر تحديث: " + ago(last)));
-            if (n) u.append(node("span", "«" + (n.body.length > 70 ? n.body.slice(0, 70) + "…" : n.body) + "»", "note"));
-            if (u.childNodes.length) c.append(u);
-          }
           const m = node("div", null, "meta");
-          if (!delegated) m.append(node("span", nameOf.get(t.assignee) || "—"));
-          if (t.sla_done_due && t.status !== "done") m.append(node("span", "قبل " + fmtSla(t.sla_done_due), "pill" + (isLate(t) ? " late" : "")));
-          else if (t.due) m.append(node("span", fmtDate(t.due) + (t.due_time ? " " + t.due_time.slice(0, 5) : ""), "pill" + (isLate(t) ? " late" : "")));
-          if (t.owner === me && t.owner_due && t.status !== "done" && t.assignee !== me) m.append(node("span", "مهلتك " + fmtSla(t.owner_due), "pill" + (new Date(t.owner_due) < new Date() ? " late" : "")));
-          if (delegated && isStuck(t)) m.append(node("span", "ما بدأ", "pill late"));
-          if (t.status === "waiting") m.append(node("span", "متوقفة: " + (WAIT[t.wait_reason] || "—"), "pill " + (t.wait_reason === "busy" ? "late" : "paused")));
-          const stp = stepsOf.get(t.id); if (stp) m.append(node("span", "الخطوات " + stp[0] + " من " + stp[1], "pill"));
-          if (admin && t.counts_in_eval) m.append(node("span", "تُحتسب في التقييم", "pill eval"));
-          if (t.priority !== "normal") m.append(node("span", PRI[t.priority], "pill " + t.priority));
-          if (t.source !== "other") m.append(node("span", SRC[t.source] + (t.source_ref ? " " + t.source_ref : ""), "pill"));
-          if (t.recurrence) m.append(node("span", REC[t.recurrence], "pill"));
-          if (t.cancelled_at) m.append(node("span", "ملغاة", "pill late"));
-          c.append(m);
-          const acts = node("div", null, "acts");
-          /* [2026-12-27] زر واحد للخطوة الجاية: للعمل ← «ابدأ»، جاري العمل ← «تمت»، المتوقفة ← «كمّل» */
+          if (t.status !== "done") {
+            if (t.sla_done_due) m.append(node("span", "قبل " + fmtSla(t.sla_done_due), "pill" + (late ? " late" : "")));
+            else if (t.due) m.append(node("span", fmtDate(t.due) + (t.due_time ? " " + t.due_time.slice(0, 5) : ""), "pill" + (late ? " late" : "")));
+          } else if (t.done_at) m.append(node("span", "تمت " + ago(t.done_at), "pill"));
+          /* علامة وحدة بس، حسب الأهم */
+          const flag = t.cancelled_at ? ["ملغاة", "late"] : t.status === "waiting" ? ["متوقفة: " + (WAIT[t.wait_reason] || "—"), t.wait_reason === "busy" ? "late" : "paused"] : late ? ["متأخرة", "late"]
+            : delegated && isStuck(t) ? ["ما بدأ", "late"] : t.priority === "high" && t.status !== "done" ? [PRI.high, "high"] : null;
+          if (flag) m.append(node("span", flag[0], "pill " + flag[1]));
+          if (m.childNodes.length) c.append(m);
           const nx = nextStep(t);
-          if (nx) { const b = node("button", nx[1], "next" + (nx[0] === "done" ? " go-done" : "")); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); move(t, nx[0]); }; acts.append(b); }
-          const open = node("button", "تفاصيل", "alt"); open.type = "button"; open.onclick = () => openTask(t);
-          acts.append(open); c.append(acts);
-          c.onkeydown = (e) => { if (e.key === "Enter") openTask(t); };
+          if (nx) {
+            const acts = node("div", null, "acts");
+            const b = node("button", nx[1], "next" + (nx[0] === "done" ? " go-done" : "")); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); move(t, nx[0]); };
+            acts.append(b); c.append(acts);
+          }
+          c.onclick = (e) => { if (e.target.closest("button, input, label, select, a")) return; openTask(t); };
+          c.onkeydown = (e) => { if ((e.key === "Enter" || e.key === " ") && e.target === c) { e.preventDefault(); openTask(t); } };
           return c;
         }
         function nextStep(t) {
@@ -563,6 +558,20 @@
           const box = $("dlgIn"); box.replaceChildren();
           box.append(node("h2", t.title));
           box.append(node("p", "المكلَّف: " + (nameOf.get(t.assignee) || "—") + " · أنشأها: " + (nameOf.get(t.created_by) || "—") + " · " + fmt(t.created_at), "muted"));
+          /* [2026-12-28] المعلومات اللي انشالت من البطاقة */
+          {
+            const info = node("div", null, "meta"); info.style.margin = "0 0 8px";
+            if (t.sla_done_due && t.status !== "done") info.append(node("span", "قبل " + fmtSla(t.sla_done_due), "pill" + (isLate(t) ? " late" : "")));
+            else if (t.due) info.append(node("span", "الاستحقاق: " + fmtDate(t.due) + (t.due_time ? " " + t.due_time.slice(0, 5) : ""), "pill" + (isLate(t) ? " late" : "")));
+            if (t.owner === me && t.owner_due && t.status !== "done" && t.assignee !== me) info.append(node("span", "مهلتك " + fmtSla(t.owner_due), "pill" + (new Date(t.owner_due) < new Date() ? " late" : "")));
+            info.append(node("span", "الأولوية: " + (PRI[t.priority] || PRI.normal), "pill" + (t.priority !== "normal" ? " " + t.priority : "")));
+            if (t.source && t.source !== "other") info.append(node("span", (SRC[t.source] || t.source) + (t.source_ref ? " " + t.source_ref : ""), "pill"));
+            if (t.recurrence) info.append(node("span", REC[t.recurrence], "pill"));
+            const stp = stepsOf.get(t.id); if (stp) info.append(node("span", "الخطوات " + stp[0] + " من " + stp[1], "pill"));
+            if (admin && t.counts_in_eval) info.append(node("span", "تُحتسب في التقييم", "pill eval"));
+            if (isStuck(t)) info.append(node("span", "ما بدأ", "pill late"));
+            box.append(info);
+          }
           /* [2026-12-27] أزرار المهمة فوق: الحالة الحالية والخطوة الجاية، وتحويل وإرجاع وتوقف مؤقت (كل زر يفتح قسمه) */
           box.append(node("p", "الحالة: " + (t.cancelled_at ? "ملغاة" : STATUS[t.status] || t.status) + (t.status === "waiting" && t.wait_reason ? " (" + WAIT[t.wait_reason] + ")" : ""), "dlg-ok"));
           const topActs = node("div", null, "dlg-acts");
