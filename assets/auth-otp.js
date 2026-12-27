@@ -366,6 +366,24 @@
       else new Notification("منصة العيادات الخارجية", opt);
     } catch (e) {}
   }
+  function rollNotice(n) {
+    const msg = "ترحّل من عندك " + n + " " + (n === 1 ? "طلب" : n <= 10 ? "طلبات" : "طلب") + " ما خلصت في فترتك، وانتقلت لموظفي الفترة اللي بعدها.";
+    if (document.hidden) { try { if ("Notification" in window && Notification.permission === "granted") {
+      const opt = { body: msg, icon: "/outpatient-clinics-portal/assets/app-icon-192.png", dir: "rtl", lang: "ar", tag: "opd-roll" };
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((reg) => { if (reg) reg.showNotification("منصة العيادات الخارجية", opt); else new Notification("منصة العيادات الخارجية", opt); }).catch(() => {});
+      else new Notification("منصة العيادات الخارجية", opt); } } catch (e) {} }
+    try {
+      const box = document.createElement("div");
+      box.setAttribute("role", "alert"); box.dir = "rtl";
+      box.style.cssText = "position:fixed;inset-inline:12px;bottom:16px;z-index:99999;max-width:520px;margin:0 auto;background:#fff7e6;color:#5a3b00;border:1px solid #e0b04c;border-radius:12px;padding:12px 14px;font:15px/1.6 Tajawal,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.15);display:flex;gap:10px;align-items:flex-start";
+      const t = document.createElement("div"); t.style.flex = "1"; t.textContent = msg;
+      const x = document.createElement("button"); x.type = "button"; x.textContent = "تمام";
+      x.style.cssText = "min-height:40px;min-width:56px;border:0;border-radius:8px;background:#8a5a00;color:#fff;font:inherit;cursor:pointer";
+      x.onclick = () => box.remove();
+      box.append(t, x); (document.body || document.documentElement).appendChild(box);
+      if (!pingMuted()) pingSound();
+    } catch (e) {}
+  }
   async function pingCheck(client) {
     if (!hasSession()) return;
     if (document.hidden && !("Notification" in window && Notification.permission === "granted")) return;
@@ -374,6 +392,12 @@
     /* طلبات تشغيل العيادات: القاعدة تطلب تحديث أعداد الإجازات من الشيت كل 10 دقائق، والنتيجة تُقرأ في الدورة التالية */
     if (cur.cor_sync) { delete cur.cor_sync; try { client.functions.invoke("doctorleave", { body: { action: "stats" } }).catch(() => {}); } catch (e) {} }
     try { window.OPDPing.enabled = true; } catch (e) {}
+    /* [2026-12-27] طلبات ترحّلت من الموظف لأنها ما خلصت في فترته: تنبيه مرة وحدة لكل ترحيل جديد */
+    const rollN = Number(cur.roll_n) || 0, rollLast = Number(cur.roll_last) || 0; delete cur.roll_n; delete cur.roll_last;
+    try {
+      const seen = Number(localStorage.getItem("opd_roll_seen") || 0);
+      if (rollN > 0 && rollLast > seen) { localStorage.setItem("opd_roll_seen", String(rollLast)); rollNotice(rollN); }
+    } catch (e) {}
     let prev = null; try { prev = JSON.parse(sessionStorage.getItem(PING_LAST) || "null"); } catch (e) {}
     try { sessionStorage.setItem(PING_LAST, JSON.stringify(cur)); } catch (e) {}
     if (!prev) return;
