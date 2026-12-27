@@ -187,11 +187,14 @@
         }
         function field(id, label, el, wide) { const w = node("div", null, wide ? "w" : ""), l = node("label", label); l.htmlFor = el.id = id; w.append(l, el); return w; }
         const input = (type, extra) => Object.assign(node("input"), { type, ...extra });
+        /* [2026-12-28] العيادة تنختار من قائمة عيادات الخدمات الإلكترونية، عشان الاسم يطابق التوزيع والصلاحيات */
+        let CLIN = [];
+        function clinSel() { const s = node("select"); s.append(new Option("اختر العيادة", ""), ...CLIN.map((n) => new Option(n, n))); return s; }
         function form() {
           const c = node("section", null, "card"), f = node("div", null, "form"); c.append(node("h2", "حالة جديدة"), f);
           const k = node("select"); k.append(...Object.keys(KIND).map((x) => new Option(KIND[x], x)));
           const mo = node("select"); mo.append(new Option("اختر المدة", ""), ...[1, 2, 3, 4, 5, 6, 9, 12].map((x) => new Option("بعد " + months(x), x)));
-          const F = { patient_name: ["اسم المريض", input("text", { maxLength: 120 })], nid: ["رقم الهوية أو الإقامة", input("text", { inputMode: "numeric", maxLength: 10, dir: "ltr" })], mobile: ["الجوال", input("tel", { maxLength: 10, dir: "ltr", placeholder: "05" })], clinic: ["العيادة اللي راجعها", input("text", { maxLength: 80 })], doctor: ["الطبيب (اختياري)", input("text", { maxLength: 80 })], visit_date: ["تاريخ الزيارة", input("date")], to_clinic: ["العيادة المحوّل لها", input("text", { maxLength: 80 })], months: ["المدة اللي حددها الطبيب", mo], patient_note: ["وش قال له الطبيب؟ (اختياري)", Object.assign(node("textarea"), { maxLength: 500 }), true] };
+          const F = { patient_name: ["اسم المريض", input("text", { maxLength: 120 })], nid: ["رقم الهوية أو الإقامة", input("text", { inputMode: "numeric", maxLength: 10, dir: "ltr" })], mobile: ["الجوال", input("tel", { maxLength: 10, dir: "ltr", placeholder: "05" })], clinic: ["العيادة اللي راجعها", clinSel()], doctor: ["الطبيب (اختياري)", input("text", { maxLength: 80 })], visit_date: ["تاريخ الزيارة", input("date")], to_clinic: ["العيادة المحوّل لها", clinSel()], months: ["المدة اللي حددها الطبيب", mo], patient_note: ["وش قال له الطبيب؟ (اختياري)", Object.assign(node("textarea"), { maxLength: 500 }), true] };
           f.append(field("f-kind", "نوع الحالة", k, true));
           const W = {}; for (const [n, [l, e, w]] of Object.entries(F)) f.append((W[n] = field("f-" + n, l, e, w)));
           const sync = () => { W.to_clinic.classList.toggle("hidden", k.value !== "referral"); W.months.classList.toggle("hidden", k.value !== "later"); F.visit_date[1].max = today(); };
@@ -200,7 +203,7 @@
           r.append(btn("رفع الحالة", async () => {
             const p = { kind: k.value }; for (const n of Object.keys(F)) p[n] = F[n][1].value.trim();
             p.nid = p.nid.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)); p.mobile = p.mobile.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-            if (p.patient_name.length < 5) return msg("اكتب اسم المريض كاملاً."); if (!/^\d{10}$/.test(p.nid)) return msg("رقم الهوية 10 أرقام."); if (!/^05\d{8}$/.test(p.mobile)) return msg("الجوال يبدأ بـ 05 وهو 10 أرقام."); if (p.clinic.length < 2) return msg("اكتب العيادة.");
+            if (p.patient_name.length < 5) return msg("اكتب اسم المريض كاملاً."); if (!/^\d{10}$/.test(p.nid)) return msg("رقم الهوية 10 أرقام."); if (!/^05\d{8}$/.test(p.mobile)) return msg("الجوال يبدأ بـ 05 وهو 10 أرقام."); if (!p.clinic) return msg("اختر العيادة اللي راجعها."); if (p.kind === "referral" && !p.to_clinic) return msg("اختر العيادة المحوّل لها.");
             if (p.kind !== "referral") p.to_clinic = ""; if (p.kind !== "later") p.months = "";
             tab = p.kind === "later" ? "wait" : "triage";
             if (!(await call("opd_fu_add", { p }, "تم رفع الحالة."))) tab = "add";
@@ -288,7 +291,7 @@
         /* تحديث كل دقيقتين إذا الموظف ما يكتب */
         setInterval(async () => { const f = document.activeElement; if (busy || !D || document.hidden || tab === "add" || tab === "settings" || (f && f.tagName === "TEXTAREA") || [...document.querySelectorAll("#view textarea")].some((t) => t.value)) return; await refresh(); draw(); }, 120000);
         $("add").onclick = () => { tab = "add"; msg(""); draw(); };
-        window.OPDKit.start({ onReady: async () => { await refresh(); if (D && D.me.admin) { members = await window.OPDKit.memberNames(); const st = await window.OPDKit.api.rpc("opd_fu_staff"); staff = st.data || []; } if (!D) { msg(""); hide("app", false); hide("noaccess", true); return; } draw(); } });
+        window.OPDKit.start({ onReady: async () => { try { const cr = await api.from("opd_eservice_clinics").select("name").eq("active", true).order("sort_order"); CLIN = (cr.data || []).map((x) => x.name); } catch (e) {} await refresh(); if (D && D.me.admin) { members = await window.OPDKit.memberNames(); const st = await window.OPDKit.api.rpc("opd_fu_staff"); staff = st.data || []; } if (!D) { msg(""); hide("app", false); hide("noaccess", true); return; } draw(); } });
       })();
     </script>
     <script src="../assets/nav-back.js?v=3"></script>
