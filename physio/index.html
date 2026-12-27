@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>قسم العلاج الطبيعي | الخدمات الإلكترونية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .case { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+      .case.late { border-inline-start: 5px solid var(--danger); }
+      .case.done { opacity: .85; }
+      .case h3 { margin: 6px 0 2px; font-size: 17px; overflow-wrap: anywhere; }
+      .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .top .ref { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
+      .case dl { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 8px 0 0; font-size: 14.5px; } .case dt { color: var(--ink-soft); } .case dd { margin: 0; overflow-wrap: anywhere; }
+      .act { display: grid; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+      .act select, .act textarea, .act input { width: 100%; } .act textarea { min-height: 70px; }
+      .act .row { display: flex; flex-wrap: wrap; gap: 8px; } .act .row > * { flex: 1 1 140px; min-height: 46px; }
+      .wa { display: inline-flex; align-items: center; justify-content: center; background: #128c4a; color: #fff; border-radius: 10px; font-weight: 600; text-decoration: none; min-height: 46px; padding: 0 14px; }
+      .msgtxt { white-space: pre-wrap; background: var(--bg, #f5f8f7); border-radius: 10px; padding: 10px; font-size: 14px; margin-top: 8px; overflow-wrap: anywhere; }
+      .st-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+      .st-k { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-align: center; }
+      .st-k b { display: block; font-size: 22px; } .st-k span { color: var(--ink-soft); font-size: 13px; }
+      .tw { overflow-x: auto; } table.t { width: 100%; border-collapse: collapse; font-size: 14px; } table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 8px 6px; text-align: right; } table.t th { color: var(--ink-soft); font-weight: 600; }
+      .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 8px 0 12px; } .filters label { display: grid; gap: 4px; font-size: 14px; flex: 1 1 140px; }
+      .alertbar { background: var(--danger); color: #fff; border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; font-weight: 600; }
+      .notes-ed textarea { width: 100%; min-height: 160px; }
+      .chk { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+      .hl { outline: 3px solid #1f7ae0; outline-offset: 2px; }
+      @media (max-width: 640px) { .st-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>قسم العلاج الطبيعي</h1>
+          <p>طلبات المرضى من صفحة الخدمات الإلكترونية وسجل رسائل القسم</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لرئيس قسم العلاج الطبيعي وموظفيه ومدير العيادات الخارجية. اطلب الصلاحية من مدير العيادات.</p></section>
+      <div id="app" class="hidden">
+        <div id="alert" class="alertbar hidden" role="status"></div>
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong><button id="reload" type="button" class="alt">تحديث</button></div>
+          <nav class="tabs" id="tabs" aria-label="أقسام الصفحة"></nav>
+        </div>
+        <div id="view"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=13"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, fmt, today, addDays } = window.OPDKit;
+        const SVC = ["تجديد الموعد", "تعديل الموعد", "إلغاء الموعد", "استعلام عن موعد"];
+        const CLINICS = ["الطب الطبيعي والتأهيل", "العلاج الطبيعي", "العلاج الوظيفي", "الأطراف الصناعية"];
+        const TABS = { open: "المعلّق", "تجديد الموعد": "تجديد", "تعديل الموعد": "تعديل", "إلغاء الموعد": "إلغاء", "استعلام عن موعد": "استعلام", messages: "سجل الرسائل", search: "بحث", stats: "الإحصائية", notes: "الردود الجاهزة" };
+        const ROLE = { admin: "مدير العيادات", head: "رئيس قسم العلاج الطبيعي", staff: "موظف علاج طبيعي" };
+        const TITLE = document.title;
+        let D = null, tab = "open", busy = false, openOnly = true, found = null, focusRef = null;
+        let stFrom = addDays(today(), -30), stTo = today();
+        const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
+        const isHead = () => D && (D.me.role === "head" || D.me.role === "admin");
+        const hours = (r) => (Date.now() - new Date(r.created_at).getTime()) / 36e5;
+        const late = (r) => r.status === "" && hours(r) > 24;
+        const mob0 = (m) => { const d = String(m || "").replace(/\D/g, "").replace(/^(00966|966)/, ""); return /^5\d{8}$/.test(d) ? "0" + d : d; };
+        /* يدخل سجل الرسائل: «لم يتم» مع رد، أو الاستعلام بـ«تم» مع رد (نفس قاعدة العيادات الخارجية) */
+        const inLog = (r) => r.staff_note && (r.status === "لم يتم" || (r.service === "استعلام عن موعد" && r.status === "تم"));
+        const unsent = (r) => inLog(r) && r.msg_status === "";
+        const ago = (r) => { const h = Math.floor(hours(r)); return h < 1 ? "أقل من ساعة" : h < 48 ? h + " ساعة" : Math.floor(h / 24) + " يوم"; };
+
+        async function call(fn, args, ok) {
+          if (busy) return false;
+          busy = true;
+          const { data, error } = await api.rpc(fn, args);
+          busy = false;
+          if (error) { msg(error.message.replace(/^.*?:\s*/, "")); $("message").scrollIntoView({ block: "center" }); if (/تحدّث/.test(error.message)) { await refresh(); draw(); } return false; }
+          await refresh(); draw(); msg(ok || ""); return data ?? true;
+        }
+        function details(r) {
+          const dl = node("dl"), row = (k, v) => { if (v) dl.append(node("dt", k), node("dd", v)); };
+          row("الهوية", r.nid); row("الجوال", mob0(r.mobile)); row("تاريخ الميلاد", r.dob);
+          row("العيادة", r.clinic); row("الطبيب / الأخصائي", r.specialist);
+          row("سبب عدم الحضور", r.reason); row("الغرض من التعديل", r.purpose);
+          row(r.service === "إلغاء الموعد" ? "الموعد المراد إلغاؤه" : "تاريخ الموعد", r.appt_date);
+          row("الفترة", r.period); row("ملاحظات المراجع", r.notes);
+          row("وصل", fmt(r.created_at) + " (" + r.source + ")");
+          if (r.status) row("عالجه", (r.handled_name || "") + " · " + fmt(r.handled_at));
+          return dl;
+        }
+        function card(r) {
+          const a = node("article", null, "case" + (late(r) ? " late" : "") + (r.status ? " done" : "")); a.id = "r-" + r.ref;
+          const top = node("div", null, "top");
+          top.append(node("span", r.service, "badge"));
+          top.append(node("span", r.status ? r.status : "معلّق منذ " + ago(r), "badge " + (r.status === "تم" ? "ok" : r.status === "لم يتم" ? "warn" : late(r) ? "danger" : "wait")));
+          top.append(node("span", r.ref, "ref"));
+          a.append(top, node("h3", r.name), details(r));
+          const box = node("div", null, "act");
+          const st = node("select"); [["", "— الحالة —"], ["تم", "تم"], ["لم يتم", "لم يتم"]].forEach(([v, t]) => { const o = node("option", t); o.value = v; st.append(o); });
+          st.value = r.status;
+          const notes = D.notes.filter((n) => n.service === r.service).map((n) => n.note);
+          let noteEl;
+          if (r.service === "استعلام عن موعد") {
+            noteEl = node("textarea"); noteEl.placeholder = "الرد للمراجع: اختر من القائمة أو اكتب الموعد (العيادة، اليوم والتاريخ، الوقت)";
+            const dl = node("datalist"); dl.id = "dl-" + r.id; notes.forEach((n) => { const o = node("option"); o.value = n; dl.append(o); });
+            const pick = node("select"); const o0 = node("option", "— ردود جاهزة —"); o0.value = ""; pick.append(o0);
+            notes.forEach((n) => { const o = node("option", n); o.value = n; pick.append(o); });
+            pick.onchange = () => { if (pick.value) noteEl.value = pick.value; };
+            noteEl.value = r.staff_note || "";
+            box.append(node("label", "حالة الطلب"), st, node("label", "الرد للمراجع"), pick, noteEl);
+          } else {
+            noteEl = node("select"); const o0 = node("option", "— الرد للمراجع (مع «لم يتم») —"); o0.value = ""; noteEl.append(o0);
+            const list = notes.includes(r.staff_note) || !r.staff_note ? notes : [r.staff_note, ...notes];
+            list.forEach((n) => { const o = node("option", n); o.value = n; noteEl.append(o); });
+            noteEl.value = r.staff_note || "";
+            box.append(node("label", "حالة الطلب"), st, node("label", "الرد للمراجع"), noteEl);
+          }
+          const row = node("div", null, "row");
+          row.append(btn("حفظ", async () => {
+            if (!st.value) return msg("اختر الحالة.");
+            if (st.value === "لم يتم" && !noteEl.value.trim()) return msg("اختر الرد للمراجع مع «لم يتم».");
+            const ok = await call("opd_pt_save", { p_id: r.id, p_status: st.value, p_note: noteEl.value, p_ver: r.v }, "تم الحفظ: " + r.ref);
+            if (ok && inLog({ ...r, status: st.value, staff_note: noteEl.value.trim() })) msg("تم الحفظ، والرسالة نزلت في «سجل الرسائل» للإرسال.");
+          }));
+          box.append(row);
+          a.append(box);
+          return a;
+        }
+        function waText(r) {
+          return "السلام عليكم ورحمة الله وبركاته\nعزيزنا المراجع/ " + r.name + "\nبخصوص طلب " + r.service + " في عيادة " + r.clinic + " (قسم العلاج الطبيعي، مستشفى الرس العام):\n" + r.staff_note + "\nنتمنى لكم دوام الصحة والعافية";
+        }
+        function msgCard(r) {
+          const a = node("article", null, "case" + (r.msg_status ? " done" : "")); a.id = "m-" + r.ref;
+          const top = node("div", null, "top");
+          top.append(node("span", r.service, "badge"), node("span", r.msg_status ? "الرسالة: " + r.msg_status : "لم تُرسل", "badge " + (r.msg_status === "تم" ? "ok" : r.msg_status ? "warn" : "wait")), node("span", r.ref, "ref"));
+          a.append(top, node("h3", r.name));
+          const dl = node("dl"); dl.append(node("dt", "الجوال"), node("dd", mob0(r.mobile)), node("dt", "العيادة"), node("dd", r.clinic), node("dt", "عالجه"), node("dd", (r.handled_name || "") + " · " + fmt(r.handled_at)));
+          if (r.msg_status) dl.append(node("dt", "سجّل الإرسال"), node("dd", (r.msg_name || "") + " · " + fmt(r.msg_at)));
+          a.append(dl, node("div", waText(r), "msgtxt"));
+          const box = node("div", null, "act"), row = node("div", null, "row");
+          const m = mob0(r.mobile);
+          if (/^05\d{8}$/.test(m)) { const w = node("a", "إرسال 📲", "wa"); w.href = "https://wa.me/966" + m.slice(1) + "?text=" + encodeURIComponent(waText(r)); w.target = "_blank"; w.rel = "noopener"; row.append(w); }
+          else row.append(node("span", "رقم الجوال غير صحيح، تواصل هاتفياً", "badge danger"));
+          const st = node("select"); [["", "— حالة الرسالة —"], ["تم", "تم"], ["لم يتم", "لم يتم"], ["لا يوجد واتساب", "لا يوجد واتساب (الرجاء التواصل هاتفياً)"]].forEach(([v, t]) => { const o = node("option", t); o.value = v; st.append(o); });
+          st.value = r.msg_status;
+          row.append(st, btn("حفظ", () => st.value ? call("opd_pt_msg", { p_id: r.id, p_status: st.value, p_ver: r.v }, "تم حفظ حالة الرسالة: " + r.ref) : msg("اختر حالة الرسالة.")));
+          box.append(row); a.append(box);
+          return a;
+        }
+        function listView(rows, empty) {
+          const v = [];
+          if (tab !== "open") { const c = node("label", null, "chk"); const i = node("input"); i.type = "checkbox"; i.checked = openOnly; i.onchange = () => { openOnly = i.checked; draw(); }; c.append(i, node("span", "المعلّق فقط")); v.push(c); }
+          const L = rows.filter((r) => !openOnly || tab === "open" ? r.status === "" : true);
+          if (tab !== "open" && !openOnly) L.sort((a, b) => (a.status === "" ? 0 : 1) - (b.status === "" ? 0 : 1) || new Date(b.created_at) - new Date(a.created_at));
+          v.push(...(L.length ? L.map(card) : [node("p", empty, "muted")]));
+          return v;
+        }
+        function messages() {
+          const v = [node("p", "الطلبات اللي انحفظت «لم يتم» مع رد، والاستعلام «تم» مع رد. اضغط «إرسال 📲»، ثم سجّل حالة الرسالة واضغط «حفظ».", "muted")];
+          const c = node("label", null, "chk"); const i = node("input"); i.type = "checkbox"; i.checked = openOnly; i.onchange = () => { openOnly = i.checked; draw(); }; c.append(i, node("span", "غير المرسلة فقط")); v.push(c);
+          const L = D.requests.filter(inLog).filter((r) => !openOnly || r.msg_status === "").sort((a, b) => new Date(a.handled_at) - new Date(b.handled_at));
+          v.push(...(L.length ? L.map(msgCard) : [node("p", "ما فيه رسائل هنا.", "muted")]));
+          return v;
+        }
+        function search() {
+          const wrap = node("div", null, "card"), f = node("div", null, "filters"), lab = node("label"), inp = node("input");
+          inp.inputMode = "numeric"; inp.maxLength = 10; inp.dir = "ltr"; inp.placeholder = "رقم الهوية";
+          lab.append(node("span", "رقم الهوية أو الإقامة"), inp);
+          const go = btn("بحث", async () => {
+            const { data, error } = await api.rpc("opd_pt_search", { p_nid: inp.value.trim() });
+            if (error) return msg(error.message.replace(/^.*?:\s*/, ""));
+            found = data || []; msg(""); draw();
+          });
+          f.append(lab, go); wrap.append(f);
+          const v = [wrap];
+          if (found) v.push(...(found.length ? found.map(card) : [node("p", "ما فيه طلبات بهذا الرقم.", "muted")]));
+          return v;
+        }
+        function stats() {
+          const c = node("div", null, "card"), f = node("div", null, "filters");
+          const mk = (label, val, set) => { const l = node("label"), i = node("input"); i.type = "date"; i.value = val; i.onchange = () => { set(i.value); draw(); }; l.append(node("span", label), i); return l; };
+          f.append(mk("من تاريخ", stFrom, (x) => (stFrom = x)), mk("إلى تاريخ", stTo, (x) => (stTo = x)));
+          c.append(f);
+          const day = (r) => new Date(r.created_at).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+          const L = D.requests.filter((r) => (!stFrom || day(r) >= stFrom) && (!stTo || day(r) <= stTo));
+          const k = (n, t) => { const e = node("div", null, "st-k"); e.append(node("b", String(n)), node("span", t)); return e; };
+          const doneN = L.filter((r) => r.status).length;
+          const kp = node("div", null, "st-kpis");
+          kp.append(k(L.length, "إجمالي الطلبات"), k(L.filter((r) => r.status === "").length, "معلّق"), k(L.filter(late).length, "معلّق أكثر من 24 ساعة"), k(L.length ? Math.round((doneN / L.length) * 100) + "%" : "-", "نسبة الإنجاز"));
+          c.append(kp);
+          const h = L.filter((r) => r.status && r.handled_at).map((r) => (new Date(r.handled_at) - new Date(r.created_at)) / 36e5);
+          c.append(node("p", "متوسط زمن الإقفال: " + (h.length ? (h.reduce((a, b) => a + b, 0) / h.length).toFixed(1) + " ساعة" : "-") + " · رسائل مرسلة: " + L.filter((r) => r.msg_status === "تم").length + " · بانتظار الإرسال: " + L.filter(unsent).length, "muted"));
+          c.append(node("h3", "حسب الخدمة"), window.OPDKit.table(["الخدمة", "الإجمالي", "تم", "لم يتم", "معلّق"], SVC.map((s) => { const x = L.filter((r) => r.service === s); return [s, x.length, x.filter((r) => r.status === "تم").length, x.filter((r) => r.status === "لم يتم").length, x.filter((r) => r.status === "").length]; })));
+          c.append(node("h3", "حسب العيادة"), window.OPDKit.table(["العيادة", ...SVC, "الإجمالي"], CLINICS.map((cl) => { const x = L.filter((r) => r.clinic === cl); return [cl, ...SVC.map((s) => x.filter((r) => r.service === s).length), x.length]; })));
+          const by = {}; L.filter((r) => r.status).forEach((r) => { const n = r.handled_name || "-"; by[n] = (by[n] || 0) + 1; });
+          const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
+          c.append(node("h3", "حسب الموظف (الطلبات المعالجة)"), rows.length ? window.OPDKit.table(["الموظف", "عدد الطلبات"], rows) : node("p", "ما فيه طلبات معالجة في الفترة.", "muted"));
+          c.append(node("p", "الإحصائية لآخر 120 يوماً والمعلّق كله. نسخة كاملة من الطلبات تنرفع للدرايف كل يوم آخر الليل.", "muted"));
+          return [c];
+        }
+        function notesEd() {
+          const c = node("div", null, "card notes-ed");
+          c.append(node("p", "كل سطر رد جاهز يطلع للموظف في القائمة. احفظ كل خدمة لحالها.", "muted"));
+          SVC.forEach((s) => {
+            const t = node("textarea"); t.value = D.notes.filter((n) => n.service === s).map((n) => n.note).join("\n");
+            c.append(node("h3", s), t, btn("حفظ ردود " + s, () => call("opd_pt_notes_save", { p_service: s, p_notes: t.value.split("\n") }, "تم حفظ ردود " + s)));
+          });
+          return [c];
+        }
+        function draw() {
+          const keys = Object.keys(TABS).filter((t) => (t !== "notes" || isHead()) && (t !== "stats" || isHead()));
+          const cnt = { open: D.requests.filter((r) => r.status === "").length, messages: D.requests.filter(unsent).length };
+          SVC.forEach((s) => (cnt[s] = D.requests.filter((r) => r.service === s && r.status === "").length));
+          $("tabs").replaceChildren(...keys.map((t) => { const b = btn(TABS[t] + (cnt[t] !== undefined ? " " + cnt[t] : ""), () => { tab = t; found = null; openOnly = true; msg(""); draw(); }, "alt"); if (t === tab) b.setAttribute("aria-current", "page"); return b; }));
+          let v;
+          if (tab === "open") v = listView(D.requests, "ما فيه طلبات معلّقة.");
+          else if (SVC.includes(tab)) v = listView(D.requests.filter((r) => r.service === tab), "ما فيه طلبات هنا.");
+          else if (tab === "messages") v = messages();
+          else if (tab === "search") v = search();
+          else if (tab === "stats") v = stats();
+          else v = notesEd();
+          $("view").replaceChildren(...v);
+          if (focusRef) { const el = document.getElementById("r-" + focusRef) || document.getElementById("m-" + focusRef); focusRef = null; if (el) { el.classList.add("hl"); setTimeout(() => el.scrollIntoView({ block: "center" }), 50); } }
+        }
+        async function refresh() {
+          const { data, error } = await api.rpc("opd_pt_list", { p_days: 120 });
+          if (error) { if (/Not authorized/.test(error.message)) { hide("app", false); hide("noaccess", true); } else msg("تعذر تحميل الطلبات: " + error.message); return false; }
+          D = data;
+          $("identity").textContent = (D.me.name || "") + " · " + (ROLE[D.me.role] || "");
+          const n = D.requests.filter((r) => r.status === "").length, l = D.requests.filter(late).length, m = D.requests.filter(unsent).length;
+          const p = []; if (l) p.push(l + " طلب معلّق أكثر من 24 ساعة"); if (m) p.push(m + " رسالة ما انرسلت");
+          hide("alert", p.length > 0); $("alert").textContent = p.join(" · ");
+          document.title = (n ? "(" + n + ") " : "") + TITLE;
+          return true;
+        }
+        $("reload").onclick = async () => { if (await refresh()) { draw(); msg("تم التحديث."); } };
+        setInterval(async () => { const f = document.activeElement; if (busy || !D || document.hidden || tab === "notes" || tab === "search" || (f && ["TEXTAREA", "SELECT", "INPUT"].includes(f.tagName))) return; if (await refresh()) draw(); }, 120000);
+        window.OPDKit.start({ onReady: async () => {
+          if (!(await refresh())) return;
+          const m = /^#(PT\d+)$/.exec(location.hash); if (m) { const r = D.requests.find((x) => x.ref === m[1]); if (r) { tab = r.status === "" ? "open" : unsent(r) ? "messages" : r.service; openOnly = r.status === ""; focusRef = r.ref; } }
+          draw();
+        } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>

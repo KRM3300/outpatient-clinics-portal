@@ -521,7 +521,8 @@
                 <option value="pharmacy">صيدلية</option>
                 <option value="radiology">الأشعة</option>
                 <option value="lab">المختبر وبنك الدم</option>
-                <option value="physio">العلاج الطبيعي</option>
+                <option value="physio">موظف علاج طبيعي</option>
+                <option value="physio_head">رئيس قسم العلاج الطبيعي</option>
                 <option value="scheduler">موظف مواعيد</option>
                 <option value="pe_agent">موظف تجربة المريض</option>
                 <option value="ops">تنسيق العمليات</option>
@@ -572,7 +573,8 @@
                     <option value="pharmacy">صيدلية</option>
                     <option value="radiology">الأشعة</option>
                     <option value="lab">المختبر وبنك الدم</option>
-                    <option value="physio">العلاج الطبيعي</option>
+                    <option value="physio">موظف علاج طبيعي</option>
+                <option value="physio_head">رئيس قسم العلاج الطبيعي</option>
                     <option value="scheduler">موظف مواعيد</option>
                     <option value="pe_agent">موظف تجربة المريض</option>
                     <option value="ops">تنسيق العمليات</option>
@@ -623,7 +625,8 @@
                 <option value="pharmacy">صيدلية</option>
                 <option value="radiology">الأشعة</option>
                 <option value="lab">المختبر وبنك الدم</option>
-                <option value="physio">العلاج الطبيعي</option>
+                <option value="physio">موظف علاج طبيعي</option>
+                <option value="physio_head">رئيس قسم العلاج الطبيعي</option>
                 <option value="scheduler">موظف مواعيد</option>
                 <option value="pe_agent">موظف تجربة المريض</option>
                 <option value="ops">تنسيق العمليات</option>
@@ -924,6 +927,16 @@
           <div class="en">Care Link</div>
           <p class="desc">مرضى الأولوية (كبار السن وذوي الإعاقة والطب المنزلي وغيرهم) ومواعيدهم القادمة، وتوحيد المتفرق منها في يوم واحد.</p>
           <a class="go" href="./carelink/">فتح الخدمة</a>
+        </article>
+        <article class="tile" data-group="active" data-perm="pt_head pt_staff" data-search="قسم العلاج الطبيعي العلاج الطبيعي التأهيل الطب الطبيعي العلاج الوظيفي الأطراف الصناعية physiotherapy rehabilitation طلبات المرضى سجل الرسائل">
+          <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2" /><path d="M12 7v6" /><path d="m8 21 4-8 4 8" /><path d="M6 10h12" /></svg></span>
+          <div class="tile-top">
+            <h3>قسم العلاج الطبيعي</h3>
+            <span class="state">خدمة معتمدة</span>
+          </div>
+          <div class="en">Physiotherapy Department</div>
+          <p class="desc">طلبات المرضى لعيادات القسم من صفحة الخدمات الإلكترونية (تجديد، تعديل، إلغاء، استعلام) وسجل رسائل القسم.</p>
+          <a class="go" href="./physio/">فتح الخدمة</a>
         </article>
         <article class="tile" id="vq-tile" data-group="active" data-perm="vq_nurse vq_supervise vq_issue" data-search="العلامات الحيوية لوحة الانتظار شباك النداء رقم انتظار تفويج باركود تمريض عيادة الخلوع الولادية نداء العيادات العيون البصريات">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6" /></svg></span>
@@ -1398,7 +1411,8 @@
             pharmacy: "صيدلية",
             radiology: "الأشعة",
             lab: "المختبر وبنك الدم",
-            physio: "العلاج الطبيعي",
+            physio: "موظف علاج طبيعي",
+            physio_head: "رئيس قسم العلاج الطبيعي",
             scheduler: "موظف مواعيد",
             pe_agent: "موظف تجربة المريض",
             ops: "تنسيق العمليات",
@@ -2131,6 +2145,8 @@
           ["التفويج والانتظار", "vq_nurse", "شباك النداء", "يفتح شباكه أو عيادته في أي قسم مفعّل (العلامات الحيوية، عيادة الخلوع…) وينادي الأرقام ويسجّل «تم» أو «لم يحضر». الأرقام بدون أسماء مرضى", true],
           ["التفويج والانتظار", "vq_supervise", "مشرف الشبابيك", "يشوف لوحة الانتظار لكل الأقسام وتصعيد الشباك أو العيادة المتوقفة، ويقفلها", true],
           ["التفويج والانتظار", "vq_issue", "إصدار رقم مطبوع", "موظف الاستقبال يختار القسم ويطبع رقم الانتظار للمراجع بعد تسجيل وصوله (بدون أسماء مرضى)", true],
+          ["قسم العلاج الطبيعي", "pt_head", "رئيس قسم العلاج الطبيعي", "يشوف طلبات القسم كلها ويعالجها، والإحصائية، ويعدّل الردود الجاهزة (فيها بيانات مرضى)", true],
+          ["قسم العلاج الطبيعي", "pt_staff", "موظف علاج طبيعي", "يعالج طلبات مرضى القسم من صفحة الخدمات الإلكترونية ويرسل رسائلهم من سجل رسائل القسم (فيها بيانات مرضى)", true],
           ["المهام وقوائم التحقق", "tasks_manage", "مشرف", "يكلّف أي موظف بمهام، ويدير قوائم التحقق وأحداث التقويم ويتابع الإنجاز", true],
         ];
         const PERM_NAME = Object.fromEntries(PERMS.map((p) => [p[1], p[0] + ": " + p[2]]));
@@ -2145,7 +2161,8 @@
           pharmacy: ["nc_submit"],
           radiology: ["nc_submit"],
           lab: ["nc_submit"],
-          physio: ["nc_submit"],
+          physio: ["pt_staff", "nc_submit"],
+          physio_head: ["pt_head"],
           supervisor: ["nc_submit"],
         };
         /* يرسم قائمة الصلاحيات بعلامات صح. requestable: يخفي صلاحيات الاطلاع اللي يعطيها المدير فقط */
