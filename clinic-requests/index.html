@@ -75,7 +75,7 @@
           </div>
           <div class="bar">
             <span id="count" class="muted" aria-live="polite"></span>
-            <span><button type="button" class="alt" id="xls">Excel</button> <button type="button" class="alt" id="pdf">PDF</button> <button type="button" class="alt" id="reload">تحديث</button></span>
+            <span><button type="button" class="alt" id="xls">Excel</button> <button type="button" class="alt" id="pdf">PDF</button> <button type="button" class="alt" id="reload">تحديث</button> <a class="btn-link hidden" id="schedLink" href="../schedule-requests/">طلبات الجداول (التنفيذ)</a></span>
           </div>
         </section>
         <div id="list"></div>
@@ -226,7 +226,7 @@
         async function load(refresh) {
           $("reload").disabled = true;
           const [s, l] = await Promise.all([api.rpc("opd_cor_sched"), api.functions.invoke("doctorleave", { body: { action: "list", refresh: !!refresh } })]);
-          if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة ثانية."); else { ADMIN = !!s.data.admin; if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
+          if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة ثانية."); else { ADMIN = !!s.data.admin; $("schedLink").classList.toggle("hidden", !ADMIN); if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
           leavesErr = l.error || !l.data || !l.data.ok ? "تعذّر تحميل طلبات الإغلاق والإجازات من الشيت. الجداول ظاهرة، واضغط «تحديث» للمحاولة." : "";
           if (leavesErr) msg(leavesErr); else leaves = l.data.items.map((x) => Object.assign(x, { t: lvType(x), st: lvState(x) }));
           if (seen === undefined && !leavesErr) { const m = await api.rpc("opd_cor_seen_mark"); seen = m.error ? null : m.data; }
