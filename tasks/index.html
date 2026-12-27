@@ -198,7 +198,7 @@
       </div>
     </footer>
     <script src="../assets/supabase-2.57.0.js"></script>
-    <script src="../assets/auth-otp.js?v=11"></script>
+    <script src="../assets/auth-otp.js?v=12"></script>
     <script src="../assets/page-kit.js?v=1"></script>
     <script src="overdue.js?v=1"></script>
     <script>
@@ -240,7 +240,7 @@
         }
         function visible() {
           const sc = $("scope").value, w = $("who").value, q = $("q").value.trim();
-          const byMe = (t) => t.created_by === me || t.handed_by === me || t.owner === me; /* [2026-12-26] اللي حوّلها مشرف الفترة تطلع له في «كلّفت بها غيري» */
+          const byMe = (t) => t.created_by === me || t.handed_by === me || t.owner === me || (t.assignee !== me && team.some((x) => x.user_id === t.assignee)); /* [2026-12-27] المشرف المفوَّض يشوف مهام فريقه كلها */ /* [2026-12-26] اللي حوّلها مشرف الفترة تطلع له في «كلّفت بها غيري» */
           return tasks.filter((t) => (sc === "both" ? t.assignee === me || byMe(t) : sc === "mine" ? t.assignee === me : sc === "created" ? byMe(t) && t.assignee !== me : true)
             && (!w || t.assignee === w) && (!q || t.title.includes(q)));
         }
@@ -348,6 +348,7 @@
           if (t.priority !== "normal") m.append(node("span", PRI[t.priority], "pill " + t.priority));
           if (t.source !== "other") m.append(node("span", SRC[t.source] + (t.source_ref ? " " + t.source_ref : ""), "pill"));
           if (t.recurrence) m.append(node("span", REC[t.recurrence], "pill"));
+          if (t.cancelled_at) m.append(node("span", "ملغاة", "pill late"));
           c.append(m);
           const acts = node("div", null, "acts");
           const sel = node("select"); sel.setAttribute("aria-label", "الحالة");
@@ -715,6 +716,21 @@
             };
             rb.append(why, back); box.append(rb);
           }
+          /* [2026-12-27] إلغاء المهمة: منشئها أو إدارة المهام أو المشرف المفوَّض على الموظف (مثل مشاري لفريقه)، بسبب، ويوصل تنبيه للمنشئ */
+          if (t.cancelled_at) box.append(node("p", "ملغاة: ألغاها " + (nameOf.get(t.cancelled_by) || "—") + " · " + fmt(t.cancelled_at) + (t.cancel_reason ? " · السبب: " + t.cancel_reason : ""), "need"));
+          const isLead = team.some((x) => x.user_id === t.assignee || x.user_id === t.handed_by);
+          if (t.status !== "done" && t.source !== "followup" && !t.series_id && (manage || admin || t.created_by === me || isLead)) {
+            const cd = node("details", null, "transfer"); cd.append(node("summary", "إلغاء المهمة"));
+            const why = node("textarea"); why.rows = 2; why.maxLength = 500; why.placeholder = "سبب الإلغاء"; why.setAttribute("aria-label", "سبب الإلغاء");
+            const go = node("button", "إلغاء المهمة", "alt"); go.type = "button";
+            go.onclick = async () => {
+              if (why.value.trim().length < 3) return msg("اكتب سبب الإلغاء.");
+              go.disabled = true; const r = await api.rpc("opd_task_cancel", { p_task: t.id, p_reason: why.value.trim() }); go.disabled = false;
+              if (r.error) return msg(r.error.message);
+              msg("انلغت المهمة" + (t.created_by !== me ? "، ويوصل تنبيه لمنشئها." : ".")); $("dlg").close(); await load();
+            };
+            cd.append(why, go); box.append(cd);
+          }
           const canEdit = manage || t.created_by === me;
           if (canEdit) {
             const d = node("details"); d.append(node("summary", "تعديل المهمة"), editor(t)); box.append(d);
@@ -935,6 +951,7 @@
           await load();
           OPDOverdue.init();
           team = admin ? [] : (await api.rpc("opd_task_my_team")).data || [];
+          if (team.length) draw();
           shiftTeam = admin ? [] : (await api.rpc("opd_task_shift_team")).data || [];
           if (shiftTeam.length) { const tl = await api.rpc("opd_task_team_load"); teamLoad = new Map((tl.data || []).map((x) => [x.user_id, x.open_n])); }
           templates = ((await api.from("opd_task_templates").select("*").eq("active", true).order("title")).data) || [];
