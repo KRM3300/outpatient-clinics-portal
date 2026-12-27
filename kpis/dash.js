@@ -570,7 +570,10 @@
   }
 
   /* ---------- بطاقة مؤشر (مشتركة) ---------- */
+  /* [2026-12-27] تنزيل المؤشر المختار: نجمع أرقام البطاقات والتفصيل اليومي والتوزيعات وقت العرض */
+  let EXP = { tiles: [], daily: null, lists: [] };
   function makeTile(indKey, mt, v, pv, cr, opts) {
+    EXP.tiles.push([mt.l, show(mt, v), cr && !mt.nocmp ? show(mt, pv) : ""]);
     const t = node("article", undefined, "tile-k" + (opts && opts.sel ? " sel" : "") + (opts && opts.info ? " info" : ""));
     t.tabIndex = 0;
     if (opts && opts.over) t.append(node("div", opts.over, "tover"));
@@ -729,6 +732,9 @@
     const sec = $("d-rank-sec"), box = $("d-rank");
     const lists = c ? ind.lists(cur.sheets || {}, cur.live || {}).filter((x) => x[1] && x[1].length) : [];
     sec.hidden = !lists.length;
+    EXP.lists = lists;
+    if (dm) { const curS = dailyArr(dm, st.from, st.to); EXP.daily = { title: (ind.dailyLabel || "يومياً") + " حسب اليوم", headers: ["التاريخ", ind.dailyLabel || "العدد"], rows: curS.map((x) => [x.a, x.v]) }; }
+    if (c) tiles.append(exportBar());
     if (lists.length) {
       $("d-rank-title").textContent = "التوزيع — " + ind.label;
       box.replaceChildren(...lists.map(([title, rows]) => hbars(title, rows)));
@@ -751,8 +757,33 @@
     return wrap;
   }
 
+  function exportBar() {
+    const bar = node("div", undefined, "printbtn ind-export");
+    bar.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;width:100%";
+    const run = async (fmt2, btn) => {
+      const ind = IND[st.ind]; if (!ind || !window.OPDExport) return;
+      const cr = cmpRange();
+      const sections = [];
+      if (EXP.tiles.length) sections.push({ title: "ملخص " + ind.label, headers: cr ? ["المقياس", "القيمة", "المقارنة (" + cr[2] + ")"] : ["المقياس", "القيمة"], rows: EXP.tiles.map((r) => (cr ? r : r.slice(0, 2))) });
+      if (EXP.daily && EXP.daily.rows.length) sections.push(EXP.daily);
+      for (const [title, rows] of EXP.lists) sections.push({ title, headers: ["البند", "العدد"], rows: rows.map((r) => [r[0], +r[1] || 0]) });
+      if (!sections.length) { $("d-period").append(node("span", " · ما فيه بيانات للتنزيل في هذي الفترة", "late")); return; }
+      btn.disabled = true;
+      try {
+        const period = st.from + " — " + st.to, title = ind.label;
+        if (fmt2 === "pdf") await window.OPDExport.downloadPDF(title, sections, period); else window.OPDExport.downloadExcel(title, sections, period);
+      } catch (e) { $("d-period").append(node("span", " · تعذر التنزيل: " + (e.message || e), "late")); }
+      btn.disabled = false;
+    };
+    const p = node("button", "تنزيل هذا المؤشر PDF", "alt"); p.type = "button"; p.onclick = () => run("pdf", p);
+    const x = node("button", "تنزيل هذا المؤشر Excel", "alt"); x.type = "button"; x.onclick = () => run("excel", x);
+    bar.append(p, x);
+    return bar;
+  }
+
   function render() {
     const tok = ++renderTok;
+    EXP = { tiles: [], daily: null, lists: [] };
     drawDomains();
     for (const w of document.querySelectorAll(".warnline")) w.remove();
     if (st.dom === "summary") { $("d-tiles").after(followBox()); followBox().replaceChildren(); return renderSummary(tok); }
@@ -797,6 +828,11 @@
       }
     }
 
+    if (cur) {
+      const pts = seriesPoints(st.ind, st.from, st.to), ms = ind.metrics.filter((m) => pts.some((pt) => pt.m && pt.m[m.k] != null));
+      if (pts.length && ms.length) EXP.daily = { title: ind.label + " حسب اليوم", headers: ["التاريخ", ...ms.map((m) => m.l)], rows: pts.map((pt) => [pt.d, ...ms.map((m) => (pt.m[m.k] == null || !Number.isFinite(+pt.m[m.k]) ? "" : Math.round(+pt.m[m.k] * 10) / 10))]) };
+      tiles.append(exportBar());
+    }
     drawFollow();
     drawChart(cr);
     drawRanking(cr);
