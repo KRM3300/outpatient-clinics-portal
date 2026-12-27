@@ -65,11 +65,13 @@
       (() => {
         const { api, $, node, msg, hide, today, addDays, fmtDate, start, table } = OPDKit;
         const JOBS = { "": "كل الوظائف", reception: "موظف عيادات (خدمة المراجعين)", carelink: "كير لينك", nurse: "تمريض", supervisor: "مشرف", tech_supervisor: "مشرف فني", scheduler: "موظف مواعيد", pe_agent: "موظف تجربة المريض", ops: "تنسيق العمليات", doctor: "طبيب", pharmacy: "صيدلية", radiology: "الأشعة", lab: "المختبر وبنك الدم", physio: "العلاج الطبيعي", comprehensive: "الخدمة الشاملة", med_coord: "التنسيق الطبي", fitness: "اللياقة الطبية", diabetes: "مركز السكر والغدد الصماء", dental: "مركز الأسنان", opd_director: "مدير العيادات الخارجية", other: "أخرى", trainee: "متدرب" };
-        let me = null, myJob = null, manage = false, tab = "today";
+        let me = null, myJob = null, manage = false, opsSup = false, tab = "today";
+        /* [2026-12-27] مشرف العمليات (ops_supervisor) يدير قوائم تنسيق العمليات فقط ويتابع إنجازها */
+        const canMng = () => manage || opsSup;
 
         function drawTabs() {
           const nav = $("tabs"); nav.replaceChildren();
-          const list = [["today", "قوائمي اليوم"]].concat(manage ? [["report", "متابعة الإنجاز"], ["templates", "إدارة القوائم"]] : []);
+          const list = [["today", "قوائمي اليوم"]].concat(canMng() ? [["report", "متابعة الإنجاز"], ["templates", "إدارة القوائم"]] : []);
           for (const [k, l] of list) { const b = node("button", l, "alt"); b.type = "button"; if (k === tab) b.setAttribute("aria-current", "page"); b.onclick = () => { tab = k; drawTabs(); draw(); }; nav.append(b); }
         }
         function draw() { const v = $("view"); v.replaceChildren(); if (tab === "today") return drawToday(v); if (tab === "report") return drawReport(v); return drawTemplates(v); }
@@ -130,24 +132,26 @@
         }
 
         async function drawTemplates(v) {
-          v.append(node("h2", "إدارة القوائم"), node("p", "كل سطر بند مستقل. القائمة تظهر لأصحاب الوظيفة المختارة (أو للجميع).", "muted"));
-          const { data, error } = await api.from("opd_checklist_templates").select("*").order("sort").order("name");
+          v.append(node("h2", "إدارة القوائم"), node("p", opsSup && !manage ? "قوائم تنسيق العمليات: تفعّلها أو توقفها وتعدّل بنودها. كل سطر بند مستقل، وتظهر لموظفي تنسيق العمليات." : "كل سطر بند مستقل. القائمة تظهر لأصحاب الوظيفة المختارة (أو للجميع).", "muted"));
+          let { data, error } = await api.from("opd_checklist_templates").select("*").order("sort").order("name");
+          if (!manage) data = (data || []).filter((t) => t.job_title === "ops");
           if (error) return msg(error.message);
           const form = (t) => {
             const f = node("form", null, "cl");
             const name = node("input"); name.value = t ? t.name : ""; name.placeholder = "اسم القائمة"; name.maxLength = 120;
-            const job = node("select"); for (const k in JOBS) job.append(new Option(JOBS[k], k)); job.value = t ? t.job_title || "" : "";
+            const job = node("select"); for (const k in JOBS) job.append(new Option(JOBS[k], k)); job.value = t ? t.job_title || "" : (manage ? "" : "ops");
+            if (!manage) job.disabled = true;
             const items = node("textarea"); items.rows = 5; items.value = t ? t.items.join("\n") : ""; items.placeholder = "بند في كل سطر";
             const act = node("label"); const cb = node("input"); cb.type = "checkbox"; cb.checked = t ? t.active : true; cb.style.width = "auto"; act.append(cb, document.createTextNode(" مفعّلة"));
             const save = node("button", t ? "حفظ" : "إضافة القائمة"); save.type = "submit";
             [["الاسم", name], ["الوظيفة", job], ["البنود", items]].forEach(([l, el]) => { const x = node("label", l); x.append(el); f.append(x); });
             f.append(act, save);
-            if (t) { const del = node("button", "حذف", "alt"); del.type = "button"; del.onclick = async () => { if (!confirm("حذف القائمة وسجلاتها؟")) return; const r = await api.from("opd_checklist_templates").delete().eq("id", t.id); if (r.error) return msg(r.error.message); draw(); }; f.append(del); }
+            if (t && manage) { const del = node("button", "حذف", "alt"); del.type = "button"; del.onclick = async () => { if (!confirm("حذف القائمة وسجلاتها؟")) return; const r = await api.from("opd_checklist_templates").delete().eq("id", t.id); if (r.error) return msg(r.error.message); draw(); }; f.append(del); }
             f.onsubmit = async (e) => {
               e.preventDefault();
               const list = items.value.split("\n").map((x) => x.trim()).filter(Boolean);
               if (name.value.trim().length < 3 || !list.length) return msg("اكتب اسم القائمة وبنداً واحداً على الأقل.");
-              const row = { name: name.value.trim(), job_title: job.value || null, items: list, active: cb.checked, updated_at: new Date().toISOString() };
+              const row = { name: name.value.trim(), job_title: manage ? job.value || null : "ops", items: list, active: cb.checked, updated_at: new Date().toISOString() };
               const r = t ? await api.from("opd_checklist_templates").update(row).eq("id", t.id) : await api.from("opd_checklist_templates").insert(row);
               if (r.error) return msg(r.error.message);
               msg("حُفظت القائمة."); draw();
@@ -162,6 +166,7 @@
           me = user.id;
           const { data: s } = await api.rpc("opd_my_summary");
           myJob = s && s.job; manage = !!(s && s.manage);
+          if (!manage) opsSup = (await api.rpc("opd_has_perm", { p: "ops_supervisor" })).data === true;
           drawTabs(); draw();
         } });
       })();
