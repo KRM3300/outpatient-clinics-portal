@@ -965,13 +965,16 @@
           $("tplBtn").onclick = () => tplManager();
           /* تقرير المهام العالقة: حسب العمر والمكلّف وأسباب الانتظار (المدير يشوف الكل، وغيره اللي أسندها أو حوّلها) */
           $("agingBtn").onclick = () => {
-            const open = tasks.filter((t) => t.status !== "done" && (manage || admin || ((t.created_by === me || t.handed_by === me || t.owner === me) && t.assignee !== me)));
+            /* [2026-12-28] قانون تقارير الموظفين: الأرقام لكل موظف للمدير فقط؛ غيره يتابع المهام اللي أسندها أو حوّلها هو، والمشرف يشوف الإجمالي بدون أسماء */
+            const mine = (t) => (t.created_by === me || t.handed_by === me || t.owner === me) && t.assignee !== me;
+            const open = tasks.filter((t) => t.status !== "done" && (admin || mine(t)));
             const box = $("dlgIn"); box.replaceChildren(node("h2", "تقرير المهام العالقة"));
             const age = (t) => (Date.now() - new Date(t.created_at)) / 864e5;
             const B = [["أقل من يوم", (a) => a < 1], ["من يوم إلى 3 أيام", (a) => a >= 1 && a <= 3], ["أكثر من 3 أيام", (a) => a > 3]];
+            if (!admin) box.append(node("p", "هذا التقرير للمهام اللي أسندتها أو حوّلتها أنت." + (manage ? " إجمالي مهام الفريق المفتوحة: " + tasks.filter((t) => t.status !== "done").length + " · متأخرة: " + tasks.filter((t) => t.status !== "done" && isLate(t)).length : ""), "muted"));
             box.append(node("p", "المهام المفتوحة: " + open.length + " · متأخرة: " + open.filter(isLate).length + " · بانتظار: " + open.filter((t) => t.status === "waiting").length, "muted"));
             /* [2026-12-26] مؤشرات آخر 14 يوم: الإنجاز داخل المهلة، وقت البدء، مدة الإنجاز، وإعادة الفتح */
-            const doneT = tasks.filter((t) => t.status === "done" && t.done_at && (manage || admin || ((t.created_by === me || t.handed_by === me || t.owner === me) && t.assignee !== me)));
+            const doneT = tasks.filter((t) => t.status === "done" && t.done_at && (admin || mine(t)));
             const lim = (t) => t.owner_due || t.sla_done_due || (t.due ? new Date(dueKey(t).replace(" ", "T") + ":00+03:00").toISOString() : null);
             const withLim = doneT.filter((t) => lim(t));
             const inSla = withLim.filter((t) => new Date(t.done_at) <= new Date(lim(t))).length;
@@ -986,7 +989,7 @@
             const sec = (title, rows, cols) => { const d = node("div", null, "aging"); d.append(node("h3", title)); const tb = node("table"); const h = node("tr"); cols.forEach((c) => h.append(node("th", c))); tb.append(h); rows.forEach((r) => { const tr = node("tr"); r.forEach((v) => tr.append(node("td", String(v)))); tb.append(tr); }); if (!rows.length) { const tr = node("tr"); const td = node("td", "لا يوجد."); td.colSpan = cols.length; tr.append(td); tb.append(tr); } d.append(tb); box.append(d); };
             sec("حسب العمر", B.map(([l, f]) => [l, open.filter((t) => f(age(t))).length, open.filter((t) => f(age(t)) && isLate(t)).length]), ["العمر", "العدد", "متأخرة"]);
             const by = new Map(); open.forEach((t) => { const v = by.get(t.assignee) || [0, 0, 0]; v[0]++; if (isLate(t)) v[1]++; if (t.status === "waiting") v[2]++; by.set(t.assignee, v); });
-            sec("حسب المكلّف", [...by.entries()].sort((a, b) => b[1][0] - a[1][0]).map(([u, v]) => [nameOf.get(u) || "—", v[0], v[1], v[2]]), ["المكلّف", "مفتوحة", "متأخرة", "بانتظار"]);
+            if (admin) sec("حسب المكلّف", [...by.entries()].sort((a, b) => b[1][0] - a[1][0]).map(([u, v]) => [nameOf.get(u) || "—", v[0], v[1], v[2]]), ["المكلّف", "مفتوحة", "متأخرة", "بانتظار"]);
             const wr = new Map(); open.filter((t) => t.status === "waiting").forEach((t) => wr.set(t.wait_reason, (wr.get(t.wait_reason) || 0) + 1));
             sec("أسباب الانتظار", [...wr.entries()].map(([k, n]) => [WAIT[k] || "—", n]), ["السبب", "العدد"]);
             const oldest = open.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).slice(0, 10);
