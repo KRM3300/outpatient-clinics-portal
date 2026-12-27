@@ -628,6 +628,32 @@
             box.append(hd);
           }
           /* [2026-12-26] مشرف الفترة يحوّل المهمة اللي عليه لموظف من شفته اليوم، مع ملاحظة إجبارية */
+          /* [2026-12-27] المدير ومن عنده «إدارة المهام»: تحويل أي مهمة مفتوحة لأي موظف، والمكلّف السابق يصير متابع */
+          if ((manage || admin) && t.status !== "done") {
+            const mt = node("details", null, "transfer"); mt.append(node("summary", "تحويل المهمة (إدارة المهام)"));
+            const ms = node("select"); ms.setAttribute("aria-label", "الموظف"); ms.append(new Option("اختر الموظف", ""));
+            const mw = node("p", "", "wip"); mw.setAttribute("role", "status");
+            const mn = node("textarea"); mn.rows = 2; mn.maxLength = 900; mn.placeholder = "ملاحظة التحويل (وش المطلوب)"; mn.setAttribute("aria-label", "ملاحظة التحويل");
+            const ml = node("label", "تخلص قبل (اختياري)"); const md = node("input"); md.type = "datetime-local"; md.setAttribute("aria-label", "تخلص قبل"); ml.append(md);
+            const mg = node("button", "تحويل"); mg.type = "button";
+            let ld = [];
+            mt.addEventListener("toggle", async () => {
+              if (!mt.open || ld.length) return;
+              const r = await api.rpc("opd_task_load_all"); ld = (r.data || []).filter((x) => x.user_id !== t.assignee);
+              ms.append(...ld.map((x) => new Option(x.full_name + " (" + x.open_n + " مفتوحة)" + (x.on_leave ? " · في إجازة" : ""), x.user_id)));
+            });
+            ms.onchange = () => { const x = ld.find((y) => y.user_id === ms.value); mw.textContent = !x ? "" : x.on_leave ? "هذا الموظف في إجازة اليوم." : x.open_n >= WIP_MAX ? "عنده " + x.open_n + " مهام مفتوحة." : ""; };
+            mg.onclick = async () => {
+              if (!ms.value) return msg("اختر الموظف.");
+              if (mn.value.trim().length < 3) return msg("اكتب ملاحظة التحويل.");
+              mg.disabled = true;
+              const r = await api.rpc("opd_task_manage_transfer", { p_task: t.id, p_to: ms.value, p_note: mn.value.trim(), p_due: md.value ? md.value + ":00+03:00" : null });
+              mg.disabled = false;
+              if (r.error) return msg(r.error.message);
+              msg("تحوّلت المهمة."); $("dlg").close(); await load();
+            };
+            mt.append(ms, mw, mn, ml, mg); box.append(mt);
+          }
           const again = t.handed_by === me && t.assignee !== me;
           if ((t.assignee === me || again) && t.status !== "done" && shiftTeam.length) {
             const tr = node("details", null, "transfer"); tr.append(node("summary", again ? "إعادة التحويل لموظف ثاني من شفتي" : "تحويل لموظف من شفتي"));
