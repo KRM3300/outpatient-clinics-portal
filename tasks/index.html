@@ -530,7 +530,9 @@
           box.append(node("p", "المكلَّف: " + (nameOf.get(t.assignee) || "—") + " · أنشأها: " + (nameOf.get(t.created_by) || "—") + " · " + fmt(t.created_at), "muted"));
           if (t.details) box.append(node("p", t.details));
           /* [2026-12-26] مسار المهمة: المشرف المسؤول ومهلته الأصلية، ومن مسكها ومدة كل واحد، والنتيجة */
-          if (t.owner || t.handed_by) {
+          /* [2026-12-27] المسار يطلع كذلك للمهمة اللي تنقلت بين أكثر من شخص (مثل تصعيد «مواعيد لم تُحجز») */
+          const { data: hs0 } = await api.from("opd_task_holds").select("user_id,from_at,to_at").eq("task_id", t.id).order("from_at");
+          if (t.owner || t.handed_by || (hs0 || []).length > 1) {
             const tk = node("details", null, "transfer"); tk.append(node("summary", "مسار المهمة"));
             const lines = [];
             if (t.owner) lines.push("المشرف المسؤول: " + (nameOf.get(t.owner) || "—") + (t.owner_due ? " · المهلة الأصلية: " + fmtSla(t.owner_due) : ""));
@@ -541,7 +543,7 @@
               if (t.owner_due) { const over = Math.round((end - new Date(t.owner_due)) / 360000) / 10; lines.push(over > 0 ? "خلصت متأخرة بـ " + over + " ساعة عن المهلة الأصلية" : "خلصت داخل المهلة الأصلية"); }
             }
             lines.forEach((x) => tk.append(node("p", x)));
-            const { data: hs } = await api.from("opd_task_holds").select("user_id,from_at,to_at").eq("task_id", t.id).order("from_at");
+            const hs = hs0;
             if ((hs || []).length) {
               const ul = node("ul");
               hs.forEach((h) => { const to = h.to_at ? new Date(h.to_at) : new Date(); const hh = Math.round((to - new Date(h.from_at)) / 360000) / 10; ul.append(node("li", (nameOf.get(h.user_id) || "—") + ": من " + fmtSla(h.from_at) + (h.to_at ? " إلى " + fmtSla(h.to_at) : " (عنده الحين)") + " · " + hh + " ساعة")); });
