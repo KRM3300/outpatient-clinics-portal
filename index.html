@@ -928,7 +928,7 @@
           <p class="desc">مرضى الأولوية (كبار السن وذوي الإعاقة والطب المنزلي وغيرهم) ومواعيدهم القادمة، وتوحيد المتفرق منها في يوم واحد.</p>
           <a class="go" href="./carelink/">فتح الخدمة</a>
         </article>
-        <article class="tile" data-group="active" data-perm="pt_head pt_staff" data-search="قسم العلاج الطبيعي العلاج الطبيعي التأهيل الطب الطبيعي العلاج الوظيفي الأطراف الصناعية physiotherapy rehabilitation طلبات المرضى سجل الرسائل">
+        <article class="tile" data-group="active" data-physio="1" data-perm="pt_head pt_staff" data-search="قسم العلاج الطبيعي العلاج الطبيعي التأهيل الطب الطبيعي العلاج الوظيفي الأطراف الصناعية physiotherapy rehabilitation طلبات المرضى سجل الرسائل">
           <span class="tile-ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2" /><path d="M12 7v6" /><path d="m8 21 4-8 4 8" /><path d="M6 10h12" /></svg></span>
           <div class="tile-top">
             <h3>قسم العلاج الطبيعي</h3>
@@ -1091,7 +1091,7 @@
           <p class="desc">جدول الأطباء والعيادات للأسبوع: بحث بالطبيب أو التخصص، والفترات والغرف والإجازات.</p>
           <a class="go" href="https://krm3300.github.io/opd-smart-guide/clinic-schedule/?from=portal">فتح الجدول</a>
         </article>
-        <article class="tile" data-group="active" data-search="دليل استخدام المنصة شرح تعليم ذاتي طريقة العمل SLA مسار الخدمة">
+        <article class="tile" data-group="active" data-physio="1" data-search="دليل استخدام المنصة شرح تعليم ذاتي طريقة العمل SLA مسار الخدمة">
           <span class="tile-ico"
             ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
@@ -1302,6 +1302,7 @@
           filter = "all",
           isAdmin = false,
           isTrainee = false,
+          isPhysio = false,
           userPerms = new Set(),
           fuAccess = false,
           fuTimer = null,
@@ -1369,7 +1370,9 @@
               /* خدمة بصلاحية (data-perm): تظهر للمدير، ولمن أعطاه المدير الصلاحية فقط (ولو كانت تجربة)؛ «عرض كموظف» يبيّن الخدمات بدون صلاحيات */
               permOk = !t.dataset.perm || (accountApproved && t.dataset.perm.split(" ").some((k) => userPerms.has(k))),
               allowed = (isAdmin ? previewRole === "admin" || (!trial && previewRole !== "guest" && !t.dataset.perm) : (!trial || permOk) && (!approved || accountApproved) && permOk) &&
-                (!t.dataset.trainee || isAdmin || isTrainee);
+                (!t.dataset.trainee || isAdmin || isTrainee) &&
+                /* [2026-12-27] حساب قسم العلاج الطبيعي يشوف بطاقة القسم والدليل فقط */
+                (!isPhysio || !!t.dataset.physio);
             if (allowed) catHas[t.dataset.cat] = true;
             const ok =
               allowed &&
@@ -1976,7 +1979,7 @@
         /* الملخص العلوي: أرقام الموظف نفسه من opd_my_summary، تُحمّل بعد ظهور الخدمات */
         async function loadHero() {
           const hero = byId("home-hero");
-          if (!accountApproved) { hero.classList.add("hidden"); return; }
+          if (!accountApproved || isPhysio) { hero.classList.add("hidden"); return; }
           try {
             const { data: s, error } = await api.rpc("opd_my_summary");
             if (error || !s || !s.approved) return;
@@ -2161,7 +2164,7 @@
           pharmacy: ["nc_submit"],
           radiology: ["nc_submit"],
           lab: ["nc_submit"],
-          physio: ["pt_staff", "nc_submit"],
+          physio: ["pt_staff"],
           physio_head: ["pt_head"],
           supervisor: ["nc_submit"],
         };
@@ -2955,6 +2958,7 @@
             accountApproved = data.status === "approved";
             isAdmin = data.role === "admin" && accountApproved;
             isTrainee = data.job_title === "trainee";
+            isPhysio = !isAdmin && (data.job_title === "physio" || data.job_title === "physio_head");
             /* المتدرب أول دخول بعد الاعتماد: يروح للمقدمة والأسئلة الشائعة */
             if (isTrainee && accountApproved) {
               api.rpc("opd_trainee_me").then((r) => { if (r.data && !r.data.ack) location.href = "./trainee/"; });
