@@ -266,7 +266,7 @@
         const refLabel = (r) => (!r.ref_code ? "غير مصنف" : r.ref_code === "UNCOVERED" ? "غير مغطى بإجراء" : r.ref_code);
         const refText = (t) => { const x = REF[t]; if (!x) return t === "أخرى" ? "المرجع: يُصنّف لاحقاً من إدارة العيادات" : ""; return x[0] === "UNCOVERED" ? "المرجع: غير مغطى بإجراء حالياً" : "المرجع: " + x[0] + (x[1] ? " · البند " + x[1] : "") + " · الإصدار " + x[2]; };
 
-        let user = null, isAdmin = false, canEdit = false, canView = false, canSubmit = false, ALL = [];
+        let user = null, titlesOnly = false, isAdmin = false, canEdit = false, canView = false, canSubmit = false, ALL = [];
 
         const msg = (t) => ($("message").textContent = t || "");
         const err = (e) => msg(e?.message || String(e));
@@ -418,9 +418,10 @@
           user = u;
           hide("login", !u); hide("app", false); hide("noaccess", false);
           if (!u) return;
-          const [a, v, s, ce] = await Promise.all([api.rpc("opd_kpi_is_admin"), api.rpc("opd_nc_can_view"), api.rpc("opd_nc_can_submit"), api.rpc("opd_nc_can_edit")]);
+          const [a, v, s, ce, vt] = await Promise.all([api.rpc("opd_kpi_is_admin"), api.rpc("opd_nc_can_view"), api.rpc("opd_nc_can_submit"), api.rpc("opd_nc_can_edit"), api.rpc("opd_nc_can_view_titles")]);
           if (a.error || v.error || s.error) return err(a.error || v.error || s.error);
-          isAdmin = !!a.data; canView = !!v.data; canSubmit = !!s.data; canEdit = isAdmin || !!(ce && ce.data);
+          /* [2026-12-28] التفاصيل للمدير فقط، وصاحب الاطلاع يشوف العناوين بس (قانون تقارير الموظفين) */
+          isAdmin = !!a.data; titlesOnly = !v.data && !!(vt && vt.data); canView = !!v.data || titlesOnly; canSubmit = !!s.data; canEdit = isAdmin || !!(ce && ce.data);
           if (!canView && !canSubmit) return hide("noaccess", true);
           hide("app", true); hide("submit", canSubmit); hide("view", canView); hide("admin", isAdmin);
           $("identity").textContent = u.email + (isAdmin ? " (مدير)" : "");
@@ -485,13 +486,13 @@
 
         const baseType = (t) => (t || "").replace(/^أخرى:.*/, "أخرى");
         const match = (r) => (!st.f.type || baseType(r.observation_type) === st.f.type) && (!st.f.nature || r.work_nature === st.f.nature) && (!st.f.spec || (r.specialty || "غير محدد") === st.f.spec) && (!st.f.emp || r.employee_name === st.f.emp) && (!st.f.ref || refLabel(r) === st.f.ref) &&
-          (!st.q || (r.employee_name + " " + (r.notes || "") + " " + r.observation_type).includes(st.q));
+          (!st.q || ((r.employee_name || "") + " " + (r.notes || "") + " " + r.observation_type).includes(st.q));
         const inRange = (a, b) => ALL.filter((r) => { const d = local(r.occurred_at); return d >= a && d <= b && match(r); });
 
         /* اسم الرافع ما يُقرأ إلا للمدير (من opd_nc_reporters) */
         const NC_COLS = "id,occurred_at,employee_name,work_nature,specialty,observation_type,notes,patient_file,source,created_at,ref_code,ref_clause,ref_version";
         async function records() {
-          const { data, error } = await api.from("opd_nc_reports").select(NC_COLS).order("occurred_at", { ascending: false }).limit(5000);
+          const { data, error } = titlesOnly ? await api.rpc("opd_nc_titles") : await api.from("opd_nc_reports").select(NC_COLS).order("occurred_at", { ascending: false }).limit(5000);
           if (error) return err(error);
           ALL = data || [];
           if (isAdmin) {
@@ -544,22 +545,24 @@
           tile("في العيادات الخارجية", inClinics(cur), prev ? inClinics(prev) : null);
           const inDepts = (l) => l.filter((r) => r.specialty && !CLINICS.includes(r.specialty)).length;
           tile("في أقسام المستشفى الأخرى", inDepts(cur), prev ? inDepts(prev) : null);
-          tile("موظفون محل ملاحظة", new Set(cur.map((r) => r.employee_name)).size, prev ? new Set(prev.map((r) => r.employee_name)).size : null);
+          if (!titlesOnly) tile("موظفون محل ملاحظة", new Set(cur.map((r) => r.employee_name)).size, prev ? new Set(prev.map((r) => r.employee_name)).size : null);
 
           bars("v-ref", cur, prev, refLabel, "ref");
           bars("v-type", cur, prev, (r) => baseType(r.observation_type), "type");
           bars("v-nature", cur, prev, (r) => r.work_nature, "nature");
           bars("v-spec", cur, prev, (r) => r.specialty, "spec");
-          bars("v-emp", cur, null, (r) => r.employee_name, "emp");
+          if (titlesOnly) { const ve = $("v-emp").parentElement; if (ve) ve.style.display = "none"; } else bars("v-emp", cur, null, (r) => r.employee_name, "emp");
 
           const t = $("v-list"); t.replaceChildren();
           $("v-count").textContent = "(" + cur.length + ")";
           const hr = node("tr");
-          for (const h of ["التاريخ", "الموظف", "طبيعة العمل", "العيادة / القسم", "نوع الملاحظة", "الإجراء", "ملاحظات", "رقم الملف"].concat(isAdmin ? ["المُعدّ"] : []).concat(canEdit ? [""] : [])) hr.append(node("th", h));
+          const HEADS = titlesOnly ? ["التاريخ", "طبيعة العمل", "العيادة / القسم", "نوع الملاحظة", "الإجراء"] : ["التاريخ", "الموظف", "طبيعة العمل", "العيادة / القسم", "نوع الملاحظة", "الإجراء", "ملاحظات", "رقم الملف"];
+          for (const h of HEADS.concat(isAdmin ? ["المُعدّ"] : []).concat(canEdit ? [""] : [])) hr.append(node("th", h));
           t.append(hr);
           for (const r of cur.slice(0, 300)) {
             const tr = node("tr");
-            tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.employee_name), node("td", r.work_nature), node("td", r.specialty || "—"), node("td", r.observation_type), node("td", refLabel(r) + (r.ref_clause ? " · " + r.ref_clause : "") + (r.ref_version ? " · v" + r.ref_version : "")), node("td", r.notes || ""), node("td", r.patient_file || ""));
+            if (titlesOnly) tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.work_nature), node("td", r.specialty || "—"), node("td", r.observation_type), node("td", refLabel(r) + (r.ref_clause ? " · " + r.ref_clause : "") + (r.ref_version ? " · v" + r.ref_version : "")));
+            else tr.append(node("td", fmt(local(r.occurred_at))), node("td", r.employee_name), node("td", r.work_nature), node("td", r.specialty || "—"), node("td", r.observation_type), node("td", refLabel(r) + (r.ref_clause ? " · " + r.ref_clause : "") + (r.ref_version ? " · v" + r.ref_version : "")), node("td", r.notes || ""), node("td", r.patient_file || ""));
             if (isAdmin) tr.append(node("td", r.reporter_name || "—"));
             if (canEdit) {
               const td = node("td"), wrap = node("div", undefined, "rowact"), ed = node("button", "تعديل", "alt"), b = node("button", "حذف", "alt"); b.type = ed.type = "button";
