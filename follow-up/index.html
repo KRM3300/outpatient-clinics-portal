@@ -132,7 +132,9 @@
           a.append(top, node("h3", c.patient_name));
           if (c.state === "book") a.append(node("p", "احجز مباشرة: موعد جديد في " + ((c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic) + ". مو تجديد ولا تعديل، وما يحتاج تتحقق من شروطهم.", "need"));
           a.append(dl);
-          if (!ended(c) && !c.waiting) acts(c, a);
+          /* [2026-12-27] قرار خالد: الحالة المؤجلة (ما جا يوم فرزها) تنستلم ويُقرَّر فيها الحين */
+          if (!ended(c) && c.waiting && D.me.triage) a.append(node("p", "تظهر للفرز يوم " + fmtDate(c.show_on) + "، وتقدر تستلمها وتقرر فيها الحين.", "muted"));
+          if (!ended(c)) acts(c, a);
           if (!ended(c) && D.me.admin && staff.length) assignBox(c, a);
           if (c.state === "book" || (c.state === "done" && !c.notified_at)) toEs(a, c.state === "book" ? "الحجز وإبلاغ المريض من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»." : "إبلاغ المريض من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد».");
           if (c.notified_at) a.append(node("span", "انرسلت النتيجة " + fmt(c.notified_at), "badge ok"));
