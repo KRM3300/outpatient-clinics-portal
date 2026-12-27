@@ -124,7 +124,13 @@
             const rows = data || [];
             const full = rows.filter((r) => r.completed).length;
             out.replaceChildren(node("p", rows.length ? "قوائم مفتوحة: " + rows.length + " · مكتملة: " + full + " (" + Math.round(full / rows.length * 100) + "%)" : "لا توجد قوائم مسجلة في الفترة.", "muted"));
-            if (rows.length) out.append(table(["التاريخ", "القائمة", "الموظف", "المنجز", "الحالة", "ملاحظة"], rows.map((r) => [fmtDate(r.run_date), r.template, r.staff, r.done + " / " + r.total, r.completed ? "مكتملة" : "غير مكتملة", r.note || ""]),
+            /* [2026-12-28] الأسماء للمدير فقط: غيره يشوف الإنجاز مجمّع لكل قائمة في كل يوم */
+            const named = rows.some((r) => r.staff);
+            if (rows.length && !named) {
+              const g = new Map(); for (const r of rows) { const k = r.run_date + "|" + r.template; const v = g.get(k) || { d: r.run_date, t: r.template, n: 0, c: 0 }; v.n++; if (r.completed) v.c++; g.set(k, v); }
+              out.append(table(["التاريخ", "القائمة", "فُتحت", "مكتملة", "النسبة"], [...g.values()].map((v) => [fmtDate(v.d), v.t, String(v.n), String(v.c), Math.round(v.c / v.n * 100) + "%"]), (td, r, j) => { if (j === 4) td.className = parseInt(r[4]) >= 80 ? "green" : "red"; }));
+            }
+            else if (rows.length) out.append(table(["التاريخ", "القائمة", "الموظف", "المنجز", "الحالة", "ملاحظة"], rows.map((r) => [fmtDate(r.run_date), r.template, r.staff, r.done + " / " + r.total, r.completed ? "مكتملة" : "غير مكتملة", r.note || ""]),
               (td, r, j) => { if (j === 4) td.className = r[4] === "مكتملة" ? "green" : "red"; }));
             out.append(node("p", "من ما فتح القائمة أبداً لا يظهر هنا؛ قارن بجدول الشفتات.", "muted"));
           };
