@@ -17,6 +17,7 @@ const VIEW_ACTIONS = ["config", "list"];
 const MGR_ACTIONS: Record<string, string> = {
   mgr_lookup: "doctor_lookup", mgr_check: "check", mgr_new: "submit_new",
   mgr_modify: "submit_modify", mgr_cancel: "submit_cancel", mgr_withdraw: "withdraw",
+  mgr_mark_done: "mark_done", // [2026-12-27] «لم يتم» انحلت مع الطبيب ← «تم» يدوياً
 };
 const MGR_FIELDS = ["emp", "name", "spec", "from", "to", "mode", "targetRow"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";

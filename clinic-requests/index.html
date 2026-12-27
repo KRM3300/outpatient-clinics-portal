@@ -204,6 +204,15 @@
           if (x.submitted) sub.push("قُدّم " + fmtDate(isoOf(x.submitted)));
           a.append(node("div", sub.join(" · "), "muted"));
           if (x.note) a.append(node("div", "ملاحظة: " + x.note, "note"));
+          /* [2026-12-27] «لم تُغلق» وانحلت مع الطبيب: المدير أو صاحب cor_manage يحوّلها «تم» في الشيت */
+          if (ADMIN && (x.status === "NOT_DONE" || x.status === "APPTS") && x.emp && x.row) {
+            const b = btn("تم الإقفال يدوياً", () => {
+              if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "تأكيد: انحلت مع الطبيب"; return; }
+              guard(b, async () => { const o = await dl("mgr_mark_done", { emp: x.emp, targetRow: x.row }); if (!o || !o.ok) throw new Error((o && o.error) || "");
+                msg("تحوّل الطلب " + (o.ref || x.ref) + " إلى «تم» وانكتب عليه اسمك."); load(true); });
+            }, "alt");
+            const w = node("div", null, "acts"); w.append(b); a.append(w);
+          }
           return a;
         }
         /* صف موحد للبحث والتصفية والتصدير */
@@ -249,7 +258,7 @@
           CODE_MISMATCH: "ما يطابق كود الطلب الأصلي.", BUSY: "السكربت مشغول، حاول بعد ثواني.", not_authorized: "ما عندك صلاحية الإدخال اليدوي.",
           START: "اختر تاريخ البداية.", START_PAST: "البداية لازم بعد اليوم.", START_FAR: "تاريخ البداية بعيد.", REASON: "اكتب السبب.", ITEMS: "ما فيه تغيير على الجدول.",
           CLINIC: "اختر العيادة.", DAY: "الجمعة والسبت للطب المنزلي فقط.", KIND: "اختر نوع الفترة.", CTYPE: "اختر نوع العيادة: دائمة أو مؤقتة.", END: "تاريخ نهاية المؤقتة لازم بعد البداية وخلال سنة.",
-          CLASH: "الطبيب عنده عيادة بنفس الفترة.", GONE: "الجدول تغيّر، اعرض الطبيب من جديد.", RATE: "وصلت حد الطلبات لهذا اليوم." };
+          CLASH: "الطبيب عنده عيادة بنفس الفترة.", GONE: "الجدول تغيّر، اعرض الطبيب من جديد.", RATE: "وصلت حد الطلبات لهذا اليوم.", NOT_FAILED: "الطلب ما عاد حالته «لم يتم»، حدّث الصفحة." };
         const errText = (e) => { const m = String((e && (e.message || e.error)) || e || ""); return ERR[m] || ERR[m.replace(/^.*?([A-Z_]{3,}).*$/, "$1")] || m || "صار خطأ، حاول مرة ثانية."; };
         const MG = { emp: "", lv: null, sc: null, tab: "leave", specs: [], items: [], edit: -1, last: null, busy: false };
         const KINDS = [["spec", "تخصصية"], ["int", "فرز داخلي"], ["ext", "فرز خارجي"]];
