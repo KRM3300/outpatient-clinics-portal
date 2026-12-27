@@ -27,6 +27,7 @@
       .ovd-imp-wrap summary { cursor: pointer; color: var(--action); font-weight: 600; min-height: 40px; display: inline-flex; align-items: center; }
       .col.empty h3 { margin: 0; color: var(--ink-soft); }
       .col h3 .cnt { display: inline-flex; gap: 6px; align-items: center; }
+      .dlg-msg { position: sticky; top: 0; z-index: 2; margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #fff4e5; color: #7a4100; border: 1px solid #f0c48a; font-weight: 600; }
       .pill.late { background: #fde8e6; color: #9b2c1f; border-color: #f3b8b0; }
       .tcard.is-late { border-inline-start: 4px solid #c0392b; }
       .tcard .owner { font-weight: 700; color: var(--brand, #1e3a5f); font-size: 14px; margin-bottom: 2px; }
@@ -203,7 +204,17 @@
     <script src="overdue.js?v=1"></script>
     <script>
       (() => {
-        const { api, $, node, msg, hide, today, fmtDate, fmt, start, memberNames } = OPDKit;
+        const { api, $, node, msg: pageMsg, hide, today, fmtDate, fmt, start, memberNames } = OPDKit;
+        /* [2026-12-27] الرسالة تطلع داخل نافذة المهمة إذا كانت مفتوحة (كانت تطلع خلفها فما تنشاف) */
+        const msg = (t) => {
+          pageMsg(t);
+          const d = $("dlg"); if (!d || !d.open) return;
+          let box = $("dlgMsg");
+          if (!box) { box = node("p", "", "dlg-msg"); box.id = "dlgMsg"; box.setAttribute("role", "alert"); }
+          box.textContent = t || ""; box.hidden = !t;
+          const inn = $("dlgIn"); if (inn && box.parentNode !== inn) inn.prepend(box);
+          if (t) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        };
         const COLS = [["new", "جديدة"], ["doing", "قيد التنفيذ"], ["waiting", "بانتظار"], ["done", "منجزة"]];
         const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
         /* [2026-12-26] أسباب الانتظار: قسم/مريض/طبيب توقف العداد، و«مشغول» يطلع للمشرف فوراً */
@@ -644,7 +655,8 @@
             const mt = node("details", null, "transfer"); mt.append(node("summary", "تحويل المهمة (إدارة المهام)"));
             const ms = node("select"); ms.setAttribute("aria-label", "الموظف"); ms.append(new Option("اختر الموظف", ""));
             const mw = node("p", "", "wip"); mw.setAttribute("role", "status");
-            const mn = node("textarea"); mn.rows = 2; mn.maxLength = 900; mn.placeholder = "ملاحظة التحويل (وش المطلوب)"; mn.setAttribute("aria-label", "ملاحظة التحويل");
+            const mn = node("textarea"); mn.rows = 2; mn.maxLength = 900; mn.placeholder = "وش المطلوب من الموظف"; mn.setAttribute("aria-label", "ملاحظة التحويل (إجبارية)");
+            const mnl = node("label", "ملاحظة التحويل (إجبارية)"); mnl.append(mn);
             const ml = node("label", "تخلص قبل (اختياري)"); const md = node("input"); md.type = "datetime-local"; md.setAttribute("aria-label", "تخلص قبل"); ml.append(md);
             const mg = node("button", "تحويل"); mg.type = "button";
             let ld = [];
@@ -663,14 +675,15 @@
               if (r.error) return msg(r.error.message);
               msg("تحوّلت المهمة."); $("dlg").close(); await load();
             };
-            mt.append(ms, mw, mn, ml, mg); box.append(mt);
+            mt.append(ms, mw, mnl, ml, mg); box.append(mt);
             if (topTr) topTr.onclick = () => { mt.open = true; mt.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => ms.focus(), 300); };
           }
           const again = t.handed_by === me && t.assignee !== me;
           if ((t.assignee === me || again) && t.status !== "done" && shiftTeam.length && t.source !== "followup") {
             const tr = node("details", null, "transfer"); tr.append(node("summary", again ? "إعادة التحويل لموظف ثاني من فريقي" : "تحويل لموظف من فريقي"));
             const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.filter((x) => x.user_id !== t.assignee).map((x) => new Option(x.full_name + (teamLoad.has(x.user_id) ? " (" + teamLoad.get(x.user_id) + " مفتوحة)" : ""), x.user_id)));
-            const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "ملاحظة التحويل (وش المطلوب منه)"; nt.setAttribute("aria-label", "ملاحظة التحويل");
+            const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "وش المطلوب منه"; nt.setAttribute("aria-label", "ملاحظة التحويل (إجبارية)");
+            const ntl = node("label", "ملاحظة التحويل (إجبارية)"); ntl.append(nt);
             /* المشرف يحدد وقت الموظف: يطلع التلقائي حسب الأولوية ودوام الموظف، وما يتجاوز المهلة الأصلية */
             const dl = node("label", "تخلص قبل"); const du = node("input"); du.type = "datetime-local"; du.setAttribute("aria-label", "تخلص قبل"); dl.append(du);
             const dh = node("p", "", "muted");
@@ -699,7 +712,7 @@
               if (r.error) return msg(r.error.message);
               msg("تحوّلت المهمة إلى " + (shiftTeam.find((x) => x.user_id === sel.value) || {}).full_name + "."); $("dlg").close(); await load();
             };
-            tr.append(sel, wip, nt, dl, dh, go); box.append(tr);
+            tr.append(sel, wip, ntl, dl, dh, go); box.append(tr);
           }
           /* الموظف يرجّع المهمة اللي حوّلها له مشرف الفترة، مع سبب */
           if (t.assignee === me && t.handed_by && t.handed_by !== me && t.status !== "done") {
@@ -721,7 +734,7 @@
           const isLead = team.some((x) => x.user_id === t.assignee || x.user_id === t.handed_by);
           if (t.status !== "done" && t.source !== "followup" && !t.series_id && (manage || admin || t.created_by === me || isLead)) {
             const cd = node("details", null, "transfer"); cd.append(node("summary", "إلغاء المهمة"));
-            const why = node("textarea"); why.rows = 2; why.maxLength = 500; why.placeholder = "سبب الإلغاء"; why.setAttribute("aria-label", "سبب الإلغاء");
+            const why = node("textarea"); why.rows = 2; why.maxLength = 500; why.placeholder = "سبب الإلغاء (إجباري)"; why.setAttribute("aria-label", "سبب الإلغاء");
             const go = node("button", "إلغاء المهمة", "alt"); go.type = "button";
             go.onclick = async () => {
               if (why.value.trim().length < 3) return msg("اكتب سبب الإلغاء.");
