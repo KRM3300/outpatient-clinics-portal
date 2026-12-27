@@ -19,7 +19,15 @@
       .transfer { margin: 10px 0; border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px 12px; }
       .transfer summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
       .transfer select, .transfer textarea, .transfer input { width: 100%; margin: 6px 0; min-height: 44px; } .transfer label { display: block; font-weight: 600; margin-top: 4px; } .transfer button { min-height: 44px; } .transfer ul { margin: 6px 0; padding-inline-start: 18px; }
-      .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+      .col[data-s="new"] h3 { color: #5b6b78; } .col[data-s="doing"] h3 { color: #0f5e8c; } .col[data-s="done"] h3 { color: #0b6b5c; }
+      .tcard .acts .next { flex: 1; font-weight: 700; }
+      .tcard .acts .next.go-done { background: #0b6b5c; color: #fff; border-color: transparent; }
+      .pill.paused { background: #fff4dc; color: #8A5A00; border-color: #f0d39a; }
+      .dlg-acts { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+      .dlg-acts button { min-height: 46px; margin: 0; font-weight: 700; }
+      .dlg-acts .go-done { background: #0b6b5c; color: #fff; border-color: transparent; }
+      .dlg-ok { margin: 0 0 10px; padding: 10px 12px; border-radius: 10px; background: #e8f3ef; color: #0b4f3f; border: 1px solid #b9dccf; font-weight: 600; }
       .col { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 10px; min-height: 120px; }
       .col.over { outline: 2px dashed var(--action); }
       .col.empty { min-height: 0; padding: 8px 10px; }
@@ -68,9 +76,8 @@
       }
       .aging table { width: 100%; border-collapse: collapse; font-size: 14px; } .aging th, .aging td { border-bottom: 1px solid var(--line); padding: 6px; text-align: start; }
       .cm { border-top: 1px solid var(--line); padding: 8px 0; font-size: 14px; }
-      @media (max-width: 900px) { .board { grid-template-columns: 1fr 1fr; } }
-      @media (max-width: 560px) { .board { grid-template-columns: 1fr; } }
-      .ovd-imp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; margin: 8px 0; }
+      @media (max-width: 760px) { .board { grid-template-columns: 1fr; } }
+            .ovd-imp { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; border: 1px dashed var(--line-strong); border-radius: 10px; margin: 8px 0; }
       .ovd-imp input[type="file"] { width: auto; max-width: 100%; margin: 0; }
       .ovd-imp button { margin: 0; }
       .ovd-imp p { margin: 0; flex-basis: 100%; }
@@ -119,7 +126,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>المهام</h1>
-          <p>تكليف المهام ومتابعتها: جديدة، قيد التنفيذ، بانتظار، منجزة</p>
+          <p>تكليف المهام ومتابعتها: للعمل، جاري العمل، تمت</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -146,7 +153,7 @@
         <section class="card">
           <div class="bulkbar hidden" id="bulkBar" role="region" aria-label="إجراء على المحدد"></div>
           <div class="boards" id="board"></div>
-          <p class="muted" style="margin-top:10px">اسحب البطاقة بين الأعمدة على الكمبيوتر، أو غيّر الحالة من القائمة في البطاقة. المنجزة تظهر آخر 14 يوماً.</p>
+          <p class="muted" style="margin-top:10px">اسحب البطاقة بين الأعمدة على الكمبيوتر، أو اضغط زر الخطوة الجاية في البطاقة («ابدأ» ثم «تمت»). للتحويل أو الإرجاع أو التوقف المؤقت افتح «تفاصيل». المنجزة تظهر آخر 14 يوماً.</p>
         </section>
         <section class="card hidden" id="ovdCard">
           <h2>مواعيد تحتاج حجز</h2>
@@ -215,7 +222,10 @@
           const inn = $("dlgIn"); if (inn && box.parentNode !== inn) inn.prepend(box);
           if (t) box.scrollIntoView({ block: "nearest", behavior: "smooth" });
         };
-        const COLS = [["new", "جديدة"], ["doing", "قيد التنفيذ"], ["waiting", "بانتظار"], ["done", "منجزة"]];
+        /* [2026-12-27] لوحة كانبان بثلاث أعمدة: «للعمل»، «جاري العمل» (ومعها المتوقفة مؤقتاً بعلامة)، «تمت» */
+        const COLS = [["new", "للعمل"], ["doing", "جاري العمل"], ["done", "تمت"]];
+        const STATUS = { new: "للعمل", doing: "جاري العمل", waiting: "متوقفة مؤقتاً", done: "تمت" };
+        const inCol = (t, k) => (k === "doing" ? t.status === "doing" || t.status === "waiting" : t.status === k);
         const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
         /* [2026-12-26] أسباب الانتظار: قسم/مريض/طبيب توقف العداد، و«مشغول» يطلع للمشرف فوراً */
         const WAIT = { dept: "ينتظر قسم ثاني", patient: "ينتظر المريض", doctor: "ينتظر الطبيب", busy: "مشغول بمهمة ثانية", other: "سبب آخر" };
@@ -274,7 +284,7 @@
           const b = node("div", null, "board");
           for (const [k, label] of COLS) {
             const col = node("div", null, "col"); col.dataset.s = k;
-            const items = list.filter((t) => t.status === k).sort(sortCol);
+            const items = list.filter((t) => inCol(t, k)).sort(sortCol);
             const late = items.filter(isLate).length;
             if (!items.length) col.classList.add("empty");
             const h = node("h3"); h.append(node("span", label));
@@ -284,7 +294,7 @@
             h.append(cnt); col.append(h);
             col.ondragover = (e) => { e.preventDefault(); col.classList.add("over"); };
             col.ondragleave = () => col.classList.remove("over");
-            col.ondrop = (e) => { e.preventDefault(); col.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"); const t = tasks.find((x) => x.id === id); if (t && t.status !== k) move(t, k); };
+            col.ondrop = (e) => { e.preventDefault(); col.classList.remove("over"); const id = e.dataTransfer.getData("text/plain"); const t = tasks.find((x) => x.id === id); if (t && !inCol(t, k)) move(t, k); };
             const foldKey = key + ":" + k;
             if (k === "done" && items.length) {
               const shown = openDone.has(foldKey);
@@ -353,7 +363,7 @@
           else if (t.due) m.append(node("span", fmtDate(t.due) + (t.due_time ? " " + t.due_time.slice(0, 5) : ""), "pill" + (isLate(t) ? " late" : "")));
           if (t.owner === me && t.owner_due && t.status !== "done" && t.assignee !== me) m.append(node("span", "مهلتك " + fmtSla(t.owner_due), "pill" + (new Date(t.owner_due) < new Date() ? " late" : "")));
           if (delegated && isStuck(t)) m.append(node("span", "ما بدأ", "pill late"));
-          if (t.status === "waiting" && t.wait_reason) m.append(node("span", "بانتظار: " + (WAIT[t.wait_reason] || "—"), "pill" + (t.wait_reason === "busy" ? " late" : "")));
+          if (t.status === "waiting") m.append(node("span", "متوقفة: " + (WAIT[t.wait_reason] || "—"), "pill " + (t.wait_reason === "busy" ? "late" : "paused")));
           const stp = stepsOf.get(t.id); if (stp) m.append(node("span", "الخطوات " + stp[0] + " من " + stp[1], "pill"));
           if (admin && t.counts_in_eval) m.append(node("span", "تُحتسب في التقييم", "pill eval"));
           if (t.priority !== "normal") m.append(node("span", PRI[t.priority], "pill " + t.priority));
@@ -362,18 +372,24 @@
           if (t.cancelled_at) m.append(node("span", "ملغاة", "pill late"));
           c.append(m);
           const acts = node("div", null, "acts");
-          const sel = node("select"); sel.setAttribute("aria-label", "الحالة");
-          for (const [k, l] of COLS) { const o = new Option(l, k); if (k === "done" && t.source === "followup" && t.status !== "done") { o.disabled = true; o.text = l + " (من مواعيد لم تُحجز)"; } sel.append(o); }
-          sel.value = t.status; sel.onchange = () => move(t, sel.value);
+          /* [2026-12-27] زر واحد للخطوة الجاية: للعمل ← «ابدأ»، جاري العمل ← «تمت»، المتوقفة ← «كمّل» */
+          const nx = nextStep(t);
+          if (nx) { const b = node("button", nx[1], "next" + (nx[0] === "done" ? " go-done" : "")); b.type = "button"; b.onclick = (e) => { e.stopPropagation(); move(t, nx[0]); }; acts.append(b); }
           const open = node("button", "تفاصيل", "alt"); open.type = "button"; open.onclick = () => openTask(t);
-          acts.append(sel, open); c.append(acts);
+          acts.append(open); c.append(acts);
           c.onkeydown = (e) => { if (e.key === "Enter") openTask(t); };
           return c;
+        }
+        function nextStep(t) {
+          if (t.cancelled_at || t.status === "done") return null;
+          if (t.status === "new") return ["doing", "ابدأ"];
+          if (t.status === "waiting") return ["doing", "كمّل"];
+          return ["done", t.source === "followup" ? "تمت (من صفحة الحالة)" : "تمت"];
         }
         function bulkBar() {
           const bar = $("bulkBar"); bar.classList.toggle("hidden", !pickMode); bar.replaceChildren(); if (!pickMode) return;
           bar.append(node("b", "المحدد: " + picked.size));
-          const st = node("select"); st.setAttribute("aria-label", "الحالة"); st.append(new Option("غيّر الحالة إلى…", ""), new Option("قيد التنفيذ", "doing"), new Option("منجزة", "done"));
+          const st = node("select"); st.setAttribute("aria-label", "الحالة"); st.append(new Option("غيّر الحالة إلى…", ""), new Option("جاري العمل", "doing"), new Option("تمت", "done"));
           const pr = node("select"); pr.setAttribute("aria-label", "الأولوية"); pr.append(new Option("غيّر الأولوية إلى…", ""), ...Object.entries(PRI).map(([k, v]) => new Option(v, k)));
           const go = node("button", "تطبيق"); go.type = "button";
           go.onclick = async () => {
@@ -391,7 +407,7 @@
             const tg = node("button", "تحويل", "alt"); tg.type = "button";
             tg.onclick = async () => {
               if (!picked.size || !to.value) return msg("حدد المهام والموظف.");
-              if (nt.value.trim().length < 3) return msg("اكتب ملاحظة التحويل.");
+              if (nt.value.trim().length < 3) return msg("ملاحظة التحويل لازم 3 أحرف على الأقل: اكتب وش المطلوب من الموظف.");
               tg.disabled = true; let bad = 0, last = "";
               for (const id of picked) { const r = await api.rpc("opd_task_transfer", { p_task: id, p_to: to.value, p_note: nt.value.trim(), p_due: null }); if (r.error) { bad++; last = r.error.message; } }
               tg.disabled = false; msg(bad ? "تعذّر تحويل " + bad + " مهمة: " + last : "تحوّلت " + picked.size + " مهمة."); picked.clear(); bulkBar(); await load();
@@ -431,12 +447,12 @@
           return new Promise((res) => {
             let d = $("waitDlg");
             if (!d) { d = node("dialog"); d.id = "waitDlg"; document.body.append(d); }
-            const f = node("div", null, "in"); f.append(node("h2", "سبب الانتظار"));
+            const f = node("div", null, "in"); f.append(node("h2", "سبب التوقف المؤقت"));
             const sel = node("select"); sel.setAttribute("aria-label", "سبب الانتظار"); sel.append(new Option("اختر السبب", ""), ...Object.entries(WAIT).map(([k, v]) => new Option(v, k)));
             const note = node("textarea"); note.rows = 2; note.maxLength = 300; note.placeholder = "تفاصيل (إجباري لـ«سبب آخر»)"; note.setAttribute("aria-label", "تفاصيل");
             const hint = node("p", "انتظار قسم أو مريض أو طبيب يوقف عداد المهمة. «مشغول» يطلع للمشرف عشان يحوّلها لغيرك.", "muted");
             const ok = node("button", "حفظ"); ok.type = "button"; const no = node("button", "إلغاء", "alt"); no.type = "button";
-            ok.onclick = () => { if (!sel.value) return msg("اختر سبب الانتظار."); if (sel.value === "other" && note.value.trim().length < 3) return msg("اكتب سبب الانتظار."); d.close(); res({ reason: sel.value, note: note.value.trim() || null }); };
+            ok.onclick = () => { if (!sel.value) return msg("اختر سبب الانتظار."); if (sel.value === "other" && note.value.trim().length < 3) return msg("اكتب سبب التوقف (3 أحرف على الأقل)."); d.close(); res({ reason: sel.value, note: note.value.trim() || null }); };
             no.onclick = () => { d.close(); res(null); };
             const row = node("div", null, "row"); row.append(ok, no);
             f.append(sel, note, hint, row); d.replaceChildren(f); d.showModal();
@@ -454,7 +470,7 @@
           if (s === "waiting") { const w = await askWait(); if (!w) return draw(); upd.wait_reason = w.reason; upd.wait_note = w.note; }
           const { error } = await api.from("opd_tasks").update(upd).eq("id", t.id);
           if (error) return msg(error.message);
-          msg(s === "done" && t.recurrence ? (t.series_id ? "أُنجزت. التالية تنشأ في موعدها من الجدول الدوري." : "أُنجزت، وأُنشئت المهمة التالية تلقائياً.") : "");
+          msg(s === "done" && t.recurrence ? (t.series_id ? "تمت ✓ التالية تنشأ في موعدها من الجدول الدوري." : "تمت ✓ وأُنشئت المهمة التالية تلقائياً.") : s === "done" ? "تمت المهمة ✓" : s === "doing" ? "انتقلت إلى «جاري العمل»." : s === "waiting" ? "صارت متوقفة مؤقتاً." : "");
           await load();
         }
 
@@ -547,9 +563,22 @@
           const box = $("dlgIn"); box.replaceChildren();
           box.append(node("h2", t.title));
           box.append(node("p", "المكلَّف: " + (nameOf.get(t.assignee) || "—") + " · أنشأها: " + (nameOf.get(t.created_by) || "—") + " · " + fmt(t.created_at), "muted"));
-          /* [2026-12-27] زر واضح للتحويل فوق (المدير ومن عنده إدارة المهام) يفتح قسم التحويل مباشرة */
-          const topTr = (manage || admin) && t.status !== "done" ? node("button", "تحويل المهمة لموظف ثاني") : null;
-          if (topTr) { topTr.type = "button"; topTr.style.cssText = "width:100%;min-height:46px;margin:6px 0 10px"; box.append(topTr); }
+          /* [2026-12-27] أزرار المهمة فوق: الحالة الحالية والخطوة الجاية، وتحويل وإرجاع وتوقف مؤقت (كل زر يفتح قسمه) */
+          box.append(node("p", "الحالة: " + (t.cancelled_at ? "ملغاة" : STATUS[t.status] || t.status) + (t.status === "waiting" && t.wait_reason ? " (" + WAIT[t.wait_reason] + ")" : ""), "dlg-ok"));
+          const topActs = node("div", null, "dlg-acts");
+          const actBtn = (label, cls, fn) => { const b = node("button", label, cls || ""); b.type = "button"; b.onclick = fn; topActs.append(b); return b; };
+          const canMove = t.assignee === me || t.created_by === me || t.owner === me || t.handed_by === me || manage || admin;
+          const stepTo = (s) => async () => { $("dlg").close(); await move(t, s); };
+          if (canMove && t.status !== "done" && !t.cancelled_at) {
+            if (t.status === "new") actBtn("ابدأ", "", stepTo("doing"));
+            if (t.status === "waiting") actBtn("كمّل", "", stepTo("doing"));
+            actBtn(t.source === "followup" ? "تمت (من صفحة الحالة)" : "تمت", "go-done", stepTo("done"));
+            if (t.assignee === me && t.status !== "waiting") actBtn("أوقفها مؤقتاً", "alt", stepTo("waiting"));
+          }
+          const trBtn = actBtn("حوّل لموظف", "alt", null); trBtn.style.display = "none";
+          const rbBtn = actBtn("أرجعها لمن حوّلها", "alt", null); rbBtn.style.display = "none";
+          const openSec = (sec, focusEl) => () => { sec.open = true; sec.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => focusEl && focusEl.focus(), 300); };
+          box.append(topActs);
           if (t.details) { const dp = node("p", t.details); dp.style.whiteSpace = "pre-line"; box.append(dp); }
           /* [2026-12-27] مهام «مواعيد لم تُحجز»: زر يفتح الطلب نفسه (بيانات المريض هناك، مو في المهمة) */
           { const fm = /^fu-(\d+)$/.exec(t.source_ref || ""); if (t.source === "followup" && fm) { const ol = node("a", "افتح الطلب في «مواعيد لم تُحجز»", "btn"); ol.href = "../follow-up/#case-" + fm[1]; ol.style.cssText = "display:inline-flex;align-items:center;min-height:44px;padding:0 14px;margin:4px 0 8px;border-radius:10px;background:#0f6e8c;color:#fff;text-decoration:none;font-weight:600"; box.append(ol); } }
@@ -624,12 +653,12 @@
               box.append(wd);
             }
           }
-          if (t.status === "waiting" && t.wait_reason) box.append(node("p", "بانتظار: " + WAIT[t.wait_reason] + (t.wait_note ? " · " + t.wait_note : "") + (t.wait_since ? " · من " + fmtSla(t.wait_since) : "") + (PAUSE.has(t.wait_reason) ? " (العداد واقف)" : ""), "muted"));
+          if (t.status === "waiting" && t.wait_reason) box.append(node("p", "متوقفة: " + WAIT[t.wait_reason] + (t.wait_note ? " · " + t.wait_note : "") + (t.wait_since ? " · من " + fmtSla(t.wait_since) : "") + (PAUSE.has(t.wait_reason) ? " (العداد واقف)" : ""), "muted"));
           if (t.status === "done" && t.assignee !== me && canPlan) {
             const rd = node("details", null, "transfer"); rd.append(node("summary", "إعادة فتح المهمة"));
             const why = node("textarea"); why.rows = 2; why.maxLength = 900; why.placeholder = "وش الناقص؟"; why.setAttribute("aria-label", "سبب إعادة الفتح");
             const go = node("button", "إعادة فتح"); go.type = "button";
-            go.onclick = async () => { if (why.value.trim().length < 3) return msg("اكتب سبب إعادة الفتح."); go.disabled = true; const r = await api.rpc("opd_task_reopen", { p_task: t.id, p_note: why.value.trim() }); go.disabled = false; if (r.error) return msg(r.error.message); msg("انفتحت المهمة ورجعت للموظف."); $("dlg").close(); await load(); };
+            go.onclick = async () => { if (why.value.trim().length < 3) return msg("سبب إعادة الفتح لازم 3 أحرف على الأقل."); go.disabled = true; const r = await api.rpc("opd_task_reopen", { p_task: t.id, p_note: why.value.trim() }); go.disabled = false; if (r.error) return msg(r.error.message); msg("انفتحت المهمة ورجعت للموظف."); $("dlg").close(); await load(); };
             rd.append(why, go); box.append(rd);
           }
           if (t.reopen_count) box.append(node("p", "أُعيد فتحها " + t.reopen_count + " مرة", "muted"));
@@ -637,7 +666,7 @@
           if (admin) {
             const hd = node("details"); hd.append(node("summary", "سجل الحركات"));
             const { data: evs } = await api.from("opd_task_events").select("event,from_value,to_value,by_user,at").eq("task_id", t.id).order("at");
-            const ST = Object.fromEntries(COLS);
+            const ST = STATUS;
             const val = (e, v) => v == null || v === "" ? "—" : e === "status" ? ST[v] || v : e === "assignee" ? nameOf.get(v) || "—" : e === "eval" ? (v === "true" ? "نعم" : "لا") : v;
             const LBL = { created: "أُنشئت", status: "الحالة", assignee: "المكلَّف", due: "الموعد", eval: "تُحتسب في التقييم" };
             for (const e of evs || []) {
@@ -652,7 +681,7 @@
           /* [2026-12-26] مشرف الفترة يحوّل المهمة اللي عليه لموظف من شفته اليوم، مع ملاحظة إجبارية */
           /* [2026-12-27] المدير ومن عنده «إدارة المهام»: تحويل أي مهمة مفتوحة لأي موظف، والمكلّف السابق يصير متابع */
           if ((manage || admin) && t.status !== "done") {
-            const mt = node("details", null, "transfer"); mt.append(node("summary", "تحويل المهمة (إدارة المهام)"));
+            const mt = node("details", null, "transfer"); mt.append(node("summary", "تحويل لموظف"));
             const ms = node("select"); ms.setAttribute("aria-label", "الموظف"); ms.append(new Option("اختر الموظف", ""));
             const mw = node("p", "", "wip"); mw.setAttribute("role", "status");
             const mn = node("textarea"); mn.rows = 2; mn.maxLength = 900; mn.placeholder = "وش المطلوب من الموظف"; mn.setAttribute("aria-label", "ملاحظة التحويل (إجبارية)");
@@ -668,19 +697,20 @@
             ms.onchange = () => { const x = ld.find((y) => y.user_id === ms.value); mw.textContent = !x ? "" : x.on_leave ? "هذا الموظف في إجازة اليوم." : x.open_n >= WIP_MAX ? "عنده " + x.open_n + " مهام مفتوحة." : ""; };
             mg.onclick = async () => {
               if (!ms.value) return msg("اختر الموظف.");
-              if (mn.value.trim().length < 3) return msg("اكتب ملاحظة التحويل.");
+              if (mn.value.trim().length < 3) return msg("ملاحظة التحويل لازم 3 أحرف على الأقل: اكتب وش المطلوب من الموظف.");
               mg.disabled = true;
               const r = await api.rpc("opd_task_manage_transfer", { p_task: t.id, p_to: ms.value, p_note: mn.value.trim(), p_due: md.value ? md.value + ":00+03:00" : null });
               mg.disabled = false;
               if (r.error) return msg(r.error.message);
-              msg("تحوّلت المهمة."); $("dlg").close(); await load();
+              const toName = (ld.find((y) => y.user_id === ms.value) || {}).full_name || "";
+              $("dlg").close(); msg("تحوّلت المهمة إلى " + toName + " ✓ وطلعت عنده في مهامه."); await load();
             };
             mt.append(ms, mw, mnl, ml, mg); box.append(mt);
-            if (topTr) topTr.onclick = () => { mt.open = true; mt.scrollIntoView({ block: "center", behavior: "smooth" }); setTimeout(() => ms.focus(), 300); };
+            trBtn.style.display = ""; trBtn.onclick = openSec(mt, ms);
           }
           const again = t.handed_by === me && t.assignee !== me;
-          if ((t.assignee === me || again) && t.status !== "done" && shiftTeam.length && t.source !== "followup") {
-            const tr = node("details", null, "transfer"); tr.append(node("summary", again ? "إعادة التحويل لموظف ثاني من فريقي" : "تحويل لموظف من فريقي"));
+          if (!(manage || admin) && (t.assignee === me || again) && t.status !== "done" && shiftTeam.length && t.source !== "followup") {
+            const tr = node("details", null, "transfer"); tr.append(node("summary", "تحويل لموظف"));
             const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.filter((x) => x.user_id !== t.assignee).map((x) => new Option(x.full_name + (teamLoad.has(x.user_id) ? " (" + teamLoad.get(x.user_id) + " مفتوحة)" : ""), x.user_id)));
             const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "وش المطلوب منه"; nt.setAttribute("aria-label", "ملاحظة التحويل (إجبارية)");
             const ntl = node("label", "ملاحظة التحويل (إجبارية)"); ntl.append(nt);
@@ -705,29 +735,32 @@
             const go = node("button", "تحويل"); go.type = "button";
             go.onclick = async () => {
               if (!sel.value) return msg("اختر الموظف.");
-              if (nt.value.trim().length < 3) return msg("اكتب ملاحظة التحويل.");
+              if (nt.value.trim().length < 3) return msg("ملاحظة التحويل لازم 3 أحرف على الأقل: اكتب وش المطلوب من الموظف.");
               go.disabled = true;
               const r = await api.rpc("opd_task_transfer", { p_task: t.id, p_to: sel.value, p_note: nt.value.trim(), p_due: du.value ? du.value + ":00+03:00" : null });
               go.disabled = false;
               if (r.error) return msg(r.error.message);
-              msg("تحوّلت المهمة إلى " + (shiftTeam.find((x) => x.user_id === sel.value) || {}).full_name + "."); $("dlg").close(); await load();
+              const toName = (shiftTeam.find((x) => x.user_id === sel.value) || {}).full_name || "";
+              $("dlg").close(); msg("تحوّلت المهمة إلى " + toName + " ✓ وطلعت عنده في مهامه."); await load();
             };
             tr.append(sel, wip, ntl, dl, dh, go); box.append(tr);
+            trBtn.style.display = ""; trBtn.onclick = openSec(tr, sel);
           }
           /* الموظف يرجّع المهمة اللي حوّلها له مشرف الفترة، مع سبب */
           if (t.assignee === me && t.handed_by && t.handed_by !== me && t.status !== "done") {
-            const rb = node("details", null, "transfer"); rb.append(node("summary", "ترجيع المهمة لمشرف الفترة"));
-            const why = node("textarea"); why.rows = 2; why.maxLength = 900; why.placeholder = "سبب الترجيع"; why.setAttribute("aria-label", "سبب الترجيع");
-            const back = node("button", "ترجيع"); back.type = "button";
+            const rb = node("details", null, "transfer"); rb.append(node("summary", "إرجاع المهمة لمن حوّلها"));
+            const why = node("textarea"); why.rows = 2; why.maxLength = 900; why.placeholder = "ليش ترجعها؟"; why.setAttribute("aria-label", "سبب الإرجاع");
+            const back = node("button", "إرجاع"); back.type = "button";
             back.onclick = async () => {
-              if (why.value.trim().length < 3) return msg("اكتب سبب الترجيع.");
+              if (why.value.trim().length < 3) return msg("سبب الإرجاع لازم 3 أحرف على الأقل.");
               back.disabled = true;
               const r = await api.rpc("opd_task_return", { p_task: t.id, p_note: why.value.trim() });
               back.disabled = false;
               if (r.error) return msg(r.error.message);
-              msg("رجعت المهمة لمشرف الفترة."); $("dlg").close(); await load();
+              $("dlg").close(); msg("رجعت المهمة إلى " + (nameOf.get(t.handed_by) || "اللي حوّلها") + " ✓"); await load();
             };
             rb.append(why, back); box.append(rb);
+            rbBtn.style.display = ""; rbBtn.onclick = openSec(rb, why);
           }
           /* [2026-12-27] إلغاء المهمة: منشئها أو إدارة المهام أو المشرف المفوَّض على الموظف (مثل مشاري لفريقه)، بسبب، ويوصل تنبيه للمنشئ */
           if (t.cancelled_at) box.append(node("p", "ملغاة: ألغاها " + (nameOf.get(t.cancelled_by) || "—") + " · " + fmt(t.cancelled_at) + (t.cancel_reason ? " · السبب: " + t.cancel_reason : ""), "need"));
@@ -737,7 +770,7 @@
             const why = node("textarea"); why.rows = 2; why.maxLength = 500; why.placeholder = "سبب الإلغاء (إجباري)"; why.setAttribute("aria-label", "سبب الإلغاء");
             const go = node("button", "إلغاء المهمة", "alt"); go.type = "button";
             go.onclick = async () => {
-              if (why.value.trim().length < 3) return msg("اكتب سبب الإلغاء.");
+              if (why.value.trim().length < 3) return msg("سبب الإلغاء لازم 3 أحرف على الأقل.");
               go.disabled = true; const r = await api.rpc("opd_task_cancel", { p_task: t.id, p_reason: why.value.trim() }); go.disabled = false;
               if (r.error) return msg(r.error.message);
               msg("انلغت المهمة" + (t.created_by !== me ? "، ويوصل تنبيه لمنشئها." : ".")); $("dlg").close(); await load();
