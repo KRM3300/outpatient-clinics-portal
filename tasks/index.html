@@ -351,7 +351,7 @@
           c.append(m);
           const acts = node("div", null, "acts");
           const sel = node("select"); sel.setAttribute("aria-label", "الحالة");
-          for (const [k, l] of COLS) sel.append(new Option(l, k));
+          for (const [k, l] of COLS) { const o = new Option(l, k); if (k === "done" && t.source === "followup" && t.status !== "done") { o.disabled = true; o.text = l + " (من مواعيد لم تُحجز)"; } sel.append(o); }
           sel.value = t.status; sel.onchange = () => move(t, sel.value);
           const open = node("button", "تفاصيل", "alt"); open.type = "button"; open.onclick = () => openTask(t);
           acts.append(sel, open); c.append(acts);
@@ -431,6 +431,13 @@
           });
         }
         async function move(t, s) {
+          /* [2026-12-27] مهمة «مواعيد لم تُحجز» تنقفل من الحالة نفسها، مو من هنا */
+          if (s === "done" && t.source === "followup") {
+            const fm = /^fu-(\d+)$/.exec(t.source_ref || "");
+            msg("أنهِ الحالة من صفحة «مواعيد لم تُحجز»، والمهمة تنقفل تلقائياً."); draw();
+            if (fm) { const l = node("a", "افتح الحالة " + fm[1], "btn-link"); l.href = "../follow-up/#case-" + fm[1]; $("message").append(" ", l); }
+            return;
+          }
           const upd = { status: s };
           if (s === "waiting") { const w = await askWait(); if (!w) return draw(); upd.wait_reason = w.reason; upd.wait_note = w.note; }
           const { error } = await api.from("opd_tasks").update(upd).eq("id", t.id);
