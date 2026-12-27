@@ -54,7 +54,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>كير لينك</h1>
-          <p>مرضى الأولوية ومواعيدهم، وتوحيدها في يوم واحد</p>
+          <p>مرضى الأولوية ومواعيدهم، ومتابعة مراجعي الإحالة العكسية</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -65,6 +65,19 @@
       <div id="message" class="status-msg" role="status" aria-live="polite"></div>
       <section id="noaccess" class="card hidden"><h2>ما عندك صلاحية</h2><p>هذه الصفحة لفريق كير لينك. سجّل الدخول من المنصة، واطلب صلاحية «كير لينك» إذا ما عندك.</p><p><a href="../">الذهاب للمنصة</a></p></section>
       <div id="app" class="hidden">
+        <div class="tabs" id="tabs" role="tablist">
+          <button type="button" data-t="t-pts" aria-pressed="true">مرضى الأولوية</button>
+          <button type="button" data-t="t-rev" aria-pressed="false">الإحالة العكسية</button>
+        </div>
+        <section id="t-rev" class="hidden">
+          <p class="muted">كل إحالة من عيادات المستشفى لمركز صحي تنضاف هنا كل مساء من موعد. المشرفة توزّعها على الفريق، والموظفة تتواصل مع المراجع وتشرح له الخطة العلاجية وتعليمات الرجوع للعيادة إذا احتاج، وتسجّل النتيجة.</p>
+          <div id="revBulk" class="acts hidden"></div>
+          <div class="chips" id="revChips"></div>
+          <input class="search" id="revQ" type="search" placeholder="ابحث بالاسم أو الهوية أو الجوال أو المركز" />
+          <p class="muted" id="revNote"></p>
+          <div id="revList"><p class="muted">جاري التحميل…</p></div>
+          <div class="acts"><button type="button" id="revMore" class="alt hidden">عرض المزيد</button></div>
+        </section>
         <section id="t-pts">
           <p class="muted">اللي عمره أكبر من 65 ينضاف تلقائياً من مواعيد موعد. ذوي الإعاقة والطب المنزلي والتأهيل الشامل والغسيل الكلوي واللي من خارج الرس ينضافون يدوياً. «مواعيد متفرقة» = موعدين أو أكثر في أيام مختلفة خلال 14 يوماً، ونحاول نجمعها في يوم واحد. الأكبر سناً يطلع أول.</p>
           <details class="card sub" id="addBox"><summary>إضافة مريض</summary><div id="addForm"></div></details>
@@ -193,6 +206,89 @@
           catch (e) { msg(e.message); }
           busy = false;
         }
+        /* ===== الإحالة العكسية ===== */
+        let rev = null, revF = "open", revShown = 40, revBusy = false;
+        const revDone = (r) => r.contact === "تم التواصل" && r.plan === "نعم" && r.back === "نعم";
+        function drawRev() {
+          const R = rev.rows, lead = rev.role === "supervisor" || rev.role === "admin";
+          const sets = [["open", "لم تكتمل", R.filter((r) => !revDone(r)).length], ["done", "مكتملة", R.filter(revDone).length]];
+          if (lead) sets.push(["un", "غير مسندة", R.filter((r) => !r.assignee).length]);
+          sets.push(["all", "الكل", R.length]);
+          $("revChips").replaceChildren(...sets.map(([k, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(revF === k)); b.append(l, el("b", String(n))); b.onclick = () => { revF = k; revShown = 40; drawRev(); }; return b; }));
+          $("revNote").textContent = "آخر " + rev.days + " يوماً بيوم الحجز" + (rev.role === "staff" ? "، المسندة لك فقط" : "");
+          const bulk = $("revBulk"); bulk.replaceChildren(); bulk.classList.toggle("hidden", !lead);
+          if (lead) {
+            const un = R.filter((r) => !r.assignee), team = rev.team || [];
+            const b = el("button", "توزيع غير المسندة بالتساوي (" + un.length + ")"); b.type = "button"; b.disabled = !un.length || !team.length;
+            b.onclick = async () => {
+              b.disabled = true; msg("");
+              try {
+                const load = {}; team.forEach((t) => (load[t] = R.filter((r) => r.assignee === t && !revDone(r)).length));
+                const groups = {};
+                un.forEach((r) => { const t = team.slice().sort((x, y) => load[x] - load[y])[0]; load[t]++; (groups[t] = groups[t] || []).push(r.id); });
+                for (const t of Object.keys(groups)) await call({ action: "clRevAssign", ids: groups[t], assignee: t });
+                msg("تم التوزيع."); await loadRev();
+              } catch (e) { msg(e.message); b.disabled = false; }
+            };
+            bulk.append(b);
+          }
+          const q = $("revQ").value.trim(), qd = digits(q);
+          const rows = R.filter((r) => (revF === "all" || (revF === "done" ? revDone(r) : revF === "un" ? !r.assignee : !revDone(r))) &&
+            (!q || r.name.includes(q) || r.center.includes(q) || (qd.length >= 3 && (r.nid.includes(qd) || r.mobile.includes(qd)))));
+          $("revList").replaceChildren(...(rows.length ? rows.slice(0, revShown).map(revItem) : [el("p", R.length ? "لا توجد حالات في هذا التصنيف." : "ما فيه حالات للحين.", "muted")]));
+          $("revMore").classList.toggle("hidden", rows.length <= revShown); $("revMore").textContent = "عرض المزيد (" + (rows.length - revShown) + ")";
+        }
+        function revItem(r) {
+          const lead = rev.role === "supervisor" || rev.role === "admin", done = revDone(r);
+          const it = el("div", null, "item" + (done ? " off" : !r.assignee ? " split" : ""));
+          const h = el("div", null, "head"); h.append(el("strong", r.name));
+          const pills = el("span");
+          pills.append(el("span", done ? "مكتملة" : r.contact || "لم يُتواصل", "pill" + (done ? " ok" : r.contact && r.contact !== "تم التواصل" ? " bad" : "")));
+          if (/ملغ/.test(r.status)) pills.append(" ", el("span", "الموعد ملغى", "pill warn"));
+          h.append(pills); it.append(h);
+          const m = el("div", null, "meta");
+          if (r.mobile) { const a = el("a", r.mobile); a.href = "tel:" + r.mobile; m.append(a); }
+          if (r.nid) m.append(el("span", "الهوية " + r.nid));
+          m.append(el("span", "من عيادة " + (r.fromSpec || "-")));
+          if (r.doctor) m.append(el("span", r.doctor));
+          it.append(m);
+          const m2 = el("div", null, "meta");
+          m2.append(el("b", "المركز: " + (r.center || "-")));
+          if (r.date) m2.append(el("span", "موعده " + WD(r.date) + " " + fmtD(r.date) + (r.time ? " " + r.time : "")));
+          if (r.bookDay) m2.append(el("span", "حُجز " + fmtD(r.bookDay)));
+          it.append(m2);
+          if (r.at) it.append(el("div", fmt(r.at) + " · " + r.by + (r.contact === "تم التواصل" ? " · الخطة: " + r.plan + " · الرجوع: " + r.back : "") + (r.note ? " · " + r.note : ""), "muted"));
+          if (lead) {
+            const al = el("label", null, "acts"); const sel = el("select"); sel.append(new Option("غير مسندة", ""));
+            (rev.team || []).forEach((t) => sel.append(new Option(t, t))); if (r.assignee && !(rev.team || []).includes(r.assignee)) sel.append(new Option(r.assignee, r.assignee));
+            sel.value = r.assignee || "";
+            sel.onchange = async () => { sel.disabled = true; msg(""); try { await call({ action: "clRevAssign", ids: [r.id], assignee: sel.value }); msg("حُفظ الإسناد."); await loadRev(); } catch (e) { msg(e.message); } sel.disabled = false; };
+            al.append("المسؤولة: ", sel); it.append(al);
+          } else if (r.assignee) it.append(el("div", "المسؤولة: " + r.assignee, "muted"));
+          const d = el("details", null, "sub"); d.append(el("summary", done ? "تعديل المتابعة" : "تسجيل المتابعة"));
+          const g = el("div", null, "form");
+          const mk = (label, opts, val) => { const l = el("label"); const s = el("select"); s.append(new Option("اختر", "")); opts.forEach((o) => s.append(new Option(o, o))); s.value = val || ""; l.append(label, s); g.append(l); return s; };
+          const c = mk("التواصل", rev.contacts, r.contact), p = mk("شرح الخطة العلاجية", rev.yn, r.plan), b = mk("تعليمات الرجوع للعيادة", rev.yn, r.back);
+          const sync = () => { const on = c.value === "تم التواصل"; p.disabled = b.disabled = !on; }; c.onchange = sync; sync();
+          const nl = el("label", null, "wide"); const nt = el("textarea"); nt.maxLength = 500; nt.value = r.note || ""; nl.append("ملاحظة (اختياري)", nt); g.append(nl);
+          d.append(g);
+          const sb = el("button", "حفظ"); sb.type = "button";
+          sb.onclick = async () => { sb.disabled = true; msg(""); try { await call({ action: "clRevFollow", id: r.id, contact: c.value, plan: p.value, back: b.value, note: nt.value.trim() }); msg("حُفظت المتابعة."); await loadRev(); } catch (e) { msg(e.message); } sb.disabled = false; };
+          const a = el("div", null, "acts"); a.append(sb); d.append(a); it.append(d);
+          return it;
+        }
+        async function loadRev() {
+          if (revBusy) return; revBusy = true;
+          try { rev = await call({ action: "clRevList" }); drawRev(); } catch (e) { msg(e.message); $("revList").replaceChildren(el("p", e.message, "muted")); }
+          revBusy = false;
+        }
+        $("revQ").oninput = () => { revShown = 40; rev && drawRev(); };
+        $("revMore").onclick = () => { revShown += 40; drawRev(); };
+        $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
+          $("tabs").querySelectorAll("button").forEach((x) => { x.setAttribute("aria-pressed", String(x === b)); $(x.dataset.t).classList.toggle("hidden", x !== b); });
+          if (b.dataset.t === "t-rev" && !rev) loadRev();
+        }));
+
         $("q").oninput = () => { shown = 40; data && drawPts(); };
         $("more").onclick = () => { shown += 40; drawPts(); };
 
@@ -204,6 +300,7 @@
           if (!role && !addOnly) return $("noaccess").classList.remove("hidden");
           $("app").classList.remove("hidden");
           if (addOnly) {
+            $("tabs").classList.add("hidden");
             $("listBox").classList.add("hidden"); $("addBox").open = true;
             data = { cats: CATS, statuses: [] }; $("addForm").append(patientForm(null));
             return;

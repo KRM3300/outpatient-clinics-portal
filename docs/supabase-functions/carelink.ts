@@ -3,6 +3,8 @@
 // الصلاحية: cl_staff أو cl_supervisor أو المدير (opd_cl_role): clList / clAdd / clEdit / clLog.
 // cl_priority_add («توثيق مريض أولوية»): clAdd فقط، وما يشوف القائمة.
 // الاستيراد من جهاز البيت (carelink_upload.py) بالترويسة x-import-key = OVERDUE_IMPORT_KEY: clKeys / clImport فقط. (20 ديسمبر 2026)
+// الإحالة العكسية (27 ديسمبر 2026، بياناتها في جدول opd_cl_reverse المقفل بقرار خالد، مو في الشيت): clRevImport بمفتاح الاستيراد
+//   (carelink_reverse.py)، و clRevList / clRevFollow لفريق كير لينك (الموظفة تشوف المسندة لها فقط)، و clRevAssign للمشرفة والمدير فقط.
 // clImportAdaa: مرضى فوق 65 من ملف أداء الأسبوعي (kpis/adaa-calc.js) بجلسة المدير فقط، مرضى بدون مواعيد، المصدر «أداء». (23 ديسمبر 2026)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -13,7 +15,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["clList", "clAdd", "clEdit", "clLog"];
+const ACTIONS = ["clList", "clAdd", "clEdit", "clLog", "clRevList", "clRevAssign", "clRevFollow"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 function serviceKey(): string {
   try {
@@ -40,6 +42,97 @@ async function script(payload: Record<string, unknown>) {
   try { return JSON.parse(text); } catch { return { ok: false, error: "رد غير متوقع من سكربت الشيت (" + r.status + ")" }; }
 }
 
+/* ===== الإحالة العكسية (جدول opd_cl_reverse) ===== */
+const REV_CONTACT = ["تم التواصل", "لم يرد", "رقم غير صحيح"], REV_YN = ["نعم", "لا"], REV_DAYS = 90;
+const clean = (v: unknown, n: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+const dig = (v: unknown) => String(v ?? "").replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/\D/g, "");
+const isoD = (v: unknown) => { const m = String(v ?? "").match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? m[0] : null; };
+const mob = (v: unknown) => { let d = dig(v); if (d.startsWith("00966")) d = d.slice(5); else if (d.startsWith("966")) d = d.slice(3); if (/^5\d{8}$/.test(d)) d = "0" + d; return d.slice(0, 15); };
+const riyadhToday = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+
+async function revImport(file: Record<string, unknown>) {
+  const raw = Array.isArray(file.rows) ? file.rows : [];
+  if (raw.length > 3000) throw new Error("عدد كبير غير متوقع");
+  const rows = raw.map((x: Record<string, unknown>) => ({ id: dig(x?.id), book_day: isoD(x?.bookDay), name: clean(x?.name, 120), nid: dig(x?.nid).slice(0, 10),
+    mobile: mob(x?.mobile), from_spec: clean(x?.fromSpec, 80), center: clean(x?.center, 120), appt_date: isoD(x?.date), appt_time: clean(x?.time, 20),
+    appt_status: clean(x?.status, 30) })).filter((x) => x.id && x.name);
+  const db = admin(), seen = new Map<string, Record<string, unknown>>();
+  rows.forEach((r) => seen.set(r.id, r));
+  const all = [...seen.values()];
+  const have = new Map<string, Record<string, unknown>>();
+  for (let i = 0; i < all.length; i += 500) {
+    const q = await db.from("opd_cl_reverse").select("id, appt_date, appt_time, appt_status").in("id", all.slice(i, i + 500).map((r) => r.id as string));
+    if (q.error) throw new Error(q.error.message);
+    (q.data ?? []).forEach((r) => have.set(r.id, r));
+  }
+  const now = new Date().toISOString();
+  const fresh = all.filter((r) => !have.has(r.id as string)).map((r) => ({ ...r, loaded_at: now }));
+  if (fresh.length) { const ins = await db.from("opd_cl_reverse").insert(fresh); if (ins.error) throw new Error(ins.error.message); }
+  let updated = 0;
+  for (const r of all) {
+    const e = have.get(r.id as string);
+    if (!e || (e.appt_date === r.appt_date && (e.appt_time ?? "") === r.appt_time && (e.appt_status ?? "") === r.appt_status)) continue;
+    const u = await db.from("opd_cl_reverse").update({ appt_date: r.appt_date, appt_time: r.appt_time, appt_status: r.appt_status, loaded_at: now }).eq("id", r.id as string);
+    if (u.error) throw new Error(u.error.message);
+    updated++;
+  }
+  return { added: fresh.length, updated, at: now };
+}
+
+async function revList(role: string, me: string) {
+  const db = admin(), from = new Date(Date.parse(riyadhToday() + "T00:00:00Z") - REV_DAYS * 864e5).toISOString().slice(0, 10);
+  let q = db.from("opd_cl_reverse").select("*").gte("book_day", from).order("book_day", { ascending: false }).limit(3000);
+  if (role === "staff") q = q.eq("assignee", me);
+  const r = await q;
+  if (r.error) throw new Error(r.error.message);
+  const rows = (r.data ?? []).map((x) => ({ id: x.id, bookDay: x.book_day ?? "", name: x.name, nid: x.nid ?? "", mobile: x.mobile ?? "", fromSpec: x.from_spec ?? "",
+    doctor: "", center: x.center ?? "", date: x.appt_date ?? "", time: x.appt_time ?? "", status: x.appt_status ?? "", assignee: x.assignee ?? "",
+    contact: x.contact ?? "", plan: x.plan ?? "", back: x.back ?? "", note: x.note ?? "", at: x.followed_at ?? "", by: x.followed_by ?? "" }));
+  const done = (x: { contact: string; plan: string; back: string }) => x.contact === "تم التواصل" && x.plan === "نعم" && x.back === "نعم";
+  rows.sort((a, b) => (done(a) !== done(b) ? (done(a) ? 1 : -1) : a.bookDay < b.bookDay ? 1 : a.bookDay > b.bookDay ? -1 : 0));
+  const out: Record<string, unknown> = { at: new Date().toISOString(), contacts: REV_CONTACT, yn: REV_YN, days: REV_DAYS, rows, role, me };
+  if (role !== "staff") {
+    // فريق كير لينك للتوزيع: من عنده cl_staff أو cl_supervisor
+    const p = await db.from("opd_user_perms").select("user_id").in("perm", ["cl_staff", "cl_supervisor"]);
+    const ids = [...new Set((p.data ?? []).map((x: { user_id: string }) => x.user_id))];
+    const m = ids.length ? await db.from("opd_appt_members").select("full_name").in("user_id", ids).eq("status", "approved") : { data: [] };
+    out.team = (m.data ?? []).map((x: { full_name: string }) => String(x.full_name ?? "").trim()).filter(Boolean).sort();
+  }
+  return out;
+}
+
+async function revAssign(body: Record<string, unknown>, me: string) {
+  const ids = (Array.isArray(body.ids) ? body.ids : []).map(dig).filter(Boolean).slice(0, 1000);
+  const who = clean(body.assignee, 80);
+  if (!ids.length) throw new Error("اختر حالة واحدة على الأقل");
+  const db = admin(), r = await db.from("opd_cl_reverse").select("id, log").in("id", ids);
+  if (r.error) throw new Error(r.error.message);
+  const at = new Date().toISOString();
+  for (const x of r.data ?? []) {
+    const log = [...((x.log as unknown[]) ?? []), { at, by: me, assign: who || null }];
+    const u = await db.from("opd_cl_reverse").update({ assignee: who || null, log }).eq("id", x.id);
+    if (u.error) throw new Error(u.error.message);
+  }
+  return { assigned: (r.data ?? []).length };
+}
+
+async function revFollow(body: Record<string, unknown>, role: string, me: string) {
+  const id = dig(body.id), contact = clean(body.contact, 30), note = clean(body.note, 500);
+  let plan: string | null = clean(body.plan, 10), back: string | null = clean(body.back, 10);
+  if (!REV_CONTACT.includes(contact)) throw new Error("اختر نتيجة التواصل");
+  if (contact === "تم التواصل") { if (!REV_YN.includes(plan) || !REV_YN.includes(back)) throw new Error("حدد شرح الخطة وتعليمات الرجوع"); }
+  else { plan = null; back = null; }
+  const db = admin(), r = await db.from("opd_cl_reverse").select("id, assignee, log").eq("id", id).maybeSingle();
+  if (r.error) throw new Error(r.error.message);
+  if (!r.data) throw new Error("الحالة غير موجودة، حدّث الصفحة");
+  if (role === "staff" && r.data.assignee !== me) throw new Error("الحالة مو مسندة لك");
+  const at = new Date().toISOString();
+  const log = [...((r.data.log as unknown[]) ?? []), { at, by: me, contact, plan, back, note }];
+  const u = await db.from("opd_cl_reverse").update({ contact, plan, back, note: note || null, followed_at: at, followed_by: me, log }).eq("id", id);
+  if (u.error) throw new Error(u.error.message);
+  return { id };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ ok: false, error: "method" }, 405);
@@ -49,7 +142,16 @@ Deno.serve(async (req) => {
     if (expected.length < 32 || importKey !== expected) return json({ ok: false, error: "invalid_key" }, 401);
     let b: Record<string, unknown> = {};
     try { b = await req.json(); } catch { b = {}; }
-    if (b.action !== "clKeys" && b.action !== "clImport") return json({ ok: false, error: "import_only" }, 403);
+    if (b.action !== "clKeys" && b.action !== "clImport" && b.action !== "clRevImport") return json({ ok: false, error: "import_only" }, 403);
+    if (b.action === "clRevImport") {
+      try {
+        const d = await revImport((b.file as Record<string, unknown>) ?? {});
+        await admin().from("opd_audit_log").insert({ action: "carelink_reverse_import", detail: d });
+        return json({ ok: true, data: d });
+      } catch (e) {
+        return json({ ok: false, error: String((e as Error)?.message ?? e) }, 400);
+      }
+    }
     try {
       const out = await script({ action: b.action, file: b.file, actor: "المهمة المسائية" });
       if (out?.ok && b.action === "clImport") {
@@ -96,6 +198,16 @@ Deno.serve(async (req) => {
   if (!uid) return json({ ok: false, error: "not_signed_in" }, 401);
   const mem = await sb.rpc("opd_my_full_name");
   const actor = String(mem.data ?? "").trim() || String(who.data.user?.email ?? "");
+  if (action.startsWith("clRev")) {
+    if (action === "clRevAssign" && role !== "supervisor" && role !== "admin") return json({ ok: false, error: "not_authorized" }, 403);
+    try {
+      if (action === "clRevList") return json({ ok: true, data: await revList(String(role), actor) });
+      if (action === "clRevAssign") return json({ ok: true, data: await revAssign(body, actor) });
+      return json({ ok: true, data: await revFollow(body, String(role), actor) });
+    } catch (e) {
+      return json({ ok: false, error: String((e as Error)?.message ?? e) }, 400);
+    }
+  }
   try {
     // الحقول المسموحة فقط من المتصفح
     const pick = (k: string) => body[k];
