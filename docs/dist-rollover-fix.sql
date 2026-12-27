@@ -40,3 +40,6 @@ revoke all on function public.opd_dist_roll_run(timestamptz) from public, anon, 
 create or replace function public.opd_dist_roll_run()
 returns int language sql security definer set search_path to '' as $$ select public.opd_dist_roll_run(now()) $$;
 revoke all on function public.opd_dist_roll_run() from public, anon, authenticated;
+
+-- [2026-12-28] رسالة «ترحّل من عندك» تجمع كل اللي ترحّل من الموظف وما شافه (بدون حد 36 ساعة):
+-- عمود seen_at في opd_dist_rollover، ودالة opd_dist_roll_ack() يناديها زر «تمام»، وopd_my_ping: roll_n = غير المشاهد.

@@ -366,7 +366,7 @@
       else new Notification("منصة العيادات الخارجية", opt);
     } catch (e) {}
   }
-  function rollNotice(n) {
+  function rollNotice(n, client) {
     const msg = "ترحّل من عندك " + n + " " + (n === 1 ? "طلب" : n <= 10 ? "طلبات" : "طلب") + " ما خلصت في فترتك، وانتقلت لموظفي الفترة اللي بعدها.";
     if (document.hidden) { try { if ("Notification" in window && Notification.permission === "granted") {
       const opt = { body: msg, icon: "/outpatient-clinics-portal/assets/app-icon-192.png", dir: "rtl", lang: "ar", tag: "opd-roll" };
@@ -379,7 +379,7 @@
       const t = document.createElement("div"); t.style.flex = "1"; t.textContent = msg;
       const x = document.createElement("button"); x.type = "button"; x.textContent = "تمام";
       x.style.cssText = "min-height:40px;min-width:56px;border:0;border-radius:8px;background:#8a5a00;color:#fff;font:inherit;cursor:pointer";
-      x.onclick = () => box.remove();
+      x.onclick = () => { box.remove(); try { client.rpc("opd_dist_roll_ack").catch(() => {}); } catch (e) {} };
       box.append(t, x); (document.body || document.documentElement).appendChild(box);
       if (!pingMuted()) pingSound();
     } catch (e) {}
@@ -394,9 +394,10 @@
     try { window.OPDPing.enabled = true; } catch (e) {}
     /* [2026-12-27] طلبات ترحّلت من الموظف لأنها ما خلصت في فترته: تنبيه مرة وحدة لكل ترحيل جديد */
     const rollN = Number(cur.roll_n) || 0, rollLast = Number(cur.roll_last) || 0; delete cur.roll_n; delete cur.roll_last;
+    /* [2026-12-28] تطلع لين يضغط «تمام» (يتسجل في القاعدة إنه شافها)، وترجع في الجلسة الجاية لو ما ضغطها */
     try {
-      const seen = Number(localStorage.getItem("opd_roll_seen") || 0);
-      if (rollN > 0 && rollLast > seen) { localStorage.setItem("opd_roll_seen", String(rollLast)); rollNotice(rollN); }
+      const shown = Number(sessionStorage.getItem("opd_roll_shown") || 0);
+      if (rollN > 0 && rollLast > shown) { sessionStorage.setItem("opd_roll_shown", String(rollLast)); rollNotice(rollN, client); }
     } catch (e) {}
     let prev = null; try { prev = JSON.parse(sessionStorage.getItem(PING_LAST) || "null"); } catch (e) {}
     try { sessionStorage.setItem(PING_LAST, JSON.stringify(cur)); } catch (e) {}
