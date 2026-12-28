@@ -115,7 +115,7 @@
             top.append(who, el("span", stName(x.status), "st " + (ST[x.status] ? ST[x.status][1] : "n")));
             c.append(top);
             c.append(el("div", "من " + d(x.from) + " إلى " + d(x.to) + (x.days ? " · " + x.days + " يوم" : ""), "per"));
-            const sub = [x.ref, x.submitted ? "قُدّم " + d(x.submitted) : "", x.type && x.type !== "جديد" ? "نوع الطلب: " + x.type : ""];
+            const sub = [x.ref, x.submitted ? "قُدّم " + (x.submittedAt ? x.submittedAt.slice(8, 10) + "/" + x.submittedAt.slice(5, 7) + "/" + x.submittedAt.slice(0, 4) + " " + x.submittedAt.slice(11) : d(x.submitted)) : "", x.closedAt ? "أُغلقت بالنظام " + (x.closedEst ? d(x.closedAt.slice(0, 10)) : x.closedAt.slice(8, 10) + "/" + x.closedAt.slice(5, 7) + "/" + x.closedAt.slice(0, 4) + " " + x.closedAt.slice(11)) : "", x.type && x.type !== "جديد" ? "نوع الطلب: " + x.type : ""];
             if (x.pfrom) sub.push("الإجازة السابقة: من " + d(x.pfrom) + " إلى " + d(x.pto));
             c.append(el("div", sub.filter(Boolean).join(" · "), "sub"));
             if (x.note) c.append(el("div", "ملاحظة: " + x.note, "note"));

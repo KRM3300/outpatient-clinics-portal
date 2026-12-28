@@ -20,6 +20,10 @@
       .bar { display: flex; gap: 8px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-top: 10px; } .bar button { min-height: 44px; }
       .sum { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
       .sum button { min-height: 72px; padding: 8px 10px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--radius); font: inherit; text-align: start; cursor: pointer; }
+      .ckpi { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 10px; }
+      .ckpi div { padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); }
+      .ckpi b { display: block; font-size: 20px; line-height: 1.3; } .ckpi span { font-size: 14px; color: var(--ink-soft); }
+      .ckpi-h { margin: 12px 0 0; font-size: 15px; } .ckpi-n { margin: 6px 0 0; font-size: 13px; color: var(--ink-soft); }
       .sum b { display: block; font-size: 24px; line-height: 1.2; } .sum span { font-size: 14px; color: var(--ink-soft); }
       .sum button[aria-pressed="true"] { border: 2px solid var(--action); background: var(--surface-alt); } .sum button.hot b { color: var(--danger); }
       .badge.new-b { background: var(--action); color: #fff; } .badge.ok-b { background: var(--ok-bg); color: var(--ok-ink); }
@@ -74,6 +78,7 @@
       <div id="app" class="hidden">
         <section class="card">
           <div class="sum" id="sum" aria-label="ملخص الحالات"></div>
+          <div id="closeKpi" class="hidden" aria-label="مؤشر مدة الإغلاق بالنظام"></div>
           <div class="filters">
             <input class="wide" id="q" type="search" placeholder="ابحث بالاسم أو الرقم الوظيفي أو رقم الطلب" aria-label="بحث" />
             <select id="fType" aria-label="نوع الطلب"></select>
@@ -117,6 +122,11 @@
         const CLINIC_AR = {"Home Medicine": "الطب المنزلي", "Anesthesia": "التخدير", "Chest": "الصدرية", "Infectious disease": "الأمراض المعدية", "Hematology": "أمراض الدم", "Ophthalmology 1": "العيون 1", "Ophthalmology 2": "العيون 2", "Ophthalmology 3": "العيون 3", "Pediatric": "الأطفال", "Dev. & Beh. Disorder": "اضطرابات النمو والسلوك", "Newborn": "حديثو الولادة", "Physical Medicine & Rehabilitation": "الطب الطبيعي والتأهيل", "Neurosurgery": "جراحة المخ والأعصاب", "Psychiatric": "الطب النفسي", "Gastroenterology": "الجهاز الهضمي", "OB/Gyn": "النساء والولادة", "Medical": "الباطنية", "Cardiology": "القلب", "Minor Surgery": "الجراحة الصغرى", "Pediatric Surgery": "جراحة الأطفال", "Surgery": "الجراحة العامة", "Urology": "المسالك البولية", "Orthopedic 1": "العظام 1", "Orthopedic 2": "العظام 2", "ENT": "الأنف والأذن والحنجرة", "Dermatology": "الجلدية", "Nephrology": "الكلى", "Neurology": "الأعصاب", "Rheumatology": "الروماتيزم", "Plastic Surgery": "جراحة التجميل", "Optometry 1": "قياس النظر 1", "Optometry 2": "قياس النظر 2", "Optometry 3": "قياس النظر 3", "Audiology": "السمعيات", "Psychotherapy": "العلاج النفسي", "Quality of work life": "جودة الحياة الوظيفية", "Orthopedic": "العظام", "Orthopedic Screening": "فرز العظام", "Orthopedic Fracture": "كسور العظام", "DDH": "الخلوع الولادية", "Optometry": "بصريات", "Optometry Screening": "فرز البصريات", "Pediatric Optometry": "بصريات الأطفال", "Ophthalmology": "العيون", "Ophthalmology Screening": "فرز العيون", "Ophthalmology (Laser)": "ليزر العيون", "Phototherapy": "العلاج الضوئي"};
         const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"], PER = ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"], TIME = ["7:30 – 11:30", "11:30 – 3:30", "3:30 – 7:30"];
         const STATE = { new: ["ينتظر قرارك", "warn"], failed: ["تعذر في Vida، ينتظر قرارك", "danger"], approved: ["معتمد، قيد التنفيذ", "wait"], done: ["تم", ""], rejected: ["مرفوض", "danger"], returned: ["أُعيد لرئيس القسم", "wait"], withdrawn: ["مسحوب", "wait"] };
+        /* [2026-12-28] وقت التقديم ووقت الإغلاق بالنظام (yyyy/MM/dd HH:mm بتوقيت الرياض) */
+        const dtOf = (s) => { const m = String(s || "").match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{1,2}):(\d{2})/); return m ? Date.parse(m[1] + "-" + m[2] + "-" + m[3] + "T" + m[4].padStart(2, "0") + ":" + m[5] + ":00+03:00") : NaN; };
+        const fmtDT = (s) => { const m = String(s || "").match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{1,2}):(\d{2})/); if (!m) return fmtDate(isoOf(String(s || "").slice(0, 10))); const h = +m[4]; return m[3] + "/" + m[2] + "/" + m[1] + " " + (((h + 11) % 12) + 1) + ":" + m[5] + (h < 12 ? " ص" : " م"); };
+        const dur = (ms) => { const h = Math.round(ms / 36e5); if (h < 24) return h + (h === 1 ? " ساعة" : h === 2 ? " ساعتان" : h <= 10 ? " ساعات" : " ساعة"); const d = Math.floor(h / 24), r = h % 24; return d + (d === 1 ? " يوم" : d === 2 ? " يومان" : d <= 10 ? " أيام" : " يوماً") + (r ? " و" + r + " ساعة" : ""); };
+        let KPI_ADMIN = false;
         let ADMIN = false, busy = false, leaves = [], sched = [], shown = 60, quick = "", leavesErr = "";
         const PAGE = 60;
         const digits = (s) => String(s || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
@@ -201,7 +211,8 @@
             node("div", "من " + fmtDate(isoOf(x.from)) + " إلى " + fmtDate(isoOf(x.to)) + (x.days ? " · المدة " + x.days + (x.days > 10 ? " يوماً" : x.days > 2 ? " أيام" : " يوم") : ""), "per"));
           const sub = [];
           if (x.pfrom) sub.push("كانت من " + fmtDate(isoOf(x.pfrom)) + " إلى " + fmtDate(isoOf(x.pto)));
-          if (x.submitted) sub.push("قُدّم " + fmtDate(isoOf(x.submitted)));
+          if (x.submitted) sub.push("قُدّم " + (x.submittedAt ? fmtDT(x.submittedAt) : fmtDate(isoOf(x.submitted))));
+          if (x.closedAt) sub.push("أُغلقت بالنظام " + (x.closedEst ? fmtDate(isoOf(x.closedAt.slice(0, 10))) + " (الوقت غير مسجل)" : fmtDT(x.closedAt)));
           a.append(node("div", sub.join(" · "), "muted"));
           if (x.note) a.append(node("div", "ملاحظة: " + x.note, "note"));
           /* [2026-12-27] «لم تُغلق» وانحلت مع الطبيب: المدير أو صاحب cor_manage يحوّلها «تم» في الشيت */
@@ -233,6 +244,24 @@
         function pick(id, first, list) {
           const v = $(id).value; $(id).replaceChildren(new Option(first, ""), ...list.map(([k, t]) => new Option(t, k))); $(id).value = list.some(([k]) => k === v) ? v : "";
         }
+        /* [2026-12-28] مؤشر مدة الإغلاق بالنظام: من تقديم الطلب حتى إغلاقه في Vida، للمدير فقط (قانون مؤشرات الموظفين)، على الطلبات الظاهرة حسب التصفية */
+        function drawCloseKpi(R) {
+          const box = $("closeKpi");
+          box.classList.toggle("hidden", !KPI_ADMIN);
+          if (!KPI_ADMIN) return;
+          const L = R.filter((x) => x.k === "l" && x.r.status === "DONE" && x.r.closedAt && x.r.submittedAt)
+            .map((x) => ({ ms: dtOf(x.r.closedAt) - dtOf(x.r.submittedAt), est: !!x.r.closedEst })).filter((x) => x.ms >= 0);
+          const ms = L.map((x) => x.ms).sort((a, b) => a - b), n = ms.length, est = L.filter((x) => x.est).length;
+          const tile = (v, t) => { const d = node("div"); d.append(node("b", v), node("span", t)); return d; };
+          const g = node("div", null, "ckpi");
+          if (n) {
+            const med = n % 2 ? ms[(n - 1) / 2] : (ms[n / 2 - 1] + ms[n / 2]) / 2, avg = ms.reduce((a, b) => a + b, 0) / n;
+            const d1 = ms.filter((x) => x <= 864e5).length;
+            g.append(tile(String(n), "طلب مغلق بالنظام"), tile(dur(med), "وسيط مدة الإغلاق"), tile(dur(avg), "متوسط مدة الإغلاق"), tile(Math.round((d1 / n) * 100) + "٪", "أُغلق خلال 24 ساعة"));
+          } else g.append(tile("—", "لا توجد طلبات مغلقة بهذا الاختيار"));
+          box.replaceChildren(node("h3", "مدة الإغلاق بالنظام (من التقديم حتى الإغلاق في Vida)", "ckpi-h"), g,
+            node("p", est ? "منها " + est + " من الطلبات القديمة سُجّل لها تاريخ الإغلاق دون الوقت، فحُسبت على الساعة 11:00 صباحاً (موعد دورة الإغلاق)، فأرقامها تقريبية. والطلبات الجديدة تُسجَّل بوقتها الفعلي." : "يتبع المؤشر التصفية والبحث أعلاه.", "ckpi-n"));
+        }
         function draw() {
           const A = all();
           pick("fType", "كل الأنواع", Object.entries(TYPES));
@@ -243,6 +272,7 @@
             b.append(node("b", leavesErr && ["wait", "open", "closed"].includes(k) ? "—" : String(n)), node("span", t)); b.onclick = () => { quick = quick === k ? "" : k; shown = PAGE; draw(); }; return b;
           }));
           const R = rows(A), v = R.slice(0, shown);
+          drawCloseKpi(R);
           $("fPeriod").disabled = !!quick;
           $("count").textContent = R.length + " طلب" + (R.length !== A.length ? " من " + A.length : "");
           $("list").replaceChildren(...(v.length ? v.map((x) => (x.k === "s" ? schedCard(x.r) : leaveCard(x.r))) : [node("div", "لا توجد طلبات بهذا الاختيار.", "card")]));
@@ -418,6 +448,7 @@
         let seen;
         async function load(refresh) {
           $("reload").disabled = true;
+          if (!KPI_ADMIN) { const k = await api.rpc("opd_kpi_is_admin"); KPI_ADMIN = k.data === true; }
           const [s, l] = await Promise.all([api.rpc("opd_cor_sched"), api.functions.invoke("doctorleave", { body: { action: "list", refresh: !!refresh } })]);
           if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة أخرى."); else { ADMIN = !!s.data.admin; $("schedLink").classList.toggle("hidden", !ADMIN); $("mgOpen").classList.toggle("hidden", !ADMIN); if (!ADMIN) $("mgPanel").classList.add("hidden"); if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
           leavesErr = l.error || !l.data || !l.data.ok ? "تعذّر تحميل طلبات الإغلاق والإجازات من الشيت. الجداول ظاهرة، واضغط «تحديث» للمحاولة." : "";
