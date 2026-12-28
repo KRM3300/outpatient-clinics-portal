@@ -56,3 +56,26 @@ begin
 end $$;
 
 -- opd_audit_members_trg: يُسجَّل أيضاً تغيير الرقم الوظيفي (empno) والاسم (name) ضمن member_change.
+
+-- قائمة أطباء Vida (opd_vida_doctors): القراءة بقيت لأي حساب مسجل (قرار خالد 29-12-2026).
+-- لا أحد يعدّلها من الصفحات؛ تتحدث فقط من مزامنة الدرايف (opd_drive_ingest) بحذف الكل وإعادة الإضافة،
+-- فالسجل على مستوى العملية (سطر واحد لكل إضافة/حذف مع العدد ومن نفّذ) بدل سطر لكل طبيب.
+create or replace function public.opd_audit_stmt_trg()
+returns trigger language plpgsql security definer set search_path to ''
+as $$
+declare n int;
+begin
+  if tg_op = 'INSERT' then select count(*) into n from new_rows; else select count(*) into n from old_rows; end if;
+  if n > 0 then
+    insert into public.opd_audit_log (action, detail)
+    values ('table_' || lower(tg_op), jsonb_build_object('table', tg_table_name, 'rows', n,
+      'by', coalesce(auth.uid()::text, current_setting('request.jwt.claims', true)::jsonb ->> 'role', current_user)));
+  end if;
+  return null;
+exception when others then
+  return null;
+end $$;
+revoke all on function public.opd_audit_stmt_trg() from public, anon, authenticated;
+create trigger opd_audit_ins after insert on public.opd_vida_doctors referencing new table as new_rows for each statement execute function public.opd_audit_stmt_trg();
+create trigger opd_audit_del after delete on public.opd_vida_doctors referencing old table as old_rows for each statement execute function public.opd_audit_stmt_trg();
+create trigger opd_audit_row after update on public.opd_vida_doctors for each row execute function public.opd_audit_row_trg('full');
