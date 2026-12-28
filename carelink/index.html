@@ -344,11 +344,37 @@
           rows.forEach((r) => { const tr = el("tr"); r.forEach((v, i) => tr.append(el("td", v == null ? "-" : String(v), i ? "n" : ""))); tb.append(tr); });
           t.append(el("thead"), tb); t.tHead.append(th); w.append(t); return w;
         }
+        function priorityStats(P) {
+          const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+          const ago = (n) => new Date(Date.now() + 3 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+          const act = P.filter((p) => p.status === "نشط"), out = [];
+          const uni = (p) => p.logs.filter((l) => l.type === "توحيد مواعيد");
+          const consolidated = act.filter((p) => uni(p).length), pendingSplit = act.filter((p) => p.split && !uni(p).some((l) => (l.date || "") >= today));
+          const withAppt = act.filter((p) => p.appts.length), appts = act.reduce((n, p) => n + p.appts.length, 0);
+          const noFollow = act.filter((p) => !p.logs.length);
+          out.push(el("h3", "مرضى الأولوية", "sec"), el("p", "من قائمة مرضى الأولوية الحالية. «مواعيد متفرقة» = موعدين أو أكثر في أيام مختلفة خلال 14 يوماً، و«انجمعت مواعيدهم» = سُجّل لهم «توحيد مواعيد».", "muted"));
+          const k = el("div", null, "kpis");
+          k.append(kpi(act.length, "مريض نشط"), kpi(withAppt.length, "عندهم مواعيد قادمة (" + appts + " موعد)"), kpi(pendingSplit.length, "مواعيد متفرقة تنتظر التوحيد", pendingSplit.length ? "bad" : "good"),
+            kpi(consolidated.length, "انجمعت مواعيدهم في يوم واحد", "good"), kpi(noFollow.length, "بدون أي متابعة مسجّلة"), kpi(P.length - act.length, "موقوف"));
+          out.push(k);
+          const cats = (data.cats || []).map((c) => [c, act.filter((p) => p.cats.includes(c)).length, act.filter((p) => p.cats.includes(c) && p.split).length]).filter((r) => r[1]);
+          if (cats.length) out.push(table(["الفئة", "مرضى نشطون", "مواعيد متفرقة"], cats));
+          const band = (f) => act.filter((p) => f(Number(p.age) || 0)).length;
+          out.push(table(["العمر", "مرضى نشطون"], [["أكبر من 80", band((a) => a >= 80)], ["65 إلى 80", band((a) => a >= 65 && a < 80)], ["أقل من 65", band((a) => a > 0 && a < 65)], ["غير مسجّل", band((a) => !a)]]));
+          const logs = act.flatMap((p) => p.logs), at = (l) => String(l.at || "").slice(0, 10);
+          const types = (data.logTypes || []).map((t) => [t, logs.filter((l) => l.type === t && at(l) >= ago(7)).length, logs.filter((l) => l.type === t && at(l) >= ago(30)).length]);
+          out.push(table(["المتابعات المسجّلة", "آخر 7 أيام", "آخر 30 يوماً"], types));
+          return out;
+        }
         async function loadKpi() {
           const box = $("kpiBox");
           const { data: s, error } = await api.rpc("opd_cl_stats");
           if (error) { box.replaceChildren(el("p", "تعذر تحميل المؤشرات، حدّث الصفحة.", "muted")); return; }
           kpiDone = true; const out = [];
+          let P = data && data.patients;
+          if (!P) { try { data = await call({ action: "clList" }); role = data.role || role; P = data.patients; } catch (e) { P = null; } }
+          if (P) out.push(...priorityStats(P));
+          else out.push(el("h3", "مرضى الأولوية", "sec"), el("p", "تعذر تحميل قائمة مرضى الأولوية، حدّث الصفحة.", "muted"));
           const R = s.rev, ratio = pct(R.out_with_in, R.in);
           out.push(el("h3", "مؤشر الإحالة العكسية (الصادرة ÷ الواردة)", "sec"), el("p", "من " + fmtD(R.from) + " إلى " + fmtD(R.to) + " بيوم الحجز. مستهدف التجمع 10٪ أو أكثر. النسبة محسوبة على الأيام اللي لها رقم وارد.", "muted"));
           const k1 = el("div", null, "kpis"); k1.append(kpi(R.out, "إحالة صادرة للمراكز"), kpi(R.in, "إحالة واردة من المراكز"), kpi(pTxt(ratio), ratio == null ? "المؤشر" : ratio >= 10 ? "المؤشر: محقق" : "المؤشر: غير محقق", ratio == null ? "" : ratio >= 10 ? "good" : "bad")); out.push(k1);
