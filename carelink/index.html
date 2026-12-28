@@ -22,7 +22,7 @@
       .item.esc { border-color: #b42318; box-shadow: inset 4px 0 0 #b42318; }
       .head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
       .head strong { font-size: 17px; }
-      .pill { font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 9px; background: var(--paper); border: 1px solid var(--line-strong); }
+      .pill { white-space: nowrap; font-size: 12px; font-weight: 700; border-radius: 99px; padding: 2px 9px; background: var(--paper); border: 1px solid var(--line-strong); }
       .pill.warn { background: #fff4e5; border-color: #f0c27a; color: #7a4b00; }
       .pill.bad { background: #fdecea; border-color: #f2b8b5; color: #8a1c14; }
       .pill.ok { background: var(--ok-bg); border-color: transparent; color: var(--ok-ink); }
@@ -55,6 +55,14 @@
       .tbl td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
       .tblw { overflow-x: auto; margin-bottom: 14px; }
       h3.sec { margin: 18px 0 4px; font-size: 18px; }
+      .seg { display: flex; gap: 6px; flex-wrap: wrap; }
+      .seg button { min-height: 44px; flex: 1 1 120px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
+      .seg button[aria-pressed="true"].yes { background: var(--ok-bg); color: var(--ok-ink); border-color: transparent; }
+      .seg button[aria-pressed="true"].no { background: #fdecea; color: #8a1c14; border-color: #f2b8b5; }
+      .chk { display: flex; gap: 10px; align-items: center; min-height: 44px; border-bottom: 1px dashed var(--line); font-size: 15px; }
+      .chk input { width: 22px; height: 22px; flex: none; }
+      .rq { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; background: var(--surface); }
+      .rq b { display: block; margin-bottom: 6px; }
       .pre { white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
     </style>
   </head>
@@ -81,7 +89,22 @@
           <button type="button" data-t="t-rev" aria-pressed="false">الإحالة العكسية</button>
           <button type="button" data-t="t-tri" aria-pressed="false">غياب الفرز</button>
           <button type="button" data-t="t-kpi" aria-pressed="false">المؤشرات</button>
+          <button type="button" data-t="t-clp" aria-pressed="false" class="hidden" id="tabClp">مسارات الرعاية</button>
+          <button type="button" data-t="t-clr" aria-pressed="false" class="hidden" id="tabClr">جولة العيادات</button>
         </div>
+        <section id="t-clp" class="hidden">
+          <p class="muted">كل حالة محطة مدتها أسبوعان من التكليف. ثلاث محاولات اتصال في أيام مختلفة، وبعدها تنقفل «تعذّر التواصل». أي عرض أو قلق طبي ينصعّد في نفس اليوم، والفنية ما تجاوب على أي سؤال طبي.</p>
+          <details class="card sub hidden" id="clpAddBox"><summary>إدخال حالة</summary><div id="clpAdd"></div></details>
+          <details class="card sub hidden" id="clpDocBox"><summary>تعليمات العيادات (المدير)</summary><div id="clpDoc"></div></details>
+          <div class="chips" id="clpPath"></div>
+          <div class="chips" id="clpCols"></div>
+          <p class="muted" id="clpNote"></p>
+          <div id="clpList"><p class="muted">جاري التحميل…</p></div>
+        </section>
+        <section id="t-clr" class="hidden">
+          <p class="muted">جولة لكل فترة: ضغطة وحدة لكل بند. «غير مطابق» يحتاج ملاحظة، وبعد الحفظ يطلع زر يفتح تقرير عدم التزام جاهز. بدون أسماء مرضى.</p>
+          <div id="clrBox"><p class="muted">جاري التحميل…</p></div>
+        </section>
         <section id="t-tri" class="hidden">
           <p class="muted">كل مريض ما حضر موعده في عيادة فرز ينضاف هنا كل مساء من موعد. المشرفة توزّع الحالات، والموظفة تتواصل مع المراجع وتعرف سبب الغياب وهل يبي موعد جديد، وتسجّل النتيجة.</p>
           <div id="triBulk" class="acts hidden"></div>
@@ -388,14 +411,230 @@
           const k3 = el("div", null, "kpis"); k3.append(kpi(pTxt(nr), "نسبة عدم الحضور"), kpi(tAll, "مواعيد"), kpi(T.att, "حضر"), kpi(T.ns, "لم يحضر")); out.push(k3);
           if (T.clinics.length) out.push(table(["العيادة", "حضر", "لم يحضر", "عدم الحضور"], T.clinics.map((c) => [c.clinic, c.att, c.ns, pTxt(pct(c.ns, c.att + c.ns))])));
           if (T.days.length) out.push(table(["اليوم", "حضر", "لم يحضر", "عدم الحضور"], T.days.map((d) => [WD(d.d) + " " + fmtD(d.d), d.att, d.ns, pTxt(pct(d.ns, d.att + d.ns))])));
+          if (clpCan) out.push(...(await clpStats()));
           out.push(el("p", "آخر تحديث للأرقام: " + fmt(s.at) + ". تتحدث كل مساء مع تقارير موعد.", "muted"));
           box.replaceChildren(...out);
         }
+        /* ===== مسارات الرعاية ===== */
+        const COLS = [["new", "جديدة"], ["progress", "قيد المتابعة"], ["waiting", "بانتظار موعد"], ["escalated", "مصعّدة"], ["done", "مكتملة"]];
+        const PATHS = { onestop: "الخدمة الواحدة", postop: "ما بعد العملية" };
+        const ONESTOP = ["عيادة اليوم الواحد لرعاية الثدي", "عيادة التوقف الواحد لأمراض المرارة", "عيادة التوقف الواحد لجراحة الفتاق"];
+        const ESC = ["قلق طبي", "طبيب", "تمريض", "قسم آخر"];
+        let clp = null, clpCol = "new", clpPath = "", clpCan = false;
+        const rpc = async (n, a) => { const { data: d, error } = await api.rpc(n, a || {}); if (error) throw new Error(error.message === "Not authorized" ? "لا توجد صلاحية" : error.message); return d; };
+        const dayTxt = (n) => (n === 1 ? "يوم" : n === 2 ? "يومين" : n <= 10 ? n + " أيام" : n + " يوم");
+        const daysLeft = (c) => (c.due_on ? Math.round((Date.parse(c.due_on) - Date.parse(clp.today)) / 864e5) : null);
+        const lbl = (text, input, wide) => { const l = el("label", null, wide ? "wide" : ""); l.append(text, input); return l; };
+        const inp = (type, val) => { const i = el("input"); i.type = type; if (val != null) i.value = val; return i; };
+        const sel = (opts, val, first) => { const s = el("select"); if (first) s.append(new Option(first, "")); opts.forEach((o) => (Array.isArray(o) ? s.append(new Option(o[1], o[0])) : s.append(new Option(o, o)))); if (val != null) s.value = val; return s; };
+        async function loadClp() {
+          try { clp = await rpc("opd_clp_list"); drawClp(); } catch (e) { $("clpList").replaceChildren(el("p", e.message, "muted")); }
+        }
+        function addForm() {
+          const g = el("div", null, "form"), path = sel([["onestop", PATHS.onestop], ["postop", PATHS.postop]], "onestop");
+          const clin = sel(ONESTOP, ONESTOP[0]), clinTxt = inp("text"); clinTxt.placeholder = "مثال: الجراحة العامة"; clinTxt.maxLength = 120;
+          const name = inp("text"), file = inp("text"), mob = inp("tel"), appt = inp("date"), dis = inp("date"), out = inp("checkbox");
+          file.inputMode = "numeric"; mob.inputMode = "numeric"; mob.placeholder = "05xxxxxxxx"; name.maxLength = 120;
+          const who = sel((clp.team || []).map((t) => [t.id, t.name]), "", "بدون تكليف للحين");
+          const lc = lbl("العيادة", clin), lt = lbl("العيادة أو التخصص الجراحي", clinTxt), la = lbl("تاريخ الموعد", appt), ld = lbl("تاريخ الخروج", dis);
+          const ol = el("label", null, "cats"); ol.append(out, "من خارج الرس");
+          g.append(lbl("المسار", path), lc, lt, lbl("اسم المريض", name), lbl("رقم الملف", file), lbl("الجوال", mob), la, ld, lbl("الفنية", who), ol);
+          const sync = () => { const o = path.value === "onestop"; lc.classList.toggle("hidden", !o); lt.classList.toggle("hidden", o); ld.classList.toggle("hidden", o); la.firstChild.textContent = o ? "تاريخ الموعد" : "موعد المتابعة (إن وُجد)"; };
+          path.onchange = sync; sync();
+          const b = el("button", "حفظ الحالة"); b.type = "button";
+          b.onclick = async () => {
+            b.disabled = true; msg("");
+            try {
+              await rpc("opd_clp_add", { p: { pathway: path.value, clinic: path.value === "onestop" ? clin.value : clinTxt.value.trim(), name: name.value.trim(), file_no: file.value, mobile: digits(mob.value),
+                appt_date: appt.value, discharge_date: path.value === "postop" ? dis.value : "", outside_rass: out.checked, assignee: who.value } });
+              msg("أُضيفت الحالة."); [name, file, mob, appt, dis, clinTxt].forEach((i) => (i.value = "")); out.checked = false; await loadClp();
+            } catch (e) { msg(e.message); }
+            b.disabled = false;
+          };
+          const a = el("div", null, "acts"); a.append(b);
+          const w = el("div"); w.append(g, a); return w;
+        }
+        function docForm() {
+          const g = el("div", null, "form"), clin = inp("text"), f = inp("file"), d = inp("date");
+          clin.setAttribute("list", "clpClinics"); clin.maxLength = 120; f.accept = "application/pdf,image/png,image/jpeg";
+          const dl = el("datalist"); dl.id = "clpClinics"; ONESTOP.forEach((o) => dl.append(new Option(o, o)));
+          g.append(lbl("العيادة", clin), lbl("تاريخ اعتماد رئيس القسم", d), lbl("الملف (PDF أو صورة)", f, true), dl);
+          const b = el("button", "رفع التعليمات"); b.type = "button";
+          b.onclick = async () => {
+            b.disabled = true; msg("");
+            try {
+              const file = f.files[0]; if (!clin.value.trim() || !d.value || !file) throw new Error("اكتب العيادة وتاريخ الاعتماد واختر الملف");
+              const ext = (file.name.split(".").pop() || "pdf").toLowerCase().replace(/[^a-z]/g, "");
+              const path = "clp/" + Date.now() + "." + ext;
+              const up = await api.storage.from("opd-clp-docs").upload(path, file, { contentType: file.type });
+              if (up.error) throw new Error(up.error.message);
+              await rpc("opd_clp_doc_set", { p_clinic: clin.value.trim(), p_path: path, p_approved: d.value });
+              msg("انرفعت التعليمات."); f.value = ""; await loadClp();
+            } catch (e) { msg(e.message); }
+            b.disabled = false;
+          };
+          const list = el("div", null, "muted"); list.textContent = (clp.docs || []).length ? "المرفوع: " + clp.docs.map((x) => x.clinic + " (إصدار " + x.version + ")").join("، ") : "ما فيه تعليمات مرفوعة للحين.";
+          const a = el("div", null, "acts"); a.append(b); const w = el("div"); w.append(g, a, list); return w;
+        }
+        function drawClp() {
+          $("clpAddBox").classList.toggle("hidden", !clp.lead); $("clpDocBox").classList.toggle("hidden", !clp.admin);
+          if (clp.lead && !$("clpAdd").children.length) $("clpAdd").append(addForm());
+          if (clp.admin) $("clpDoc").replaceChildren(docForm());
+          const C = clp.cases.filter((c) => !clpPath || c.pathway === clpPath);
+          $("clpPath").replaceChildren(...[["", "كل المسارات"], ["onestop", PATHS.onestop], ["postop", PATHS.postop]].map(([k, l]) => { const b = el("button", l); b.type = "button"; b.setAttribute("aria-pressed", String(clpPath === k)); b.onclick = () => { clpPath = k; drawClp(); }; return b; }));
+          $("clpCols").replaceChildren(...COLS.map(([k, l]) => { const n = C.filter((c) => c.col === k).length; const late = C.filter((c) => c.col === k && c.col !== "done" && daysLeft(c) != null && daysLeft(c) < 0).length;
+            const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(clpCol === k)); b.append(l, el("b", String(n))); if (late) b.append(el("span", " · متأخرة " + late, "pill bad")); b.onclick = () => { clpCol = k; drawClp(); }; return b; }));
+          $("clpNote").textContent = clp.lead ? "تشوفين كل الحالات وتكلّفين وتعتمدين." : "حالاتك المكلفة لك فقط.";
+          const rows = C.filter((c) => c.col === clpCol);
+          $("clpList").replaceChildren(...(rows.length ? rows.map(clpItem) : [el("p", "ما فيه حالات في هذا العمود.", "muted")]));
+        }
+        function clpItem(c) {
+          const items = clp.items[c.pathway] || [], left = daysLeft(c), done = c.col === "done";
+          const it = el("div", null, "item" + (done ? " off" : left != null && left < 0 ? " esc" : left != null && left <= 4 ? " split" : ""));
+          const h = el("div", null, "head"); h.append(el("strong", c.name));
+          const pills = el("span");
+          pills.append(el("span", PATHS[c.pathway] + (c.stage > 1 ? " · محطة " + c.stage : ""), "pill"));
+          if (c.outside_rass) pills.append(" ", el("span", "من خارج الرس", "pill warn"));
+          if (!done && left != null) pills.append(" ", el("span", left < 0 ? "متأخرة " + dayTxt(-left) : left === 0 ? "آخر يوم" : "باقي " + dayTxt(left), "pill" + (left < 0 ? " bad" : left <= 4 ? " warn" : "")));
+          if (c.approved_at) pills.append(" ", el("span", "معتمدة", "pill ok")); else if (done) pills.append(" ", el("span", "تنتظر اعتماد المشرفة", "pill warn"));
+          if (c.esc_type && c.col === "escalated") pills.append(" ", el("span", "تصعيد: " + c.esc_type, "pill bad"));
+          h.append(pills); it.append(h);
+          const m = el("div", null, "meta");
+          if (c.mobile) { const a = el("a", c.mobile); a.href = "tel:" + c.mobile; m.append(a); }
+          if (c.file_no) m.append(el("span", "الملف " + c.file_no));
+          m.append(el("span", c.clinic || "-"));
+          if (c.appt_date) m.append(el("span", (c.pathway === "onestop" ? "الموعد " : "موعد المتابعة ") + WD(c.appt_date) + " " + fmtD(c.appt_date)));
+          if (c.discharge_date) m.append(el("span", "الخروج " + fmtD(c.discharge_date)));
+          m.append(el("span", "المحاولات " + c.attempts.length + " من 3"));
+          m.append(el("span", "التحقق " + Object.keys(c.checklist || {}).length + " من " + items.length));
+          it.append(m);
+          if (c.close_reason) it.append(el("div", "سبب الإقفال: " + c.close_reason, "muted"));
+          if (clp.lead) {
+            const al = el("label", null, "acts"); const s = sel((clp.team || []).map((t) => [t.id, t.name]), c.assignee || "", "بدون تكليف");
+            s.onchange = async () => { s.disabled = true; msg(""); try { await rpc("opd_clp_assign", { p_id: c.id, p_assignee: s.value || null }); msg("حُفظ التكليف."); await loadClp(); } catch (e) { msg(e.message); } s.disabled = false; };
+            al.append("الفنية: ", s); it.append(al);
+          } else if (c.assignee_name) it.append(el("div", "الفنية: " + c.assignee_name, "muted"));
+          const d = el("details", null, "sub"); d.append(el("summary", "فتح الحالة"));
+          d.addEventListener("toggle", () => { if (d.open && d.children.length === 1) d.append(clpBody(c, items)); });
+          it.append(d);
+          return it;
+        }
+        function clpBody(c, items) {
+          const w = el("div"), done = c.col === "done", locked = !!c.approved_at && !clp.lead;
+          const doc = (clp.docs || []).find((x) => x.clinic === c.clinic);
+          if (doc) {
+            const b = el("button", "تعليمات العيادة (إصدار " + doc.version + "، معتمدة " + fmtD(doc.approved_on) + ")", "alt"); b.type = "button";
+            b.onclick = async () => { const r = await api.storage.from("opd-clp-docs").createSignedUrl(doc.path, 300); if (r.error) return msg("تعذر فتح الملف"); window.open(r.data.signedUrl, "_blank", "noopener"); };
+            const a = el("div", null, "acts"); a.append(b); w.append(a);
+          }
+          if (!done && !locked) {
+            w.append(el("h3", "محاولة اتصال", "sec"));
+            const g = el("div", null, "form"), res = sel(["ردّ", "لم يرد", "رقم غير صحيح"], "", "اختر"), note = el("textarea"); note.maxLength = 500;
+            const cq = el("div", null, "wide"); cq.append(el("b", "عنده عرض أو قلق طبي؟ (لا تجاوب على أي سؤال طبي)"));
+            const seg = el("div", null, "seg"), yes = el("button", "نعم، يتصعّد اليوم", "no"), no = el("button", "لا", "yes"); [yes, no].forEach((b) => { b.type = "button"; b.setAttribute("aria-pressed", "false"); });
+            let concern = null; yes.onclick = () => { concern = true; yes.setAttribute("aria-pressed", "true"); no.setAttribute("aria-pressed", "false"); }; no.onclick = () => { concern = false; no.setAttribute("aria-pressed", "true"); yes.setAttribute("aria-pressed", "false"); };
+            seg.append(no, yes); cq.append(seg);
+            const syncC = () => cq.classList.toggle("hidden", res.value !== "ردّ"); res.onchange = syncC; syncC();
+            g.append(lbl("نتيجة الاتصال", res), cq, lbl("ملاحظة (اختياري)", note, true));
+            const sb = el("button", "حفظ المحاولة"); sb.type = "button";
+            sb.onclick = async () => {
+              sb.disabled = true; msg("");
+              try { const r = await rpc("opd_clp_attempt", { p_id: c.id, p_result: res.value, p_concern: res.value === "ردّ" ? concern : null, p_note: note.value.trim() });
+                msg(r.closed ? "ثلاث محاولات بدون رد: انقفلت الحالة «تعذّر التواصل»." : r.col === "escalated" ? "انصعّدت الحالة للمشرفة." : "حُفظت المحاولة."); await loadClp(); }
+              catch (e) { msg(e.message); }
+              sb.disabled = false;
+            };
+            const a = el("div", null, "acts"); a.append(sb); w.append(g, a);
+          }
+          if (c.attempts.length) { const lg = el("div", null, "logs"); c.attempts.forEach((x, i) => lg.append(el("div", "محاولة " + (i + 1) + " · " + fmtD(x.day) + " · " + x.result + (x.concern ? " · قلق طبي" : "") + (x.note ? " · " + x.note : "") + (x.by ? " · " + x.by : "")))); w.append(lg); }
+          w.append(el("h3", "قائمة التحقق", "sec"));
+          items.forEach((t, i) => {
+            const l = el("label", null, "chk"), cb = inp("checkbox"); cb.checked = !!(c.checklist || {})[String(i + 1)]; cb.disabled = done || locked;
+            cb.onchange = async () => { cb.disabled = true; msg(""); try { await rpc("opd_clp_check", { p_id: c.id, p_item: i + 1, p_val: cb.checked }); c.checklist = c.checklist || {}; if (cb.checked) c.checklist[String(i + 1)] = true; else delete c.checklist[String(i + 1)]; } catch (e) { msg(e.message); cb.checked = !cb.checked; } cb.disabled = false; };
+            l.append(cb, (i + 1) + ". " + t); w.append(l);
+          });
+          if (!locked) {
+            w.append(el("h3", "نقل الحالة", "sec"));
+            const g = el("div", null, "form"), to = sel(COLS.filter(([k]) => k !== c.col && (clp.lead || k !== "new")), "", "نقل إلى…");
+            const esc = sel(ESC, "", "جهة التصعيد"), why = inp("text"); why.maxLength = 300; why.placeholder = "مثال: المريض ألغى الموعد";
+            const le = lbl("جهة التصعيد", esc), lw = lbl("سبب الإقفال (إذا قائمة التحقق ناقصة)", why, true);
+            const syncT = () => { le.classList.toggle("hidden", to.value !== "escalated"); lw.classList.toggle("hidden", to.value !== "done"); }; to.onchange = syncT; syncT();
+            g.append(lbl("العمود", to), le, lw);
+            const mb = el("button", "نقل"); mb.type = "button";
+            mb.onclick = async () => { if (!to.value) return msg("اختر العمود"); mb.disabled = true; msg(""); try { await rpc("opd_clp_move", { p_id: c.id, p_col: to.value, p_reason: to.value === "escalated" ? esc.value : to.value === "done" ? why.value.trim() : null }); msg("انتقلت الحالة."); await loadClp(); } catch (e) { msg(e.message); } mb.disabled = false; };
+            const a = el("div", null, "acts"); a.append(mb);
+            if (clp.lead && done && !c.approved_at) { const ab = el("button", "اعتماد الحالة"); ab.type = "button"; ab.onclick = async () => { ab.disabled = true; msg(""); try { await rpc("opd_clp_approve", { p_id: c.id }); msg("اعتُمدت الحالة."); await loadClp(); } catch (e) { msg(e.message); } ab.disabled = false; }; a.append(ab); }
+            w.append(g, a);
+          }
+          const nx = el("details", null, "sub"); nx.append(el("summary", "يحتاج محطة ثانية"));
+          const ng = el("div", null, "form"), nc = inp("text", c.clinic), nd = inp("date"); nc.maxLength = 120;
+          ng.append(lbl("العيادة", nc), lbl(c.pathway === "onestop" ? "تاريخ الموعد" : "موعد المتابعة", nd));
+          const nb = el("button", "فتح محطة جديدة"); nb.type = "button";
+          nb.onclick = async () => { nb.disabled = true; msg(""); try { await rpc("opd_clp_next", { p_id: c.id, p_clinic: nc.value.trim(), p_date: nd.value || null }); msg("انفتحت محطة جديدة في «جديدة»."); await loadClp(); } catch (e) { msg(e.message); } nb.disabled = false; };
+          const na = el("div", null, "acts"); na.append(nb); nx.append(ng, na); w.append(nx);
+          const lg = el("details", null, "sub"); lg.append(el("summary", "سجل الحالة (" + c.log.length + ")"));
+          const ll = el("div", null, "logs"); c.log.slice().reverse().forEach((x) => ll.append(el("div", fmt(x.at) + " · " + x.act + (x.to ? " ← " + (COLS.find((k) => k[0] === x.to) || [0, x.to])[1] : "") + (x.result ? " · " + x.result : "") + (x.reason ? " · " + x.reason : "") + (x.by ? " · " + x.by : "")))); lg.append(ll); w.append(lg);
+          return w;
+        }
+
+        /* ===== جولة العيادات ===== */
+        let clr = null;
+        const nowPeriod = () => { const h = new Date(Date.now() + 3 * 3600e3), m = h.getUTCHours() * 60 + h.getUTCMinutes(); return m < 690 ? 1 : m < 930 ? 2 : 3; };
+        async function loadClr() { try { clr = await rpc("opd_clr_state"); drawClr(nowPeriod()); } catch (e) { $("clrBox").replaceChildren(el("p", e.message, "muted")); } }
+        function drawClr(period) {
+          const box = $("clrBox"), items = clr.items || [], saved = (clr.mine || []).find((r) => r.period === period);
+          const res = {}; (saved ? saved.results : []).forEach((r) => (res[r.i] = { ok: r.ok, note: r.note || "" }));
+          const ps = el("div", null, "seg");
+          [[1, "الفترة الأولى 7:30"], [2, "الثانية 11:30"], [3, "الثالثة 3:30"]].forEach(([k, l]) => { const b = el("button", l + ((clr.mine || []).some((r) => r.period === k) ? " ✓" : "")); b.type = "button"; b.setAttribute("aria-pressed", String(k === period)); if (k === period) b.className = "yes"; b.onclick = () => drawClr(k); ps.append(b); });
+          const out = [ps, el("p", "اليوم " + fmtD(clr.today) + (saved ? " · محفوظة " + fmt(saved.at) + "، تقدر تعدّلها" : ""), "muted")];
+          items.forEach((t, idx) => {
+            const i = idx + 1, q = el("div", null, "rq"), seg = el("div", null, "seg"), r = res[i] || (res[i] = {});
+            const y = el("button", "مطابق", "yes"), n = el("button", "غير مطابق", "no"); [y, n].forEach((b) => (b.type = "button"));
+            const note = el("textarea"); note.maxLength = 500; note.value = r.note || ""; note.placeholder = "وش اللي ما طابق؟"; note.oninput = () => (r.note = note.value);
+            const nl = lbl("ملاحظة البند غير المطابق", note, true);
+            const paint = () => { y.setAttribute("aria-pressed", String(r.ok === true)); n.setAttribute("aria-pressed", String(r.ok === false)); nl.classList.toggle("hidden", r.ok !== false); };
+            y.onclick = () => { r.ok = true; paint(); }; n.onclick = () => { r.ok = false; paint(); };
+            seg.append(y, n); q.append(el("b", i + ". " + t), seg, nl); paint();
+            if (saved && r.ok === false) { const a = el("a", "فتح تقرير عدم التزام لهذا البند"); a.href = "../compliance/?note=" + encodeURIComponent("جولة كير لينك (الفترة " + period + "): " + t + (r.note ? " · " + r.note : "")); a.target = "_blank"; a.rel = "noopener"; const d = el("div", null, "acts"); d.append(a); q.append(d); }
+            out.push(q);
+          });
+          const tr = el("textarea"); tr.maxLength = 500; tr.value = saved ? saved.tracer || "" : ""; tr.placeholder = "مسار مستفيد واحد في الجولة بدون اسمه: من الاستقبال إلى الخروج، وش لاحظت؟";
+          const tg = el("div", null, "form"); tg.append(lbl("تتبع مستفيد واحد (بدون اسم)", tr, true)); out.push(tg);
+          const sb = el("button", saved ? "حفظ التعديل" : "حفظ الجولة"); sb.type = "button";
+          sb.onclick = async () => {
+            sb.disabled = true; msg("");
+            try { await rpc("opd_clr_save", { p_period: period, p_results: Object.entries(res).filter(([, v]) => typeof v.ok === "boolean").map(([k, v]) => ({ i: +k, ok: v.ok, note: v.note || "" })), p_tracer: tr.value.trim() });
+              msg("حُفظت الجولة. البنود غير المطابقة لها زر تقرير عدم التزام."); clr = await rpc("opd_clr_state"); drawClr(period); }
+            catch (e) { msg(e.message); }
+            sb.disabled = false;
+          };
+          const a = el("div", null, "acts"); a.append(sb); out.push(a);
+          box.replaceChildren(...out);
+        }
+
+        /* مؤشرات المسارات والجولة: للمدير فقط (الدالة ترفض غيره) */
+        async function clpStats() {
+          let s; try { s = await rpc("opd_clp_stats"); } catch (e) { return []; }
+          const out = [el("h3", "مسارات الرعاية وجولة العيادات (لك أنت فقط)", "sec")];
+          const P = Object.fromEntries((s.paths || []).map((p) => [p.pathway, p]));
+          const pr = (a, b) => pTxt(pct(a, b));
+          const rows = ["onestop", "postop"].map((k) => { const p = P[k] || { total: 0, done: 0, done_ontime: 0, due_passed: 0, att_yes: 0, att_base: 0, call72: 0, call_base: 0, esc: {}, unreach: 0 };
+            return [PATHS[k], p.total, p.done + " (" + pr(p.done_ontime, p.due_passed) + " خلال المدة)", k === "onestop" ? pr(p.att_yes, p.att_base) : pr(p.call72, p.call_base) + " مكالمة خلال 72 ساعة · " + pr(p.att_yes, p.att_base) + " حضور المتابعة",
+              Object.entries(p.esc || {}).map(([a, b]) => a + " " + b).join("، ") || "0", p.unreach]; });
+          out.push(table(["المسار", "الحالات", "المكتملة", "الحضور / المكالمة", "التصعيدات", "تعذّر التواصل"], rows));
+          if ((s.staff || []).length) out.push(table(["الفنية", "الحالات", "المكتملة", "خلال المدة"], s.staff.map((x) => [x.name || "-", x.total, x.done, x.ontime])));
+          const R = s.round; out.push(el("p", "الجولة: " + R.rounds + " جولة، المطابقة " + pTxt(pct(R.ok, R.ok + R.nok)) + " (" + R.ok + " مطابق من " + (R.ok + R.nok) + ")", "muted"));
+          if ((R.items || []).length) out.push(table(["البند", "مطابق", "غير مطابق", "المطابقة"], R.items.map((x) => [x.item, x.ok, x.nok, pTxt(pct(x.ok, x.ok + x.nok))])));
+          return out;
+        }
+
         $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
           $("tabs").querySelectorAll("button").forEach((x) => { x.setAttribute("aria-pressed", String(x === b)); $(x.dataset.t).classList.toggle("hidden", x !== b); });
           if (b.dataset.t === "t-rev" && !LS.rev.d) loadList("rev");
           if (b.dataset.t === "t-tri" && !LS.tri.d) loadList("tri");
           if (b.dataset.t === "t-kpi" && !kpiDone) loadKpi();
+          if (b.dataset.t === "t-clp" && !clp) loadClp();
+          if (b.dataset.t === "t-clr" && !clr) loadClr();
         }));
 
         $("q").oninput = () => { shown = 40; data && drawPts(); };
@@ -415,6 +654,8 @@
             return;
           }
           loadPts();
+          const cp = await api.rpc("opd_clp_can");
+          clpCan = cp.data === true; ["tabClp", "tabClr"].forEach((id) => $(id).classList.toggle("hidden", !clpCan));
         })();
       })();
     </script>

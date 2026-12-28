@@ -430,6 +430,9 @@
           if (canView) await records();
           if (isAdmin) await grants();
           await mine();
+          /* [2026-12-28] تعبئة جاهزة من جولة كير لينك: ?note=… (البند غير المطابق وملاحظته) */
+          const pre = new URLSearchParams(location.search).get("note");
+          if (pre && canSubmit && !$("f-notes").value) { $("f-notes").value = pre.slice(0, 2000); $("ncForm").scrollIntoView({ block: "start" }); }
         }
 
         /* الرفع */
