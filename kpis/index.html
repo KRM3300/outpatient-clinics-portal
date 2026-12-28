@@ -458,7 +458,7 @@
           /* أرقام «مواعيد تحتاج حجز» تُطلب فقط لمن عنده صلاحيتها (تجنّب طلب مرفوض لباقي المطلعين) */
           if (isAdmin) ovdKpi();
           else Promise.all(["overdue_book", "overdue_supervise"].map((k) => api.rpc("opd_has_perm", { p: k }))).then((r) => { if (r.some((x) => x.data === true)) ovdKpi(); });
-          pbKpi();
+          if (isAdmin) pbKpi(); else api.rpc("opd_has_perm", { p: "pe_book" }).then((r) => { if (r.data === true) pbKpi(); });
         }
 
         /* مؤشرات تنسيق العمليات (الأعداد فقط) من دالة opscoord */

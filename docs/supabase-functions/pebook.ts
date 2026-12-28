@@ -11,7 +11,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["pbMe", "pbSave", "pbList", "pbMsgs", "pbSent", "pbStats"];
+const ACTIONS = ["pbMe", "pbSave", "pbList", "pbMsgs", "pbSent", "pbFail", "pbStats"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 function serviceKey(): string {
   try {

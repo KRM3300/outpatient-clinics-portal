@@ -99,10 +99,9 @@ async function revList(role: string, me: string) {
 
 // فريق كير لينك للتوزيع: من عنده cl_staff أو cl_supervisor
 async function clTeam(db: ReturnType<typeof admin>) {
-  const p = await db.from("opd_user_perms").select("user_id").in("perm", ["cl_staff", "cl_supervisor"]);
-  const ids = [...new Set((p.data ?? []).map((x: { user_id: string }) => x.user_id))];
-  const m = ids.length ? await db.from("opd_appt_members").select("full_name").in("user_id", ids).eq("status", "approved") : { data: [] };
-  return (m.data ?? []).map((x: { full_name: string }) => String(x.full_name ?? "").trim()).filter(Boolean).sort();
+  const r = await db.rpc("opd_cl_team_names");
+  if (r.error) throw new Error(r.error.message);
+  return (r.data ?? []) as string[];
 }
 
 async function revAssign(body: Record<string, unknown>, me: string) {

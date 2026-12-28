@@ -117,6 +117,11 @@ window.OPDOverdue = (() => {
   }
 
   async function init() {
+    // فحص الصلاحية قبل طلب الدالة حتى لا يُرسل طلب مرفوض لكل من يفتح صفحة المهام (فحص الجودة 29-12-2026)
+    try {
+      const chk = await Promise.all([api.rpc("opd_kpi_is_admin"), api.rpc("opd_has_perm", { p: "overdue_book" }), api.rpc("opd_has_perm", { p: "overdue_supervise" })]);
+      if (!chk.some((r) => r.data === true)) return;
+    } catch { return; }
     try { me = await call({ action: "ovdMe" }); } catch { return; }
     $("ovdCard").classList.remove("hidden");
     if (me.admin) { $("ovdImportBox").classList.remove("hidden"); importer(); document.body.dataset.overdueReady = "1"; }
