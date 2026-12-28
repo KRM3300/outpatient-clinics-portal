@@ -44,6 +44,17 @@
       .logs { font-size: 14px; display: grid; gap: 4px; margin-top: 6px; }
       .logs div { border-top: 1px dashed var(--line); padding-top: 4px; }
       .search { width: 100%; min-height: 44px; font-size: 16px; margin-bottom: 10px; }
+      .kpis { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 8px 0 12px; }
+      .kpi { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 10px 12px; }
+      .kpi b { display: block; font-size: 24px; }
+      .kpi span { font-size: 13px; color: var(--ink-soft); }
+      .kpi.good b { color: var(--ok-ink); } .kpi.bad b { color: #8a1c14; }
+      .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
+      .tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: start; }
+      .tbl th { background: var(--paper); font-weight: 700; }
+      .tbl td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+      .tblw { overflow-x: auto; margin-bottom: 14px; }
+      h3.sec { margin: 18px 0 4px; font-size: 18px; }
       .pre { white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
     </style>
   </head>
@@ -54,7 +65,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>كير لينك</h1>
-          <p>مرضى الأولوية ومواعيدهم، ومتابعة مراجعي الإحالة العكسية</p>
+          <p>مرضى الأولوية، ومتابعة مراجعي الإحالة العكسية والغياب عن عيادات الفرز، ومؤشراتها</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -68,7 +79,21 @@
         <div class="tabs" id="tabs" role="tablist">
           <button type="button" data-t="t-pts" aria-pressed="true">مرضى الأولوية</button>
           <button type="button" data-t="t-rev" aria-pressed="false">الإحالة العكسية</button>
+          <button type="button" data-t="t-tri" aria-pressed="false">غياب الفرز</button>
+          <button type="button" data-t="t-kpi" aria-pressed="false">المؤشرات</button>
         </div>
+        <section id="t-tri" class="hidden">
+          <p class="muted">كل مريض ما حضر موعده في عيادة فرز ينضاف هنا كل مساء من موعد. المشرفة توزّع الحالات، والموظفة تتواصل مع المراجع وتعرف سبب الغياب وهل يبي موعد جديد، وتسجّل النتيجة.</p>
+          <div id="triBulk" class="acts hidden"></div>
+          <div class="chips" id="triChips"></div>
+          <input class="search" id="triQ" type="search" placeholder="ابحث بالاسم أو الهوية أو الجوال أو العيادة" />
+          <p class="muted" id="triNote"></p>
+          <div id="triList"><p class="muted">جاري التحميل…</p></div>
+          <div class="acts"><button type="button" id="triMore" class="alt hidden">عرض المزيد</button></div>
+        </section>
+        <section id="t-kpi" class="hidden">
+          <div id="kpiBox"><p class="muted">جاري التحميل…</p></div>
+        </section>
         <section id="t-rev" class="hidden">
           <p class="muted">كل إحالة من عيادات المستشفى لمركز صحي تنضاف هنا كل مساء من موعد. المشرفة توزّعها على الفريق، والموظفة تتواصل مع المراجع وتشرح له الخطة العلاجية وتعليمات الرجوع للعيادة إذا احتاج، وتسجّل النتيجة.</p>
           <div id="revBulk" class="acts hidden"></div>
@@ -206,87 +231,145 @@
           catch (e) { msg(e.message); }
           busy = false;
         }
-        /* ===== الإحالة العكسية ===== */
-        let rev = null, revF = "open", revShown = 40, revBusy = false;
-        const revDone = (r) => r.contact === "تم التواصل" && r.plan === "نعم" && r.back === "نعم";
-        function drawRev() {
-          const R = rev.rows, lead = rev.role === "supervisor" || rev.role === "admin";
-          const sets = [["open", "لم تكتمل", R.filter((r) => !revDone(r)).length], ["done", "مكتملة", R.filter(revDone).length]];
+        /* ===== قوائم المتابعة: الإحالة العكسية وغياب الفرز ===== */
+        const LISTS = {
+          rev: { act: "Rev", noun: "حالات", done: (r) => r.contact === "تم التواصل" && r.plan === "نعم" && r.back === "نعم",
+            note: (d) => "آخر " + d.days + " يوماً بيوم الحجز",
+            body(r, it) {
+              const m = el("div", null, "meta"); telNid(m, r); m.append(el("span", "من عيادة " + (r.fromSpec || "-"))); it.append(m);
+              const m2 = el("div", null, "meta"); m2.append(el("b", "المركز: " + (r.center || "-")));
+              if (r.date) m2.append(el("span", "موعده " + WD(r.date) + " " + fmtD(r.date) + (r.time ? " " + r.time : "")));
+              if (r.bookDay) m2.append(el("span", "حُجز " + fmtD(r.bookDay))); it.append(m2);
+            },
+            pills: (r) => (/ملغ/.test(r.status) ? [el("span", "الموعد ملغى", "pill warn")] : []),
+            after: (r) => (r.contact === "تم التواصل" ? " · الخطة: " + r.plan + " · الرجوع: " + r.back : ""),
+            match: (r, q) => r.center.includes(q),
+            fields: [["plan", "شرح الخطة العلاجية"], ["back", "تعليمات الرجوع للعيادة"]] },
+          tri: { act: "Tri", noun: "حالات", done: (r) => r.contact === "تم التواصل" && !!r.wants,
+            note: (d) => "آخر " + d.days + " يوماً بتاريخ الموعد",
+            body(r, it) {
+              const m = el("div", null, "meta"); telNid(m, r); it.append(m);
+              const m2 = el("div", null, "meta"); m2.append(el("b", r.clinic || "-"));
+              if (r.date) m2.append(el("span", "غاب " + WD(r.date) + " " + fmtD(r.date) + (r.time ? " " + r.time : "")));
+              if (r.doctor) m2.append(el("span", r.doctor)); it.append(m2);
+            },
+            pills: () => [],
+            after: (r) => (r.contact === "تم التواصل" ? " · يرغب بموعد جديد: " + r.wants : ""),
+            match: (r, q) => r.clinic.includes(q),
+            fields: [["wants", "يرغب بموعد جديد"]] },
+        };
+        const LS = { rev: { d: null, f: "open", shown: 40, busy: false }, tri: { d: null, f: "open", shown: 40, busy: false } };
+        function telNid(m, r) { if (r.mobile) { const a = el("a", r.mobile); a.href = "tel:" + r.mobile; m.append(a); } if (r.nid) m.append(el("span", "الهوية " + r.nid)); }
+        function drawList(k) {
+          const C = LISTS[k], S = LS[k], D = S.d, R = D.rows, lead = D.role === "supervisor" || D.role === "admin";
+          const sets = [["open", "لم تكتمل", R.filter((r) => !C.done(r)).length], ["done", "مكتملة", R.filter(C.done).length]];
           if (lead) sets.push(["un", "غير مسندة", R.filter((r) => !r.assignee).length]);
           sets.push(["all", "الكل", R.length]);
-          $("revChips").replaceChildren(...sets.map(([k, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(revF === k)); b.append(l, el("b", String(n))); b.onclick = () => { revF = k; revShown = 40; drawRev(); }; return b; }));
-          $("revNote").textContent = "آخر " + rev.days + " يوماً بيوم الحجز" + (rev.role === "staff" ? "، المسندة لك فقط" : "");
-          const bulk = $("revBulk"); bulk.replaceChildren(); bulk.classList.toggle("hidden", !lead);
+          $(k + "Chips").replaceChildren(...sets.map(([f, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(S.f === f)); b.append(l, el("b", String(n))); b.onclick = () => { S.f = f; S.shown = 40; drawList(k); }; return b; }));
+          $(k + "Note").textContent = C.note(D) + (D.role === "staff" ? "، المسندة لك فقط" : "");
+          const bulk = $(k + "Bulk"); bulk.replaceChildren(); bulk.classList.toggle("hidden", !lead);
           if (lead) {
-            const un = R.filter((r) => !r.assignee), team = rev.team || [];
+            const un = R.filter((r) => !r.assignee), team = D.team || [];
             const b = el("button", "توزيع غير المسندة بالتساوي (" + un.length + ")"); b.type = "button"; b.disabled = !un.length || !team.length;
             b.onclick = async () => {
               b.disabled = true; msg("");
               try {
-                const load = {}; team.forEach((t) => (load[t] = R.filter((r) => r.assignee === t && !revDone(r)).length));
+                const load = {}; team.forEach((t) => (load[t] = R.filter((r) => r.assignee === t && !C.done(r)).length));
                 const groups = {};
                 un.forEach((r) => { const t = team.slice().sort((x, y) => load[x] - load[y])[0]; load[t]++; (groups[t] = groups[t] || []).push(r.id); });
-                for (const t of Object.keys(groups)) await call({ action: "clRevAssign", ids: groups[t], assignee: t });
-                msg("تم التوزيع."); await loadRev();
+                for (const t of Object.keys(groups)) await call({ action: "cl" + C.act + "Assign", ids: groups[t], assignee: t });
+                msg("تم التوزيع."); await loadList(k);
               } catch (e) { msg(e.message); b.disabled = false; }
             };
             bulk.append(b);
           }
-          const q = $("revQ").value.trim(), qd = digits(q);
-          const rows = R.filter((r) => (revF === "all" || (revF === "done" ? revDone(r) : revF === "un" ? !r.assignee : !revDone(r))) &&
-            (!q || r.name.includes(q) || r.center.includes(q) || (qd.length >= 3 && (r.nid.includes(qd) || r.mobile.includes(qd)))));
-          $("revList").replaceChildren(...(rows.length ? rows.slice(0, revShown).map(revItem) : [el("p", R.length ? "لا توجد حالات في هذا التصنيف." : "ما فيه حالات للحين.", "muted")]));
-          $("revMore").classList.toggle("hidden", rows.length <= revShown); $("revMore").textContent = "عرض المزيد (" + (rows.length - revShown) + ")";
+          const q = $(k + "Q").value.trim(), qd = digits(q);
+          const rows = R.filter((r) => (S.f === "all" || (S.f === "done" ? C.done(r) : S.f === "un" ? !r.assignee : !C.done(r))) &&
+            (!q || r.name.includes(q) || C.match(r, q) || (qd.length >= 3 && (r.nid.includes(qd) || r.mobile.includes(qd)))));
+          $(k + "List").replaceChildren(...(rows.length ? rows.slice(0, S.shown).map((r) => listItem(k, r)) : [el("p", R.length ? "لا توجد حالات في هذا التصنيف." : "ما فيه حالات للحين.", "muted")]));
+          $(k + "More").classList.toggle("hidden", rows.length <= S.shown); $(k + "More").textContent = "عرض المزيد (" + (rows.length - S.shown) + ")";
         }
-        function revItem(r) {
-          const lead = rev.role === "supervisor" || rev.role === "admin", done = revDone(r);
+        function listItem(k, r) {
+          const C = LISTS[k], D = LS[k].d, lead = D.role === "supervisor" || D.role === "admin", done = C.done(r);
           const it = el("div", null, "item" + (done ? " off" : !r.assignee ? " split" : ""));
           const h = el("div", null, "head"); h.append(el("strong", r.name));
           const pills = el("span");
           pills.append(el("span", done ? "مكتملة" : r.contact || "لم يُتواصل", "pill" + (done ? " ok" : r.contact && r.contact !== "تم التواصل" ? " bad" : "")));
-          if (/ملغ/.test(r.status)) pills.append(" ", el("span", "الموعد ملغى", "pill warn"));
+          C.pills(r).forEach((p) => pills.append(" ", p));
           h.append(pills); it.append(h);
-          const m = el("div", null, "meta");
-          if (r.mobile) { const a = el("a", r.mobile); a.href = "tel:" + r.mobile; m.append(a); }
-          if (r.nid) m.append(el("span", "الهوية " + r.nid));
-          m.append(el("span", "من عيادة " + (r.fromSpec || "-")));
-          if (r.doctor) m.append(el("span", r.doctor));
-          it.append(m);
-          const m2 = el("div", null, "meta");
-          m2.append(el("b", "المركز: " + (r.center || "-")));
-          if (r.date) m2.append(el("span", "موعده " + WD(r.date) + " " + fmtD(r.date) + (r.time ? " " + r.time : "")));
-          if (r.bookDay) m2.append(el("span", "حُجز " + fmtD(r.bookDay)));
-          it.append(m2);
-          if (r.at) it.append(el("div", fmt(r.at) + " · " + r.by + (r.contact === "تم التواصل" ? " · الخطة: " + r.plan + " · الرجوع: " + r.back : "") + (r.note ? " · " + r.note : ""), "muted"));
+          C.body(r, it);
+          if (r.at) it.append(el("div", fmt(r.at) + " · " + r.by + C.after(r) + (r.note ? " · " + r.note : ""), "muted"));
           if (lead) {
             const al = el("label", null, "acts"); const sel = el("select"); sel.append(new Option("غير مسندة", ""));
-            (rev.team || []).forEach((t) => sel.append(new Option(t, t))); if (r.assignee && !(rev.team || []).includes(r.assignee)) sel.append(new Option(r.assignee, r.assignee));
+            (D.team || []).forEach((t) => sel.append(new Option(t, t))); if (r.assignee && !(D.team || []).includes(r.assignee)) sel.append(new Option(r.assignee, r.assignee));
             sel.value = r.assignee || "";
-            sel.onchange = async () => { sel.disabled = true; msg(""); try { await call({ action: "clRevAssign", ids: [r.id], assignee: sel.value }); msg("حُفظ الإسناد."); await loadRev(); } catch (e) { msg(e.message); } sel.disabled = false; };
+            sel.onchange = async () => { sel.disabled = true; msg(""); try { await call({ action: "cl" + C.act + "Assign", ids: [r.id], assignee: sel.value }); msg("حُفظ الإسناد."); await loadList(k); } catch (e) { msg(e.message); } sel.disabled = false; };
             al.append("المسؤولة: ", sel); it.append(al);
           } else if (r.assignee) it.append(el("div", "المسؤولة: " + r.assignee, "muted"));
           const d = el("details", null, "sub"); d.append(el("summary", done ? "تعديل المتابعة" : "تسجيل المتابعة"));
           const g = el("div", null, "form");
           const mk = (label, opts, val) => { const l = el("label"); const s = el("select"); s.append(new Option("اختر", "")); opts.forEach((o) => s.append(new Option(o, o))); s.value = val || ""; l.append(label, s); g.append(l); return s; };
-          const c = mk("التواصل", rev.contacts, r.contact), p = mk("شرح الخطة العلاجية", rev.yn, r.plan), b = mk("تعليمات الرجوع للعيادة", rev.yn, r.back);
-          const sync = () => { const on = c.value === "تم التواصل"; p.disabled = b.disabled = !on; }; c.onchange = sync; sync();
-          const nl = el("label", null, "wide"); const nt = el("textarea"); nt.maxLength = 500; nt.value = r.note || ""; nl.append("ملاحظة (اختياري)", nt); g.append(nl);
+          const c = mk("التواصل", D.contacts, r.contact), ex = C.fields.map(([f, l]) => [f, mk(l, D.yn, r[f])]);
+          const sync = () => { const on = c.value === "تم التواصل"; ex.forEach(([, s]) => (s.disabled = !on)); }; c.onchange = sync; sync();
+          const nl = el("label", null, "wide"); const nt = el("textarea"); nt.maxLength = 500; nt.value = r.note || ""; nl.append(k === "tri" ? "سبب الغياب أو ملاحظة (اختياري)" : "ملاحظة (اختياري)", nt); g.append(nl);
           d.append(g);
           const sb = el("button", "حفظ"); sb.type = "button";
-          sb.onclick = async () => { sb.disabled = true; msg(""); try { await call({ action: "clRevFollow", id: r.id, contact: c.value, plan: p.value, back: b.value, note: nt.value.trim() }); msg("حُفظت المتابعة."); await loadRev(); } catch (e) { msg(e.message); } sb.disabled = false; };
+          sb.onclick = async () => {
+            sb.disabled = true; msg("");
+            try { const body = { action: "cl" + C.act + "Follow", id: r.id, contact: c.value, note: nt.value.trim() }; ex.forEach(([f, s]) => (body[f] = s.value)); await call(body); msg("حُفظت المتابعة."); await loadList(k); }
+            catch (e) { msg(e.message); }
+            sb.disabled = false;
+          };
           const a = el("div", null, "acts"); a.append(sb); d.append(a); it.append(d);
           return it;
         }
-        async function loadRev() {
-          if (revBusy) return; revBusy = true;
-          try { rev = await call({ action: "clRevList" }); drawRev(); } catch (e) { msg(e.message); $("revList").replaceChildren(el("p", e.message, "muted")); }
-          revBusy = false;
+        async function loadList(k) {
+          const S = LS[k]; if (S.busy) return; S.busy = true;
+          try { S.d = await call({ action: "cl" + LISTS[k].act + "List" }); drawList(k); } catch (e) { msg(e.message); $(k + "List").replaceChildren(el("p", e.message, "muted")); }
+          S.busy = false;
         }
-        $("revQ").oninput = () => { revShown = 40; rev && drawRev(); };
-        $("revMore").onclick = () => { revShown += 40; drawRev(); };
+        ["rev", "tri"].forEach((k) => {
+          $(k + "Q").oninput = () => { LS[k].shown = 40; LS[k].d && drawList(k); };
+          $(k + "More").onclick = () => { LS[k].shown += 40; drawList(k); };
+        });
+
+        /* ===== المؤشرات (أرقام مجمّعة) ===== */
+        let kpiDone = false;
+        const pct = (a, b) => (b ? Math.round((a / b) * 1000) / 10 : null);
+        const pTxt = (v) => (v == null ? "-" : v + "٪");
+        const kpi = (val, label, cls) => { const d = el("div", null, "kpi" + (cls ? " " + cls : "")); d.append(el("b", String(val)), el("span", label)); return d; };
+        function table(head, rows) {
+          const w = el("div", null, "tblw"), t = el("table", null, "tbl"), th = el("tr");
+          head.forEach((h) => th.append(el("th", h))); const tb = el("tbody");
+          rows.forEach((r) => { const tr = el("tr"); r.forEach((v, i) => tr.append(el("td", v == null ? "-" : String(v), i ? "n" : ""))); tb.append(tr); });
+          t.append(el("thead"), tb); t.tHead.append(th); w.append(t); return w;
+        }
+        async function loadKpi() {
+          const box = $("kpiBox");
+          const { data: s, error } = await api.rpc("opd_cl_stats");
+          if (error) { box.replaceChildren(el("p", "تعذر تحميل المؤشرات، حدّث الصفحة.", "muted")); return; }
+          kpiDone = true; const out = [];
+          const R = s.rev, ratio = pct(R.out_with_in, R.in);
+          out.push(el("h3", "مؤشر الإحالة العكسية (الصادرة ÷ الواردة)", "sec"), el("p", "من " + fmtD(R.from) + " إلى " + fmtD(R.to) + " بيوم الحجز. مستهدف التجمع 10٪ أو أكثر. النسبة محسوبة على الأيام اللي لها رقم وارد.", "muted"));
+          const k1 = el("div", null, "kpis"); k1.append(kpi(R.out, "إحالة صادرة للمراكز"), kpi(R.in, "إحالة واردة من المراكز"), kpi(pTxt(ratio), ratio == null ? "المؤشر" : ratio >= 10 ? "المؤشر: محقق" : "المؤشر: غير محقق", ratio == null ? "" : ratio >= 10 ? "good" : "bad")); out.push(k1);
+          out.push(table(["الأسبوع (الجمعة إلى الخميس)", "الصادرة", "الواردة", "المؤشر", "الحالة"], R.weeks.map((w) => { const r = pct(w.out_with_in, w.in); return [fmtD(w.from) + " إلى " + fmtD(w.to), w.out, w.in, pTxt(r), r == null ? "-" : r >= 10 ? "محقق" : "غير محقق"]; })));
+          const A = s.revAppt, past = A.arrived + A.noshow, ar = pct(A.arrived, past);
+          out.push(el("h3", "الحضور لموعد الإحالة العكسية في المركز الصحي", "sec"), el("p", "من " + fmtD(A.from) + ". النسبة = حضر ÷ (حضر + لم يحضر)، والمحجوز للأيام الجاية ما يدخل فيها.", "muted"));
+          const k2 = el("div", null, "kpis"); k2.append(kpi(pTxt(ar), "نسبة الحضور"), kpi(A.arrived, "حضر"), kpi(A.noshow, "لم يحضر"), kpi(A.booked, "محجوز (قادم)"), kpi(A.cancelled + A.resched, "ملغى أو معاد جدولته")); out.push(k2);
+          if (A.centers.length) out.push(table(["المركز الصحي", "حضر", "لم يحضر", "نسبة الحضور"], A.centers.map((c) => [c.center, c.arrived, c.noshow, pTxt(pct(c.arrived, c.arrived + c.noshow))])));
+          const T = s.triage, tAll = T.att + T.ns, nr = pct(T.ns, tAll);
+          out.push(el("h3", "عدم الحضور لعيادات الفرز", "sec"), el("p", T.from ? "من " + fmtD(T.from) + " إلى " + fmtD(T.to) + " بتاريخ الموعد. النسبة = لم يحضر ÷ (حضر + لم يحضر)، والملغى ما يدخل." : "ما فيه بيانات للحين.", "muted"));
+          const k3 = el("div", null, "kpis"); k3.append(kpi(pTxt(nr), "نسبة عدم الحضور"), kpi(tAll, "مواعيد"), kpi(T.att, "حضر"), kpi(T.ns, "لم يحضر")); out.push(k3);
+          if (T.clinics.length) out.push(table(["العيادة", "حضر", "لم يحضر", "عدم الحضور"], T.clinics.map((c) => [c.clinic, c.att, c.ns, pTxt(pct(c.ns, c.att + c.ns))])));
+          if (T.days.length) out.push(table(["اليوم", "حضر", "لم يحضر", "عدم الحضور"], T.days.map((d) => [WD(d.d) + " " + fmtD(d.d), d.att, d.ns, pTxt(pct(d.ns, d.att + d.ns))])));
+          out.push(el("p", "آخر تحديث للأرقام: " + fmt(s.at) + ". تتحدث كل مساء مع تقارير موعد.", "muted"));
+          box.replaceChildren(...out);
+        }
         $("tabs").querySelectorAll("button").forEach((b) => (b.onclick = () => {
           $("tabs").querySelectorAll("button").forEach((x) => { x.setAttribute("aria-pressed", String(x === b)); $(x.dataset.t).classList.toggle("hidden", x !== b); });
-          if (b.dataset.t === "t-rev" && !rev) loadRev();
+          if (b.dataset.t === "t-rev" && !LS.rev.d) loadList("rev");
+          if (b.dataset.t === "t-tri" && !LS.tri.d) loadList("tri");
+          if (b.dataset.t === "t-kpi" && !kpiDone) loadKpi();
         }));
 
         $("q").oninput = () => { shown = 40; data && drawPts(); };
