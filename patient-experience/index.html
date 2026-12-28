@@ -493,6 +493,7 @@
         }
         /* العيادة والطبيب: قائمة العيادات الموحدة (نفس الخدمات الإلكترونية) + «أخرى» يدوي */
         const OTHER = "__other";
+        const PT_DEPT = "العلاج الطبيعي", isPT = (d) => /علاج\s*(ال)?طبيعي|physio|physical\s*therapy/i.test(d || "");
         const clinicAr = window.OPD_CLINIC_AR || {},
           clinicDocs = window.OPD_CLINIC_DOCTORS || {};
         const deptSel = $("f-dept"),
@@ -500,6 +501,8 @@
         function fillDepts() {
           deptSel.replaceChildren(new Option("— اختر العيادة —", ""));
           for (const c of window.OPD_UNIFIED_CLINICS || []) deptSel.add(new Option(c, c));
+          /* [2026-12-28] بلاغ العلاج الطبيعي يروح لرئيس القسم مباشرة (صفحة /physio/) */
+          if (![...deptSel.options].some((o) => o.value === PT_DEPT)) deptSel.add(new Option(PT_DEPT + " (يروح للقسم مباشرة)", PT_DEPT));
           deptSel.add(new Option("أخرى (اكتب يدوياً)", OTHER));
           fillDocs();
         }
@@ -767,7 +770,8 @@
             .order("created_at", { ascending: false })
             .limit(2000);
           if (error) return err(error);
-          ALL = data || [];
+          /* بلاغات العلاج الطبيعي تروح للقسم: هنا يشوفها رافعها فقط للمتابعة */
+          ALL = (data || []).filter((r) => !isPT(r.department) || (user && r.created_by === user.id));
           try {
             const open = ALL.filter((r) => r.status !== "closed").map((r) => "pe:" + r.id);
             if (open.length && (isAdmin || pePerms.has("pe_handle") || pePerms.has("pe_supervisor"))) {
@@ -885,6 +889,7 @@
         function onCaseChange(p) {
           const n = p.new || {};
           let what = "";
+          if (isPT(n.department) && n.created_by !== user?.id) return;
           if (p.eventType === "INSERT" && n.created_by !== user?.id) what = "بلاغ جديد";
           if (p.eventType === "UPDATE" && ["escalated", "transferred"].includes(n.status)) {
             const before = ALL.find((r) => r.id === n.id);

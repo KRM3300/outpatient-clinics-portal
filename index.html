@@ -1943,7 +1943,7 @@
         }
         /* البلاغات غير المغلقة التي يسمح للمستخدم برؤيتها (الصلاحية تُفرض في قاعدة البيانات) */
         async function heroPeOpen() {
-          const { count, error } = await api.from("opd_pe_cases").select("id", { count: "exact", head: true }).neq("status", "closed");
+          const { count, error } = await api.from("opd_pe_cases").select("id", { count: "exact", head: true }).neq("status", "closed").neq("department", "العلاج الطبيعي");
           if (error) throw error;
           return count || 0;
         }
