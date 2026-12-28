@@ -195,7 +195,7 @@
 
         function leaveCard(x) {
           const a = node("article", null, "req"), top = node("div", null, "top");
-          if (x.fresh) top.append(node("span", "جديد", "badge new-b"));
+          if (x.fresh) top.append(node("span", "جديد", "badge new-b")); else if (x.changed) top.append(node("span", "تغيّرت الحالة", "badge new-b"));
           top.append(node("span", TYPES[x.t], "badge wait"), node("span", x.st[0], "badge " + x.st[1]), node("span", x.ref, "ref"));
           a.append(top, node("h3", "د. " + String(x.name || "").replace(/^\s*د\s*[.\/]\s*/, "")), node("div", [x.spec, x.emp ? "الرقم الوظيفي " + x.emp : ""].filter(Boolean).join(" · "), "muted"),
             node("div", "من " + fmtDate(isoOf(x.from)) + " إلى " + fmtDate(isoOf(x.to)) + (x.days ? " · المدة " + x.days + (x.days > 10 ? " يوماً" : x.days > 2 ? " أيام" : " يوم") : ""), "per"));
@@ -422,8 +422,8 @@
           if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة ثانية."); else { ADMIN = !!s.data.admin; $("schedLink").classList.toggle("hidden", !ADMIN); $("mgOpen").classList.toggle("hidden", !ADMIN); if (!ADMIN) $("mgPanel").classList.add("hidden"); if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
           leavesErr = l.error || !l.data || !l.data.ok ? "تعذّر تحميل طلبات الإغلاق والإجازات من الشيت. الجداول ظاهرة، واضغط «تحديث» للمحاولة." : "";
           if (leavesErr) msg(leavesErr); else leaves = l.data.items.map((x) => Object.assign(x, { t: lvType(x), st: lvState(x) }));
-          if (seen === undefined && !leavesErr) { const m = await api.rpc("opd_cor_seen_mark"); seen = m.error ? null : m.data; }
-          if (seen) { leaves.forEach((x) => (x.fresh = x.row > seen.row)); sched.forEach((r) => (r.fresh = !r.auto_of && r.id > seen.sc)); }
+          if (seen === undefined && !leavesErr) { const ar = leaves.filter((x) => x.status === "APPTS" || x.status === "NOT_DONE").map((x) => Number(x.row) || 0); const m = await api.rpc("opd_cor_seen_mark_v2", { p_appt_rows: ar }); seen = m.error ? null : m.data; }
+          if (seen) { const old = Array.isArray(seen.appt_rows) ? new Set(seen.appt_rows) : null; leaves.forEach((x) => { x.fresh = x.row > seen.row; x.changed = !!old && !x.fresh && (x.status === "APPTS" || x.status === "NOT_DONE") && !old.has(Number(x.row) || 0); }); sched.forEach((r) => (r.fresh = !r.auto_of && r.id > seen.sc)); }
           $("reload").disabled = false; draw();
         }
         ["q", "fType", "fSpec", "fStatus", "fPeriod"].forEach((id) => $(id).addEventListener(id === "q" ? "input" : "change", () => { shown = PAGE; draw(); }));

@@ -82,3 +82,7 @@ end $do$;
 revoke all on function public.opd_cor_claim(), public.opd_cor_put(int,int,int), public.opd_cor_new(), public.opd_cor_seen_mark(), public.opd_cor_sched(), public.opd_cor_ping_() from public, anon, authenticated;
 grant execute on function public.opd_cor_claim(), public.opd_cor_put(int,int,int) to service_role;
 grant execute on function public.opd_cor_new(), public.opd_cor_seen_mark(), public.opd_cor_sched() to authenticated;
+
+-- 28-12-2026: تعليم الطلبات اللي تغيّرت حالتها لـ«يوجد مواعيد» بعد آخر زيارة
+alter table public.opd_cor_seen add column if not exists appt_rows int[];
+-- opd_cor_seen_mark_v2(p_appt_rows int[]): مثل opd_cor_seen_mark ويحفظ appt_rows ويرجّع القديمة (انظر migration cor_seen_status_changes)
