@@ -54,6 +54,14 @@
       .tbl th { background: var(--paper); font-weight: 700; }
       .tbl td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
       .tblw { overflow-x: auto; margin-bottom: 14px; }
+      @media (max-width: 640px) {
+        .tbl.cards thead { display: none; }
+        .tbl.cards tr { display: block; border: 1px solid var(--line); border-radius: var(--radius-sm); margin-bottom: 8px; padding: 4px 0; background: var(--surface); }
+        .tbl.cards td { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); white-space: normal; }
+        .tbl.cards td:last-child { border-bottom: 0; }
+        .tbl.cards td::before { content: attr(data-h); color: var(--ink-soft); font-weight: 600; flex: none; max-width: 45%; }
+        .tbl.cards td:first-child { font-weight: 700; }
+      }
       h3.sec { margin: 18px 0 4px; font-size: 18px; }
       .seg { display: flex; gap: 6px; flex-wrap: wrap; }
       .seg button { min-height: 44px; flex: 1 1 120px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); }
@@ -91,7 +99,20 @@
           <button type="button" data-t="t-kpi" aria-pressed="false">المؤشرات</button>
           <button type="button" data-t="t-clp" aria-pressed="false" class="hidden" id="tabClp">مسارات الرعاية</button>
           <button type="button" data-t="t-clr" aria-pressed="false" class="hidden" id="tabClr">جولة العيادات</button>
+          <button type="button" data-t="t-clo" aria-pressed="false" class="hidden" id="tabClo">التنبيهات والرصد</button>
+          <button type="button" data-t="t-cli" aria-pressed="false" class="hidden" id="tabCli">المبادرات</button>
         </div>
+        <section id="t-clo" class="hidden">
+          <p class="muted">التنبيه: نبّهي صاحب الإجراء مباشرة وبلطف ووضّحي الإجراء الصحيح، ثم وثّقيه هنا. حالات الأقسام الأخرى تنسجل بوقت بدء المشكلة ووقت حلها. كل حالة تنقفل خلال يوم عمل: أخضر تحت 8 ساعات، برتقالي من 8 إلى 24، أحمر فوق 24. إذا تكرر نفس الإجراء من نفس الجهة 3 مرات يتصعّد للمشرفة.</p>
+          <details class="card sub" id="cloAddBox"><summary>توثيق تنبيه أو حالة</summary><div id="cloAdd"></div></details>
+          <div class="chips" id="cloChips"></div>
+          <div id="cloList"><p class="muted">جاري التحميل…</p></div>
+        </section>
+        <section id="t-cli" class="hidden">
+          <p class="muted">مبادرة تحسين وحدة على الأقل لكل فنية كل ربع سنة، مبنية على اللي رصدتيه. القرار لمدير العيادات.</p>
+          <details class="card sub" id="cliAddBox"><summary>مبادرة جديدة</summary><div id="cliAdd"></div></details>
+          <div id="cliList"><p class="muted">جاري التحميل…</p></div>
+        </section>
         <section id="t-clp" class="hidden">
           <p class="muted">كل حالة محطة مدتها أسبوعان من التكليف. ثلاث محاولات اتصال في أيام مختلفة، وبعدها تنقفل «تعذّر التواصل». أي عرض أو قلق طبي ينصعّد في نفس اليوم، والفنية ما تجاوب على أي سؤال طبي.</p>
           <details class="card sub hidden" id="clpAddBox"><summary>إدخال حالة</summary><div id="clpAdd"></div></details>
@@ -364,7 +385,8 @@
         function table(head, rows) {
           const w = el("div", null, "tblw"), t = el("table", null, "tbl"), th = el("tr");
           head.forEach((h) => th.append(el("th", h))); const tb = el("tbody");
-          rows.forEach((r) => { const tr = el("tr"); r.forEach((v, i) => tr.append(el("td", v == null ? "-" : String(v), i ? "n" : ""))); tb.append(tr); });
+          rows.forEach((r) => { const tr = el("tr"); r.forEach((v, i) => { const td = el("td", v == null ? "-" : String(v), i ? "n" : ""); td.dataset.h = head[i]; tr.append(td); }); tb.append(tr); });
+          if (head.length >= 3) t.classList.add("cards");
           t.append(el("thead"), tb); t.tHead.append(th); w.append(t); return w;
         }
         function priorityStats(P) {
@@ -411,7 +433,7 @@
           const k3 = el("div", null, "kpis"); k3.append(kpi(pTxt(nr), "نسبة عدم الحضور"), kpi(tAll, "مواعيد"), kpi(T.att, "حضر"), kpi(T.ns, "لم يحضر")); out.push(k3);
           if (T.clinics.length) out.push(table(["العيادة", "حضر", "لم يحضر", "عدم الحضور"], T.clinics.map((c) => [c.clinic, c.att, c.ns, pTxt(pct(c.ns, c.att + c.ns))])));
           if (T.days.length) out.push(table(["اليوم", "حضر", "لم يحضر", "عدم الحضور"], T.days.map((d) => [WD(d.d) + " " + fmtD(d.d), d.att, d.ns, pTxt(pct(d.ns, d.att + d.ns))])));
-          if (clpCan) out.push(...(await clpStats()));
+          if (clpCan) out.push(...(await clpStats()), ...(await cloStats()));
           out.push(el("p", "آخر تحديث للأرقام: " + fmt(s.at) + ". تتحدث كل مساء مع تقارير موعد.", "muted"));
           box.replaceChildren(...out);
         }
@@ -612,6 +634,124 @@
           box.replaceChildren(...out);
         }
 
+        /* ===== التنبيهات والرصد ===== */
+        const A_TOPICS = ["عدم حجز موعد من الطوارئ", "المتابعة بعد التنويم", "المتابعة قبل خروج المريض من العيادة", "إكمال التحويل الخارجي", "صرف العلاج لمدة الموعد", "تثقيف المراجع بالخطة العلاجية", "التحويل بين العيادات", "أخرى"];
+        const D_TOPICS = ["خروج غير مسجل من الطوارئ", "خروج غير مسجل من التنويم", "تحويل شفهي", "إحالة ناقصة المتطلبات", "نتائج متأخرة", "وصفة تحتاج تصحيح", "أخرى"];
+        const ESC_L = ["", "المشرفة", "مدير العيادات", "الإدارة الطبية"];
+        let clo = null, cloF = "open";
+        const localDT = (d) => { const x = new Date(d.getTime() + 3 * 3600e3); return x.toISOString().slice(0, 16); };
+        const fromLocal = (v) => (v ? new Date(v + ":00+03:00").toISOString() : "");
+        const hrs = (o) => ((o.resolved_at ? Date.parse(o.resolved_at) : Date.now()) - Date.parse(o.started_at)) / 36e5;
+        const band = (h) => (h < 8 ? ["أخضر", "ok"] : h <= 24 ? ["برتقالي", "warn"] : ["أحمر", "bad"]);
+        const durTxt = (h) => (h < 1 ? Math.max(1, Math.round(h * 60)) + " دقيقة" : h < 48 ? Math.round(h) + " ساعة" : Math.round(h / 24) + " يوم");
+        async function loadClo() { try { clo = await rpc("opd_clo_list"); drawClo(); } catch (e) { $("cloList").replaceChildren(el("p", e.message, "muted")); } }
+        function cloForm() {
+          const g = el("div", null, "form"), kind = sel([["alert", "تنبيه صاحب إجراء"], ["dept", "حالة قادمة من قسم آخر"]], "alert");
+          const pt = sel(["طبيب", "تمريض", "موظف", "قسم"], "طبيب"), pn = inp("text"), dp = inp("text"), tp = sel(A_TOPICS, "", "اختر"), other = inp("text"), st = inp("datetime-local", localDT(new Date()));
+          const un = inp("checkbox"), note = el("textarea"); pn.maxLength = 120; dp.maxLength = 120; other.maxLength = 140; note.maxLength = 1000;
+          pn.placeholder = "مثال: د. فلان"; dp.placeholder = "العيادة أو القسم";
+          const lo = lbl("وش الإجراء؟", other), ul = el("label", null, "cats"); ul.append(un, "الإجراء غير مكتوب أو غير واضح (يوثّق ليُعدّ)");
+          const ln = lbl("اسم صاحب الإجراء (يظهر في خطاب التصعيد فقط)", pn);
+          g.append(lbl("النوع", kind), lbl("صاحب الإجراء", pt), ln, lbl("العيادة أو القسم", dp), lbl("الإجراء أو نوع الحالة", tp), lo, lbl("وقت بداية المشكلة", st), ul, lbl("التفاصيل (بدون أسماء مرضى)", note, true));
+          const sync = () => { const t = kind.value === "alert" ? A_TOPICS : D_TOPICS, v = tp.value; tp.replaceChildren(new Option("اختر", ""), ...t.map((x) => new Option(x, x))); if (t.includes(v)) tp.value = v; lo.classList.toggle("hidden", tp.value !== "أخرى"); };
+          kind.onchange = () => { if (kind.value === "dept") pt.value = "قسم"; sync(); }; tp.onchange = () => lo.classList.toggle("hidden", tp.value !== "أخرى"); sync();
+          const b = el("button", "حفظ"); b.type = "button";
+          b.onclick = async () => {
+            b.disabled = true; msg("");
+            try {
+              const topic = tp.value === "أخرى" ? (other.value.trim() ? "أخرى: " + other.value.trim() : "") : tp.value;
+              await rpc("opd_clo_add", { p: { kind: kind.value, party_type: pt.value, party_name: pn.value.trim(), dept: dp.value.trim(), topic, unwritten: un.checked, note: note.value.trim(), started_at: fromLocal(st.value) } });
+              msg("انحفظ."); [pn, dp, other, note].forEach((i) => (i.value = "")); un.checked = false; st.value = localDT(new Date()); tp.value = ""; await loadClo();
+            } catch (e) { msg(e.message); }
+            b.disabled = false;
+          };
+          const a = el("div", null, "acts"); a.append(b); const w = el("div"); w.append(g, a); return w;
+        }
+        function drawClo() {
+          if (!$("cloAdd").children.length) $("cloAdd").append(cloForm());
+          const R = clo.rows, sets = [["open", "مفتوحة", R.filter((o) => !o.resolved_at).length], ["late", "تجاوزت يوم", R.filter((o) => !o.resolved_at && hrs(o) > 24).length], ["closed", "مغلقة", R.filter((o) => o.resolved_at).length], ["all", "الكل", R.length]];
+          $("cloChips").replaceChildren(...sets.map(([k, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(cloF === k)); b.append(l, el("b", String(n))); b.onclick = () => { cloF = k; drawClo(); }; return b; }));
+          const rows = R.filter((o) => cloF === "all" || (cloF === "open" ? !o.resolved_at : cloF === "late" ? !o.resolved_at && hrs(o) > 24 : !!o.resolved_at));
+          $("cloList").replaceChildren(...(rows.length ? rows.map(cloItem) : [el("p", "ما فيه حالات هنا.", "muted")]));
+        }
+        function cloItem(o) {
+          const h = hrs(o), [bl, bc] = band(h), it = el("div", null, "item" + (o.resolved_at ? " off" : bc === "bad" ? " esc" : bc === "warn" ? " split" : ""));
+          const hd = el("div", null, "head"); hd.append(el("strong", o.topic));
+          const pills = el("span");
+          pills.append(el("span", o.kind === "alert" ? "تنبيه" : "قسم آخر", "pill"), " ", el("span", (o.resolved_at ? "انحلت خلال " : "مفتوحة من ") + durTxt(h) + " · " + bl, "pill " + bc));
+          if (o.escalation) pills.append(" ", el("span", "مصعّدة: " + ESC_L[o.escalation], "pill bad"));
+          if (o.repeat >= 3) pills.append(" ", el("span", "تكرر " + o.repeat + " مرات خلال 30 يوم", "pill bad"));
+          if (o.unwritten) pills.append(" ", el("span", "إجراء غير مكتوب", "pill warn"));
+          hd.append(pills); it.append(hd);
+          const m = el("div", null, "meta"); m.append(el("span", o.party_type + (o.party_name ? ": " + o.party_name : "")));
+          if (o.dept) m.append(el("span", o.dept)); m.append(el("span", "بدأت " + fmt(o.started_at))); if (o.by) m.append(el("span", "وثّقتها " + o.by)); it.append(m);
+          if (o.note) it.append(el("div", o.note, "muted"));
+          if (o.resolution) it.append(el("div", "الحل: " + o.resolution + " · " + fmt(o.resolved_at), "muted"));
+          const a = el("div", null, "acts");
+          if (!o.resolved_at && (o.mine || clo.lead)) {
+            const d = el("details", null, "sub"); d.append(el("summary", "إغلاق الحالة"));
+            const g = el("div", null, "form"), r = el("textarea"), t = inp("datetime-local", localDT(new Date())); r.maxLength = 1000;
+            g.append(lbl("وش صار والحل", r, true), lbl("وقت الحل", t));
+            const cb = el("button", "إغلاق"); cb.type = "button";
+            cb.onclick = async () => { cb.disabled = true; msg(""); try { await rpc("opd_clo_close", { p_id: o.id, p_resolution: r.value.trim(), p_resolved_at: fromLocal(t.value) }); msg("انقفلت الحالة."); await loadClo(); } catch (e) { msg(e.message); } cb.disabled = false; };
+            const ca = el("div", null, "acts"); ca.append(cb); d.append(g, ca); it.append(d);
+          }
+          const lvl = clo.lead ? (o.escalation < 2 ? 2 : 0) : o.mine && o.escalation < 1 ? 1 : 0;
+          if (!o.resolved_at && lvl) { const eb = el("button", "تصعيد إلى " + ESC_L[lvl], "alt"); eb.type = "button"; eb.onclick = async () => { eb.disabled = true; msg(""); try { await rpc("opd_clo_escalate", { p_id: o.id, p_level: lvl, p_note: "" }); msg("انصعّدت."); await loadClo(); } catch (e) { msg(e.message); } eb.disabled = false; }; a.append(eb); }
+          if (a.children.length) it.append(a);
+          return it;
+        }
+
+        /* ===== المبادرات ===== */
+        let cli = null;
+        const ISTAT = ["مقترحة", "معتمدة", "قيد التنفيذ", "منفذة", "مرفوضة"];
+        async function loadCli() { try { cli = await rpc("opd_cli_list"); drawCli(); } catch (e) { $("cliList").replaceChildren(el("p", e.message, "muted")); } }
+        function cliForm(x) {
+          const g = el("div", null, "form"), t = inp("text", x ? x.title : ""), ob = el("textarea"), pr = el("textarea");
+          t.maxLength = 160; ob.maxLength = 1500; pr.maxLength = 1500; ob.value = x ? x.observed : ""; pr.value = x ? x.proposal : "";
+          g.append(lbl("العنوان", t, true), lbl("وش رصدتي؟ (المشكلة بالأرقام إن وُجدت)", ob, true), lbl("المقترح", pr, true));
+          const b = el("button", x ? "حفظ التعديل" : "إرسال المبادرة"); b.type = "button";
+          b.onclick = async () => { b.disabled = true; msg(""); try { await rpc("opd_cli_save", { p: { id: x ? x.id : "", title: t.value.trim(), observed: ob.value.trim(), proposal: pr.value.trim() } }); msg("انحفظت المبادرة."); if (!x) { t.value = ob.value = pr.value = ""; } await loadCli(); } catch (e) { msg(e.message); } b.disabled = false; };
+          const a = el("div", null, "acts"); a.append(b); const w = el("div"); w.append(g, a); return w;
+        }
+        function drawCli() {
+          if (!$("cliAdd").children.length) $("cliAdd").append(cliForm(null));
+          const R = cli.rows;
+          $("cliList").replaceChildren(...(R.length ? R.map((x) => {
+            const it = el("div", null, "item" + (x.status === "مرفوضة" ? " off" : "")), hd = el("div", null, "head");
+            hd.append(el("strong", x.title), el("span", x.status + " · " + x.quarter, "pill" + (x.status === "منفذة" || x.status === "معتمدة" ? " ok" : x.status === "مرفوضة" ? " bad" : x.status === "قيد التنفيذ" ? " warn" : "")));
+            it.append(hd);
+            if (cli.lead) it.append(el("div", "صاحبة المبادرة: " + (x.owner_name || "-"), "muted"));
+            it.append(el("div", "اللي انرصد: " + x.observed, "pre"), el("div", "المقترح: " + x.proposal, "pre"));
+            if (x.decision) it.append(el("div", "قرار المدير: " + x.decision, "muted"));
+            if (x.mine && x.status === "مقترحة") { const d = el("details", null, "sub"); d.append(el("summary", "تعديل"), cliForm(x)); it.append(d); }
+            if (cli.admin) {
+              const g = el("div", null, "form"), st = sel(ISTAT, x.status), nt = inp("text", x.decision || ""); nt.maxLength = 500;
+              g.append(lbl("القرار", st), lbl("ملاحظة القرار", nt));
+              const b = el("button", "حفظ القرار"); b.type = "button";
+              b.onclick = async () => { b.disabled = true; msg(""); try { await rpc("opd_cli_decide", { p_id: x.id, p_status: st.value, p_note: nt.value.trim() }); msg("انحفظ القرار."); await loadCli(); } catch (e) { msg(e.message); } b.disabled = false; };
+              const a = el("div", null, "acts"); a.append(b); it.append(g, a);
+            }
+            return it;
+          }) : [el("p", "ما فيه مبادرات للحين.", "muted")]));
+        }
+
+        /* مؤشرات الإطار: للمدير فقط */
+        async function cloStats() {
+          let s; try { s = await rpc("opd_clo_stats"); } catch (e) { return []; }
+          const out = [el("h3", "مؤشرات إطار كير لينك (لك أنت فقط)", "sec"), el("p", "المستهدفات مقترحة للأشهر الثلاثة الأولى، وتُعاير نهاية يناير 2027.", "muted")];
+          const nr = s.norepeat, ot = s.ontime, er = s.erip, wk = er.length ? er[0].n : 0;
+          out.push(table(["المؤشر", "النتيجة", "المستهدف"], [
+            ["عدم التكرار بعد التنبيه", nr.base ? pTxt(pct(nr.ok, nr.base)) + " (" + nr.ok + " من " + nr.base + ")" : "يبدأ بعد 30 يوم من أول تنبيه (" + s.alerted + " جهة نُبّهت)", "80٪ فأكثر"],
+            ["الإغلاق في الوقت (خلال يوم)", pTxt(pct(ot.ok, ot.total)) + " (" + ot.ok + " من " + ot.total + "، مفتوحة " + ot.open + ")", "90٪ فأكثر"],
+            ["حالات الطوارئ والتنويم بلا موعد أو بخروج غير مسجل", "هذا الأسبوع " + wk + (er.length > 1 ? "، السابق " + er[1].n : ""), "خفض 50٪ عن خط الأساس (23 حالة في 10 أيام)"],
+            ["زمن حل حالة القسم المساند (الوسيط)", s.deptmin.n ? s.deptmin.median + " دقيقة (" + s.deptmin.n + " حالة)" : "-", "يُحدد بعد الشهر الأول"],
+            ["إجراءات غير مكتوبة رُصدت", s.unwritten, "تُعدّ وتُعتمد"]]));
+          if (s.topics.length) out.push(table(["الأكثر تكراراً آخر 30 يوم", "النوع", "العدد"], s.topics.slice(0, 8).map((t) => [t.topic, t.kind === "alert" ? "تنبيه" : "قسم آخر", t.n])));
+          if (s.initiatives.length) out.push(table(["المبادرات " + s.quarter + " لكل فنية", "العدد", "الحالة"], s.initiatives.map((x) => [x.name, x.n, x.n >= 1 ? "محقق" : "لم تُقدّم"])));
+          return out;
+        }
+
         /* مؤشرات المسارات والجولة: للمدير فقط (الدالة ترفض غيره) */
         async function clpStats() {
           let s; try { s = await rpc("opd_clp_stats"); } catch (e) { return []; }
@@ -635,6 +775,8 @@
           if (b.dataset.t === "t-kpi" && !kpiDone) loadKpi();
           if (b.dataset.t === "t-clp" && !clp) loadClp();
           if (b.dataset.t === "t-clr" && !clr) loadClr();
+          if (b.dataset.t === "t-clo" && !clo) loadClo();
+          if (b.dataset.t === "t-cli" && !cli) loadCli();
         }));
 
         $("q").oninput = () => { shown = 40; data && drawPts(); };
@@ -655,7 +797,7 @@
           }
           loadPts();
           const cp = await api.rpc("opd_clp_can");
-          clpCan = cp.data === true; ["tabClp", "tabClr"].forEach((id) => $(id).classList.toggle("hidden", !clpCan));
+          clpCan = cp.data === true; ["tabClp", "tabClr", "tabClo", "tabCli"].forEach((id) => $(id).classList.toggle("hidden", !clpCan));
         })();
       })();
     </script>
