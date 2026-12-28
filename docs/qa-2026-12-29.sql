@@ -31,3 +31,19 @@ end $$;
 
 -- 3) opd_pe_pt_dept: تثبيت search_path (تنبيه function_search_path_mutable). نفس الناتج.
 alter function public.opd_pe_pt_dept() set search_path to '';
+
+-- 4) فهارس للمفاتيح الأجنبية غير المفهرسة (41 مفتاحاً، تنبيه unindexed_foreign_keys). لا يغير أي سلوك.
+do $$
+declare r record; cols text; nm text;
+begin
+  for r in
+    select c.conrelid::regclass tbl, c.conname, c.conrelid, c.conkey from pg_constraint c
+    where c.contype = 'f' and c.connamespace = 'public'::regnamespace
+      and not exists (select 1 from pg_index i where i.indrelid = c.conrelid and (i.indkey::int2[])[0:cardinality(c.conkey)-1] = c.conkey)
+  loop
+    select string_agg(quote_ident(a.attname), ', ' order by k.ord) into cols
+      from unnest(r.conkey) with ordinality k(attnum, ord) join pg_attribute a on a.attrelid = r.conrelid and a.attnum = k.attnum;
+    nm := left('ix_' || replace(r.conname, '_fkey', ''), 63);
+    execute format('create index if not exists %I on %s (%s)', nm, r.tbl, cols);
+  end loop;
+end $$;
