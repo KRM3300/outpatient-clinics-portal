@@ -43,7 +43,7 @@ Deno.serve(async (req) => {
   if (!uid || approved.data !== true) return json({ ok: false, error: "not_authorized" }, 403);
   const isAdmin = isAdm.data === true;
   const scriptUrl = link.data?.script_url, secret = link.data?.secret;
-  if (!scriptUrl || !secret) return json({ ok: false, error: "خدمة المستندات ما اكتملت تهيئتها للحين" }, 503);
+  if (!scriptUrl || !secret) return json({ ok: false, error: "لم تكتمل تهيئة خدمة المستندات بعد" }, 503);
   const script = async (payload: Record<string, unknown>) => {
     const r = await fetch(scriptUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ ...payload, secret }), redirect: "follow", signal: AbortSignal.timeout(60000) });
@@ -59,8 +59,8 @@ Deno.serve(async (req) => {
 
     if (action === "upload") {
       const b64 = String(body.b64 ?? "");
-      if (!b64 || b64.length > MAX_B64) return json({ ok: false, error: "حجم الملف لازم يكون أقل من 10 ميجا" }, 400);
-      if (!b64.startsWith("JVBER")) return json({ ok: false, error: "الملف لازم يكون PDF" }, 400);
+      if (!b64 || b64.length > MAX_B64) return json({ ok: false, error: "يجب أن يكون حجم الملف أقل من 10 ميجابايت" }, 400);
+      if (!b64.startsWith("JVBER")) return json({ ok: false, error: "يجب أن يكون الملف بصيغة PDF" }, 400);
       const typeId = Number(body.type_id);
       const [{ data: t }, { data: m }] = await Promise.all([
         admin.from("opd_doc_types").select("*").eq("id", typeId).maybeSingle(),
@@ -111,3 +111,4 @@ Deno.serve(async (req) => {
     return json({ ok: false, error: String((e as Error)?.message ?? e) }, 500);
   }
 });
+

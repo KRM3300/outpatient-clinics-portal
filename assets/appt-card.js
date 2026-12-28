@@ -88,10 +88,10 @@
         const url = opts.urlFor(withCard(text, link));
         if (isMobile()) location.href = url;
         else window.open(url, "_blank", "noopener");
-        msg("انفتحت محادثة المراجع والنص ورابط البطاقة جاهزين. اضغط إرسال.");
+        msg("فُتحت محادثة المراجع، والنص ورابط البطاقة جاهزان. اضغط إرسال.");
         attempted();
       } catch (e) {
-        msg("تعذر تجهيز رابط البطاقة (" + e.message + ")، فانفتحت المحادثة بالنص بس.");
+        msg("تعذر تجهيز رابط البطاقة (" + e.message + ")، ففُتحت المحادثة بالنص فقط.");
         const url = opts.urlFor(text);
         if (isMobile()) location.href = url; else window.open(url, "_blank", "noopener");
         attempted();
@@ -105,7 +105,7 @@
       /* بديل: فتح محادثة المراجع على رقمه بالنص بس (إذا المراجع مو محفوظ في جهات الاتصال) */
       const a = document.createElement("a");
       a.className = "wa-text"; a.href = url; a.target = "_blank"; a.rel = "noopener";
-      a.textContent = "فتح محادثة المراجع (نص بس)";
+      a.textContent = "فتح محادثة المراجع (نص فقط)";
       a.style.cssText = "display:inline-block;font-size:13px;padding:10px 4px;min-height:44px;line-height:24px;grid-column:1/-1";
       a.onclick = () => setTimeout(attempted, 300);
       bSend.after(a);
@@ -121,7 +121,7 @@
           copied = true;
         } catch (e) { try { download(await getFile(bSend)); } catch {} }
         window.open(url, "_blank", "noopener");
-        msg(copied ? "انفتحت محادثة المراجع والنص جاهز. اضغط Ctrl+V لتلصق البطاقة، ثم أرسل." : "انفتحت محادثة المراجع، وما قدرت أنسخ البطاقة فنزلت كملف. أرفقها في المحادثة.");
+        msg(copied ? "فُتحت محادثة المراجع والنص جاهز. اضغط Ctrl+V للصق البطاقة، ثم أرسل." : "فُتحت محادثة المراجع، وتعذّر نسخ البطاقة فنُزّلت ملفاً. أرفقها في المحادثة.");
         attempted();
         return;
       }

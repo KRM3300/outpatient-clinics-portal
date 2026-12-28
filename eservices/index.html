@@ -335,7 +335,7 @@
           const q = data.queue || {}, out = [], hm = (t) => fmt(t).split(", ")[1];
           if (q.rejected) out.push("طلبات ما قبلتها المنصة: " + q.rejected + ". بياناتها في شيت الخدمات، تبويب «طلبات معلقة». تواصل مع أصحابها، ثم غيّر الحالة هناك إلى «تم».");
           if (q.pending && hoursSince(q.oldest) > 1 / 3) out.push("طلبات بانتظار الوصول للمنصة: " + q.pending + "، من الساعة " + hm(q.oldest) + ". يُعاد إرسالها كل 10 دقائق.");
-          if (q.at && hoursSince(q.at) > 0.75) out.push("ما وصل تحديث من رابط المراجعين من الساعة " + hm(q.at) + ". ممكن فيه طلبات ما وصلت، بلّغ مدير العيادات.");
+          if (q.at && hoursSince(q.at) > 0.75) out.push("لم يصل تحديث من رابط المراجعين منذ الساعة " + hm(q.at) + ". قد تكون هناك طلبات لم تصل، فأبلغ مدير العيادات.");
           box.replaceChildren(...out.map((t) => node("p", t, "np-warn")));
         }
         async function refresh(loud) {
@@ -420,7 +420,7 @@
           if (OPS_STAFF) { const l = node("a", "سجل رسائل العمليات", "btn-link"); l.href = "../ops/"; nav.append(l); }
         }
         function confirmLeave() {
-          msg("عندك تعديل غير محفوظ. احفظه أو اضغط مرة ثانية للتجاهل.");
+          msg("لديك تعديل غير محفوظ. احفظه أو اضغط مرة أخرى للتجاهل.");
           dirty = false;
           return false;
         }
@@ -611,7 +611,7 @@
         const fuCases = () => ((fu && fu.cases) || []).filter((c) => !c.sample);
         const fuBook = () => fuCases().filter((c) => c.state === "book");
         const fuTell = () => fuCases().filter((c) => c.state === "done" && !c.notified_at && c.mobile && Date.now() - Date.parse(c.closed_at) < 7 * 864e5);
-        const FU_KIND = { followup: "متابعة قالها الطبيب وما انحجزت", referral: "تحويل قاله الطبيب وما انحجز", later: "الطبيب قال احجز بعد مدة", virtual: "موعد افتراضي قال الطبيب بيحجزه وما انحجز" };
+        const FU_KIND = { followup: "متابعة طلبها الطبيب ولم تُحجز", referral: "تحويل طلبه الطبيب ولم يُحجز", later: "الطبيب قال احجز بعد مدة", virtual: "موعد افتراضي قال الطبيب إنه سيحجزه ولم يُحجز" };
         async function fuAct(args, ok) {
           if (busy) return;
           busy = true;
@@ -630,8 +630,8 @@
           if (fTag) head.append(fTag);
           it.append(head);
           const where = (c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic;
-          if (booking) it.append(node("p", "احجز مباشرة: موعد جديد في " + where + ". مو تجديد ولا تعديل، وما يحتاج تتحقق من شروطهم.", "need"));
-          it.append(meta([["الهوية", c.nid], ["الجوال", mob(c.mobile)], ["العيادة اللي راجعها", c.clinic], ["الطبيب", c.doctor], ["تاريخ الزيارة", fmtDate(c.visit_date)], ["النوع", FU_KIND[c.kind] || c.kind]]));
+          if (booking) it.append(node("p", "احجز مباشرة: موعد جديد في " + where + ". ليس تجديداً ولا تعديلاً، ولا يلزم التحقق من شروطهما.", "need"));
+          it.append(meta([["الهوية", c.nid], ["الجوال", mob(c.mobile)], ["العيادة التي راجعها", c.clinic], ["الطبيب", c.doctor], ["تاريخ الزيارة", fmtDate(c.visit_date)], ["النوع", FU_KIND[c.kind] || c.kind]]));
           it.append(meta([["ملاحظة الاعتماد", c.decision_note], ["كلام المريض", c.patient_note], booking ? ["مفتوحة من", c.hours + " ساعة عمل"] : ["النتيجة", c.result_note]]));
           const r = node("div", null, "bar");
           if (booking) {
@@ -642,7 +642,7 @@
               const n = node("input"); n.placeholder = "تاريخ الموعد ووقته، أو سبب الإرجاع"; n.maxLength = 300; n.setAttribute("aria-label", "تاريخ الموعد ووقته");
               r.append(n,
                 fuBtn("تم الحجز", () => fuAct({ p_id: c.id, p_action: "booked", p_note: n.value.trim() || null }, "تم تسجيل حجز الطلب " + c.id + ". أرسل النتيجة للمريض من نفس التبويب.")),
-                fuBtn("إرجاع للاعتماد", () => fuAct({ p_id: c.id, p_action: "back", p_note: n.value.trim() || null }, "رجع الطلب " + c.id + " للاعتماد."), "alt"),
+                fuBtn("إرجاع للاعتماد", () => fuAct({ p_id: c.id, p_action: "back", p_note: n.value.trim() || null }, "أُعيد الطلب " + c.id + " للاعتماد."), "alt"),
                 fuBtn("اتركها لغيري", () => fuAct({ p_id: c.id, p_action: "release" }, "تركت الطلب " + c.id + "."), "alt"));
             }
           } else {
@@ -656,14 +656,14 @@
         }
         function drawFu(v) {
           v.append(node("h2", FU_TAB));
-          v.append(node("p", "هذي الطلبات تُحجز مباشرة. الطبيب قال للمريض بيحجز له أو بيحوّله وما انحجز، وكير لينك اعتمدت الطلب. فما تنطبق عليها شروط التجديد والتعديل، وما تنرد بـ«لم يتم». احجز موعد جديد، واكتب التاريخ والوقت واضغط «تم الحجز»، ثم أرسل النتيجة للمريض. إذا فيه مشكلة تمنع الحجز اضغط «إرجاع للاعتماد» واكتب السبب.", "need"));
+          v.append(node("p", "هذه الطلبات تُحجز مباشرة: أبلغ الطبيب المريض بأنه سيحجز له أو سيحوّله ولم يُحجز، واعتمدت كير لينك الطلب. لذلك لا تنطبق عليها شروط التجديد والتعديل، ولا يُرد عليها بـ«لم يتم». احجز موعداً جديداً، واكتب التاريخ والوقت واضغط «تم الحجز»، ثم أرسل النتيجة للمريض. وإذا وُجدت مشكلة تمنع الحجز فاضغط «إرجاع للاعتماد» واكتب السبب.", "need"));
           if (!fu) return v.append(node("p", "تعذر تحميل الطلبات. اضغط «تحديث».", "empty"));
           const b = fuBook(), t = fuTell();
           v.append(node("h3", "بانتظار الحجز (" + b.length + ")"));
-          if (!b.length) v.append(node("p", "ما فيه طلبات تنتظر الحجز.", "empty"));
+          if (!b.length) v.append(node("p", "لا توجد طلبات تنتظر الحجز.", "empty"));
           b.forEach((c) => v.append(fuItem(c, true)));
           v.append(node("h3", "بانتظار إبلاغ المريض (" + t.length + ")"));
-          if (!t.length) v.append(node("p", "ما فيه نتائج تنتظر الإرسال.", "empty"));
+          if (!t.length) v.append(node("p", "لا توجد نتائج تنتظر الإرسال.", "empty"));
           t.forEach((c) => v.append(fuItem(c, false)));
         }
 
@@ -733,11 +733,11 @@
           if (!d) return "حدّد تاريخ الموعد.";
           const [y, m, dd] = d.split("-").map(Number);
           const wd = new Date(y, m - 1, dd).getDay();
-          if (wd === 5 || wd === 6) return "التاريخ لازم يكون من الأحد إلى الخميس.";
+          if (wd === 5 || wd === 6) return "يجب أن يكون التاريخ من الأحد إلى الخميس.";
           if (d < todayISO()) return "تاريخ الموعد قبل اليوم.";
           if (!t) return "حدّد وقت الموعد.";
           const [hh, mi] = t.split(":").map(Number), mins = hh * 60 + mi;
-          if (mins < 450 || mins > 1170) return "الوقت لازم يكون من 7:30 ص إلى 7:30 م.";
+          if (mins < 450 || mins > 1170) return "يجب أن يكون الوقت من 7:30 ص إلى 7:30 م.";
           return "";
         }
         /* اختيار الملاحظة: كل صيغة تظهر كاملة على أكثر من سطر (القائمة المنسدلة تقص النص الطويل) */
@@ -877,16 +877,16 @@
           b.append(node("p", canEditNotes ? "قدّمنا موعده من " + advDate(r.adv.old) + " إلى " + advDate(r.adv.cur) + ". والمهلة تنتهي " + advDate(r.adv.due) + "."
             : "هذا موعد مقدّم، يُعالج من مدير العيادات. لا تغيّر الموعد ولا حالة الطلب."));
           if (canEditNotes) {
-            const k = node("button", "رجع لموعده السابق بطلبه", "alt"); k.type = "button";
+            const k = node("button", "إعادته إلى موعده السابق بطلبه", "alt"); k.type = "button";
             let sure = false;
             k.onclick = async () => {
-              if (!sure) { sure = true; k.textContent = "تأكيد: رجّعت الموعد في Vida"; return; }
+              if (!sure) { sure = true; k.textContent = "تأكيد: أعدتُ الموعد في Vida"; return; }
               k.disabled = true;
               try {
                 const { data: res, error } = await api.functions.invoke("overdue", { body: { action: "ovdBack", mid: r.adv.mid } });
                 if (error || !res || !res.ok) throw new Error((res && res.error) || "تعذر التسجيل");
                 msg("تسجّل «بطلب المريض». باقي إقفال الطلب بالحالة والملاحظة.");
-                b.replaceChildren(node("p", "تسجّل: رجع لموعده السابق بطلب المريض."));
+                b.replaceChildren(node("p", "سُجّل: أُعيد إلى موعده السابق بطلب المريض."));
               } catch (e) { msg(e.message); k.disabled = false; }
             };
             b.append(k);
@@ -1120,7 +1120,7 @@
             act.append(send, st, sv);
             it.append(act);
             /* «لم يتم» أو «لا يوجد واتساب» تبقى ظاهرة (مثل الشيت) لين يُتواصل مع المريض وتتغير إلى «تم» */
-            if (m.status && m.status !== "تم") it.append(node("div", "⚠️ الرسالة ما وصلت للمريض: اتصل عليه هاتفياً، ثم غيّر الحالة إلى «تم» واحفظ. تبقى هنا وفي التنبيهات لين تُقفل.", "np-warn"));
+            if (m.status && m.status !== "تم") it.append(node("div", "⚠️ لم تصل الرسالة إلى المريض: اتصل به هاتفياً، ثم غيّر الحالة إلى «تم» واحفظ. تبقى هنا وفي التنبيهات حتى تُغلق.", "np-warn"));
             it.dataset.key = m.key || "";
             v.append(it);
           });
@@ -1129,7 +1129,7 @@
             const fe = focusEl;
             setTimeout(() => { fe.scrollIntoView({ block: "center" }); fe.classList.add("flash-focus"); fe.focus({ preventScroll: true }); }, 50);
             setTimeout(() => fe.classList.remove("flash-focus"), 4000);
-          } else if (focusMob) { msg("ما لقيت رسالة غير مرسلة لهذا الرقم. يمكن انرسلت، أو لسا ما وصلت السجل: حدّث الصفحة بعد دقيقة."); focusMob = ""; }
+          } else if (focusMob) { msg("لا توجد رسالة غير مرسلة لهذا الرقم. ربما أُرسلت، أو لم تصل إلى السجل بعد: حدّث الصفحة بعد دقيقة."); focusMob = ""; }
           /* [2026-12-23] هل فتح المريض رابط البطاقة؟ */
           const keys = rows.map((m) => m.key).filter(Boolean);
           if (keys.length) api.rpc("opd_card_opens", { p_keys: keys }).then(({ data }) => {
@@ -1137,7 +1137,7 @@
               const el = [...v.querySelectorAll(".item")].find((x) => x.dataset.key === o.msg_key);
               if (!el) return;
               const h = el.querySelector(".rec-head");
-              h.append(node("span", o.opened_at ? "فتح المريض البطاقة " + fmt(o.opened_at) : "رابط البطاقة انرسل، وما فُتح للحين", "badge " + (o.opened_at ? "" : "wait")));
+              h.append(node("span", o.opened_at ? "فتح المريض البطاقة " + fmt(o.opened_at) : "أُرسل رابط البطاقة، ولم يُفتح حتى الآن", "badge " + (o.opened_at ? "" : "wait")));
             });
           }, () => {});
         }

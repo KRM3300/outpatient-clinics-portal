@@ -23,9 +23,9 @@
     if (wait || /rate limit|over_email_send_rate_limit|too many/i.test(m) || e.status === 429) {
       t = english()
         ? "A code was sent recently. Enter that code or wait " + (wait ? wait[1] + " seconds" : "a minute") + " before requesting another."
-        : "أُرسل لك رمز قبل قليل. اكتب الرمز اللي وصلك في خانة رمز التحقق" + (wait ? "، أو انتظر " + wait[1] + " ثانية إذا تبي رمزاً جديداً." : "، أو انتظر دقيقة إذا تبي رمزاً جديداً.");
+        : "أُرسل إليك رمز قبل قليل. اكتب الرمز الذي وصلك في خانة رمز التحقق" + (wait ? "، أو انتظر " + wait[1] + " ثانية إذا أردت رمزاً جديداً." : "، أو انتظر دقيقة إذا أردت رمزاً جديداً.");
     } else if (/expired|invalid/i.test(m) && /token|otp|code/i.test(m)) {
-      t = T("الرمز غير صحيح أو قديم. اكتب آخر رمز وصلك فقط؛ كل رمز جديد يلغي اللي قبله.", "This code is invalid or has expired. Enter the latest code you received.");
+      t = T("الرمز غير صحيح أو قديم. اكتب آخر رمز وصلك فقط؛ فكل رمز جديد يلغي ما قبله.", "This code is invalid or has expired. Enter the latest code you received.");
     } else if (/email/i.test(m) && /invalid/i.test(m)) {
       t = T("البريد الإلكتروني غير صحيح.", "Enter a valid email address.");
     }
@@ -164,7 +164,7 @@
         k.dir = "ltr";
         k.style.cssText = "display:block;word-break:break-all;background:#f3f6f8;padding:6px;border-radius:6px;font-size:13px";
         box.append(k);
-        note(box, T("2) اكتب الرقم اللي يظهر في التطبيق:", "2) Enter the code shown in the app:"));
+        note(box, T("2) اكتب الرقم الذي يظهر في التطبيق:", "2) Enter the code shown in the app:"));
         const i = field(box, "000000");
         const msg = note(box, "", "#b3261e");
         const ok = btn(box, T("تأكيد التفعيل", "Confirm"), true);
@@ -225,8 +225,8 @@
     root.append(h);
     const on = isTrusted();
     note(root, on
-      ? T("جهازي الشخصي: ما يُسجَّل الخروج بعدم الاستخدام، ويُطلب الدخول من جديد كل 30 يوم.", "Personal device: no idle sign-out; sign in again every 30 days.")
-      : T("يُسجَّل الخروج تلقائياً بعد 30 دقيقة بدون استخدام. إذا الجهاز لك وحدك في مكتبك تقدر تخليه «جهازي الشخصي». لا تفعّله على أجهزة الاستقبال المشتركة.", "Signs out after 30 minutes of inactivity."), on ? "#1e6b3a" : "");
+      ? T("جهازي الشخصي: لا يُسجَّل الخروج عند عدم الاستخدام، ويُطلب الدخول من جديد كل 30 يوماً.", "Personal device: no idle sign-out; sign in again every 30 days.")
+      : T("يُسجَّل الخروج تلقائياً بعد 30 دقيقة بدون استخدام. إذا كان الجهاز لك وحدك في مكتبك فيمكنك جعله «جهازي الشخصي». لا تفعّله على أجهزة الاستقبال المشتركة.", "Signs out after 30 minutes of inactivity."), on ? "#1e6b3a" : "");
     const b = document.createElement("button");
     b.type = "button";
     if (!on) b.className = "alt";
@@ -240,11 +240,11 @@
     try { if (localStorage.getItem(ASKED)) return; } catch (e) { return; }
     if (asking || document.querySelector('[role="dialog"][aria-modal="true"]')) { setTimeout(askTrust, 1500); return; }
     modal(T("هل هذا جهازك الشخصي؟", "Is this your personal device?"), (box, close) => {
-      note(box, T("إذا الجهاز لك وحدك في مكتبك، اختر «جهازي الشخصي» وما يُسجَّل خروجك تلقائياً.", "If only you use this computer, choose personal device and you won't be signed out automatically."));
+      note(box, T("إذا كان الجهاز لك وحدك في مكتبك، فاختر «جهازي الشخصي» ولن يُسجَّل خروجك تلقائياً.", "If only you use this computer, choose personal device and you won't be signed out automatically."));
       note(box, T("أجهزة الاستقبال والأجهزة المشتركة: اختر «جهاز مشترك»، ويُسجَّل الخروج بعد 30 دقيقة بدون استخدام لحماية حسابك.", "Shared computers: choose shared; you'll be signed out after 30 minutes of inactivity."), "#7a4a00");
       btn(box, T("جهاز مشترك", "Shared device"), true).onclick = () => { try { localStorage.setItem(ASKED, "1"); } catch (e) {} close(); };
       btn(box, T("جهازي الشخصي", "My personal device"), false).onclick = () => { setTrusted(true); close(); };
-      note(box, T("تقدر تغيّر هذا لاحقاً من «تحديث بياناتي».", "You can change this later."), "#6b7a85");
+      note(box, T("يمكنك تغيير هذا لاحقاً من «تحديث بياناتي».", "You can change this later."), "#6b7a85");
     });
   }
   const IDLE_MS = 30 * 60 * 1000, WARN_MS = 2 * 60 * 1000, LAST = "opd_last_active";
@@ -301,7 +301,7 @@
       if (sessionStorage.getItem("opd_keep_out")) {
         sessionStorage.removeItem("opd_keep_out");
         modal(T("سجّل دخولك من جديد", "Please sign in again"), (box, close) => {
-          note(box, T("مرّ 30 يوم على آخر دخول بهذا الجهاز، فسُجّل خروجك لحماية حسابك. سجّل دخولك برمز البريد، وتقدر تختار «جهازي الشخصي» من جديد.", "It's been 30 days since you signed in on this device. Please sign in again."));
+          note(box, T("مرّ 30 يوم على آخر دخول بهذا الجهاز، فسُجّل خروجك لحماية حسابك. سجّل دخولك برمز البريد، ويمكنك اختيار «جهازي الشخصي» من جديد.", "It's been 30 days since you signed in on this device. Please sign in again."));
           btn(box, T("حسناً", "OK"), true).onclick = close;
         });
       }
@@ -339,7 +339,7 @@
     return client;
   }
   /* تنبيه صوتي داخل المنصة (23 ديسمبر 2026): كل دقيقتين من أي صفحة مفتوحة يقرأ أعداد الموظف (opd_my_ping)،
-     وإذا زاد أي عدد (مهمة، مواعيد لم تُحجز مسندة له، طلبات حجز، تحويل مرفوض، تحويل خارجي جديد) يطلع صوت قصير.
+     وإذا زاد أي عدد (مهمة، مواعيد لم تُحجز مسندة له، طلبات حجز، تحويل مرفوض، تحويل خارجي جديد) يصدر صوت قصير.
      التجربة للمدير فقط (الدالة ترجع فاضي لغيره). الكتم من «تحديث بياناتي» (لهذا المتصفح). */
   const PING_LAST = "opd_ping_last", PING_MUTE = "opd_ping_mute";
   let pingCtx = null, pingTimer = null;
@@ -355,8 +355,8 @@
     });
   }
   /* [2026-12-26] التنبيه للجميع: صوت والمنصة قدامك، وإشعار على الجهاز (إذا الموظف فعّله) والمنصة بالخلفية */
-  const PING_LABEL = { tasks: "مهمة جديدة لك", tstuck: "مهمة أسندتها ما بدأت أو الموظف مشغول", tlate: "مهمة متأخرة", tcancel: "مهمة أنشأتها انلغت", fu: "حالة متابعة مسندة لك", dist: "طلب جديد عليك", clrev: "حالة إحالة عكسية مسندة لك", clrev_new: "حالات إحالة عكسية جديدة تحتاج توزيع", fubook: "حالة متابعة تحتاج حجز",
-    fulate: "متابعة متأخرة", distnone: "طلب ما انوزع", booking: "طلب حجز جديد", rr: "إحالة مرفوضة تحتاج حجز", extref: "تحويل خارجي جديد" };
+  const PING_LABEL = { tasks: "مهمة جديدة لك", tstuck: "مهمة أسندتها ما بدأت أو الموظف مشغول", tlate: "مهمة متأخرة", tcancel: "أُلغيت مهمة أنشأتها", fu: "حالة متابعة مسندة لك", dist: "طلب جديد عليك", clrev: "حالة إحالة عكسية مسندة لك", clrev_new: "حالات إحالة عكسية جديدة تحتاج توزيع", fubook: "حالة متابعة تحتاج حجز",
+    fulate: "متابعة متأخرة", distnone: "طلب لم يُوزَّع", booking: "طلب حجز جديد", rr: "إحالة مرفوضة تحتاج حجز", extref: "تحويل خارجي جديد" };
   function pingNotify(keys) {
     try {
       if (!("Notification" in window) || Notification.permission !== "granted") return;
@@ -367,7 +367,7 @@
     } catch (e) {}
   }
   function rollNotice(n, client) {
-    const msg = "ترحّل من عندك " + n + " " + (n === 1 ? "طلب" : n <= 10 ? "طلبات" : "طلب") + " ما خلصت في فترتك، وانتقلت لموظفي الفترة اللي بعدها.";
+    const msg = "رُحّل منك " + n + " " + (n === 1 ? "طلب" : n <= 10 ? "طلبات" : "طلب") + " لم تنتهِ في فترتك، ونُقلت إلى موظفي الفترة التالية.";
     if (document.hidden) { try { if ("Notification" in window && Notification.permission === "granted") {
       const opt = { body: msg, icon: "/outpatient-clinics-portal/assets/app-icon-192.png", dir: "rtl", lang: "ar", tag: "opd-roll" };
       if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((reg) => { if (reg) reg.showNotification("منصة العيادات الخارجية", opt); else new Notification("منصة العيادات الخارجية", opt); }).catch(() => {});

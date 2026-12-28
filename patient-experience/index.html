@@ -502,7 +502,7 @@
           deptSel.replaceChildren(new Option("— اختر العيادة —", ""));
           for (const c of window.OPD_UNIFIED_CLINICS || []) deptSel.add(new Option(c, c));
           /* [2026-12-28] بلاغ العلاج الطبيعي يروح لرئيس القسم مباشرة (صفحة /physio/) */
-          if (![...deptSel.options].some((o) => o.value === PT_DEPT)) deptSel.add(new Option(PT_DEPT + " (يروح للقسم مباشرة)", PT_DEPT));
+          if (![...deptSel.options].some((o) => o.value === PT_DEPT)) deptSel.add(new Option(PT_DEPT + " (يُحال إلى القسم مباشرة)", PT_DEPT));
           deptSel.add(new Option("أخرى (اكتب يدوياً)", OTHER));
           fillDocs();
         }

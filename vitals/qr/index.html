@@ -36,10 +36,10 @@
       <ol>
         <li>امسح الباركود بكاميرا الجوال</li>
         <li>اضغط «خذ رقم»</li>
-        <li id="step3">انتظر في الصالة، ولما يجي دورك يرن جوالك ويطلع لك رقم الشباك</li>
+        <li id="step3">انتظر في الصالة، وعند حلول دورك يرن جوالك ويظهر لك رقم الشباك</li>
       </ol>
       <div class="en">Scan · Tap "Get a number" · Wait, your phone will ring with the window/room number</div>
-      <div class="note">ما نطلب اسمك ولا رقم هويتك. خلّ الصفحة مفتوحة وصوت الجوال شغّال.</div>
+      <div class="note">لا نطلب اسمك ولا رقم هويتك. أبقِ الصفحة مفتوحة وصوت الجوال مفعّلاً.</div>
       <div class="foot">Prepared by Khalid Rumayh Alrumayh</div>
     </div>
     <script src="../../assets/vendor/qrcode-generator-1.4.4.min.js"></script>
@@ -55,7 +55,7 @@
         $("en").textContent = "Take a waiting number";
         const api = supabase.createClient("https://omugonzzrulsdpnycact.supabase.co", "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs", { auth: { persistSession: false } });
         VQ.list(api).then((l) => { const x = l.find((y) => y.code === VQ.code); if (!x) return; $("title").textContent = x.name; document.title = "ملصق رقم الانتظار · " + x.name;
-          $("step3").textContent = "انتظر في الصالة، ولما يجي دورك يرن جوالك ويطلع لك رقم " + (VQ.unit(x) === "شباك" ? "الشباك" : "ال" + VQ.unit(x)); }).catch(() => {});
+          $("step3").textContent = "انتظر في الصالة، وعند حلول دورك يرن جوالك ويظهر لك رقم " + (VQ.unit(x) === "شباك" ? "الشباك" : "ال" + VQ.unit(x)); }).catch(() => {});
       })();
     </script>
     <script src="../../assets/nav-back.js?v=3"></script>

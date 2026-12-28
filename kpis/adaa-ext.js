@@ -6,9 +6,9 @@
   const box = document.createElement("section");
   box.className = "card";
   box.id = "adaa-ext";
-  const TABS = [["start", "بداية الأطباء"], ["walkin", "الإضافات"], ["noshow", "ما دخل والمؤجل"], ["full", "فترات كاملة مؤجلة"], ["clinics", "العيادات"], ["peak", "ساعات الذروة"], ["old", "فوق 65"], ["dx", "التشخيصات"]];
+  const TABS = [["start", "بداية الأطباء"], ["walkin", "الإضافات"], ["noshow", "لم يدخل والمؤجل"], ["full", "فترات كاملة مؤجلة"], ["clinics", "العيادات"], ["peak", "ساعات الذروة"], ["old", "فوق 65"], ["dx", "التشخيصات"]];
   box.innerHTML = `<h2>مؤشرات أداء التفصيلية (فيدا)</h2>
-  <p class="muted">من ملف أداء الأسبوعي. الأوقات بتوقيت الرياض، والفترات تبدأ 7:30 و11:30 و3:30. المريض اللي ما دخل يُنسب للطبيب اللي كشف أغلب مرضى نفس العيادة والفترة.</p>
+  <p class="muted">من ملف أداء الأسبوعي. الأوقات بتوقيت الرياض، والفترات تبدأ 7:30 و11:30 و3:30. المريض الذي لم يدخل يُنسب إلى الطبيب الذي كشف أغلب مرضى العيادة والفترة نفسيهما.</p>
   <div class="filters">
     <label>الأسبوع <select id="ax-week"></select></label>
     <label>العيادة <select id="ax-clinic"><option value="">كل العيادات</option></select></label>
@@ -38,7 +38,7 @@
     headers.forEach((h) => { const th = document.createElement("th"); th.textContent = h; hr.append(th); });
     t.append(hr);
     rows.forEach((r, i) => { const tr = document.createElement("tr"); r.forEach((v, j) => { const td = document.createElement("td"); if (v && v.bar != null) { const s = document.createElement("span"); s.className = "bar"; s.style.width = v.bar + "px"; td.append(s, " " + v.t); } else td.textContent = v == null ? "" : String(v); if (flags && flags(i, j)) td.className = "flag"; tr.append(td); }); t.append(tr); });
-    if (!rows.length) { const tr = document.createElement("tr"), td = document.createElement("td"); td.colSpan = headers.length; td.textContent = "ما فيه بيانات لهذا الاختيار."; tr.append(td); t.append(tr); }
+    if (!rows.length) { const tr = document.createElement("tr"), td = document.createElement("td"); td.colSpan = headers.length; td.textContent = "لا توجد بيانات لهذا الاختيار."; tr.append(td); t.append(tr); }
     return t;
   }
   function draw() {
@@ -64,17 +64,17 @@
       const L = (E.byDoctor || []).filter((r) => okD(r, F)).sort((a, b) => b.arrived - a.arrived || b.resch + b.canc - (a.resch + a.canc));
       headers = ["الطبيب", "العيادة", "سجّل وصوله وما دخل", "المؤجل", "الملغى"];
       rows = L.map((r) => [r.d, r.c, r.arrived, r.resch, r.canc]);
-      note += "«سجّل وصوله وما دخل» = حالته Arrived بدون وقت كشف. بعض الأقسام (مثل العلاج الطبيعي) ما تقفل الزيارة، فيطلع رقمها عالي.";
+      note += "«سجّل وصوله ولم يدخل» = حالته Arrived دون وقت كشف. بعض الأقسام (مثل العلاج الطبيعي) لا تُغلق الزيارة، فيظهر رقمها مرتفعاً.";
     } else if (tab === "full") {
       const L = (E.fullOff || []).filter((r) => (!F.cl || r.c === F.cl) && (!F.p || r.p === F.p));
       headers = ["العيادة", "اليوم", "الفترة", "المواعيد", "المؤجل", "الملغى", "الطبيب المعتاد"];
       rows = L.map((r) => [r.c, fmtD(r.dt), r.p, r.n, r.re, r.ca, r.d || "غير معروف من الملف"]);
-      note += "فترة كل مواعيدها (3 فأكثر) مؤجلة أو ملغاة. تأكد إن فيه طلب إقفال إجازة لها في شيت إجازات الأطباء، وإلا فهي تأجيل بدون طلب.";
+      note += "فترة كل مواعيدها (3 فأكثر) مؤجلة أو ملغاة. تأكد من وجود طلب إغلاق إجازة لها في شيت إجازات الأطباء، وإلا فهي تأجيل دون طلب.";
     } else if (tab === "clinics") {
       const L = (E.clinics || []).filter((c) => !F.cl || c.name === F.cl);
       headers = ["العيادة", "المواعيد", "حضر", "لم يحضر", "نسبة الحضور", "الرؤية خلال 30 د", "الموعد خلال 14 يوم", "المؤجل", "الملغى"];
       rows = L.map((c) => [c.name, c.tot, c.seen + c.arrived, c.noshow, c.sup ? "مساند" : num(c.att, "%"), num(c.w30, "%"), num(c.d14, "%"), c.resch, c.canc]);
-      note += "الحضور = (كُشف + سجّل وصوله) ÷ (هم + لم يحضر)، والأقسام المساندة بدون نسبة. الموعد خلال 14 يوم = المواعيد العادية اللي بين حجزها وموعدها 14 يوم أو أقل. وعدم الحضور اليومي لكل تخصص من موعد موجود فوق في «عدم الحضور».";
+      note += "الحضور = (كُشف + سجّل وصوله) ÷ (هم + لم يحضر)، والأقسام المساندة دون نسبة. الموعد خلال 14 يوماً = المواعيد العادية التي بين حجزها وموعدها 14 يوماً أو أقل. وعدم الحضور اليومي لكل تخصص من موعد موجود أعلاه في «عدم الحضور».";
     } else if (tab === "peak") {
       const P = E.peak || {}, mx = Math.max(1, ...Object.values(P));
       headers = ["الساعة", "تسجيل الوصول"];
@@ -84,7 +84,7 @@
       const L = (E.clinics || []).filter((c) => c.old && (!F.cl || c.name === F.cl)).sort((a, b) => b.old - a.old);
       headers = ["العيادة", "مرضى فوق 65 (حضروا)"];
       rows = L.map((c) => [c.name, c.old]);
-      note += "الإجمالي " + ((E.elderly && E.elderly.visits) || 0) + " زيارة، و" + ((E.elderly && E.elderly.patients) || 0) + " مريض انرفعوا لقائمة مرضى الأولوية في كير لينك (اللي موجود ما يتكرر).";
+      note += "الإجمالي " + ((E.elderly && E.elderly.visits) || 0) + " زيارة، و" + ((E.elderly && E.elderly.patients) || 0) + " مريض رُفعوا إلى قائمة مرضى الأولوية في كير لينك (الموجود مسبقاً لا يتكرر).";
     } else if (tab === "dx") {
       const L = (E.clinics || []).filter((c) => c.dx && c.dx.length && (!F.cl || c.name === F.cl));
       headers = ["العيادة", "التشخيص", "العدد"];

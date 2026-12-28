@@ -1,10 +1,5 @@
 // دالة Supabase «memberadmin»: تغيير إيميل الدخول لموظف من «إدارة المستخدمين» (7 ديسمبر 2026)
-// - للمدير فقط (opd_kpi_is_admin، ويشمل التحقق الثنائي إذا كان مفعّلاً على حسابه).
-// - يتغير إيميل الحساب نفسه في Supabase Auth (بدون رسالة تأكيد)، فيدخل الموظف بالإيميل الجديد مباشرة،
-//   وتبقى صلاحياته وسجله كما هي لأن رقم الحساب ما يتغير.
-// - يُرفض الإيميل غير الصحيح أو المستخدم لحساب ثاني.
-// - سجل التدقيق: «member_email» باسم المدير، بدون كتابة الإيميل.
-// Verify JWT: OFF (مثل opscoord) — التحقق داخل الدالة.
+// Verify JWT: OFF — التحقق داخل الدالة. النسخة المرجعية: docs/supabase-functions/memberadmin.ts
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const cors = {
@@ -20,7 +15,7 @@ function serviceKey(): string {
     const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
     const k = keys.default ?? Object.values(keys)[0];
     if (k) return String(k);
-  } catch { /* تجاهل */ }
+  } catch { /* */ }
   return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -47,7 +42,7 @@ Deno.serve(async (req) => {
   const uid = String(body.user ?? "");
   const email = String(body.email ?? "").trim().toLowerCase();
   if (!/^[0-9a-f-]{36}$/i.test(uid)) return json({ ok: false, error: "الموظف غير معروف" }, 400);
-  if (!EMAIL_RE.test(email) || email.length > 200) return json({ ok: false, error: "صيغة الإيميل غير صحيحة" }, 400);
+  if (!EMAIL_RE.test(email) || email.length > 200) return json({ ok: false, error: "صيغة البريد الإلكتروني غير صحيحة" }, 400);
 
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
   const cur = await admin.auth.admin.getUserById(uid);
@@ -59,9 +54,10 @@ Deno.serve(async (req) => {
   const up = await admin.auth.admin.updateUserById(uid, { email, email_confirm: true });
   if (up.error) {
     const m = String(up.error.message || "");
-    if (/already|registered|exists|duplicate/i.test(m)) return json({ ok: false, error: "الإيميل مستخدم لحساب ثاني" }, 409);
-    return json({ ok: false, error: "تعذر تغيير الإيميل: " + m }, 400);
+    if (/already|registered|exists|duplicate/i.test(m)) return json({ ok: false, error: "البريد الإلكتروني مستخدم لحساب آخر" }, 409);
+    return json({ ok: false, error: "تعذّر تغيير البريد الإلكتروني: " + m }, 400);
   }
   await sb.rpc("opd_member_email_log", { p_user: uid, p_log: true });
   return json({ ok: true, data: { email, changed: true } });
 });
+

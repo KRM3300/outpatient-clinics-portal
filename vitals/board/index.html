@@ -76,7 +76,7 @@
 
       <section id="noaccess" class="card hidden">
         <h2>لا توجد صلاحية</h2>
-        <p>هذه اللوحة لمن عنده صلاحية من صلاحيات «التفويج والانتظار»، ويعطيها مدير العيادات الخارجية.</p>
+        <p>هذه اللوحة لمن لديه صلاحية من صلاحيات «التفويج والانتظار»، ويعطيها مدير العيادات الخارجية.</p>
       </section>
 
       <div id="app" class="hidden">
@@ -139,7 +139,7 @@
             .forEach(([v, t]) => { const x = el("div", null, "kpi"); x.append(el("b", v), el("span", t)); k.append(x); });
           sec.append(k);
           const stuck = d.windows.filter((w) => w.stuck);
-          if (!d.windows.some((w) => w.open) && d.waiting > 0) sec.append(el("div", "فيه " + d.waiting + " بالانتظار وكلها مقفلة", "alert"));
+          if (!d.windows.some((w) => w.open) && d.waiting > 0) sec.append(el("div", "يوجد " + d.waiting + " في الانتظار، وجميع الشبابيك مغلقة", "alert"));
           stuck.forEach((w) => { stuckNow.add(d.code + "/" + w.window); sec.append(el("div", u + " " + w.window + " متوقف من " + w.idle_min + " دقيقة (" + (w.nurse || "") + ")" + (d.supervisor ? ": تواصل معه أو اقفله" : ": بلّغ المشرف"), "alert")); });
           const g = el("div", null, "wins");
           g.append(...d.windows.map((w) => {
@@ -149,7 +149,7 @@
             if (w.open) {
               c.append(el("div", w.nurse || "", "nm"));
               c.append(el("div", w.current ? N(w.current.num) : "–", "num"));
-              c.append(el("div", (w.current ? "عنده الآن · " : "ما عنده أحد · ") + "خدم " + w.served + " اليوم", "muted"));
+              c.append(el("div", (w.current ? "لديه الآن · " : "لا أحد لديه · ") + "خدم " + w.served + " اليوم", "muted"));
               if (w.idle_min >= 5) c.append(el("div", "آخر إجراء قبل " + w.idle_min + " دقيقة", "muted"));
               if (d.supervisor) {
                 const b = el("button", "قفل " + u, "alt"); b.type = "button";
@@ -166,7 +166,7 @@
           link("شاشة الصالة", "../screen/");
           if (isAdmin) { link("جهاز الاستقبال", "../kiosk/"); link("ملصق الباركود", "../qr/"); link("صفحة المراجع", "../"); }
           sec.append(L);
-          sec.append(el("p", u + " يصير «متوقف» ويتصعّد للمشرف إذا كان مفتوح والدور فيه منتظرين وما صار عليه أي إجراء " + d.stuck_minutes + " دقيقة.", "muted"));
+          sec.append(el("p", u + " يصبح «متوقفاً» ويُصعَّد للمشرف إذا كان مفتوحاً مع وجود منتظرين ولم يُتخذ عليه أي إجراء " + d.stuck_minutes + " دقيقة.", "muted"));
           return sec;
         }
         async function refresh() {

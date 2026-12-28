@@ -367,7 +367,7 @@
       const m=await api.functions.invoke("bookingmsg",{body:{id}});
       let err=m.data&&m.data.ok?"":(m.data&&m.data.error)||"";
       if(m.error){try{err=(await m.error.context.json()).error||m.error.message;}catch{err=m.error.message;}}
-      if(err){msg.className="save-msg error";msg.textContent="حُفظت الملاحظة، لكن الرسالة ما دخلت سجل الرسائل: "+err+". اضغط «حفظ» مرة ثانية.";return;}
+      if(err){msg.className="save-msg error";msg.textContent="حُفظت الملاحظة، لكن الرسالة ما دخلت سجل الرسائل: "+err+". اضغط «حفظ» مرة أخرى.";return;}
       feedback("queueMessage","حُفظت الملاحظة، ودخلت رسالة المراجع «سجل الرسائل». الطلب مفتوح حتى تكتمل البيانات.",true);
       return loadQueue(true);
     }
@@ -391,7 +391,7 @@
       if(!mobileOk(mob.value))return warn("جوال المراجع غير صحيح. اكتبه من فيدا: 05 وبعدها 8 أرقام.");
       save.disabled=true;msg.className="save-msg hint";msg.textContent="جارٍ الحفظ…";
       const b=await api.rpc("opd_booking_book_rr",{p_id:r.id,p_date:d.value,p_time:t.value,p_mobile:mob.value});
-      if(b.error){save.disabled=false;return warn(b.error.message.includes("DATE_MIN3")?"الموعد لازم يكون بعد 3 أيام على الأقل.":"لم يُحفظ: "+b.error.message);}
+      if(b.error){save.disabled=false;return warn(b.error.message.includes("DATE_MIN3")?"يجب أن يكون الموعد بعد 3 أيام على الأقل.":"لم يُحفظ: "+b.error.message);}
       const m=await api.functions.invoke("bookingmsg",{body:{id:r.id}});
       let err=m.data&&m.data.ok?"":(m.data&&m.data.error)||"";
       if(m.error){try{err=(await m.error.context.json()).error||m.error.message;}catch{err=m.error.message;}}
@@ -427,7 +427,7 @@
       if(!note.value)return warn("اختر الملاحظة من القائمة.");
       const text=note.value===NOTE_OTHER?other.value.trim():note.value;
       if(!text)return warn("اكتب الملاحظة في خانة «أخرى».");
-      if(st.value==="not"&&MSG_NOTES.includes(text)&&!mobileOk(r.patient_mobile))return warn("رقم جوال المراجع غير صحيح، وما تقدر ترسل له. اختر «رقم الجوال ناقص أو غير صحيح».");
+      if(st.value==="not"&&MSG_NOTES.includes(text)&&!mobileOk(r.patient_mobile))return warn("رقم جوال المراجع غير صحيح، ولا يمكن الإرسال إليه. اختر «رقم الجوال ناقص أو غير صحيح».");
       saveStatus(r.id,st.value==="done",text,save,msg);
     };
     wrap.append(st,note,other,save);container.append(wrap,msg);

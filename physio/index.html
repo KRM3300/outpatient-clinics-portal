@@ -185,10 +185,10 @@
           return v;
         }
         function messages() {
-          const v = [node("p", "الطلبات اللي انحفظت «لم يتم» مع رد، والاستعلام «تم» مع رد. اضغط «إرسال 📲»، ثم سجّل حالة الرسالة واضغط «حفظ».", "muted")];
+          const v = [node("p", "الطلبات التي حُفظت «لم يتم» مع رد، والاستعلامات «تم» مع رد. اضغط «إرسال 📲»، ثم سجّل حالة الرسالة واضغط «حفظ».", "muted")];
           const c = node("label", null, "chk"); const i = node("input"); i.type = "checkbox"; i.checked = openOnly; i.onchange = () => { openOnly = i.checked; draw(); }; c.append(i, node("span", "غير المرسلة فقط")); v.push(c);
           const L = D.requests.filter(inLog).filter((r) => !openOnly || r.msg_status === "").sort((a, b) => new Date(a.handled_at) - new Date(b.handled_at));
-          v.push(...(L.length ? L.map(msgCard) : [node("p", "ما فيه رسائل هنا.", "muted")]));
+          v.push(...(L.length ? L.map(msgCard) : [node("p", "لا توجد رسائل هنا.", "muted")]));
           return v;
         }
         function search() {
@@ -202,7 +202,7 @@
           });
           f.append(lab, go); wrap.append(f);
           const v = [wrap];
-          if (found) v.push(...(found.length ? found.map(card) : [node("p", "ما فيه طلبات بهذا الرقم.", "muted")]));
+          if (found) v.push(...(found.length ? found.map(card) : [node("p", "لا توجد طلبات بهذا الرقم.", "muted")]));
           return v;
         }
         function stats() {
@@ -223,13 +223,13 @@
           c.append(node("h3", "حسب العيادة"), window.OPDKit.table(["العيادة", ...SVC, "الإجمالي"], CLINICS.map((cl) => { const x = L.filter((r) => r.clinic === cl); return [cl, ...SVC.map((s) => x.filter((r) => r.service === s).length), x.length]; })));
           const by = {}; L.filter((r) => r.status).forEach((r) => { const n = r.handled_name || "-"; by[n] = (by[n] || 0) + 1; });
           const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
-          c.append(node("h3", "حسب الموظف (الطلبات المعالجة)"), rows.length ? window.OPDKit.table(["الموظف", "عدد الطلبات"], rows) : node("p", "ما فيه طلبات معالجة في الفترة.", "muted"));
-          c.append(node("p", "الإحصائية لآخر 120 يوماً والمعلّق كله. نسخة كاملة من الطلبات تنرفع للدرايف كل يوم آخر الليل.", "muted"));
+          c.append(node("h3", "حسب الموظف (الطلبات المعالجة)"), rows.length ? window.OPDKit.table(["الموظف", "عدد الطلبات"], rows) : node("p", "لا توجد طلبات معالجة في الفترة.", "muted"));
+          c.append(node("p", "الإحصائية لآخر 120 يوماً والمعلّق كله. وتُرفع نسخة كاملة من الطلبات إلى الدرايف كل يوم في آخر الليل.", "muted"));
           return [c];
         }
         function notesEd() {
           const c = node("div", null, "card notes-ed");
-          c.append(node("p", "كل سطر رد جاهز يطلع للموظف في القائمة. احفظ كل خدمة لحالها.", "muted"));
+          c.append(node("p", "كل سطر رد جاهز يظهر للموظف في القائمة. احفظ كل خدمة على حدة.", "muted"));
           SVC.forEach((s) => {
             const t = node("textarea"); t.value = D.notes.filter((n) => n.service === s).map((n) => n.note).join("\n");
             c.append(node("h3", s), t, btn("حفظ ردود " + s, () => call("opd_pt_notes_save", { p_service: s, p_notes: t.value.split("\n") }, "تم حفظ ردود " + s)));
@@ -256,13 +256,13 @@
           a.append(dl);
           const box = node("div", null, "act"), r = node("div", null, "row");
           const act = (k, note, ok) => call("opd_pt_pe_act", { p_id: c.id, p_action: k, p_note: note || null }, ok);
-          if (c.status === "closed") r.append(btn("إعادة فتح", () => act("reopen", null, "رجع البلاغ مفتوحاً."), "alt"));
+          if (c.status === "closed") r.append(btn("إعادة فتح", () => act("reopen", null, "أُعيد فتح البلاغ."), "alt"));
           else {
-            const t = node("textarea"); t.placeholder = "الإجراء اللي انعمل مع المراجع (للإغلاق)، أو البيانات الناقصة (للإرجاع)";
+            const t = node("textarea"); t.placeholder = "الإجراء المتخذ مع المراجع (للإغلاق)، أو البيانات الناقصة (للإرجاع)";
             box.append(node("label", "الإجراء"), t);
-            if (c.status === "open" || c.status === "returned") r.append(btn("ابدأ المعالجة", () => act("start", null, "البلاغ صار قيد المعالجة."), "alt"));
-            r.append(btn("إغلاق البلاغ", () => { const v = t.value.trim(); if (v.length < 3) return msg("اكتب الإجراء اللي انعمل (3 أحرف على الأقل)."); return act("close", v, "انقفل البلاغ ✓"); }));
-            if (c.status !== "returned") r.append(btn("إرجاع لاستكمال البيانات", () => { const v = t.value.trim(); if (v.length < 3) return msg("اكتب البيانات الناقصة (3 أحرف على الأقل)."); return act("return", v, "رجع البلاغ لرافعه لاستكمال البيانات ✓"); }, "alt"));
+            if (c.status === "open" || c.status === "returned") r.append(btn("ابدأ المعالجة", () => act("start", null, "أصبح البلاغ قيد المعالجة."), "alt"));
+            r.append(btn("إغلاق البلاغ", () => { const v = t.value.trim(); if (v.length < 3) return msg("اكتب الإجراء المتخذ (3 أحرف على الأقل)."); return act("close", v, "أُغلق البلاغ ✓"); }));
+            if (c.status !== "returned") r.append(btn("إرجاع لاستكمال البيانات", () => { const v = t.value.trim(); if (v.length < 3) return msg("اكتب البيانات الناقصة (3 أحرف على الأقل)."); return act("return", v, "أُعيد البلاغ إلى رافعه لاستكمال البيانات ✓"); }, "alt"));
           }
           box.append(r); a.append(box);
           return a;
@@ -271,7 +271,7 @@
           const c = node("div", null, "card"), f = node("div", null, "filters");
           const mk = (label, val, set) => { const l = node("label"), i = node("input"); i.type = "date"; i.value = val; i.onchange = () => { set(i.value); draw(); }; l.append(node("span", label), i); return l; };
           f.append(mk("من تاريخ", stFrom, (x) => (stFrom = x)), mk("إلى تاريخ", stTo, (x) => (stTo = x)));
-          c.append(node("p", "البلاغات اللي يرفعها فريق تجربة المريض على قسم العلاج الطبيعي. تجيك هنا مباشرة، وما تدخل قوائم العيادات الخارجية.", "muted"), f);
+          c.append(node("p", "البلاغات التي يرفعها فريق تجربة المريض على قسم العلاج الطبيعي. تصلك هنا مباشرة، ولا تدخل قوائم العيادات الخارجية.", "muted"), f);
           const day = (x) => new Date(x.created_at).toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
           const L = PE.filter((x) => (!stFrom || day(x) >= stFrom) && (!stTo || day(x) <= stTo));
           const k = (n, t) => { const e = node("div", null, "st-k"); e.append(node("b", String(n)), node("span", t)); return e; };
@@ -290,7 +290,7 @@
           const chk = node("label", null, "chk"), i = node("input"); i.type = "checkbox"; i.checked = peOpenOnly; i.onchange = () => { peOpenOnly = i.checked; draw(); }; chk.append(i, node("span", "المفتوح فقط"));
           v.push(chk);
           const list = PE.filter((x) => !peOpenOnly || x.status !== "closed");
-          v.push(...(list.length ? list.map(peCard) : [node("p", peOpenOnly ? "ما فيه بلاغات مفتوحة." : "ما فيه بلاغات.", "muted")]));
+          v.push(...(list.length ? list.map(peCard) : [node("p", peOpenOnly ? "لا توجد بلاغات مفتوحة." : "لا توجد بلاغات.", "muted")]));
           return v;
         }
         function draw() {
@@ -299,8 +299,8 @@
           SVC.forEach((s) => (cnt[s] = D.requests.filter((r) => r.service === s && r.status === "").length));
           $("tabs").replaceChildren(...keys.map((t) => { const b = btn(TABS[t] + (cnt[t] !== undefined ? " " + cnt[t] : ""), () => { tab = t; found = null; openOnly = true; msg(""); draw(); }, "alt"); if (t === tab) b.setAttribute("aria-current", "page"); return b; }));
           let v;
-          if (tab === "open") v = listView(D.requests, "ما فيه طلبات معلّقة.");
-          else if (SVC.includes(tab)) v = listView(D.requests.filter((r) => r.service === tab), "ما فيه طلبات هنا.");
+          if (tab === "open") v = listView(D.requests, "لا توجد طلبات معلّقة.");
+          else if (SVC.includes(tab)) v = listView(D.requests.filter((r) => r.service === tab), "لا توجد طلبات هنا.");
           else if (tab === "messages") v = messages();
           else if (tab === "search") v = search();
           else if (tab === "stats") v = stats();
@@ -317,7 +317,7 @@
           if (isHead()) { const pe = await api.rpc("opd_pt_pe_list", { p_days: 365 }); PE = pe.error ? [] : pe.data || []; if (pe.error) msg("تعذر تحميل بلاغات تجربة المريض: " + pe.error.message); } else PE = [];
           $("identity").textContent = (D.me.name || "") + " · " + (ROLE[D.me.role] || "");
           const n = D.requests.filter((r) => r.status === "").length, l = D.requests.filter(late).length, m = D.requests.filter(unsent).length;
-          const p = []; if (l) p.push(l + " طلب معلّق أكثر من 24 ساعة"); const pn = PE.filter((c) => c.status !== "closed").length; if (pn) p.push(pn + " بلاغ تجربة مريض مفتوح"); if (m) p.push(m + " رسالة ما انرسلت");
+          const p = []; if (l) p.push(l + " طلب معلّق أكثر من 24 ساعة"); const pn = PE.filter((c) => c.status !== "closed").length; if (pn) p.push(pn + " بلاغ تجربة مريض مفتوح"); if (m) p.push(m + " رسالة لم تُرسل");
           hide("alert", p.length > 0); $("alert").textContent = p.join(" · ");
           document.title = (n ? "(" + n + ") " : "") + TITLE;
           return true;

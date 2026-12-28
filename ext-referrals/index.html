@@ -181,7 +181,7 @@
         }
         function card(x) {
           const c = el("article", null, "ref"), top = el("div", null, "top");
-          const stl = x.status === "closed" ? (x.reject_reason ? "مُقفل – انحجز موعد بعد الرفض" : x.referral_no ? "مُقفل – صدرت الإحالة" : ST.closed) : ST[x.status] || x.status;
+          const stl = x.status === "closed" ? (x.reject_reason ? "مُغلق – حُجز موعد بعد الرفض" : x.referral_no ? "مُقفل – صدرت الإحالة" : ST.closed) : ST[x.status] || x.status;
           top.append(el("strong", x.patient_name + " · ملف " + x.file_no), el("span", stl, "chip" + (x.status === "new" ? " new" : /rejected/.test(x.status) ? " rej" : x.status === "accepted" ? " ok" : "")));
           c.append(top);
           c.append(el("p", "رقم الطلب " + x.id + " · " + dmy(x.ref_date) + " · " + x.clinic + " · " + x.doctor + " · الممرض: " + x.nurse_name + " · الجوال: " + (x.mobile || "غير مسجل"), "muted"));
@@ -246,7 +246,7 @@
           const docRej = [...new Map(ref.map((x) => [docKey(x.doctor), norm(x.doctor) || "غير محدد"])).entries()]
             .map(([key, nm]) => { const n = drR.get(key) || 0, t = (dr.find((o) => docKey(o.k) === key) || { n: 0 }).n; return { k: nm, n, t }; })
             .filter((o) => o.n > 0).sort((a, b) => b.n - a.n || 0);
-          g.append(bars("أكثر الأطباء رُفضت تحاويلهم من المستشفى", docRej, 0, true, "النسبة · المرفوض/ما أُحيل للطبيب."));
+          g.append(bars("أكثر الأطباء رُفضت تحاويلهم من المستشفى", docRej, 0, true, "النسبة · المرفوض ÷ ما أُحيل للطبيب."));
           const clR = new Map(tally(rej, (x) => norm(x.clinic) || "غير محدد").map((o) => [o.k, o.n])), clT = tally(ref, (x) => norm(x.clinic) || "غير محدد");
           g.append(bars("نسبة الرفض حسب التخصص", clT.map((o) => ({ k: o.k, n: clR.get(o.k) || 0, t: o.n })).filter((o) => o.n > 0).sort((a, b) => b.n - a.n), 0, true));
           g.append(bars("أكثر أسباب رفض المستشفى", tally(rej, (x) => norm(x.reject_reason)), rej.length, true));

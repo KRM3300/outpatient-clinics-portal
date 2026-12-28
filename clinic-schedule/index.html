@@ -107,7 +107,7 @@
       <section id="gate" class="card gate hidden">
         <span class="badge" data-t="erBadge">لأطباء الطوارئ</span>
         <h2 data-t="gateTitle">تسجيل أول مرة</h2>
-        <p class="muted" data-t="gateText">اكتب اسمك ورقمك الوظيفي مرة وحدة، وبعدها يفتح الجدول مباشرة من هذا الجهاز.</p>
+        <p class="muted" data-t="gateText">اكتب اسمك ورقمك الوظيفي مرة واحدة، وبعدها يُفتح الجدول مباشرة من هذا الجهاز.</p>
         <label for="gName" data-t="gName">الاسم</label>
         <input id="gName" type="text" autocomplete="name" maxlength="80" />
         <label for="gEmp" data-t="gEmp">الرقم الوظيفي</label>
@@ -158,7 +158,7 @@
 
         <section class="card hidden" id="adminCard">
           <h2>رابط أطباء الطوارئ</h2>
-          <p class="muted">أرسل هذا الرابط لقروب الطوارئ. أول مرة يطلب الاسم والرقم الوظيفي، وكل فتح ينحفظ هنا.</p>
+          <p class="muted">أرسل هذا الرابط إلى مجموعة الطوارئ. يُطلب الاسم والرقم الوظيفي في أول مرة، ويُحفظ كل فتح هنا.</p>
           <div class="linkrow"><code id="erLink"></code><button id="erCopy" type="button" class="alt">نسخ الرابط</button></div>
           <h3 style="margin-top:14px">المسجلون</h3>
           <div id="viewers"><p class="muted">جاري التحميل…</p></div>
@@ -193,16 +193,16 @@
         const T = {
           ar: {
             crumb: "مستشفى الرس العام · العيادات الخارجية", title: "جدول العيادات الخارجية", back: "العودة للمنصة",
-            erBadge: "لأطباء الطوارئ", gateTitle: "تسجيل أول مرة", gateText: "اكتب اسمك ورقمك الوظيفي مرة وحدة، وبعدها يفتح الجدول مباشرة من هذا الجهاز.",
+            erBadge: "لأطباء الطوارئ", gateTitle: "تسجيل أول مرة", gateText: "اكتب اسمك ورقمك الوظيفي مرة واحدة، وبعدها يُفتح الجدول مباشرة من هذا الجهاز.",
             gName: "الاسم", gEmp: "الرقم الوظيفي", gGo: "فتح الجدول", blockedTitle: "تم إيقاف الوصول", blockedText: "تواصل مع إدارة العيادات الخارجية.",
             install: "احفظ الجدول في الشاشة الرئيسية: من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية».", ok: "تم",
             vClinic: "حسب العيادة", vWeek: "الأسبوع", leavesTitle: "إجازات هذا الأسبوع", lang: "English",
             search: "ابحث بالطبيب أو التخصص أو رقم الغرفة", allClinics: "كل التخصصات", allDays: "كل الأيام", today: "اليوم",
             days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"], period: ["الفترة الأولى", "الفترة الثانية", "الفترة الثالثة"],
             week: (a, b) => "أسبوع " + a + " إلى " + b, count: (n) => n + " فترة", room: "غرفة", noRoom: "الغرفة غير محددة", onLeave: "في إجازة", until: "حتى", now: "الآن", temp: "مؤقتة", tempTitle: "عيادات مؤقتة بعد هذا الأسبوع", triIn: "فرز داخلي", triEx: "فرز خارجي", legend: "الألوان:",
-            empty: "ما فيه نتائج. جرّب كلمة ثانية أو اختر «كل الأيام».", noLeaves: "ما فيه إجازات هذا الأسبوع.", pickClinic: "اختر تخصصاً من القائمة لعرض أسبوعه كاملاً.",
+            empty: "لا توجد نتائج. جرّب كلمة أخرى أو اختر «كل الأيام».", noLeaves: "لا توجد إجازات هذا الأسبوع.", pickClinic: "اختر تخصصاً من القائمة لعرض أسبوعه كاملاً.",
             loadErr: "تعذّر تحميل الجدول. تأكد من الاتصال وحدّث الصفحة.", updated: "آخر تحديث للجدول: ", noClinic: "لا توجد عيادة",
-            errName: "اكتب اسمك (3 أحرف على الأقل).", errEmp: "الرقم الوظيفي أرقام فقط (4 إلى 10).", errBusy: "حاول بعد شوي.", errGen: "تعذّر التسجيل، حاول مرة ثانية.",
+            errName: "اكتب اسمك (3 أحرف على الأقل).", errEmp: "الرقم الوظيفي أرقام فقط (4 إلى 10).", errBusy: "حاول بعد قليل.", errGen: "تعذّر التسجيل، حاول مرة أخرى.",
             welcome: (n) => "أهلاً " + n,
           },
           en: {
@@ -454,7 +454,7 @@
             const { data, error } = await api.rpc("opd_sched_viewers_admin");
             const box = $("viewers"); box.replaceChildren();
             if (error) return box.append(node("p", "تعذّر تحميل القائمة.", "muted"));
-            if (!data.length) return box.append(node("p", "ما فيه أحد سجّل للحين.", "muted"));
+            if (!data.length) return box.append(node("p", "لم يسجّل أحد حتى الآن.", "muted"));
             const w = node("div", null, "tw"), tbl = node("table", null, "t"), hr = node("tr");
             ["الاسم", "الرقم الوظيفي", "مرات الفتح", "آخر 7 أيام", "آخر فتح", "الأجهزة", ""].forEach((h) => hr.append(node("th", h)));
             const thead = node("thead"); thead.append(hr);

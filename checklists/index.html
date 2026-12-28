@@ -83,7 +83,7 @@
           const mine = (tpls || []).filter((t) => !t.job_title || t.job_title === myJob);
           const { data: runs } = await api.from("opd_checklist_runs").select("*").eq("user_id", me).eq("run_date", today());
           const runOf = new Map((runs || []).map((r) => [r.template_id, r]));
-          if (!mine.length) return v.append(node("p", "ما فيه قوائم تحقق لوظيفتك. المشرف يضيفها من «إدارة القوائم».", "muted"));
+          if (!mine.length) return v.append(node("p", "لا توجد قوائم تحقق لوظيفتك. يضيفها المشرف من «إدارة القوائم».", "muted"));
           for (const t of mine) {
             const run = runOf.get(t.id);
             const checked = new Set((run && run.checked) || []);

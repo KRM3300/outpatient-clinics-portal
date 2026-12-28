@@ -256,7 +256,7 @@
           </div>
           <div class="tiles" id="ov-tiles"></div>
           <div class="tw"><table class="recs" id="ov-table"></table></div>
-          <p class="muted" id="ov-note">من شيت «مواعيد تحتاج حجز» (المواعيد المتجاوزة اللي مهلتها ما انتهت). المقفلة تُحسب بتاريخ الإقفال خلال الفترة، والمفتوحة والعاجلة والمتعذرة هي الوضع الحالي. نسبة الحل = (تم التقديم + انحلت) ÷ (تم التقديم + انحلت + انتهت المهلة).</p>
+          <p class="muted" id="ov-note">من شيت «مواعيد تحتاج حجز» (المواعيد المتجاوزة التي لم تنتهِ مهلتها). المقفلة تُحسب بتاريخ الإقفال خلال الفترة، والمفتوحة والعاجلة والمتعذرة هي الوضع الحالي. نسبة الحل = (تم التقديم + حُلّت) ÷ (تم التقديم + حُلّت + انتهت المهلة).</p>
         </section>
 
         <section class="card">
@@ -350,7 +350,7 @@
 
         <section id="admin" class="card hidden">
           <h2>صلاحيات المشاهدة</h2>
-          <p class="page-note">اطلب من الشخص يسجّل دخول هنا مرة وحدة، ثم أضف بريده.</p>
+          <p class="page-note">اطلب من الشخص تسجيل الدخول هنا مرة واحدة، ثم أضف بريده.</p>
           <form id="grantForm" class="filters">
             <div>
               <label for="g-email">البريد الإلكتروني</label>
@@ -503,10 +503,10 @@
             if (error || !res || !res.ok) return;
             hide("ovd-kpi", true);
             const d = res.data, T = d.total;
-            $("ov-tiles").replaceChildren(box("المضافة خلال الفترة", T.added), box("تم التقديم", T.done), box("تم التقديم قبل المهلة", T.doneInTime), box("انحلت", T.resolved), box("رجعت بطلب المريض", T.back || 0), box("انتهت المهلة بدون حل", T.expired), box("نسبة الحل", T.rate === null ? "—" : T.rate + "%"), box("المفتوحة الآن", T.open), box("العاجلة الآن", T.urgent), box("المتعذرة الآن", T.failed));
+            $("ov-tiles").replaceChildren(box("المضافة خلال الفترة", T.added), box("تم التقديم", T.done), box("تم التقديم قبل المهلة", T.doneInTime), box("حُلّت", T.resolved), box("أُعيدت بطلب المريض", T.back || 0), box("انتهت المهلة بدون حل", T.expired), box("نسبة الحل", T.rate === null ? "—" : T.rate + "%"), box("المفتوحة الآن", T.open), box("العاجلة الآن", T.urgent), box("المتعذرة الآن", T.failed));
             const t = $("ov-table"); t.replaceChildren();
             const head = document.createElement("tr");
-            ["العيادة", "المضافة", "تم التقديم", "انحلت", "انتهت المهلة", "المفتوحة الآن"].forEach((h) => { const th = document.createElement("th"); th.textContent = h; head.append(th); });
+            ["العيادة", "المضافة", "تم التقديم", "حُلّت", "انتهت المهلة", "المفتوحة الآن"].forEach((h) => { const th = document.createElement("th"); th.textContent = h; head.append(th); });
             const thead = document.createElement("thead"); thead.append(head);
             const tb = document.createElement("tbody");
             d.clinics.forEach((x) => { const tr = document.createElement("tr"); [x.clinic, x.added, x.done, x.resolved, x.expired, x.open].forEach((c) => { const td = document.createElement("td"); td.textContent = String(c); tr.append(td); }); tb.append(tr); });
@@ -655,7 +655,7 @@
         $("upForm").onsubmit = async (e) => {
           e.preventDefault();
           const file = $("u-file").files[0];
-          if (file && file.type !== "application/pdf") return msg("الملف لازم يكون PDF");
+          if (file && file.type !== "application/pdf") return msg("يجب أن يكون الملف بصيغة PDF");
           const type = $("u-type").value, from = $("u-from").value, to = $("u-to").value;
           if (to < from) return msg("تاريخ النهاية قبل البداية");
           const items = $("u-summary").value
@@ -748,7 +748,7 @@
           e.preventDefault();
           const { data, error } = await api.rpc("opd_kpi_grant", { p_email: $("g-email").value, p_active: true });
           if (error) return err(error);
-          if (data === "not_found") return msg("هذا البريد ما سجّل دخول بعد. اطلب منه يدخل الصفحة مرة وحدة ثم أعد المحاولة.");
+          if (data === "not_found") return msg("لم يسجّل صاحب هذا البريد الدخول بعد. اطلب منه دخول الصفحة مرة واحدة ثم أعد المحاولة.");
           e.target.reset();
           msg("تم منح الصلاحية");
           await grants();

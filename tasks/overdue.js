@@ -33,7 +33,7 @@ window.OPDOverdue = (() => {
     let list = f === "open" ? open : f === "closed" ? rows.filter((r) => open.indexOf(r) === -1) : rows;
     if (q) list = list.filter((r) => [r.name, r.reg, r.pid, r.phone, r.clinic, r.mid].join(" ").includes(q));
     box.replaceChildren();
-    if (!list.length) return box.append(node("p", f === "open" ? "ما فيه مواعيد تحتاج حجز الحين." : "لا توجد حالات.", "muted"));
+    if (!list.length) return box.append(node("p", f === "open" ? "لا توجد مواعيد تحتاج إلى حجز الآن." : "لا توجد حالات.", "muted"));
     for (const r of list) box.append(card(r));
   }
 
@@ -68,13 +68,13 @@ window.OPDOverdue = (() => {
       const row = node("div", null, "ovd-acts"); row.append(save, cancel);
       form.append(l, warn, row);
       let confirmed = false;
-      d.onchange = () => { confirmed = false; const late = /^\d{4}-\d{2}-\d{2}$/.test(r.due) && d.value > r.due; warn.textContent = late ? "التاريخ بعد آخر تاريخ مفروض (" + r.due + "). اضغط «حفظ» مرة ثانية للتأكيد." : ""; warn.classList.toggle("hidden", !late); };
+      d.onchange = () => { confirmed = false; const late = /^\d{4}-\d{2}-\d{2}$/.test(r.due) && d.value > r.due; warn.textContent = late ? "التاريخ بعد آخر تاريخ مفروض (" + r.due + "). اضغط «حفظ» مرة أخرى للتأكيد." : ""; warn.classList.toggle("hidden", !late); };
       cancel.onclick = () => form.classList.add("hidden");
       save.onclick = async () => {
         if (!d.value) return msg("اختر تاريخ الموعد الجديد.");
         if (/^\d{4}-\d{2}-\d{2}$/.test(r.due) && d.value > r.due && !confirmed) { confirmed = true; warn.classList.remove("hidden"); return; }
         save.disabled = true;
-        try { await call({ action: "ovdDone", mid: r.mid, new_appt: d.value }); msg("تم. انضافت رسالة للمريض في سجل رسائل العمليات."); await load(); }
+        try { await call({ action: "ovdDone", mid: r.mid, new_appt: d.value }); msg("تم. أُضيفت رسالة للمريض في سجل رسائل العمليات."); await load(); }
         catch (e) { msg(e.message); save.disabled = false; }
       };
     };
@@ -102,7 +102,7 @@ window.OPDOverdue = (() => {
       const f = $("overdue-file").files[0];
       if (!f) { out.textContent = "اختر ملف الاستيراد."; return; }
       let file;
-      try { file = JSON.parse(await f.text()); } catch { out.textContent = "الملف ليس JSON صحيح."; return; }
+      try { file = JSON.parse(await f.text()); } catch { out.textContent = "الملف ليس بصيغة JSON صحيحة."; return; }
       if (!file || !Array.isArray(file.open) || !Array.isArray(file.closed)) { out.textContent = "صيغة الملف غير صحيحة (open و closed)."; return; }
       $("overdue-import").disabled = true; out.textContent = "جاري الاستيراد…";
       try {

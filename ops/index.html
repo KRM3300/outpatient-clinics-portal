@@ -264,7 +264,7 @@
             }
             if (a && k === "alerts" && a.total) b.append(node("span", String(a.total), "n red"));
             b.onclick = () => {
-              if (dirty) { msg("عندك تعديل غير محفوظ. احفظه أو اضغط مرة ثانية للتجاهل."); dirty = false; return; }
+              if (dirty) { msg("لديك تعديل غير محفوظ. احفظه أو اضغط مرة أخرى للتجاهل."); dirty = false; return; }
               tab = k; store.set("ops_tab", k); drawTabs(); draw();
             };
             nav.append(b);
@@ -483,7 +483,7 @@
             };
             act.append(send, st, sv);
             it.append(act);
-            if (m.status && m.status !== "تم") it.append(node("div", "⚠️ الرسالة ما وصلت للمريض: اتصل عليه هاتفياً، ثم غيّر الحالة إلى «تم» واحفظ.", "np-warn"));
+            if (m.status && m.status !== "تم") it.append(node("div", "⚠️ لم تصل الرسالة إلى المريض: اتصل به هاتفياً، ثم غيّر الحالة إلى «تم» واحفظ.", "np-warn"));
             v.append(it);
           });
         }
@@ -562,7 +562,7 @@
 
         function drawNotes(v) {
           v.append(node("h2", "الملاحظات الجاهزة"));
-          v.append(node("p", "كل سطر ملاحظة مستقلة تظهر للموظف حسب الخدمة والحالة، و«العامة» تظهر في الخدمتين. الموظف يقدر يختار «أخرى» ويكتب. «الطلب مكرر.» تُقفل الطلب بدون رسالة للمريض.", "muted"));
+          v.append(node("p", "كل سطر ملاحظة مستقلة تظهر للموظف حسب الخدمة والحالة، و«العامة» تظهر في الخدمتين. ويستطيع الموظف اختيار «أخرى» والكتابة. «الطلب مكرر.» تُقفل الطلب بدون رسالة للمريض.", "muted"));
           const groups = [["prog", "حجز البرامج"], ["surg", "تأجيل وإلغاء العمليات"], ["general", "عامة"]];
           const boxes = {};
           const form = node("form", null, "notes-ed");

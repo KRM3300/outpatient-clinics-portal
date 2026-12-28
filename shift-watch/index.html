@@ -56,7 +56,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>متابعة الفترات</h1>
-          <p>طلبات تجربة المريض والخدمات الإلكترونية: مين مسؤول عنها في كل فترة، ومتى تتصعّد</p>
+          <p>طلبات تجربة المريض والخدمات الإلكترونية: المسؤول عنها في كل فترة، ومتى تُصعَّد</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -69,7 +69,7 @@
       <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة للمدير فقط.</p></section>
       <div id="app" class="hidden">
         <section class="card">
-          <div class="trial" id="modeNote">وضع التجربة: النظام يحسب ويسجل بس، والمشرفين ما يجيهم تنبيه، وما ينكتب أي تقرير. أنت الوحيد اللي تشوف هالصفحة.</div>
+          <div class="trial" id="modeNote">وضع التجربة: النظام يحسب ويسجّل فقط، ولا يصل المشرفين أي تنبيه، ولا يُكتب أي تقرير. أنت وحدك من يرى هذه الصفحة.</div>
           <div class="kv" id="status"></div>
           <div class="bar"><button id="runNow" type="button">فحص الآن</button><span class="muted">الفحص التلقائي كل 15 دقيقة.</span></div>
         </section>
@@ -78,7 +78,7 @@
           <h2>التوزيع بالدور</h2>
           <div class="bar"><input id="dDay" type="date" aria-label="اليوم" /><button id="dReload" type="button" class="alt">عرض</button><span id="dNote" class="muted"></span></div>
           <div id="dNone"></div>
-          <h3>مين ماسك كل مجموعة</h3>
+          <h3>المسؤول عن كل مجموعة</h3>
           <div id="dPlan"></div>
           <h3>الطلبات على كل موظف</h3>
           <div id="dLoad"></div>
@@ -88,9 +88,9 @@
         </section>
         <section class="card">
           <h2>الطلبات المفتوحة الآن</h2>
-          <p class="muted">كل طلب مفتوح: فترته، ومتى يتصعّد، ولمين. الطلبات اللي قبل بداية التجربة تطلع للاطلاع بس وما تتصعّد.</p>
+          <p class="muted">كل طلب مفتوح: فترته، ومتى يُصعَّد، ولمن. الطلبات السابقة لبداية التجربة تظهر للاطلاع فقط ولا تُصعَّد.</p>
           <div class="bar">
-            <select id="pvFilter" aria-label="عرض"><option value="counts">اللي تنحسب في التجربة</option><option value="all">كل المفتوحة</option></select>
+            <select id="pvFilter" aria-label="عرض"><option value="counts">التي تُحتسب في التجربة</option><option value="all">كل المفتوحة</option></select>
             <button id="pvReload" type="button" class="alt">تحديث</button>
             <span id="pvCount" class="muted"></span>
           </div>
@@ -99,7 +99,7 @@
 
         <section class="card">
           <h2>التصعيدات</h2>
-          <p class="muted">هذا اللي كان بيوصل للمشرفين. جرّب قرار المشرف: «اعتماد التقرير» أو «مبرر مقبول». وإذا ما تصرف المشرف لين المهلة، يتحول للمسؤول الأعلى.</p>
+          <p class="muted">هذا ما كان سيصل إلى المشرفين. جرّب قرار المشرف: «اعتماد التقرير» أو «مبرر مقبول». وإذا لم يتصرف المشرف حتى انتهاء المهلة، يُحال إلى المسؤول الأعلى.</p>
           <div class="bar">
             <select id="escFilter" aria-label="الحالة"><option value="">الكل</option><option value="pending">بانتظار المشرف</option><option value="escalated">عند المسؤول الأعلى</option><option value="report">تقرير معتمد</option><option value="excused">مبرر مقبول</option></select>
           </div>
@@ -109,12 +109,12 @@
         <section class="card">
           <h2>الفترات والمشرفين</h2>
           <div id="rules"></div>
-          <p class="muted" style="margin-top:8px">المهلة: الطلب ينحسب على الفترة اللي وصل فيها، واللي يوصل في آخر <b id="grace"></b> دقيقة يتحول للفترة اللي بعدها. طلبات الليل والويكند تتصعّد بعد <b id="night"></b> ساعات. إذا المشرف في إجازة معتمدة يروح للبديل.</p>
+          <p class="muted" style="margin-top:8px">المهلة: يُحتسب الطلب على الفترة التي وصل فيها، وما يصل في آخر <b id="grace"></b> دقيقة يُحال إلى الفترة التالية. وطلبات الليل ونهاية الأسبوع تُصعَّد بعد <b id="night"></b> ساعات. وإذا كان المشرف في إجازة معتمدة يُحال إلى البديل.</p>
         </section>
 
         <section class="card">
           <h2>المبررات المقبولة</h2>
-          <p class="muted">القائمة اللي يختار منها المشرف بدل التقرير.</p>
+          <p class="muted">القائمة التي يختار منها المشرف بدل التقرير.</p>
           <div id="excuses"></div>
           <div class="exc"><input id="newExc" type="text" maxlength="80" placeholder="مبرر جديد" aria-label="مبرر جديد" /><button id="addExc" type="button">إضافة</button></div>
         </section>
@@ -134,7 +134,7 @@
       (() => {
         const { api, $, node, msg, fmt, start } = OPDKit;
         const SHIFT = { A: "الصباح", B: "الظهر", C: "العصر", N: "الليل والويكند" };
-        const KIND = { dist: "توكل له بالتوزيع", claim: "استلمه", assigned: "مُسند له", supervisor: "ما توكل لأحد، على المشرف" };
+        const KIND = { dist: "أُسند إليه بالتوزيع", claim: "استلمه", assigned: "مُسند له", supervisor: "لم يُسند لأحد، فهو على المشرف" };
         const STATUS = { pending: ["بانتظار المشرف", "amber"], escalated: ["عند المسؤول الأعلى", "red"], report: ["تقرير معتمد", "red"], excused: ["مبرر مقبول", "green"] };
         let data = null, excuses = [], preview = [];
 
@@ -175,11 +175,11 @@
           const box = $("esc"), f = $("escFilter").value;
           const rows = (data.rows || []).filter((r) => !f || r.status === f);
           box.replaceChildren();
-          if (!rows.length) { box.append(node("p", "ما فيه تصعيدات للحين. أول تصعيد يطلع لما يخلص وقت فترة وفيها طلب ما انحل.", "muted")); return; }
+          if (!rows.length) { box.append(node("p", "لا توجد تصعيدات حتى الآن. يظهر أول تصعيد عند انتهاء فترة فيها طلب لم يُحل.", "muted")); return; }
           for (const r of rows) {
             const c = node("div", null, "it " + (r.status === "pending" ? "soon" : r.status === "excused" ? "ok" : "late"));
             const h = node("h3"); h.append(node("span", r.label), node("span", srcName(r.source), "tag"), node("span", STATUS[r.status][0], "tag " + STATUS[r.status][1]));
-            if (r.item_closed_at) h.append(node("span", "انحل الطلب " + fmt(r.item_closed_at), "tag green"));
+            if (r.item_closed_at) h.append(node("span", "حُلّ الطلب " + fmt(r.item_closed_at), "tag green"));
             c.append(h);
             c.append(rowKV([["وصل", fmt(r.arrived_at)], ["الفترة", SHIFT[r.shift]], ["انتهت المهلة", fmt(r.due_at)], ["مهلة المشرف", fmt(r.decide_by)]]));
             c.append(rowKV([["المشرف", r.supervisor + (r.supervisor_note ? " (" + r.supervisor_note + ")" : "")], ["مسودة التقرير على", r.responsible + " – " + KIND[r.responsible_kind]]]));
@@ -193,7 +193,7 @@
               const sel = node("select"); sel.setAttribute("aria-label", "المبرر"); sel.append(new Option("اختر المبرر", ""));
               for (const e of excuses.filter((x) => x.active)) sel.append(new Option(e.label, e.label));
               const ex = node("button", "مبرر مقبول", "alt"); ex.type = "button";
-              ex.onclick = () => { if (!sel.value) return msg("اختر المبرر أول."); decide(r.id, "excused", sel.value); };
+              ex.onclick = () => { if (!sel.value) return msg("اختر المبرر أولاً."); decide(r.id, "excused", sel.value); };
               a.append(rep, sel, ex);
             } else {
               const back = node("button", "تراجع عن القرار", "alt"); back.type = "button"; back.onclick = () => decide(r.id, "reset");
@@ -218,14 +218,14 @@
           const rows = preview.filter((p) => all || p.counts);
           $("pvCount").textContent = rows.length + " طلب";
           box.replaceChildren();
-          if (!rows.length) { box.append(node("p", all ? "ما فيه طلبات مفتوحة." : "ما فيه طلبات مفتوحة وصلت بعد بداية التجربة. اختر «كل المفتوحة» تشوف القديمة.", "muted")); return; }
+          if (!rows.length) { box.append(node("p", all ? "لا توجد طلبات مفتوحة." : "لا توجد طلبات مفتوحة وصلت بعد بداية التجربة. اختر «كل المفتوحة» لعرض القديمة.", "muted")); return; }
           for (const p of rows) {
             const [txt, col, cls] = left(p.due_at);
             const c = node("div", null, "it " + cls);
             const h = node("h3"); h.append(node("span", p.label), node("span", srcName(p.source), "tag"), node("span", txt, "tag " + col));
             if (!p.counts) h.append(node("span", "قبل بداية التجربة", "tag"));
             c.append(h);
-            c.append(rowKV([["وصل", fmt(p.arrived_at)], ["الفترة", SHIFT[p.shift]], ["يتصعّد", fmt(p.due_at)]]));
+            c.append(rowKV([["وصل", fmt(p.arrived_at)], ["الفترة", SHIFT[p.shift]], ["يُصعَّد", fmt(p.due_at)]]));
             c.append(rowKV([["المشرف", p.supervisor + (p.supervisor_note ? " (" + p.supervisor_note + ")" : "")], ["المسؤول", p.responsible + " – " + KIND[p.responsible_kind]]]));
             box.append(c);
           }
@@ -261,18 +261,18 @@
           const none = $("dNone"); none.replaceChildren();
           if ((d.none || []).length) {
             const w = node("div", null, "trial");
-            w.append(node("strong", (d.none.length) + " طلب ما لقى له التوزيع أحد عنده صلاحية العيادة في فترته، وصار عليك: "));
+            w.append(node("strong", (d.none.length) + " طلب لم يجد له التوزيع موظفاً لديه صلاحية العيادة في فترته، فأُسند إليك: "));
             w.append(node("span", d.none.map((x) => (x.service || "") + (x.clinic ? " (" + x.clinic + ")" : "")).join("، ")));
             const b = node("button", "اطلعت", "alt"); b.type = "button";
             b.onclick = async () => { await api.rpc("opd_dist_seen"); b.remove(); };
             w.append(b); none.append(w);
           }
           const plan = (d.plan || []).map((x) => [PER[x.period], GRP[x.grp] || x.grp, x.name]);
-          $("dPlan").replaceChildren(plan.length ? OPDKit.table(["الفترة", "المجموعة", "الموظف"], plan) : node("p", "ما فيه موظفين في جدول هذا اليوم (ويك اند أو الجدول فاضي).", "muted"));
+          $("dPlan").replaceChildren(plan.length ? OPDKit.table(["الفترة", "المجموعة", "الموظف"], plan) : node("p", "لا يوجد موظفون في جدول هذا اليوم (نهاية الأسبوع أو الجدول فارغ).", "muted"));
           const load = (d.load || []).map((x) => [x.name || "—", String(x.n), String(x.open)]);
-          $("dLoad").replaceChildren(load.length ? OPDKit.table(["الموظف", "طلبات اليوم", "المفتوح منها"], load) : node("p", "ما توزعت طلبات في هذا اليوم.", "muted"));
+          $("dLoad").replaceChildren(load.length ? OPDKit.table(["الموظف", "طلبات اليوم", "المفتوح منها"], load) : node("p", "لم تُوزَّع طلبات في هذا اليوم.", "muted"));
           const ms = (d.msgs || []).map((x) => [PER[x.period] || x.period, x.name || "—", String(x.total), String(x.ontime), String(x.late), String(x.open)]);
-          $("dMsgs").replaceChildren(ms.length ? OPDKit.table(["الفترة", "المناوب", "الرسائل", "في المهلة", "متأخرة", "باقية"], ms) : node("p", "ما فيه رسائل مسجلة لهذا اليوم.", "muted"));
+          $("dMsgs").replaceChildren(ms.length ? OPDKit.table(["الفترة", "المناوب", "الرسائل", "في المهلة", "متأخرة", "باقية"], ms) : node("p", "لا توجد رسائل مسجلة لهذا اليوم.", "muted"));
         }
 
         start({ onReady: async () => {

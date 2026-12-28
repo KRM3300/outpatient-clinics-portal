@@ -121,7 +121,7 @@
           const v = [];
           if (L.length) v.push(...L.map(card));
           if (O.length) { v.push(node("h2", "خطط وتقارير ووثائق أخرى", "sec")); v.push(...O.map(card)); }
-          if (!v.length) v.push(node("p", "ما فيه وثائق بهذا البحث.", "muted"));
+          if (!v.length) v.push(node("p", "لا توجد وثائق بهذا البحث.", "muted"));
           $("list").replaceChildren(...v);
         }
         window.OPDKit.start({ perm: "policies_view", onReady: async () => {
@@ -136,7 +136,7 @@
           sel($("fStatus"), [["", "كل الحالات"], ["APPROVED", "معتمد"], ["FOR_APPROVAL", "بانتظار الاعتماد"], ["DRAFT", "مسودة"]]);
           $("q").oninput = draw;
           const sync = rows.reduce((m, r) => (r.synced_at > m ? r.synced_at : m), "");
-          $("note").textContent = "المصدر: مجلد ILOS في درايف العيادات. لكل وثيقة يطلع آخر إصدار، والإصدارات القديمة تحتها. آخر تحديث للفهرس: " + (sync ? fmtDate(sync.slice(0, 10)) : "-") + ".";
+          $("note").textContent = "المصدر: مجلد ILOS في درايف العيادات. يظهر لكل وثيقة آخر إصدار، والإصدارات القديمة تحته. آخر تحديث للفهرس: " + (sync ? fmtDate(sync.slice(0, 10)) : "-") + ".";
           draw();
         } });
       })();

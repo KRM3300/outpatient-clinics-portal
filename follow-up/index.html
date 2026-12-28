@@ -51,7 +51,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>مواعيد لم تُحجز</h1>
-          <p>تحويل أو متابعة قالها الطبيب وما انحجزت: من الطلب إلى الحجز</p>
+          <p>تحويل أو متابعة طلبها الطبيب ولم تُحجز: من الطلب إلى الحجز</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -64,7 +64,7 @@
       <section id="login" class="card hidden"></section>
       <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة لمدير العيادات الخارجية ومشرفي كير لينك. حجز الطلبات المعتمدة من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد».</p></section>
       <div id="app" class="hidden">
-        <div id="trial" class="trial hidden">تجربة تظهر للمدير فقط. اكتب بيانات وهمية. إذا حطيت المناصب، افتحها للمراجعين من «الإعدادات».</div>
+        <div id="trial" class="trial hidden">تجربة تظهر للمدير فقط. اكتب بيانات وهمية. وبعد تعيين المناصب افتحها للمراجعين من «الإعدادات».</div>
         <div id="alert" class="alertbar hidden" role="status"></div>
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="add" type="button">حالة جديدة</button></div>
@@ -88,12 +88,12 @@
     <script>
       (() => {
         const { api, $, node, msg, hide, fmtDate, fmt, today } = window.OPDKit;
-        const KIND = { followup: "متابعة قالها الطبيب وما انحجزت", referral: "تحويل قاله الطبيب وما انحجز", later: "الطبيب قال احجز بعد مدة", virtual: "موعد افتراضي قال الطبيب بيحجزه وما انحجز" };
+        const KIND = { followup: "متابعة طلبها الطبيب ولم تُحجز", referral: "تحويل طلبه الطبيب ولم يُحجز", later: "طلب الطبيب الحجز بعد مدة", virtual: "موعد افتراضي قال الطبيب إنه سيحجزه ولم يُحجز" };
         const ROLE = { cl_supervisor: "مشرف/ة كير لينك", manager: "مدير كير لينك" };
-        const DUTY = { cl_supervisor: "يعتمد الطلب: حجز موعد جديد، أو تحويل لعيادة ثانية، أو ما يحتاج. بعد الاعتماد يروح للخدمات الإلكترونية للحجز.", manager: "توصله الحالة إذا ما انعتمدت خلال المدة، وتنتقل له مهمتها." };
+        const DUTY = { cl_supervisor: "يعتمد الطلب: حجز موعد جديد، أو تحويل إلى عيادة أخرى، أو لا يحتاج. وبعد الاعتماد يُحال إلى الخدمات الإلكترونية للحجز.", manager: "تصله الحالة إذا لم تُعتمد خلال المدة، وتنتقل إليه مهمتها." };
         const SRC = { bot: "المساعد", eservices: "رابط الخدمات الإلكترونية", staff: "موظف" };
-        const DEC = { book: "اعتماد: حجز موعد جديد", refer: "اعتماد: حجز موعد جديد في عيادة ثانية", visit: "يحتاج مراجعة الطبيب", none: "ما يحتاج موعد" };
-        const TABS = { triage: "للاعتماد", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", stats: "الإحصائية", how: "كيف تمشي", settings: "الإعدادات" };
+        const DEC = { book: "اعتماد: حجز موعد جديد", refer: "اعتماد: حجز موعد جديد في عيادة أخرى", visit: "يحتاج إلى مراجعة الطبيب", none: "لا يحتاج إلى موعد" };
+        const TABS = { triage: "للاعتماد", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", stats: "الإحصائية", how: "سير العمل", settings: "الإعدادات" };
         let D = null, tab = "triage", busy = false, start = true, members = [], staff = [];
         const TITLE = document.title;
         const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
@@ -101,8 +101,8 @@
         let focusId = null;
         const pick = { triage: (c) => (c.state === "triage" || c.state === "decide") && !c.waiting, book: (c) => c.state === "book", late: (c) => c.level > 0, wait: (c) => c.waiting && !ended(c), done: ended };
         const who = (r) => ((D.contacts.find((x) => x.role === r) || {}).users || []).map((u) => u.name).join("، ");
-        const LEVEL = () => ["", "تأخرت: تحولت إلى " + (who("manager") || "مدير كير لينك"), "تأخرت: تنبيه للمدير"];
-        const months = (n) => (n === 1 ? "شهر" : n === 2 ? "شهرين" : n <= 10 ? n + " أشهر" : n + " شهر");
+        const LEVEL = () => ["", "تأخرت: أُحيلت إلى " + (who("manager") || "مدير كير لينك"), "تأخرت: تنبيه للمدير"];
+        const months = (n) => (n === 1 ? "شهر" : n === 2 ? "شهران" : n <= 10 ? n + " أشهر" : n + " شهر");
 
         async function call(fn, args, ok) {
           if (busy) return false;
@@ -125,19 +125,19 @@
           row("تاريخ الزيارة", fmtDate(c.visit_date));
           if (c.months) row("المدة", "بعد " + months(c.months));
           if (c.waiting) row("تظهر للفرز", fmtDate(c.show_on));
-          row("كلام المريض", c.patient_note); row("وصلت من", SRC[c.source]);
+          row("كلام المريض", c.patient_note); row("وردت من", SRC[c.source]);
           if (c.decision) row("القرار", DEC[c.decision] + (c.decision_note ? ": " + c.decision_note : ""));
           if (c.result_note) row("النتيجة", c.result_note);
           if (!ended(c) && !c.waiting) row("مفتوحة من", c.hours + " ساعة عمل");
           a.append(top, node("h3", c.patient_name));
-          if (c.state === "book") a.append(node("p", "احجز مباشرة: موعد جديد في " + ((c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic) + ". مو تجديد ولا تعديل، وما يحتاج تتحقق من شروطهم.", "need"));
+          if (c.state === "book") a.append(node("p", "احجز مباشرة: موعد جديد في " + ((c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic) + ". ليس تجديداً ولا تعديلاً، ولا يلزم التحقق من شروطهما.", "need"));
           a.append(dl);
           /* [2026-12-27] قرار خالد: الحالة المؤجلة (ما جا يوم فرزها) تنستلم ويُقرَّر فيها الحين */
-          if (!ended(c) && c.waiting && D.me.triage) a.append(node("p", "تظهر للفرز يوم " + fmtDate(c.show_on) + "، وتقدر تستلمها وتقرر فيها الحين.", "muted"));
+          if (!ended(c) && c.waiting && D.me.triage) a.append(node("p", "تظهر للفرز يوم " + fmtDate(c.show_on) + "، ويمكنك استلامها والبت فيها الآن.", "muted"));
           if (!ended(c)) acts(c, a);
           if (!ended(c) && D.me.admin && staff.length) assignBox(c, a);
           if (c.state === "book" || (c.state === "done" && !c.notified_at)) toEs(a, c.state === "book" ? "الحجز وإبلاغ المريض من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»." : "إبلاغ المريض من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد».");
-          if (c.notified_at) a.append(node("span", "انرسلت النتيجة " + fmt(c.notified_at), "badge ok"));
+          if (c.notified_at) a.append(node("span", "أُرسلت النتيجة " + fmt(c.notified_at), "badge ok"));
           const d = node("details"), s = node("summary", "السجل (" + c.events.length + ")"); d.append(s);
           c.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by || "") + " · " + fmt(e.at), "ev")));
           a.append(d);
@@ -155,13 +155,13 @@
         }
         function follow(c, a) {
           const n = node("textarea"), r = node("div", null, "acts"); n.maxLength = 500; n.placeholder = "ملاحظة متابعة"; n.setAttribute("aria-label", "ملاحظة متابعة");
-          r.append(btn("حفظ الملاحظة", () => call("opd_fu_act", { p_id: c.id, p_action: "note", p_note: n.value }, "انحفظت الملاحظة للحالة " + c.id + "."), "alt")); a.append(n, r);
+          r.append(btn("حفظ الملاحظة", () => call("opd_fu_act", { p_id: c.id, p_action: "note", p_note: n.value }, "حُفظت الملاحظة للحالة " + c.id + "."), "alt")); a.append(n, r);
         }
         function acts(c, a) {
           if (c.state === "book") return;
           const can = { triage: D.me.triage, decide: D.me.triage }[c.state];
           if (!can) return follow(c, a);
-          const go = (action, t, dec) => call("opd_fu_act", { p_id: c.id, p_action: action, p_note: t || null, p_decision: dec || null }, "تم تسجيل الإجراء للحالة " + c.id + ".");
+          const go = (action, t, dec) => call("opd_fu_act", { p_id: c.id, p_action: action, p_note: t || null, p_decision: dec || null }, "سُجّل الإجراء للحالة " + c.id + ".");
           const held = c.claimer && Date.now() - Date.parse(c.claimed_at) < 18e5;
           if (!c.mine) { if (!held) { const r = node("div", null, "acts"); r.append(btn("استلمها", () => go("claim"))); a.append(r); } return; }
           const n = node("textarea"); n.maxLength = 500; n.setAttribute("aria-label", "ملاحظة");
@@ -173,10 +173,10 @@
             const box = node("div", null, "need-box"), lab = node("label", title), inp = node("input");
             inp.type = "text"; inp.maxLength = 300; inp.value = n.value.trim(); lab.append(inp);
             const rr = node("div", null, "acts");
-            rr.append(btn("تأكيد: " + label, () => { const v = inp.value.trim(); if (!v) { inp.focus(); inp.classList.add("bad"); return msg("اكتب " + title + " أول."); } return run(v); }), btn("إلغاء", () => box.remove(), "alt"));
+            rr.append(btn("تأكيد: " + label, () => { const v = inp.value.trim(); if (!v) { inp.focus(); inp.classList.add("bad"); return msg("اكتب " + title + " أولاً."); } return run(v); }), btn("إلغاء", () => box.remove(), "alt"));
             box.append(lab, rr); r.after(box); inp.focus();
           };
-          const NEED = { refer: "اسم العيادة الثانية", none: "سبب إنه ما يحتاج موعد" };
+          const NEED = { refer: "اسم العيادة الأخرى", none: "سبب عدم الحاجة إلى موعد" };
           if (c.state !== "book") {
             Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => NEED[k] ? ask(DEC[k], NEED[k], (v) => go("decide", v, k)) : go("decide", n.value, k), i ? "alt" : "")));
             r.append(btn("الموعد موجود", () => ask("الموعد موجود", "تاريخ الموعد الموجود ووقته", (v) => go("found", v)), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
@@ -194,7 +194,7 @@
           const c = node("section", null, "card"), f = node("div", null, "form"); c.append(node("h2", "حالة جديدة"), f);
           const k = node("select"); k.append(...Object.keys(KIND).map((x) => new Option(KIND[x], x)));
           const mo = node("select"); mo.append(new Option("اختر المدة", ""), ...[1, 2, 3, 4, 5, 6, 9, 12].map((x) => new Option("بعد " + months(x), x)));
-          const F = { patient_name: ["اسم المريض", input("text", { maxLength: 120 })], nid: ["رقم الهوية أو الإقامة", input("text", { inputMode: "numeric", maxLength: 10, dir: "ltr" })], mobile: ["الجوال", input("tel", { maxLength: 10, dir: "ltr", placeholder: "05" })], clinic: ["العيادة اللي راجعها", clinSel()], doctor: ["الطبيب (اختياري)", input("text", { maxLength: 80 })], visit_date: ["تاريخ الزيارة", input("date")], to_clinic: ["العيادة المحوّل لها", clinSel()], months: ["المدة اللي حددها الطبيب", mo], patient_note: ["وش قال له الطبيب؟ (اختياري)", Object.assign(node("textarea"), { maxLength: 500 }), true] };
+          const F = { patient_name: ["اسم المريض", input("text", { maxLength: 120 })], nid: ["رقم الهوية أو الإقامة", input("text", { inputMode: "numeric", maxLength: 10, dir: "ltr" })], mobile: ["الجوال", input("tel", { maxLength: 10, dir: "ltr", placeholder: "05" })], clinic: ["العيادة التي راجعها", clinSel()], doctor: ["الطبيب (اختياري)", input("text", { maxLength: 80 })], visit_date: ["تاريخ الزيارة", input("date")], to_clinic: ["العيادة المحوّل لها", clinSel()], months: ["المدة التي حددها الطبيب", mo], patient_note: ["ماذا قال له الطبيب؟ (اختياري)", Object.assign(node("textarea"), { maxLength: 500 }), true] };
           f.append(field("f-kind", "نوع الحالة", k, true));
           const W = {}; for (const [n, [l, e, w]] of Object.entries(F)) f.append((W[n] = field("f-" + n, l, e, w)));
           const sync = () => { W.to_clinic.classList.toggle("hidden", k.value !== "referral"); W.months.classList.toggle("hidden", k.value !== "later"); F.visit_date[1].max = today(); };
@@ -203,46 +203,46 @@
           r.append(btn("رفع الحالة", async () => {
             const p = { kind: k.value }; for (const n of Object.keys(F)) p[n] = F[n][1].value.trim();
             p.nid = p.nid.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d)); p.mobile = p.mobile.replace(/[٠-٩]/g, (d) => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-            if (p.patient_name.length < 5) return msg("اكتب اسم المريض كاملاً."); if (!/^\d{10}$/.test(p.nid)) return msg("رقم الهوية 10 أرقام."); if (!/^05\d{8}$/.test(p.mobile)) return msg("الجوال يبدأ بـ 05 وهو 10 أرقام."); if (!p.clinic) return msg("اختر العيادة اللي راجعها."); if (p.kind === "referral" && !p.to_clinic) return msg("اختر العيادة المحوّل لها.");
+            if (p.patient_name.length < 5) return msg("اكتب اسم المريض كاملاً."); if (!/^\d{10}$/.test(p.nid)) return msg("رقم الهوية 10 أرقام."); if (!/^05\d{8}$/.test(p.mobile)) return msg("الجوال يبدأ بـ 05 ويتكون من 10 أرقام."); if (!p.clinic) return msg("اختر العيادة التي راجعها."); if (p.kind === "referral" && !p.to_clinic) return msg("اختر العيادة المحوّل لها.");
             if (p.kind !== "referral") p.to_clinic = ""; if (p.kind !== "later") p.months = "";
             tab = p.kind === "later" ? "wait" : "triage";
-            if (!(await call("opd_fu_add", { p }, "تم رفع الحالة."))) tab = "add";
+            if (!(await call("opd_fu_add", { p }, "رُفعت الحالة."))) tab = "add";
           }), btn("إلغاء", () => { tab = "triage"; draw(); }, "alt"));
           c.append(r); return c;
         }
         function settings() {
           const c = node("section", null, "card"); c.append(node("h2", "فتح الخدمة للمراجعين"));
           const open = D.settings.live && D.settings.intake, o = node("div", null, "acts");
-          o.append(btn(open ? "إيقاف الطلبات الجديدة" : "فتح الخدمة للمراجعين", () => { if (confirm(open ? "إيقاف استقبال الطلبات الجديدة؟ الحالات المفتوحة تبقى." : "فتح الخدمة في رابط المراجعين والمساعد؟")) call("opd_fu_set_open", { p: !open }, open ? "توقف استقبال الطلبات الجديدة." : "الخدمة مفتوحة للمراجعين."); }, open ? "alt" : ""));
-          c.append(node("p", open ? "مفتوحة: المراجع يرفع من الرابط أو المساعد." : "مقفلة: ما تظهر للمراجعين ولا للموظفين. حط مشرف/ة كير لينك أول، ثم افتحها. عند الفتح تنحفظ بيانات المريض (الاسم والهوية والجوال والعيادة) في قاعدة بيانات المنصة، وما يشوفها إلا أصحاب المناصب وموظفو الخدمات الإلكترونية.", "muted"), o, Object.assign(node("h2", "المناصب"), { style: "margin-top:18px" }), node("p", "اختر الشخص لكل منصب وتقدر تغيّره في أي وقت. المنصب يعطيه الصلاحية مباشرة، والتنبيه يطلع له في الرئيسية. اللي ما له اسم في القائمة يسجّل في المنصة وتعتمد حسابه أول.", "muted"));
+          o.append(btn(open ? "إيقاف الطلبات الجديدة" : "فتح الخدمة للمراجعين", () => { if (confirm(open ? "إيقاف استقبال الطلبات الجديدة؟ الحالات المفتوحة تبقى." : "فتح الخدمة في رابط المراجعين والمساعد؟")) call("opd_fu_set_open", { p: !open }, open ? "أُوقف استقبال الطلبات الجديدة." : "الخدمة مفتوحة للمراجعين."); }, open ? "alt" : ""));
+          c.append(node("p", open ? "مفتوحة: يرفع المراجع الطلب من الرابط أو المساعد." : "مغلقة: لا تظهر للمراجعين ولا للموظفين. عيّن مشرف/ة كير لينك أولاً، ثم افتحها. وعند الفتح تُحفظ بيانات المريض (الاسم والهوية والجوال والعيادة) في قاعدة بيانات المنصة، ولا يطّلع عليها إلا أصحاب المناصب وموظفو الخدمات الإلكترونية.", "muted"), o, Object.assign(node("h2", "المناصب"), { style: "margin-top:18px" }), node("p", "اختر الشخص لكل منصب، ويمكنك تغييره في أي وقت. يمنحه المنصب الصلاحية مباشرة، ويظهر له التنبيه في الرئيسية. ومن ليس له اسم في القائمة يسجّل في المنصة وتعتمد حسابه أولاً.", "muted"));
           const C = Object.keys(ROLE).map((role) => {
             const x = D.contacts.find((y) => y.role === role) || {}, b = node("div", null, "ct"), g = node("div", null, "form"); b.append(node("strong", ROLE[role]), node("p", DUTY[role], "muted"));
             const users = new Map((x.users || []).map((u) => [u.id, u.name])), chips = node("div", null, "chips"), sel = node("select");
             sel.append(new Option("أضف شخصاً للمنصب", ""), ...members.map((m) => new Option(m.full_name, m.user_id)));
-            const chipsDraw = () => chips.replaceChildren(...(users.size ? [...users].map(([id, nm]) => { const t = btn(nm + " ✕", () => { users.delete(id); chipsDraw(); }, "alt"); t.setAttribute("aria-label", "شيل " + nm); return t; }) : [node("span", "ما فيه أحد", "muted")]));
+            const chipsDraw = () => chips.replaceChildren(...(users.size ? [...users].map(([id, nm]) => { const t = btn(nm + " ✕", () => { users.delete(id); chipsDraw(); }, "alt"); t.setAttribute("aria-label", "إزالة " + nm); return t; }) : [node("span", "لا أحد", "muted")]));
             sel.onchange = () => { if (sel.value) users.set(sel.value, sel.selectedOptions[0].text); sel.value = ""; chipsDraw(); }; chipsDraw();
             const e = { leave_from: input("date", { value: x.leave_from || "" }), leave_to: input("date", { value: x.leave_to || "" }) };
             b.append(chips, field(role + "-u", "الشخص", sel), g); c.append(b);
             return [role, e, users];
           });
-          const S = { step_hours: ["ساعات الاعتماد قبل التصعيد (بدون الجمعة والسبت)", D.settings.step_hours], accept_days: ["آخر مدة لقبول الطلب بعد الزيارة (يوم)، وفاضي = بدون حد", D.settings.accept_days], early_days: ["«احجز بعد مدة»: تظهر قبل وقتها بـ (يوم)", D.settings.early_days] };
+          const S = { step_hours: ["ساعات الاعتماد قبل التصعيد (دون الجمعة والسبت)", D.settings.step_hours], accept_days: ["آخر مدة لقبول الطلب بعد الزيارة (بالأيام)، والفراغ = دون حد", D.settings.accept_days], early_days: ["«احجز بعد مدة»: تظهر قبل موعدها بـ (أيام)", D.settings.early_days] };
           const g = node("div", null, "form"), E = {}; for (const [k, [l, v]] of Object.entries(S)) g.append(field("s-" + k, l, (E[k] = input("number", { value: v, min: 0 })), true));
           const r = node("div", null, "acts");
-          r.append(btn("حفظ", () => call("opd_fu_save_settings", { p: { ...Object.fromEntries(Object.entries(E).map(([k, e]) => [k, e.value])), contacts: C.map(([role, e, users]) => ({ role, users: [...users.keys()], ...Object.fromEntries(Object.entries(e).map(([k, i]) => [k, i.value.trim()])) })) } }, "تم الحفظ.")));
+          r.append(btn("حفظ", () => call("opd_fu_save_settings", { p: { ...Object.fromEntries(Object.entries(E).map(([k, e]) => [k, e.value])), contacts: C.map(([role, e, users]) => ({ role, users: [...users.keys()], ...Object.fromEntries(Object.entries(e).map(([k, i]) => [k, i.value.trim()])) })) } }, "حُفظ.")));
           r.style.marginBottom = "8px"; c.append(node("h2", "الأوقات"), g, r); return c;
         }
         function how() {
-          const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "كيف تمشي الحالة"), o);
+          const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "سير الحالة"), o);
           const sup = who("cl_supervisor") || "مشرف/ة كير لينك", mgr = who("manager") || "مدير كير لينك", h = D.settings.step_hours;
-          ["المريض يرفع الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتنفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة ثانية، أو يحتاج مراجعة الطبيب، أو ما يحتاج. وإذا الموعد موجود أو الطلب مكرر تقفله.", "بعد الاعتماد يروح لصفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، مو تجديد ولا تعديل. وتنقفل مهمة الاعتماد.", "موظف الخدمات الإلكترونية يحجز من هناك ويكتب تاريخ الموعد، ثم يرسل النتيجة للمريض بالواتساب ويضغط «تم إبلاغ المريض». تبويب «للحجز» هنا للاطلاع فقط.", "إذا ما انعتمد خلال " + h + " ساعة عمل يتحول تلقائياً إلى " + mgr + " وتنتقل له المهمة، وإذا ما انعتمد خلال " + h + " ساعة ثانية يطلع تنبيه للمدير. الجمعة والسبت ما تُحسب.", "الموعد اللي انحذف بالغلط مكانه الخدمات الإلكترونية مباشرة، مو هنا."].forEach((t) => o.append(node("li", t)));
+          ["يرفع المريض الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتُفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة أخرى، أو يحتاج إلى مراجعة الطبيب، أو لا يحتاج. وإذا كان الموعد موجوداً أو الطلب مكرراً تغلقه.", "بعد الاعتماد يُحال إلى صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، ليس تجديداً ولا تعديلاً. وتُغلق مهمة الاعتماد.", "يحجز موظف الخدمات الإلكترونية من هناك ويكتب تاريخ الموعد، ثم يرسل النتيجة للمريض بالواتساب ويضغط «تم إبلاغ المريض». وتبويب «للحجز» هنا للاطلاع فقط.", "إذا لم يُعتمد خلال " + h + " ساعة عمل يُحال تلقائياً إلى " + mgr + " وتنتقل إليه المهمة، وإذا لم يُعتمد خلال " + h + " ساعة أخرى يظهر تنبيه للمدير. ولا تُحتسب الجمعة والسبت.", "الموعد المحذوف بالخطأ يُعالج في الخدمات الإلكترونية مباشرة، لا هنا."].forEach((t) => o.append(node("li", t)));
           return c;
         }
         /* [2026-12-23] الإحصائية (البند 8، OPD-PRO-003): ما قاله الطبيب وما انحجز، حسب الشهر والعيادة والطبيب. آخر 90 يوم، بدون المكرر والتجربة */
         let stKind = "referral";
         function stats() {
           const c = node("section", null, "card");
-          c.append(node("h2", "الإحصائية: قالها الطبيب وما انحجزت"));
-          c.append(node("p", "من الطلبات اللي رفعها المرضى في آخر 90 يوم، بدون المكرر. اللي يتكرر عند عيادة أو طبيب يُرفع عليه تقرير عدم التزام حسب إجراء التحويل بين العيادات (OPD-PRO-003).", "muted"));
+          c.append(node("h2", "الإحصائية: طلبها الطبيب ولم تُحجز"));
+          c.append(node("p", "من الطلبات التي رفعها المرضى في آخر 90 يوماً، دون المكرر. وما يتكرر لدى عيادة أو طبيب يُرفع عليه تقرير عدم التزام حسب إجراء التحويل بين العيادات (OPD-PRO-003).", "muted"));
           const sel = node("select"); sel.setAttribute("aria-label", "النوع");
           [["all", "كل الأنواع"], ...Object.entries(KIND)].forEach(([k, t]) => sel.add(new Option(t, k)));
           sel.value = stKind; sel.onchange = () => { stKind = sel.value; $("view").replaceChildren(stats()); };
@@ -250,18 +250,18 @@
           const L = D.cases.filter((x) => !x.sample && x.state !== "closed" && (stKind === "all" || x.kind === stKind));
           const tile = (n, t) => { const d = node("div", null, "st-k"); d.append(node("b", String(n)), node("span", t)); return d; };
           const k = node("div", null, "st-kpis");
-          k.append(tile(L.length, "طلب"), tile(L.filter((x) => x.state === "done" && x.decision && ["book", "refer"].includes(x.decision)).length, "انحجز بعد الطلب"), tile(L.filter((x) => x.state !== "done").length, "مفتوح"));
+          k.append(tile(L.length, "طلب"), tile(L.filter((x) => x.state === "done" && x.decision && ["book", "refer"].includes(x.decision)).length, "حُجز بعد الطلب"), tile(L.filter((x) => x.state !== "done").length, "مفتوح"));
           c.append(k);
           const group = (title, keyOf, top) => {
             const m = new Map(); L.forEach((x) => { const key = keyOf(x) || "غير مذكور"; m.set(key, (m.get(key) || 0) + 1); });
             const rows = [...m.entries()].sort((a, b) => b[1] - a[1]).slice(0, top || 99), max = rows.length ? rows[0][1] : 1;
             const s2 = node("div", null, "st-g"); s2.append(node("h3", title));
-            if (!rows.length) s2.append(node("p", "ما فيه بيانات.", "muted"));
+            if (!rows.length) s2.append(node("p", "لا توجد بيانات.", "muted"));
             rows.forEach(([key, n]) => { const r = node("div", null, "st-r"); const bar = node("i"); bar.style.width = Math.max(4, Math.round(n / max * 100)) + "%"; r.append(node("span", key), node("b", String(n)), bar); s2.append(r); });
             return s2;
           };
           c.append(group("حسب الشهر", (x) => String(x.created_at || "").slice(0, 7)),
-            group("حسب العيادة اللي قال فيها الطبيب", (x) => x.clinic),
+            group("حسب العيادة التي طلب فيها الطبيب", (x) => x.clinic),
             group("حسب الطبيب (أعلى 15)", (x) => x.doctor && x.doctor.trim() ? x.doctor.trim() + (x.clinic ? " · " + x.clinic : "") : "", 15));
           if (stKind === "referral" || stKind === "all") c.append(group("حسب العيادة المحوَّل لها", (x) => x.kind === "referral" ? x.to_clinic : null));
           return c;
@@ -275,18 +275,18 @@
           if (tab === "how") return $("view").replaceChildren(how());
           if (tab === "stats") return $("view").replaceChildren(stats());
           const L = D.cases.filter(pick[tab]), v = [];
-          v.push(...(L.length ? L.map(card) : [node("p", "ما فيه حالات هنا.", "muted")]));
+          v.push(...(L.length ? L.map(card) : [node("p", "لا توجد حالات هنا.", "muted")]));
           $("view").replaceChildren(...v);
           if (focusId) { const el = document.getElementById("case-" + focusId); focusId = null; if (el) { el.classList.add("hl"); setTimeout(() => el.scrollIntoView({ block: "center" }), 50); } }
         }
-        async function refresh() { const { data, error } = await api.rpc("opd_fu_list"); if (error) return msg("تعذر تحميل الحالات: " + error.message); D = data;
-          const a = (await api.rpc("opd_fu_alerts")).data || {}, p = [["triage", "تنتظر الاعتماد"], ["book", "للحجز"], ["late", "متأخرة عندك"]].filter(([k]) => a[k]).map(([k, t]) => a[k] + " " + t);
+        async function refresh() { const { data, error } = await api.rpc("opd_fu_list"); if (error) return msg("تعذّر تحميل الحالات: " + error.message); D = data;
+          const a = (await api.rpc("opd_fu_alerts")).data || {}, p = [["triage", "تنتظر الاعتماد"], ["book", "للحجز"], ["late", "متأخرة لديك"]].filter(([k]) => a[k]).map(([k, t]) => a[k] + " " + t);
           hide("alert", p.length > 0); $("alert").textContent = p.join(" · "); document.title = (a.n ? "(" + a.n + ") " : "") + TITLE;
           if (start) { start = false; tab = a.triage ? "triage" : a.book ? "book" : a.late ? "late" : tab;
             /* [2026-12-27] من زر «افتح الطلب» في المهام: #case-<رقم> يفتح التبويب اللي فيه الطلب ويوصل له */
             const m = /^#case-(\d+)$/.exec(location.hash); const c = m && D.cases.find((x) => String(x.id) === m[1]);
             if (c) { tab = ["triage", "book", "late", "wait", "done"].find((k) => pick[k](c)) || tab; focusId = c.id; }
-            else if (m) msg("الطلب " + m[1] + " ما هو ظاهر لك هنا (ممكن انقفل أو ما عندك صلاحيته).");
+            else if (m) msg("الطلب " + m[1] + " غير ظاهر لك هنا (ربما أُغلق أو ليست لديك صلاحيته).");
           } }
         /* تحديث كل دقيقتين إذا الموظف ما يكتب */
         setInterval(async () => { const f = document.activeElement; if (busy || !D || document.hidden || tab === "add" || tab === "settings" || (f && f.tagName === "TEXTAREA") || [...document.querySelectorAll("#view textarea")].some((t) => t.value)) return; await refresh(); draw(); }, 120000);

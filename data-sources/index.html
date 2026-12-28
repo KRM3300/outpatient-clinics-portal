@@ -70,12 +70,12 @@ th{background:#eaf3f5;color:#134455}td a{color:#126a83}td small{display:block;co
 </section>
 <section class="panel" id="map">
 <h2>خريطة المنصة</h2>
-<p class="muted">الصلاحيات ومن يشوف كل صفحة، ومصادر البيانات وطريقة تحديثها.</p>
+<p class="muted">الصلاحيات ومن يطّلع على كل صفحة، ومصادر البيانات وطريقة تحديثها.</p>
 <a class="btn-link" href="../map/">فتح الخريطة</a>
 </section>
 <section class="panel">
 <h2>سجل التعديلات</h2>
-<div class="log"><strong>24 نوفمبر 2026</strong> — الصفحة صارت جردًا كاملاً لكل المصادر (سكربتات، مهام Claude، ChatGPT، المنصة) مع التوقيت ومقترح التخفيف. ربط نموذج المستشفيات التابعة بطلبات الحجز بسكربت فوري. طلبات الحجز: المعالجة بـ تم / لم يتم مع ملاحظة.</div>
+<div class="log"><strong>24 نوفمبر 2026</strong> — أصبحت الصفحة جرداً كاملاً لكل المصادر (سكربتات، مهام Claude، ChatGPT، المنصة) مع التوقيت ومقترح التخفيف. ربط نموذج المستشفيات التابعة بطلبات الحجز بسكربت فوري. طلبات الحجز: المعالجة بـ تم / لم يتم مع ملاحظة.</div>
 <div class="log"><strong>20 نوفمبر 2026</strong> — جدول العيادات: تحديث أسبوعي إضافي كل خميس قرابة 8:15 م بعد سكربت الشيت (7:30 م)، مع بقاء التحديث اليومي 5 فجراً.</div>
 <div class="log"><strong>18 نوفمبر 2026</strong> — إضافة نموذج مزامنة Drive اليومي الآمن، وسجل محاولات المزامنة، وقائمة أطباء VIDA، ولوحة مصادر البيانات.</div>
 <div class="log"><strong>18 نوفمبر 2026</strong> — إضافة رابط لوحة المصادر وتنبيه تجاوز 26 ساعة في لوحة المدير، مع أولوية قراءة أسماء الأطباء من Supabase والرجوع للقائمة المحلية عند تعذرها.</div>
@@ -113,9 +113,9 @@ const definitions=[
  {g:"سكربتات Google (مجانية وتلقائية)",id:"affiliate",name:"طلبات المستشفيات التابعة (نموذج Google)",method:"سكربت Affiliate.gs في OPD Drive Sync → دالة opd_booking_ingest",frequency:"فوري عند إرسال النموذج + مراجعة يومية 5:30 ص",saves:"كل طلب جديد (من 16 نوفمبر) يدخل «معالجة الطلبات» بحالة لم يتم. لا يكتب في الشيت ولا ينقل الرقم السري للطبيب",tip:"إذا ثبت الاستخدام: رابط عام في المنصة بدل النموذج يلغي السكربت والشيت معًا.",code:"../docs/apps-script/affiliate-sync.gs",codeText:"affiliate-sync.gs",type:"affiliate"},
  {g:"سكربتات Google (مجانية وتلقائية)",id:"eservices",name:"الخدمات الإلكترونية (طلبات المرضى)",method:"صفحة المريض (سكربت الشيت) + صفحة الموظفين ← دالة eservices ← نشر «Portal API»",frequency:"مباشر؛ صفحة الموظفين تتحدث كل دقيقتين وهي مفتوحة؛ إخفاء المنجز كل 8 ساعات",saves:"لا يُخزَّن شيء في Supabase؛ الشيت OPD Services Responses هو الأساس. اسم الموظف من حسابه",tip:"حسب القرار: بيانات المرضى تبقى في الشيت. الإيقاف: أرشفة نشر «Portal API» فقط (لا تلمس نشر صفحة المريض).",code:"../docs/apps-script/eservices-portal-api.gs",codeText:"eservices-portal-api.gs",type:"live"},
  // ===== مهام Claude =====
- {g:"مهام Claude المجدولة (الأثقل — تحتاج جهازًا شغالًا)",id:"mawid",name:"تقارير موعد (الإحالات + الإحالة العكسية)",method:"مهمة Claude على متصفح جهاز البيت → ملفات إكسل من موعد → PDF للواتساب + أرقام للمنصة",frequency:"الأحد–الخميس 7:22 م",saves:"أرقام التقارير في «الأداء والمؤشرات» (بدون PDF)",tip:"الأثقل في المنظومة، وموعد بلا ربط برمجي فلا بديل لها. المطلوب فقط: جهاز البيت شغال 7:22 م. الأيام الفائتة تُعوَّض تلقائيًا.",code:"../kpis/",codeText:"الأداء والمؤشرات",type:"kpi_report",reportType:"referrals_daily"},
- {g:"مهام Claude المجدولة (الأثقل — تحتاج جهازًا شغالًا)",id:"doctor_leaves",name:"إقفال إجازات الأطباء في Vida",method:"مهمة Claude: شيت الإجازات (جهاز البيت) → Vida (جهاز المستشفى)",frequency:"الأحد–الخميس 10:52 ص",saves:"حالة الإقفال في شيت الإجازات + رسالة رئيس القسم عند وجود مواعيد",tip:"تعتمد على جلسة Vida في جهاز المستشفى. إذا ما فيه طلبات جديدة تنتهي بسرعة بدون تكلفة تُذكر.",code:"https://docs.google.com/spreadsheets/d/1htAUP32cClYWToDntdR1Pcdi_U7y0Bdy_Kz3r-wgt1Y/edit#gid=304595282",codeText:"شيت الإجازات",type:"external"},
- {g:"مهام Claude المجدولة (الأثقل — تحتاج جهازًا شغالًا)",id:"adaa",name:"أداء الأسبوعي",method:"مهمة Claude — موقوفة",frequency:"موقوف",saves:"تقارير الأداء الأسبوعية السابقة",tip:"موقوفة حسب القرار.",code:"../kpis/",codeText:"تقارير الأداء",type:"paused"},
+ {g:"مهام Claude المجدولة (الأثقل — تحتاج جهازاً يعمل)",id:"mawid",name:"تقارير موعد (الإحالات + الإحالة العكسية)",method:"مهمة Claude على متصفح جهاز البيت → ملفات إكسل من موعد → PDF للواتساب + أرقام للمنصة",frequency:"الأحد–الخميس 7:22 م",saves:"أرقام التقارير في «الأداء والمؤشرات» (بدون PDF)",tip:"الأثقل في المنظومة، وموعد بلا ربط برمجي فلا بديل لها. المطلوب فقط: أن يعمل جهاز البيت الساعة 7:22 م. الأيام الفائتة تُعوَّض تلقائيًا.",code:"../kpis/",codeText:"الأداء والمؤشرات",type:"kpi_report",reportType:"referrals_daily"},
+ {g:"مهام Claude المجدولة (الأثقل — تحتاج جهازاً يعمل)",id:"doctor_leaves",name:"إقفال إجازات الأطباء في Vida",method:"مهمة Claude: شيت الإجازات (جهاز البيت) → Vida (جهاز المستشفى)",frequency:"الأحد–الخميس 10:52 ص",saves:"حالة الإقفال في شيت الإجازات + رسالة رئيس القسم عند وجود مواعيد",tip:"تعتمد على جلسة Vida في جهاز المستشفى. وإذا لم توجد طلبات جديدة تنتهي بسرعة دون تكلفة تُذكر.",code:"https://docs.google.com/spreadsheets/d/1htAUP32cClYWToDntdR1Pcdi_U7y0Bdy_Kz3r-wgt1Y/edit#gid=304595282",codeText:"شيت الإجازات",type:"external"},
+ {g:"مهام Claude المجدولة (الأثقل — تحتاج جهازاً يعمل)",id:"adaa",name:"أداء الأسبوعي",method:"مهمة Claude — موقوفة",frequency:"موقوف",saves:"تقارير الأداء الأسبوعية السابقة",tip:"موقوفة حسب القرار.",code:"../kpis/",codeText:"تقارير الأداء",type:"paused"},
  // ===== ChatGPT =====
  {g:"مهام ChatGPT",id:"circulars",name:"التعاميم والتنبيهات في دليل الموظف",method:"ChatGPT (مربوط بـ GitHub)",frequency:"عند الطلب + مراجعة يومية قرابة 9:52 ص للتعاميم المنتهية",saves:"صفحات الدليل في مستودع opd-smart-guide",tip:"بدون تغيير. المراجعة اليومية تقرير فقط ولا تعدّل.",code:"https://github.com/KRM3300/opd-smart-guide",codeText:"opd-smart-guide",type:"external"},
  // ===== المنصة نفسها =====
@@ -184,7 +184,7 @@ async function load(){
  const val=i=>info[i]?.status==="fulfilled"?info[i].value:null;
  const maw=val(0);
  update("mawid",maw&&hours(maw)<=52?"good":"bad",maw?"آخر تقرير مسجل":"لا تقرير",maw,
-   maw&&hours(maw)>52?"آخر إدخال تجاوز 52 ساعة — تأكد أن جهاز البيت شغال":"يعكس سجل التقارير، ولا يؤكد نجاح المهمة");
+   maw&&hours(maw)>52?"آخر إدخال تجاوز 52 ساعة — تأكد من أن جهاز البيت يعمل":"يعكس سجل التقارير، ولا يؤكد نجاح المهمة");
  update("adaa","paused","موقوف",val(1),"آخر تقرير محفوظ إن وجد");
  const live=(id,v,label)=>update(id,v?"good":"unknown",v?label:"لا سجل بعد",v);
  live("booking",val(4),"آخر طلب");live("pe",val(2),"آخر حالة");live("nc",val(3),"آخر تقرير");

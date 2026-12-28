@@ -306,7 +306,7 @@
               hide("rReasonBox", true);
               return showCheck("danger", "انتهى علاج " + c.name + " بتاريخ " + fmt(c.caseAt).split(", ")[0] + (c.caseBy ? " (وثّقها " + c.caseBy + ")" : "") + ". لا يُعاد تسجيله إلا بسبب مكتوب.");
             }
-            showCheck("warn", c.name + " مسجّل في القائمة برقم " + c.firstRef + " منذ " + fmt(c.firstTs).split(", ")[0] + ". حالته: " + c.caseStatus + (c.count > 1 ? " · عدد الطلبات " + c.count : "") + ". لا يُسجَّل مرة ثانية.");
+            showCheck("warn", c.name + " مسجّل في القائمة برقم " + c.firstRef + " منذ " + fmt(c.firstTs).split(", ")[0] + ". حالته: " + c.caseStatus + (c.count > 1 ? " · عدد الطلبات " + c.count : "") + ". لا يُسجَّل مرة أخرى.");
           } catch (e) { showCheck("danger", e.message); }
         }
         const simText = (list) => list.map((x) => (x.sameName ? "نفس الاسم «" + x.name + "»" : "نفس الجوال وتاريخ الميلاد لـ «" + x.name + "»") + " مسجّل برقم هوية " + x.nid).join("، ");
@@ -321,7 +321,7 @@
           };
           const fail = (id, t) => { $(id).focus(); msg(t); };
           if (!/^[12]\d{9}$/.test(v.nid)) return fail("rNid", "رقم الهوية غير صحيح.");
-          if (checked && checked.nid === v.nid && checked.found && !checked.closed) return fail("rNid", "المريض مسجّل في القائمة، ولا يُسجَّل مرة ثانية.");
+          if (checked && checked.nid === v.nid && checked.found && !checked.closed) return fail("rNid", "المريض مسجّل في القائمة، ولا يُسجَّل مرة أخرى.");
           if (v.name.split(" ").length < 3) return fail("rName", "اكتب الاسم ثلاثياً على الأقل.");
           if (!/^05\d{8}$/.test(v.mobile)) return fail("rMobile", "رقم الجوال غير صحيح (05XXXXXXXX).");
           if (!/\d{4}/.test(digits(v.dob))) return fail("rDob", "تاريخ الميلاد غير صحيح.");
@@ -385,8 +385,8 @@
           const O = (data.canEdit && data.outside) || [];
           if (O.length) {
             const d = node("details", null, "chk outside");
-            d.append(node("summary", "طلبات حجز للبرنامج وأصحابها مو في القائمة (" + O.length + ")"));
-            d.append(node("p", "المريض يدخل القائمة بعد ما تتأكد إنه مقبول في البرنامج. الطلب نفسه يبقى في «تنسيق العمليات» للحجز والرسالة.", "muted"));
+            d.append(node("summary", "طلبات حجز للبرنامج وأصحابها ليسوا في القائمة (" + O.length + ")"));
+            d.append(node("p", "يُضاف المريض إلى القائمة بعد التأكد من قبوله في البرنامج. ويبقى الطلب نفسه في «تنسيق العمليات» للحجز والرسالة.", "muted"));
             O.forEach((o) => {
               const row = node("div", null, "out-row");
               row.append(node("span", o.name + " · " + o.ref + " · " + fmt(o.ts).split(", ")[0] + (o.status ? " · " + o.status : " · معلق")));
@@ -430,7 +430,7 @@
         $("prPrint").onclick = async () => {
           if (!data || !window.DDHPrint) return;
           const b = $("prPrint"); b.disabled = true; msg("جاري تجهيز الطباعة…");
-          try { await window.DDHPrint.print(printRows(), printOpts()); msg(""); } catch (e) { msg("تعذّرت الطباعة، حاول مرة ثانية."); }
+          try { await window.DDHPrint.print(printRows(), printOpts()); msg(""); } catch (e) { msg("تعذّرت الطباعة، حاول مرة أخرى."); }
           b.disabled = false;
         };
         $("prShare").onclick = async () => {
@@ -439,7 +439,7 @@
           try {
             const r = await window.DDHPrint.share(printRows(), printOpts());
             msg(r === "downloaded" ? "نزل ملف PDF على الجهاز؛ أرفقه في الواتساب أو الإيميل." : r === "cancelled" ? "" : "تم فتح المشاركة.");
-          } catch (e) { msg("تعذّر تجهيز الملف، حاول مرة ثانية."); }
+          } catch (e) { msg("تعذّر تجهيز الملف، حاول مرة أخرى."); }
           b.disabled = false;
         };
 
@@ -571,7 +571,7 @@
           a.download = "قائمة_برنامج_الخلوع_" + todayIso() + ".csv";
           document.body.append(a); a.click(); a.remove();
           setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-          msg("تم تصدير قائمة المرضى. الملف فيه بيانات مرضى: احفظه في مكان آمن ولا ترسله خارج العمل.");
+          msg("صُدّرت قائمة المرضى. يحتوي الملف على بيانات مرضى: احفظه في مكان آمن ولا ترسله خارج العمل.");
         };
 
         /* ===== تعديل البيانات والحذف: منسق العمليات ===== */
@@ -630,7 +630,7 @@
             if (!pane.classList.contains("hidden") && pane.dataset.mode === "del") return close();
             pane.replaceChildren(); pane.dataset.mode = "del"; pane.classList.remove("hidden");
             pane.append(node("strong", "حذف " + p.name + " من القائمة"));
-            pane.append(node("p", "يختفي من القائمة والأعداد، وطلبه المعلق في «تنسيق العمليات» يُقفل بدون رسالة للمراجع. السجل يبقى في الشيت مع السبب واسمك.", "muted"));
+            pane.append(node("p", "يختفي من القائمة والأعداد، ويُغلق طلبه المعلق في «تنسيق العمليات» دون رسالة للمراجع. ويبقى السجل في الشيت مع السبب واسمك.", "muted"));
             const [w, rs] = field("سبب الحذف", "", { maxLength: 200, placeholder: "مثال: إدخال خاطئ، مكرر برقم هوية آخر" });
             const b = node("div", null, "tools2");
             const go = node("button", "تأكيد الحذف", "danger-btn"); go.type = "button";

@@ -91,7 +91,7 @@
     dsel.replaceChildren(new Option(c ? "— أي طبيب في العيادة —" : "—", ""));
     const warns = []; BLOCK = [];
     if (iso && iso < today()) warns.push("التاريخ المختار قبل اليوم.");
-    if (kind === "rr" && iso && iso < minRR()) BLOCK.push("موعد التحويل المرفوض لازم يكون بعد 3 أيام على الأقل (من " + dmy(minRR()) + ").");
+    if (kind === "rr" && iso && iso < minRR()) BLOCK.push("يجب أن يكون موعد التحويل المرفوض بعد 3 أيام على الأقل (من " + dmy(minRR()) + ").");
     if (iso && wd(iso) > 4) warns.push("التاريخ المختار يوم " + DAYN[wd(iso)] + " (عطلة نهاية الأسبوع).");
     if (c) {
       for (const d of Object.values(c.docs)) {
@@ -112,13 +112,13 @@
       if (doc) {
         const st = docState(doc, iso);
         if (st.leave) warns.push("د. " + arName(doc) + ": " + leaveText(st.leave) + ".");
-        if (!st.periods.length) warns.push("د. " + arName(doc) + " ما عنده عيادة يوم " + DAYN[wd(iso)] + " حسب الجدول.");
+        if (!st.periods.length) warns.push("د. " + arName(doc) + " ليست لديه عيادة يوم " + DAYN[wd(iso)] + " حسب الجدول.");
         else { avail = st.periods; rooms = st.rooms; }
       } else {
         const set = new Set();
         for (const d of Object.values(c.docs)) { const st = docState(d, iso); if (!st.leave) st.periods.forEach((p) => { set.add(p); if (!rooms[p]) rooms[p] = st.rooms[p]; }); }
         if (set.size) avail = [...set].sort();
-        else warns.push("ما فيه طبيب متاح في العيادة يوم " + DAYN[wd(iso)] + " حسب الجدول.");
+        else warns.push("لا يوجد طبيب متاح في العيادة يوم " + DAYN[wd(iso)] + " حسب الجدول.");
       }
     }
     psel.replaceChildren(new Option("— اختر الفترة —", ""));
@@ -174,12 +174,12 @@
     if (kind !== "rr" && data.pt_name.split(/\s+/).filter(Boolean).length < 3) return msg("اكتب اسم المراجع (ثلاثي على الأقل).");
     if (kind !== "rr" && data.pt_id.length < 4) return msg("اكتب رقم الهوية أو رقم الملف.");
     if (kind !== "pe" && data.reason.length < 2) return msg("اكتب سبب الحجز.");
-    if (!/^05\d{8}$/.test(data.phone)) return msg("رقم الجوال لازم يبدأ بـ 05 ويتكون من 10 أرقام.");
+    if (!/^05\d{8}$/.test(data.phone)) return msg("يجب أن يبدأ رقم الجوال بـ 05 ويتكون من 10 أرقام.");
     if (!data.clinic) return msg("اختر العيادة.");
     if (!data.date) return msg("اختر التاريخ.");
     if (p === "") return msg("اختر الفترة.");
     const warns = $("check").dataset.warns || "";
-    if (warns && !$("confirm").checked) return msg("فيه تنبيه على الجدول. راجعه، وإذا الحجز مقصود علّم «أؤكد الحجز رغم التنبيه».");
+    if (warns && !$("confirm").checked) return msg("يوجد تنبيه على الجدول. راجعه، وإذا كان الحجز مقصوداً فعلّم «أؤكد الحجز رغم التنبيه».");
     if (BLOCK.length) return msg(BLOCK.join(" "));
     if (kind === "rr") return saveRR(data, +p);
     if (kind === "clinic") return saveClinic(data, +p);
@@ -203,7 +203,7 @@
     if (error) { let m = error.message; try { const j = await error.context.json(); m = j.error || m; } catch {} return m; }
     return res && res.ok ? "" : (res && res.error) || "تعذر الإرسال لسجل الرسائل";
   }
-  const ERR = { DATE_MIN3: "الموعد لازم يكون بعد 3 أيام على الأقل.", MOBILE: "رقم الجوال لازم يبدأ بـ 05 ويتكون من 10 أرقام.", TIME: "الوقت غير صحيح.", DATE: "التاريخ قبل اليوم.", not_authorized: "لا توجد صلاحية لهذا النوع من الحجز.", "Not authorized": "لا توجد صلاحية لهذا النوع من الحجز.", "Finalized request": "هذه الحالة انحجز لها من قبل." };
+  const ERR = { DATE_MIN3: "يجب أن يكون الموعد بعد 3 أيام على الأقل.", MOBILE: "يجب أن يبدأ رقم الجوال بـ 05 ويتكون من 10 أرقام.", TIME: "الوقت غير صحيح.", DATE: "التاريخ قبل اليوم.", not_authorized: "لا توجد صلاحية لهذا النوع من الحجز.", "Not authorized": "لا توجد صلاحية لهذا النوع من الحجز.", "Finalized request": "هذه الحالة حُجز لها من قبل." };
   const errText = (e) => { const m = String(e && e.message || e); for (const k in ERR) if (m.includes(k)) return ERR[k]; return m; };
   function busy(on) { const b = $("save"); b.disabled = on; b.textContent = on ? "جاري الحفظ…" : saveLabel(); }
   const saveLabel = () => (kind === "pe" ? "حفظ الحجز وتحويله لسجل الرسائل" : "حفظ الحجز وإرسال الموعد لسجل الرسائل");
@@ -231,7 +231,7 @@
       lastExtra = r.data;
       resetForm();
       go("list");
-      say(err ? "تم الحجز ✓ لكن الرسالة ما دخلت «سجل الرسائل»: " + err + ". تقدر تعيد إرسالها من الجدول تحت." : "تم الحجز ✓ ودخلت رسالة الموعد «سجل الرسائل» في الخدمات الإلكترونية. الحجز أول سطر تحت.");
+      say(err ? "تم الحجز ✓ لكن الرسالة ما دخلت «سجل الرسائل»: " + err + ". يمكنك إعادة إرسالها من الجدول أدناه." : "تم الحجز ✓ وأُضيفت رسالة الموعد إلى «سجل الرسائل» في الخدمات الإلكترونية. الحجز في أول سطر أدناه.");
       if (!err) sendNow(data.phone);
     } catch (e) { say(errText(e)); } finally { busy(false); }
   }
@@ -246,7 +246,7 @@
     const r = await api.rpc("opd_rr_pending");
     if (r.error) return box.replaceChildren(node("p", errText(r.error), "hint"));
     RR = r.data || []; box.replaceChildren();
-    if (!RR.length) return box.append(node("p", "ما فيه حالات تنتظر موعد.", "hint"));
+    if (!RR.length) return box.append(node("p", "لا توجد حالات تنتظر موعداً.", "hint"));
     for (const x of RR) {
       const it = node("div", null, "rr-item" + (rrSel && rrSel.id === x.id ? " sel" : "")), info = node("div");
       info.append(node("strong", x.patient_name + " · ملف " + x.patient_identifier), node("p", (x.clinic_name || "") + (x.doctor_name ? " · " + x.doctor_name : "") + " · سبب الرفض: " + (x.reason || "—") + (x.patient_mobile ? "" : " · الجوال غير مسجل"), "hint"));
@@ -315,7 +315,7 @@
     const pending = MSGS.filter((m) => m.status !== "تم الإرسال").length;
     document.querySelector('#tabs [data-t="msgs"]').textContent = "سجل الرسائل" + (pending ? " (" + pending + ")" : "");
     box.replaceChildren();
-    if (!MSGS.length) return box.append(node("p", "ما فيه رسائل.", "hint"));
+    if (!MSGS.length) return box.append(node("p", "لا توجد رسائل.", "hint"));
     for (const m of MSGS) {
       const k = Object.assign({ ref: m.ref, name: m.name, phone: m.phone }, m.booking || {});
       const sent = m.status === "تم الإرسال";
@@ -390,7 +390,7 @@
       for (const k of ALLOWED) { const b = node("button", KINDS[k][0], "alt"); b.type = "button"; b.dataset.k = k; b.onclick = () => { remember(k); setKind(k); }; $("kinds").append(b); }
       const s = await api.rpc("opd_clinic_schedule_get");
       if (s.data) buildSchedule(s.data);
-      else msg("تعذر تحميل جدول العيادات. تقدر تكمل الحجز بدون الجدول.");
+      else msg("تعذّر تحميل جدول العيادات. يمكنك إكمال الحجز دون الجدول.");
       fillClinics();
       $("date").min = today();
       ["clinic", "date", "doctor", "period"].forEach((id) => $(id).addEventListener("change", () => { if (id !== "period") delete $("room").dataset.manual; refresh(); }));

@@ -68,7 +68,7 @@
             <div class="form">
               <label>العنوان<input id="fTitle" maxlength="150" /></label>
               <label>النص<textarea id="fBody" maxlength="6000"></textarea></label>
-              <div><div class="muted" style="margin-bottom: 4px">يوصل لـ:</div>
+              <div><div class="muted" style="margin-bottom: 4px">يصل إلى:</div>
                 <div class="aud" id="fAud">
                   <label><input type="checkbox" value="opd" />موظفو العيادات الخارجية (الأصل)</label>
                   <label><input type="checkbox" value="doctors" />الأطباء</label>
@@ -140,7 +140,7 @@
             const s = el("section", null, "circ");
             const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Riyadh" }).format(new Date());
             const late = c.active && (!c.expires_on || c.expires_on >= today) && c.unread.length && Date.now() - new Date(c.at) > 864e5;
-            const h = el("h3", c.title); if (late) h.append(el("span", "مضى يوم ولم يطلع الكل", "pill late")); if (!c.active) h.append(el("span", "موقوف", "pill off"));
+            const h = el("h3", c.title); if (late) h.append(el("span", "مضى يوم ولم يطّلع الجميع", "pill late")); if (!c.active) h.append(el("span", "موقوف", "pill off"));
             s.append(h, el("div", "لـ " + c.audience.map((a) => AUD[a] || a).join("، ") + " · " + fmt(c.at) + (c.expires_on ? " · ينتهي " + c.expires_on : ""), "muted"), el("div", c.body, "body"));
             s.append(el("div", "اطلع " + c.read.length + " · ما اطلع " + c.unread.length, "muted"));
             const d1 = el("details", null, "who"); d1.append(el("summary", "من اطلع (" + c.read.length + ")"), el("div", c.read.map((x) => x.name + " (" + fmt(x.at) + ")").join("، ") || "لا أحد"));

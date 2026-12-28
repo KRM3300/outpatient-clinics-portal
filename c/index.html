@@ -44,7 +44,7 @@
         try {
           const r = await fetch("https://omugonzzrulsdpnycact.supabase.co/functions/v1/card?k=" + encodeURIComponent(k), { headers: { apikey: "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs" } });
           const j = await r.json();
-          if (!j.ok) return fail("انتهت صلاحية رابط البطاقة. تقدرون تستعلمون عن موعدكم من الخدمات الإلكترونية تحت.");
+          if (!j.ok) return fail("انتهت صلاحية رابط البطاقة. يمكنكم الاستعلام عن موعدكم من الخدمات الإلكترونية أدناه.");
           const blob = await (await fetch(j.img)).blob();
           const url = URL.createObjectURL(blob);
           img.onload = () => { st.hidden = true; img.style.display = "block"; document.getElementById("bar").hidden = false; };
@@ -54,7 +54,7 @@
             if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === "AbortError") return; } }
             const a = document.createElement("a"); a.href = url; a.download = f.name; document.body.append(a); a.click(); a.remove();
           };
-        } catch (e) { fail("تعذر تحميل البطاقة. حاولوا مرة ثانية بعد قليل."); }
+        } catch (e) { fail("تعذّر تحميل البطاقة. حاولوا مرة أخرى بعد قليل."); }
       })();
     </script>
   </body>

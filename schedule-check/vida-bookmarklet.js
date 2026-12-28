@@ -3,17 +3,17 @@
    بيانات جداول فقط (التاريخ، العيادة، الوقت، عدد المواعيد)، ولا يقرأ أي بيانات مرضى. */
 (function () {
   var PORTAL = "https://krm3300.github.io", PAGE = PORTAL + "/outpatient-clinics-portal/schedule-check/?sync=1";
-  if (location.hostname !== "apphisw1vi.moh.gov.sa") { alert("هذا الزر يشتغل داخل Vida فقط، على جهاز المستشفى."); return; }
+  if (location.hostname !== "apphisw1vi.moh.gov.sa") { alert("هذا الزر يعمل داخل Vida فقط، على جهاز المستشفى."); return; }
   if (!window.__VSH) {
     window.__VSH = {};
     var o = XMLHttpRequest.prototype.setRequestHeader;
     XMLHttpRequest.prototype.setRequestHeader = function (k, v) { if (/^(authorization|x-)/i.test(k)) window.__VSH[k] = v; return o.apply(this, arguments); };
   }
   if (!window.__VSH.Authorization && !window.__VSH.authorization) {
-    alert("اضغط أي زر View في Vida مرة وحدة، وبعدها اضغط «تحديث من Vida» مرة ثانية.");
+    alert("اضغط أي زر View في Vida مرة واحدة، ثم اضغط «تحديث من Vida» مرة أخرى.");
     return;
   }
-  if (window.__VSRUN) { alert("التحديث شغّال، انتظر لين يخلص."); return; }
+  if (window.__VSRUN) { alert("التحديث جارٍ، انتظر حتى ينتهي."); return; }
   var H = Object.assign({ "Content-Type": "application/json", Accept: "application/json" }, window.__VSH);
   var api = "/csi-api/";
   var post = function (path, body) {

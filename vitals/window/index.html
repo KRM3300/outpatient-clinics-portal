@@ -90,7 +90,7 @@
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
           <div id="svcBox" class="hidden"><p class="muted" style="margin: 0 0 6px">القسم:</p><div class="svc-pick" id="svcPick"></div></div>
-          <p class="muted" style="margin: 0 0 6px" id="pickHint">افتح شباكك باسمك قبل ما تبدأ، واقفله إذا بتطلع علشان ما يجيك رقم:</p>
+          <p class="muted" style="margin: 0 0 6px" id="pickHint">افتح شباكك باسمك قبل أن تبدأ، وأغلقه عند خروجك حتى لا يصلك رقم:</p>
           <div class="win-pick" id="winPick"></div>
         </div>
 
@@ -103,8 +103,8 @@
             <button id="noshow" class="alt" type="button">لم يحضر</button>
             <button id="done" class="alt" type="button">تم</button>
           </div>
-          <button id="closeWin" class="alt" type="button" style="width: 100%; margin-top: 10px">قفل الشباك (إذا بتطلع)</button>
-          <p class="muted" style="margin: 10px 0 0" id="rule">«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر. إذا شباكك مفتوح وما صار عليه إجراء 15 دقيقة والدور فيه منتظرين، يتصعّد للمشرف.</p>
+          <button id="closeWin" class="alt" type="button" style="width: 100%; margin-top: 10px">إغلاق الشباك (عند الخروج)</button>
+          <p class="muted" style="margin: 10px 0 0" id="rule">«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر. إذا بقي شباكك مفتوحاً 15 دقيقة دون إجراء مع وجود منتظرين، يُصعَّد للمشرف.</p>
         </div>
 
         <div class="card">
@@ -191,13 +191,13 @@
           if (!board) return;
           drawPick();
           const cur = mine();
-          $("nowLabel").textContent = win ? U() + " " + win + " · الرقم الحالي" : "اختر رقم " + U() + " وافتحه باسمك من فوق أولاً";
+          $("nowLabel").textContent = win ? U() + " " + win + " · الرقم الحالي" : "اختر رقم " + U() + " وافتحه باسمك من الأعلى أولاً";
           hide("closeWin", !!win); $("closeWin").disabled = busy;
           const box = $("nowBox"); box.replaceChildren();
           if (cur) {
             box.append(el("div", N(cur.num), "num"), el("div", "نودي قبل " + mins(cur.at) + " دقيقة" + (cur.recalls ? " · أعيد النداء " + cur.recalls : ""), "muted"));
-            if (cur.src === "kiosk") box.append(el("div", "أخذ الرقم من جهاز الاستقبال (بدون جوال): ناده بصوتك إذا ما انتبه", "kiosk"));
-            if (cur.src === "reception") box.append(el("div", "قسيمة من الاستقبال: تأكد من الرقم في ورقته، وناده بصوتك إذا ما انتبه", "kiosk"));
+            if (cur.src === "kiosk") box.append(el("div", "أخذ الرقم من جهاز الاستقبال (دون جوال): ناده بصوتك إذا لم ينتبه", "kiosk"));
+            if (cur.src === "reception") box.append(el("div", "قسيمة من الاستقبال: تأكد من الرقم في ورقته، وناده بصوتك إذا لم ينتبه", "kiosk"));
           }
           else box.append(el("div", board.waiting.length ? "اضغط «نداء التالي»" : "لا يوجد منتظرين الآن", "empty"));
           $("next").disabled = !win || busy;
@@ -214,7 +214,7 @@
           const others = (ov ? ov.windows : []).filter((w) => w.window !== win && w.open);
           if (!others.length) ob.textContent = "لا يوجد غيرك مفتوح الآن";
           others.forEach((w) => {
-            const line = el("div", U() + " " + w.window + " (" + (w.nurse || "") + "): " + (w.current ? "عنده " + N(w.current.num) : "فاضي") + (w.stuck ? " · متوقف " + w.idle_min + " د" : ""));
+            const line = el("div", U() + " " + w.window + " (" + (w.nurse || "") + "): " + (w.current ? "لديه " + N(w.current.num) : "شاغر") + (w.stuck ? " · متوقف " + w.idle_min + " د" : ""));
             if (w.stuck && w.current && win && !cur) {
               const x = el("button", "حوّله لي", "alt xfer"); x.type = "button";
               x.onclick = () => act(() => api.rpc("opd_vq_transfer", { p_id: w.current.id, p_to: win }));
@@ -233,10 +233,10 @@
           const u = U();
           $("title").textContent = "شباك النداء · " + svc.name;
           document.title = "شباك النداء · " + svc.name + " | العيادات الخارجية";
-          $("pickHint").textContent = "افتح " + u + " باسمك قبل ما تبدأ، واقفله إذا بتطلع علشان ما يجيك رقم:";
-          $("closeWin").textContent = "قفل " + u + " (إذا بتطلع)";
+          $("pickHint").textContent = "افتح " + u + " باسمك قبل أن تبدأ، وأغلقه عند خروجك حتى لا يصلك رقم:";
+          $("closeWin").textContent = "إغلاق " + u + " (عند الخروج)";
           $("othersH").textContent = u === "شباك" ? "الشبابيك الأخرى" : "العيادات الأخرى في القسم";
-          $("rule").textContent = "«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر في " + svc.name + ". إذا كان " + u + " مفتوح وما صار عليه إجراء " + svc.stuck_minutes + " دقيقة والدور فيه منتظرين، يتصعّد للمشرف.";
+          $("rule").textContent = "«نداء التالي» يُنهي رقمك الحالي بـ«تم» وينادي أول رقم منتظر في " + svc.name + ". إذا كان " + u + " مفتوحاً دون إجراء مدة " + svc.stuck_minutes + " دقيقة مع وجود منتظرين، يُصعَّد للمشرف.";
           document.querySelectorAll("[data-p]").forEach((a) => (a.href = VQ.href(a.dataset.p, svc.code)));
           hide("svcBox", all.length > 1);
           $("svcPick").replaceChildren(...all.map((x) => {
@@ -278,7 +278,7 @@
           const box = $("stats"); box.replaceChildren();
           box.append(table("الملخص", ["أخذوا رقم", "منهم بدون جوال (جهاز أو قسيمة)", "تمت خدمتهم", "لم يحضر", "ألغوا", "متوسط الانتظار (د)", "أطول انتظار (د)", "متوسط مدة الخدمة (د)"],
             [[s.total, s.kiosk, s.done, s.noshow, s.cancelled, s.avg_wait, s.max_wait, s.avg_service]]));
-          box.append(table("إنتاجية الموظفين (كل الأقسام)", ["الاسم", "تمت خدمتهم", "لم يحضر", "ساعات الفتح", "مراجع بالساعة", "متوسط مدة الخدمة (د)", "فراغ والدور فيه منتظرين (د)"],
+          box.append(table("إنتاجية الموظفين (كل الأقسام)", ["الاسم", "تمت خدمتهم", "لم يحضر", "ساعات الفتح", "مراجع بالساعة", "متوسط مدة الخدمة (د)", "فراغ مع وجود منتظرين (د)"],
             pr.nurses.map((x) => [x.name, x.served, x.noshow, x.hours, x.per_hour, x.avg_service, x.idle_min])));
           box.append(table("حسب " + U(), [U(), "تمت خدمتهم"], s.by_window.map((x) => [x.window, x.served])));
           box.append(table("حسب الساعة", ["الساعة", "أخذوا رقم", "متوسط الانتظار (د)"], s.by_hour.map((x) => [x.hour + ":00", x.taken, x.avg_wait])));

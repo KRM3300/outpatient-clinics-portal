@@ -37,7 +37,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>مهامي</h1>
-          <p>كل اللي عليك اليوم في مكان واحد</p>
+          <p>كل ما عليك اليوم في مكان واحد</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -59,7 +59,7 @@
         </section>
         <section class="card">
           <h2>مناوباتي اليوم</h2>
-          <div class="item"><div class="row-h"><strong>مناوب الهاتف</strong><span class="pill off">لم تُفعّل</span></div><div class="muted">الرد على هاتف العيادات في فترتك، ومتابعة الاتصالات اللي ما انرد عليها.</div></div>
+          <div class="item"><div class="row-h"><strong>مناوب الهاتف</strong><span class="pill off">لم تُفعّل</span></div><div class="muted">الرد على هاتف العيادات في فترتك، ومتابعة الاتصالات التي لم يُرد عليها.</div></div>
           <div id="dist"><div class="item"><div class="row-h"><strong>توزيع الطلبات</strong><span class="pill off">جاري التحميل</span></div></div></div>
         </section>
         <section class="card">
@@ -80,7 +80,7 @@
         </section>
         <section class="card">
           <h2>طريقة عملي</h2>
-          <p class="muted" style="margin-top:0">شرح الخدمات اللي عندك صلاحيتها من دليل استخدام المنصة.</p>
+          <p class="muted" style="margin-top:0">شرح الخدمات التي لديك صلاحيتها من دليل استخدام المنصة.</p>
           <div class="chips" id="how"></div>
         </section>
         <section class="card" id="svcCard">
@@ -94,7 +94,7 @@
         </section>
         <section class="card">
           <h2>الإشعارات والتطبيق</h2>
-          <p class="muted" id="notifState">فعّل الإشعارات يوصلك تنبيه على الجهاز إذا زاد المعلق عندك أو وصلتك مهمة، والصفحة مفتوحة في المتصفح أو التطبيق.</p>
+          <p class="muted" id="notifState">فعّل الإشعارات ليصلك تنبيه على الجهاز إذا زادت الطلبات المعلقة لديك أو وصلتك مهمة، والصفحة مفتوحة في المتصفح أو التطبيق.</p>
           <div class="bar"><button id="notifBtn" type="button">تفعيل الإشعارات</button><button id="installBtn" type="button" class="alt hidden">تثبيت المنصة على الجهاز</button></div>
           <p class="muted">على الآيفون: من سفاري اضغط «مشاركة» ثم «إضافة إلى الشاشة الرئيسية».</p>
         </section>
@@ -174,12 +174,12 @@
             tile(adm, "طلبات الاعتماد", approvals, "../#approvals", approvals ? "red" : "");
             tile(adm, "إجازات بانتظار الاعتماد", s.leaves_pending, "../staff/", s.leaves_pending ? "red" : "");
             tile(adm, "تقارير داخلية جديدة", s.perf_new || 0, "../performance/", s.perf_new ? "red" : "");
-            tile(adm, "طلبات ما لقى لها التوزيع صلاحية", s.dist_none || 0, "../shift-watch/", s.dist_none ? "red" : "");
+            tile(adm, "طلبات لم يجد لها التوزيع صاحب صلاحية", s.dist_none || 0, "../shift-watch/", s.dist_none ? "red" : "");
             if (dc && dc.admin_expiring) tile(adm, "مستندات موظفين تنتهي خلال شهر", dc.admin_expiring, "../staff-docs/", "red");
-            if (dc && dc.admin_old) tile(adm, "ملفات مستندات عمرها فوق سنة", dc.admin_old, "../staff-docs/", "red");
+            if (dc && dc.admin_old) tile(adm, "ملفات مستندات يزيد عمرها على سنة", dc.admin_old, "../staff-docs/", "red");
             notifyIfMore("admin", "بانتظار المدير", approvals + (s.leaves_pending || 0), approvals ? "../#approvals" : "../staff/");
             notifyIfMore("perf", "تقارير داخلية جديدة", s.perf_new || 0, "../performance/");
-            notifyIfMore("distnone", "طلب ما لقى له التوزيع أحد عنده صلاحية العيادة", s.dist_none || 0, "../shift-watch/");
+            notifyIfMore("distnone", "طلب لم يجد له التوزيع موظفاً لديه صلاحية العيادة", s.dist_none || 0, "../shift-watch/");
           }
           const perms = new Set(s.perms || []);
           const svc = $("svc");
@@ -232,7 +232,7 @@
             if (!dm || !dm.active) {
               const row = node("div", null, "item");
               const h = node("div", null, "row-h"); h.append(node("strong", "توزيع الطلبات"), node("span", "يبدأ " + (dm ? fmtDate(dm.from) : "قريباً"), "pill off"));
-              row.append(h, node("div", "كل يوم ينعطى لك جزء من طلبات الخدمات الإلكترونية وتجربة المريض في فترتك، ويطلع هنا.", "muted"));
+              row.append(h, node("div", "يُسند إليك كل يوم جزء من طلبات الخدمات الإلكترونية وتجربة المريض في فترتك، ويظهر هنا.", "muted"));
               box.append(row);
             } else {
               if (dm.night) { const row = node("div", null, "item"); const h = node("div", null, "row-h"); h.append(node("strong", "مناوب الليل والويك اند"), node("span", "عليك", "pill")); row.append(h, node("div", "طلبات من 7:30 مساءً إلى 7:00 صباحاً، وكل طلبات الجمعة والسبت.", "muted src")); box.append(row); }
@@ -241,7 +241,7 @@
                 const h = node("div", null, "row-h"); h.append(node("strong", d.label), node("span", d.from + " – " + d.to, "pill"));
                 row.append(h);
                 if (d.grp === "G5") row.append(node("div", "أرسل كل رسائل الفترة من " + d.msg_from + "، والمهلة " + d.to + "." + (dm.msgs_open ? " باقي " + dm.msgs_open + " رسالة." : ""), "muted src"));
-                else row.append(node("div", "طلبات هذي المجموعة في الفترة تنعطى لك حسب صلاحيتك على العيادات.", "muted src"));
+                else row.append(node("div", "تُسند إليك طلبات هذه المجموعة في الفترة حسب صلاحيتك على العيادات.", "muted src"));
                 box.append(row);
               }
               if (!dm.night && !(dm.duties || []).length) box.append(node("p", "ما عليك مجموعة اليوم في جدول الفترات.", "muted"));
@@ -256,7 +256,7 @@
           nowT.sort((x, y) => (x.due && x.due < t0 ? 0 : 1) - (y.due && y.due < t0 ? 0 : 1) || String(x.due || "9").localeCompare(String(y.due || "9")));
           const srcOf = (t) => t.source === "overdue" ? "مواعيد تحتاج حجز" : t.source === "followup" ? "مواعيد لم تُحجز" : t.series_id ? "مهمة دورية" : "من " + (nm.get(t.created_by) || "—");
           const next = $("next"); next.replaceChildren();
-          if (!nowT.length) empty(next, "ما عندك مهام اليوم.");
+          if (!nowT.length) empty(next, "ليست لديك مهام اليوم.");
           for (const t of nowT.slice(0, 8)) {
             const row = node("div", null, "item");
             const h = node("div", null, "row-h");
@@ -266,7 +266,7 @@
             row.append(h, node("div", srcOf(t) + (t.due ? " · الاستحقاق " + fmtDate(t.due) : ""), "muted src"));
             next.append(row);
           }
-          const tl = node("a", nowT.length > 8 ? "و" + (nowT.length - 8) + " غيرها: كل المهام" : "كل المهام", "more-link"); tl.href = "../tasks/";
+          const tl = node("a", nowT.length > 8 ? "و" + (nowT.length - 8) + " أخرى: كل المهام" : "كل المهام", "more-link"); tl.href = "../tasks/";
           next.append(tl);
           if (later) next.append(node("div", "مهام قادمة بعد اليوم: " + later, "muted"));
 
@@ -299,13 +299,13 @@
           }
           const need = dc ? (dc.missing || 0) + (dc.expiring || 0) : 0;
           if (need) { const row = node("div", null, "item row-h"); const a = node("a", "مستنداتي: ناقص أو ينتهي خلال شهر"); a.href = "../staff-docs/"; row.append(a, node("span", String(need), "pill late")); rem.append(row); }
-          if (!evs.length && !need) empty(rem, "ما فيه تذكيرات لليوم والأيام الثلاثة الجاية.");
+          if (!evs.length && !need) empty(rem, "لا توجد تذكيرات لليوم والأيام الثلاثة القادمة.");
 
           /* التعاميم اللي ما قرأها */
           const cb = $("circ");
           if (first) { cb.replaceChildren();
           const unread = (Array.isArray(circ.data) ? circ.data : []).filter((c) => !c.read);
-          if (!unread.length) empty(cb, "ما فيه تعاميم جديدة.");
+          if (!unread.length) empty(cb, "لا توجد تعاميم جديدة.");
           for (const c of unread) {
             const d = node("details", null, "item circ");
             d.append(node("summary", c.title));
@@ -316,7 +316,7 @@
               b.disabled = true;
               const { error } = await api.rpc("opd_circular_ack", { p_id: c.id });
               if (error) { b.disabled = false; return msg(error.message); }
-              d.remove(); if (!cb.querySelector("details")) cb.prepend(node("p", "ما فيه تعاميم جديدة.", "muted"));
+              d.remove(); if (!cb.querySelector("details")) cb.prepend(node("p", "لا توجد تعاميم جديدة.", "muted"));
             };
             d.append(b); cb.append(d);
           }

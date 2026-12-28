@@ -97,13 +97,13 @@
           </section>
           <section class="card" id="attCard">
             <h2>الحضور والانصراف</h2>
-            <p class="muted">اضغط «حضور» أول ما توصل و«انصراف» قبل ما تطلع. الجوال بيطلب إذن الموقع: نتحقق بس إنك داخل المستشفى، وما نحفظ موقعك.</p>
+            <p class="muted">اضغط «حضور» عند وصولك و«انصراف» قبل خروجك. سيطلب الجوال إذن الموقع للتحقق من وجودك داخل المستشفى فقط، ولا يُحفظ موقعك.</p>
             <div class="punch"><button id="inBtn" type="button">حضور</button><button id="outBtn" type="button" class="alt">انصراف</button></div>
             <div class="att" id="attList"></div>
           </section>
           <section class="card">
             <h2>مقترحاتي</h2>
-            <p class="muted">أي ملاحظة أو فكرة تخلي الشغل أسهل أو أوضح للمراجع. توصل لمدير العيادات الخارجية مباشرة.</p>
+            <p class="muted">أي ملاحظة أو فكرة تجعل العمل أسهل أو أوضح للمراجع. تصل إلى مدير العيادات الخارجية مباشرة.</p>
             <textarea id="sgText" rows="3" maxlength="1500" placeholder="اكتب مقترحك" aria-label="المقترح"></textarea>
             <button id="sgSend" type="button">إرسال المقترح</button>
             <div id="sgList" style="margin-top:10px"></div>
@@ -206,7 +206,7 @@
           b.disabled = false;
           if (r.error) return msg(r.error.message);
           const d = r.data || {};
-          msg((kind === "in" ? "تم تسجيل الحضور" : "تم تسجيل الانصراف") + (d.inside === true ? "، داخل المستشفى." : d.inside === false ? "، والموقع خارج المستشفى (يطلع للمدير للمراجعة)." : "، بدون موقع (يطلع للمدير للمراجعة)."));
+          msg((kind === "in" ? "تم تسجيل الحضور" : "تم تسجيل الانصراف") + (d.inside === true ? "، داخل المستشفى." : d.inside === false ? "، والموقع خارج المستشفى (يظهر للمدير للمراجعة)." : "، دون موقع (يظهر للمدير للمراجعة)."));
           await drawAtt(await (await api.rpc("opd_trainee_me")).data);
         }
         function placeTag(a) {
@@ -219,7 +219,7 @@
           const { data } = await api.from("opd_trainee_attendance").select("kind,at,inside,distance_m,day").eq("user_id", me).order("at", { ascending: false }).limit(60);
           const box = $("attList"); box.replaceChildren();
           if (!ok) box.append(node("p", st.approved ? "التسجيل متاح داخل فترة التدريب فقط." : "التسجيل يبدأ بعد اعتماد فترة التدريب.", "muted"));
-          if (!(data || []).length) { box.append(node("p", "ما فيه تسجيلات للحين.", "muted")); return; }
+          if (!(data || []).length) { box.append(node("p", "لا توجد تسجيلات حتى الآن.", "muted")); return; }
           for (const a of data) { const r = node("div", null, "r"); r.append(node("b", a.kind === "in" ? "حضور" : "انصراف"), node("span", fmt(a.at)), placeTag(a)); box.append(r); }
         }
         async function sendSuggestion() {
@@ -268,7 +268,7 @@
           const { data, error } = await api.rpc("opd_trainee_admin_list");
           const box = $("trList"); box.replaceChildren();
           if (error) return box.append(node("p", error.message, "muted"));
-          if (!(data || []).length) return box.append(node("p", "ما فيه متدربين مسجلين للحين. المتدرب يسجل من الصفحة الرئيسية ويختار وظيفة «متدرب».", "muted"));
+          if (!(data || []).length) return box.append(node("p", "لا يوجد متدربون مسجلون حتى الآن. يسجّل المتدرب من الصفحة الرئيسية ويختار وظيفة «متدرب».", "muted"));
           for (const t of data) box.append(traineeCard(t));
         }
         function traineeCard(t) {
@@ -312,7 +312,7 @@
         async function subAtt(sub, t) {
           const { data } = await api.from("opd_trainee_attendance").select("kind,at,inside,distance_m,day").eq("user_id", t.user_id).order("at", { ascending: false }).limit(200);
           sub.replaceChildren();
-          if (!(data || []).length) return sub.append(node("p", "ما فيه تسجيلات.", "muted"));
+          if (!(data || []).length) return sub.append(node("p", "لا توجد تسجيلات.", "muted"));
           const byDay = new Map();
           for (const a of data) { if (!byDay.has(a.day)) byDay.set(a.day, {}); byDay.get(a.day)[a.kind] = a; }
           for (const [day, x] of byDay) {
@@ -327,7 +327,7 @@
         async function subSg(sub, t) {
           const { data } = await api.from("opd_trainee_suggestions").select("id,body,created_at,admin_seen,admin_reply").eq("user_id", t.user_id).order("created_at", { ascending: false });
           sub.replaceChildren();
-          if (!(data || []).length) return sub.append(node("p", "ما فيه مقترحات.", "muted"));
+          if (!(data || []).length) return sub.append(node("p", "لا توجد مقترحات.", "muted"));
           for (const s of data) {
             const d = node("div", null, "sg"); d.append(node("div", s.body), node("div", fmt(s.created_at) + (s.admin_seen ? " · مقروء" : " · جديد"), "muted"));
             if (s.admin_reply) d.append(node("div", "ردك: " + s.admin_reply, "reply"));

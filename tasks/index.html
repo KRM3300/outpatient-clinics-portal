@@ -143,7 +143,7 @@
         <div class="card">
           <div class="toolbar"><strong id="identity"></strong><button id="logout" class="alt" type="button">تسجيل الخروج</button></div>
           <div class="bar" style="margin-top:12px">
-            <select id="scope" aria-label="عرض"><option value="both" selected>مهامي واللي كلّفت بها</option><option value="mine">مهامي فقط</option><option value="created">كلّفت بها غيري</option><option value="all" class="mg">كل المهام</option></select>
+            <select id="scope" aria-label="عرض"><option value="both" selected>مهامي وما كلّفت به غيري</option><option value="mine">مهامي فقط</option><option value="created">كلّفت بها غيري</option><option value="all" class="mg">كل المهام</option></select>
             <select id="who" aria-label="الموظف" class="hidden"><option value="">كل الموظفين</option></select>
             <input id="q" type="search" placeholder="بحث في العنوان" aria-label="بحث" />
             <button id="agingBtn" type="button" class="alt">تقرير المهام العالقة</button>
@@ -155,11 +155,11 @@
         <section class="card">
           <div class="bulkbar hidden" id="bulkBar" role="region" aria-label="إجراء على المحدد"></div>
           <div class="boards" id="board"></div>
-          <p class="muted" style="margin-top:10px">اضغط على أي بطاقة تنفتح المهمة بكل تفاصيلها. زر البطاقة للخطوة الجاية («ابدأ» ثم «تمت»)، وعلى الكمبيوتر تقدر تسحب البطاقة بين الأعمدة. المنجزة تظهر آخر 14 يوماً.</p>
+          <p class="muted" style="margin-top:10px">اضغط أي بطاقة لتُفتح المهمة بكل تفاصيلها. زر البطاقة للخطوة التالية («ابدأ» ثم «تمت»)، وعلى الكمبيوتر يمكنك سحب البطاقة بين الأعمدة. وتظهر المهام المنجزة في آخر 14 يوماً.</p>
         </section>
         <section class="card hidden" id="ovdCard">
           <h2>مواعيد تحتاج حجز</h2>
-          <p class="muted">مواعيد متجاوزة مهلتها ما انتهت، من تقارير موعد اليومية. مرتبة من الأقرب لانتهاء المهلة.</p>
+          <p class="muted">مواعيد متجاوزة لم تنتهِ مهلتها، من تقارير «موعد» اليومية، مرتبة من الأقرب إلى انتهاء المهلة.</p>
           <details id="ovdImportBox" class="ovd-imp-wrap hidden">
             <summary>استيراد يدوي</summary>
             <div class="ovd-imp">
@@ -178,7 +178,7 @@
         </section>
         <section class="card hidden" id="serCard">
           <h2>المهام الدورية <span class="pilot" id="serPilot">للمدير والمشرفين المفوَّضين</span></h2>
-          <p class="muted">كل جدول ينشئ مهمته في أيامه تلقائياً حتى لو ما انقفلت السابقة، ولا ينشئها لموظف في إجازة معتمدة. الجدول الجديد مسودة ما تُحتسب: الموظف يضغط «اطلعت» (أو يكتب ملاحظته)، ثم يعتمده المدير، والاحتساب من تاريخ الاعتماد. أي تعديل من المشرف يرجعه مسودة.</p>
+          <p class="muted">ينشئ كل جدول مهمته في أيامه تلقائياً حتى لو لم تُغلق السابقة، ولا ينشئها لموظف في إجازة معتمدة. والجدول الجديد مسودة لا تُحتسب: يضغط الموظف «اطلعت» (أو يكتب ملاحظته)، ثم يعتمده المدير، ويبدأ الاحتساب من تاريخ الاعتماد. وأي تعديل من المشرف يعيده مسودة.</p>
           <div class="bar">
             <button id="serNew" type="button">جدول جديد</button>
             <button id="serRun" type="button" class="alt">تشغيل الآن</button>
@@ -230,7 +230,7 @@
         const inCol = (t, k) => (k === "doing" ? t.status === "doing" || t.status === "waiting" : t.status === k);
         const PRI = { high: "عالية", normal: "عادية", low: "منخفضة" };
         /* [2026-12-26] أسباب الانتظار: قسم/مريض/طبيب توقف العداد، و«مشغول» يطلع للمشرف فوراً */
-        const WAIT = { dept: "ينتظر قسم ثاني", patient: "ينتظر المريض", doctor: "ينتظر الطبيب", busy: "مشغول بمهمة ثانية", other: "سبب آخر" };
+        const WAIT = { dept: "ينتظر قسماً آخر", patient: "ينتظر المريض", doctor: "ينتظر الطبيب", busy: "مشغول بمهمة أخرى", other: "سبب آخر" };
         const PAUSE = new Set(["dept", "patient", "doctor"]);
         const WIP_MAX = 5;
         const SRC = { other: "عامة", nc: "عدم التزام", pe: "تجربة المريض", audit: "تدقيق", meeting: "اجتماع", capa: "إجراء تصحيحي", overdue: "مواعيد تحتاج حجز", vida: "مطابقة Vida" };
@@ -393,7 +393,7 @@
             if (!Object.keys(v).length) return msg("اختر الحالة أو الأولوية.");
             go.disabled = true; let bad = 0;
             for (const id of picked) { const r = await api.from("opd_tasks").update(v).eq("id", id); if (r.error) bad++; }
-            go.disabled = false; msg(bad ? "تعذّر تحديث " + bad + " مهمة (ممكن ما عندك صلاحية عليها)." : "تحدّثت " + picked.size + " مهمة."); picked.clear(); bulkBar(); await load();
+            go.disabled = false; msg(bad ? "تعذّر تحديث " + bad + " مهمة (ربما ليست لديك صلاحية عليها)." : "حُدّثت " + picked.size + " مهمة."); picked.clear(); bulkBar(); await load();
           };
           bar.append(st, pr, go);
           if (shiftTeam.length) {
@@ -402,7 +402,7 @@
             const tg = node("button", "تحويل", "alt"); tg.type = "button";
             tg.onclick = async () => {
               if (!picked.size || !to.value) return msg("حدد المهام والموظف.");
-              if (nt.value.trim().length < 3) return msg("ملاحظة التحويل لازم 3 أحرف على الأقل: اكتب وش المطلوب من الموظف.");
+              if (nt.value.trim().length < 3) return msg("يجب ألا تقل ملاحظة التحويل عن 3 أحرف: اكتب المطلوب من الموظف.");
               tg.disabled = true; let bad = 0, last = "";
               for (const id of picked) { const r = await api.rpc("opd_task_transfer", { p_task: id, p_to: to.value, p_note: nt.value.trim(), p_due: null }); if (r.error) { bad++; last = r.error.message; } }
               tg.disabled = false; msg(bad ? "تعذّر تحويل " + bad + " مهمة: " + last : "تحوّلت " + picked.size + " مهمة."); picked.clear(); bulkBar(); await load();
@@ -412,14 +412,14 @@
         }
         function tplManager() {
           const box = $("dlgIn"); box.replaceChildren(node("h2", "قوالب المهام"));
-          box.append(node("p", "القالب يعبّي العنوان والتفاصيل والأولوية ويضيف الخطوات لما تختاره في «مهمة جديدة». لا تكتب فيه بيانات مرضى.", "muted"));
+          box.append(node("p", "يعبّئ القالب العنوان والتفاصيل والأولوية ويضيف الخطوات عند اختياره في «مهمة جديدة». لا تكتب فيه بيانات مرضى.", "muted"));
           const ul = node("ul", null, "steps");
           for (const x of templates) {
             const li = node("li"); li.append(node("span", x.title + " · " + PRI[x.priority] + (x.steps && x.steps.length ? " · " + x.steps.length + " خطوات" : "")));
             if (manage || x.created_by === me) { const del = node("button", "حذف", "alt"); del.type = "button"; del.onclick = async () => { const r = await api.from("opd_task_templates").delete().eq("id", x.id); if (r.error) return msg(r.error.message); templates = templates.filter((y) => y.id !== x.id); tplManager(); }; li.append(del); }
             ul.append(li);
           }
-          if (!templates.length) ul.append(node("li", "ما فيه قوالب للحين."));
+          if (!templates.length) ul.append(node("li", "لا توجد قوالب حتى الآن."));
           box.append(ul);
           const f = node("form"); f.append(node("h3", "قالب جديد"));
           const ti = field(f, "العنوان", node("input")); ti.maxLength = 200; ti.required = true;
@@ -445,7 +445,7 @@
             const f = node("div", null, "in"); f.append(node("h2", "سبب التوقف المؤقت"));
             const sel = node("select"); sel.setAttribute("aria-label", "سبب الانتظار"); sel.append(new Option("اختر السبب", ""), ...Object.entries(WAIT).map(([k, v]) => new Option(v, k)));
             const note = node("textarea"); note.rows = 2; note.maxLength = 300; note.placeholder = "تفاصيل (إجباري لـ«سبب آخر»)"; note.setAttribute("aria-label", "تفاصيل");
-            const hint = node("p", "انتظار قسم أو مريض أو طبيب يوقف عداد المهمة. «مشغول» يطلع للمشرف عشان يحوّلها لغيرك.", "muted");
+            const hint = node("p", "انتظار قسم أو مريض أو طبيب يوقف عداد المهمة. و«مشغول» يظهر للمشرف ليحوّلها إلى غيرك.", "muted");
             const ok = node("button", "حفظ"); ok.type = "button"; const no = node("button", "إلغاء", "alt"); no.type = "button";
             ok.onclick = () => { if (!sel.value) return msg("اختر سبب الانتظار."); if (sel.value === "other" && note.value.trim().length < 3) return msg("اكتب سبب التوقف (3 أحرف على الأقل)."); d.close(); res({ reason: sel.value, note: note.value.trim() || null }); };
             no.onclick = () => { d.close(); res(null); };
@@ -457,7 +457,7 @@
           /* [2026-12-27] مهمة «مواعيد لم تُحجز» تنقفل من الحالة نفسها، مو من هنا */
           if (s === "done" && t.source === "followup") {
             const fm = /^fu-(\d+)$/.exec(t.source_ref || "");
-            msg("أنهِ الحالة من صفحة «مواعيد لم تُحجز»، والمهمة تنقفل تلقائياً."); draw();
+            msg("أنهِ الحالة من صفحة «مواعيد لم تُحجز»، وستُغلق المهمة تلقائياً."); draw();
             if (fm) { const l = node("a", "افتح الحالة " + fm[1], "btn-link"); l.href = "../follow-up/#case-" + fm[1]; $("message").append(" ", l); }
             return;
           }
@@ -465,7 +465,7 @@
           if (s === "waiting") { const w = await askWait(); if (!w) return draw(); upd.wait_reason = w.reason; upd.wait_note = w.note; }
           const { error } = await api.from("opd_tasks").update(upd).eq("id", t.id);
           if (error) return msg(error.message);
-          msg(s === "done" && t.recurrence ? (t.series_id ? "تمت ✓ التالية تنشأ في موعدها من الجدول الدوري." : "تمت ✓ وأُنشئت المهمة التالية تلقائياً.") : s === "done" ? "تمت المهمة ✓" : s === "doing" ? "انتقلت إلى «جاري العمل»." : s === "waiting" ? "صارت متوقفة مؤقتاً." : "");
+          msg(s === "done" && t.recurrence ? (t.series_id ? "تمت ✓ وتُنشأ التالية في موعدها من الجدول الدوري." : "تمت ✓ وأُنشئت المهمة التالية تلقائياً.") : s === "done" ? "تمت المهمة ✓" : s === "doing" ? "انتقلت إلى «جاري العمل»." : s === "waiting" ? "أصبحت متوقفة مؤقتاً." : "");
           await load();
         }
 
@@ -512,7 +512,7 @@
           if (tplSel) { tplSel.append(new Option("بدون قالب", ""), ...templates.map((x) => new Option(x.title, String(x.id)))); }
           const title = field(f, "العنوان", node("input")); title.required = true; title.maxLength = 200; title.value = t ? t.title : "";
           const det = field(f, "التفاصيل", node("textarea")); det.maxLength = 2000; det.rows = 3; det.value = t ? t.details || "" : "";
-          f.append(node("p", "لا تكتب اسم مريض أو رقم ملفه أو جواله في المهمة. بيانات المرضى تبقى في شيتاتها.", "muted"));
+          f.append(node("p", "لا تكتب اسم مريض أو رقم ملفه أو جواله في المهمة. تبقى بيانات المرضى في جداولها.", "muted"));
           /* [2026-12-12] الإسناد: صاحب tasks_manage لأي موظف، والمشرف المفوَّض لنفسه ولفريقه فقط (تفرضه القاعدة) */
           const who = manage ? personField(f, "المكلَّف", names, null) : field(f, "المكلَّف", node("select"));
           if (manage) {}
@@ -522,7 +522,7 @@
           /* [2026-12-12] وقت الاستحقاق و«تُحتسب في التقييم»: تجربة للمدير فقط */
           let dueT = null, ev = null;
           if (admin || team.length) {
-            dueT = field(f, "وقت الاستحقاق (اختياري، فاضي = نهاية اليوم)", node("input")); dueT.type = "time"; dueT.dir = "ltr"; dueT.value = t && t.due_time ? t.due_time.slice(0, 5) : "";
+            dueT = field(f, "وقت الاستحقاق (اختياري، والفراغ = نهاية اليوم)", node("input")); dueT.type = "time"; dueT.dir = "ltr"; dueT.value = t && t.due_time ? t.due_time.slice(0, 5) : "";
           }
           if (admin) {
             const l = node("label", null, "chkline"); ev = node("input"); ev.type = "checkbox"; ev.checked = t ? !!t.counts_in_eval : true; /* البند 7.3: المسندة بموعد تُحتسب افتراضياً */
@@ -608,7 +608,7 @@
             const hs = hs0;
             if ((hs || []).length) {
               const ul = node("ul");
-              hs.forEach((h) => { const to = h.to_at ? new Date(h.to_at) : new Date(); const hh = Math.round((to - new Date(h.from_at)) / 360000) / 10; ul.append(node("li", (nameOf.get(h.user_id) || "—") + ": من " + fmtSla(h.from_at) + (h.to_at ? " إلى " + fmtSla(h.to_at) : " (عنده الحين)") + " · " + hh + " ساعة")); });
+              hs.forEach((h) => { const to = h.to_at ? new Date(h.to_at) : new Date(); const hh = Math.round((to - new Date(h.from_at)) / 360000) / 10; ul.append(node("li", (nameOf.get(h.user_id) || "—") + ": من " + fmtSla(h.from_at) + (h.to_at ? " إلى " + fmtSla(h.to_at) : " (لديه حالياً)") + " · " + hh + " ساعة")); });
               tk.append(ul);
             }
             box.append(tk);
@@ -665,9 +665,9 @@
           if (t.status === "waiting" && t.wait_reason) box.append(node("p", "متوقفة: " + WAIT[t.wait_reason] + (t.wait_note ? " · " + t.wait_note : "") + (t.wait_since ? " · من " + fmtSla(t.wait_since) : "") + (PAUSE.has(t.wait_reason) ? " (العداد واقف)" : ""), "muted"));
           if (t.status === "done" && t.assignee !== me && canPlan) {
             const rd = node("details", null, "transfer"); rd.append(node("summary", "إعادة فتح المهمة"));
-            const why = node("textarea"); why.rows = 2; why.maxLength = 900; why.placeholder = "وش الناقص؟"; why.setAttribute("aria-label", "سبب إعادة الفتح");
+            const why = node("textarea"); why.rows = 2; why.maxLength = 900; why.placeholder = "ما الناقص؟"; why.setAttribute("aria-label", "سبب إعادة الفتح");
             const go = node("button", "إعادة فتح"); go.type = "button";
-            go.onclick = async () => { if (why.value.trim().length < 3) return msg("سبب إعادة الفتح لازم 3 أحرف على الأقل."); go.disabled = true; const r = await api.rpc("opd_task_reopen", { p_task: t.id, p_note: why.value.trim() }); go.disabled = false; if (r.error) return msg(r.error.message); msg("انفتحت المهمة ورجعت للموظف."); $("dlg").close(); await load(); };
+            go.onclick = async () => { if (why.value.trim().length < 3) return msg("يجب ألا يقل سبب إعادة الفتح عن 3 أحرف."); go.disabled = true; const r = await api.rpc("opd_task_reopen", { p_task: t.id, p_note: why.value.trim() }); go.disabled = false; if (r.error) return msg(r.error.message); msg("أُعيد فتح المهمة وإسنادها إلى الموظف."); $("dlg").close(); await load(); };
             rd.append(why, go); box.append(rd);
           }
           if (t.reopen_count) box.append(node("p", "أُعيد فتحها " + t.reopen_count + " مرة", "muted"));
@@ -693,7 +693,7 @@
             const mt = node("details", null, "transfer"); mt.append(node("summary", "تحويل لموظف"));
             const ms = node("select"); ms.setAttribute("aria-label", "الموظف"); ms.append(new Option("اختر الموظف", ""));
             const mw = node("p", "", "wip"); mw.setAttribute("role", "status");
-            const mn = node("textarea"); mn.rows = 2; mn.maxLength = 900; mn.placeholder = "وش المطلوب من الموظف"; mn.setAttribute("aria-label", "ملاحظة التحويل (إجبارية)");
+            const mn = node("textarea"); mn.rows = 2; mn.maxLength = 900; mn.placeholder = "المطلوب من الموظف"; mn.setAttribute("aria-label", "ملاحظة التحويل (إجبارية)");
             const mnl = node("label", "ملاحظة التحويل (إجبارية)"); mnl.append(mn);
             const ml = node("label", "تخلص قبل (اختياري)"); const md = node("input"); md.type = "datetime-local"; md.setAttribute("aria-label", "تخلص قبل"); ml.append(md);
             const mg = node("button", "تحويل"); mg.type = "button";
@@ -703,16 +703,16 @@
               const r = await api.rpc("opd_task_load_all"); ld = (r.data || []).filter((x) => x.user_id !== t.assignee);
               ms.append(...ld.map((x) => new Option(x.full_name + " (" + x.open_n + " مفتوحة)" + (x.on_leave ? " · في إجازة" : ""), x.user_id)));
             });
-            ms.onchange = () => { const x = ld.find((y) => y.user_id === ms.value); mw.textContent = !x ? "" : x.on_leave ? "هذا الموظف في إجازة اليوم." : x.open_n >= WIP_MAX ? "عنده " + x.open_n + " مهام مفتوحة." : ""; };
+            ms.onchange = () => { const x = ld.find((y) => y.user_id === ms.value); mw.textContent = !x ? "" : x.on_leave ? "هذا الموظف في إجازة اليوم." : x.open_n >= WIP_MAX ? "لديه " + x.open_n + " مهام مفتوحة." : ""; };
             mg.onclick = async () => {
               if (!ms.value) return msg("اختر الموظف.");
-              if (mn.value.trim().length < 3) return msg("ملاحظة التحويل لازم 3 أحرف على الأقل: اكتب وش المطلوب من الموظف.");
+              if (mn.value.trim().length < 3) return msg("يجب ألا تقل ملاحظة التحويل عن 3 أحرف: اكتب المطلوب من الموظف.");
               mg.disabled = true;
               const r = await api.rpc("opd_task_manage_transfer", { p_task: t.id, p_to: ms.value, p_note: mn.value.trim(), p_due: md.value ? md.value + ":00+03:00" : null });
               mg.disabled = false;
               if (r.error) return msg(r.error.message);
               const toName = (ld.find((y) => y.user_id === ms.value) || {}).full_name || "";
-              $("dlg").close(); msg("تحوّلت المهمة إلى " + toName + " ✓ وطلعت عنده في مهامه."); await load();
+              $("dlg").close(); msg("حُوّلت المهمة إلى " + toName + " ✓ وظهرت في مهامه."); await load();
             };
             mt.append(ms, mw, mnl, ml, mg); box.append(mt);
             trBtn.style.display = ""; trBtn.onclick = openSec(mt, ms);
@@ -721,7 +721,7 @@
           if (!(manage || admin) && (t.assignee === me || again) && t.status !== "done" && shiftTeam.length && t.source !== "followup") {
             const tr = node("details", null, "transfer"); tr.append(node("summary", "تحويل لموظف"));
             const sel = node("select"); sel.setAttribute("aria-label", "الموظف"); sel.append(new Option("اختر الموظف", ""), ...shiftTeam.filter((x) => x.user_id !== t.assignee).map((x) => new Option(x.full_name + (teamLoad.has(x.user_id) ? " (" + teamLoad.get(x.user_id) + " مفتوحة)" : ""), x.user_id)));
-            const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "وش المطلوب منه"; nt.setAttribute("aria-label", "ملاحظة التحويل (إجبارية)");
+            const nt = node("textarea"); nt.rows = 2; nt.maxLength = 900; nt.placeholder = "المطلوب منه"; nt.setAttribute("aria-label", "ملاحظة التحويل (إجبارية)");
             const ntl = node("label", "ملاحظة التحويل (إجبارية)"); ntl.append(nt);
             /* المشرف يحدد وقت الموظف: يطلع التلقائي حسب الأولوية ودوام الموظف، وما يتجاوز المهلة الأصلية */
             const dl = node("label", "تخلص قبل"); const du = node("input"); du.type = "datetime-local"; du.setAttribute("aria-label", "تخلص قبل"); dl.append(du);
@@ -734,7 +734,7 @@
               const n = teamLoad.get(sel.value) || 0;
               if (n >= WIP_MAX) {
                 const best = shiftTeam.filter((x) => x.user_id !== t.assignee && x.user_id !== sel.value).map((x) => [x, teamLoad.get(x.user_id) || 0]).sort((a, b) => a[1] - b[1])[0];
-                wip.textContent = "عنده " + n + " مهام مفتوحة." + (best && best[1] < n ? " أقل واحد في الشفت: " + best[0].full_name + " (" + best[1] + ")." : "");
+                wip.textContent = "لديه " + n + " مهام مفتوحة." + (best && best[1] < n ? " الأقل في الشفت: " + best[0].full_name + " (" + best[1] + ")." : "");
               }
               const pv = await api.rpc("opd_task_sla_preview", { p_task: t.id, p_to: sel.value });
               if (pv.error || !pv.data) return;
@@ -744,13 +744,13 @@
             const go = node("button", "تحويل"); go.type = "button";
             go.onclick = async () => {
               if (!sel.value) return msg("اختر الموظف.");
-              if (nt.value.trim().length < 3) return msg("ملاحظة التحويل لازم 3 أحرف على الأقل: اكتب وش المطلوب من الموظف.");
+              if (nt.value.trim().length < 3) return msg("يجب ألا تقل ملاحظة التحويل عن 3 أحرف: اكتب المطلوب من الموظف.");
               go.disabled = true;
               const r = await api.rpc("opd_task_transfer", { p_task: t.id, p_to: sel.value, p_note: nt.value.trim(), p_due: du.value ? du.value + ":00+03:00" : null });
               go.disabled = false;
               if (r.error) return msg(r.error.message);
               const toName = (shiftTeam.find((x) => x.user_id === sel.value) || {}).full_name || "";
-              $("dlg").close(); msg("تحوّلت المهمة إلى " + toName + " ✓ وطلعت عنده في مهامه."); await load();
+              $("dlg").close(); msg("حُوّلت المهمة إلى " + toName + " ✓ وظهرت في مهامه."); await load();
             };
             tr.append(sel, wip, ntl, dl, dh, go); box.append(tr);
             trBtn.style.display = ""; trBtn.onclick = openSec(tr, sel);
@@ -758,15 +758,15 @@
           /* الموظف يرجّع المهمة اللي حوّلها له مشرف الفترة، مع سبب */
           if (t.assignee === me && t.handed_by && t.handed_by !== me && t.status !== "done") {
             const rb = node("details", null, "transfer"); rb.append(node("summary", "إرجاع المهمة لمن حوّلها"));
-            const why = node("textarea"); why.rows = 2; why.maxLength = 900; why.placeholder = "ليش ترجعها؟"; why.setAttribute("aria-label", "سبب الإرجاع");
+            const why = node("textarea"); why.rows = 2; why.maxLength = 900; why.placeholder = "لماذا تعيدها؟"; why.setAttribute("aria-label", "سبب الإرجاع");
             const back = node("button", "إرجاع"); back.type = "button";
             back.onclick = async () => {
-              if (why.value.trim().length < 3) return msg("سبب الإرجاع لازم 3 أحرف على الأقل.");
+              if (why.value.trim().length < 3) return msg("يجب ألا يقل سبب الإرجاع عن 3 أحرف.");
               back.disabled = true;
               const r = await api.rpc("opd_task_return", { p_task: t.id, p_note: why.value.trim() });
               back.disabled = false;
               if (r.error) return msg(r.error.message);
-              $("dlg").close(); msg("رجعت المهمة إلى " + (nameOf.get(t.handed_by) || "اللي حوّلها") + " ✓"); await load();
+              $("dlg").close(); msg("أُعيدت المهمة إلى " + (nameOf.get(t.handed_by) || "من حوّلها") + " ✓"); await load();
             };
             rb.append(why, back); box.append(rb);
             rbBtn.style.display = ""; rbBtn.onclick = openSec(rb, why);
@@ -779,10 +779,10 @@
             const why = node("textarea"); why.rows = 2; why.maxLength = 500; why.placeholder = "سبب الإلغاء (إجباري)"; why.setAttribute("aria-label", "سبب الإلغاء");
             const go = node("button", "إلغاء المهمة", "alt"); go.type = "button";
             go.onclick = async () => {
-              if (why.value.trim().length < 3) return msg("سبب الإلغاء لازم 3 أحرف على الأقل.");
+              if (why.value.trim().length < 3) return msg("يجب ألا يقل سبب الإلغاء عن 3 أحرف.");
               go.disabled = true; const r = await api.rpc("opd_task_cancel", { p_task: t.id, p_reason: why.value.trim() }); go.disabled = false;
               if (r.error) return msg(r.error.message);
-              msg("انلغت المهمة" + (t.created_by !== me ? "، ويوصل تنبيه لمنشئها." : ".")); $("dlg").close(); await load();
+              msg("أُلغيت المهمة" + (t.created_by !== me ? "، ويصل تنبيه إلى منشئها." : ".")); $("dlg").close(); await load();
             };
             cd.append(why, go); box.append(cd);
           }
@@ -834,7 +834,7 @@
             c.append(m);
             /* [2026-12-12] الاعتماد (السياسة 7.1): مسودة ← اطلاع الموظف ← اعتماد المدير؛ الاحتساب من تاريخ الاعتماد */
             const st = node("div", null, "meta");
-            st.append(node("span", s.status === "approved" ? "معتمد " + fmt(s.approved_at) : "مسودة: ما تُحتسب", "pill" + (s.status === "approved" ? " eval" : "")));
+            st.append(node("span", s.status === "approved" ? "معتمد " + fmt(s.approved_at) : "مسودة: لا تُحتسب", "pill" + (s.status === "approved" ? " eval" : "")));
             st.append(node("span", s.ack_at ? "اطّلع الموظف " + fmt(s.ack_at) + (s.ack_note ? " · ملاحظته: " + s.ack_note : "") : "بانتظار اطلاع الموظف", "pill"));
             c.append(st);
             const b = node("div", null, "bar");
@@ -847,7 +847,7 @@
             if (admin) {
               const ap = node("button", s.status === "approved" ? "إرجاع للمسودة" : "اعتماد", s.status === "approved" ? "alt" : ""); ap.type = "button";
               ap.onclick = async () => {
-                if (s.status !== "approved" && !s.ack_at && !confirm("الموظف ما أكد اطلاعه بعد. تعتمد الجدول الحين؟")) return;
+                if (s.status !== "approved" && !s.ack_at && !confirm("لم يؤكد الموظف اطلاعه بعد. هل تعتمد الجدول الآن؟")) return;
                 const r = await api.rpc("opd_task_series_approve", { p_id: s.id, p_approve: s.status !== "approved" });
                 if (r.error) return msg(r.error.message); await loadSeries();
               };
@@ -883,7 +883,7 @@
           const daysBox = node("div", null, "days"); const daysL = node("label", "أيام البداية"); f.append(daysL, daysBox);
           const dayCk = WD.map((d, i) => { const l = node("label"); const c = node("input"); c.type = "checkbox"; c.value = i; c.checked = (s ? s.weekdays : [0, 1, 2, 3, 4]).includes(i); l.append(c, node("span", d)); daysBox.append(l); return c; });
           const md = field(f, "يوم الشهر (1 إلى 28)", node("input")); md.type = "number"; md.min = 1; md.max = 28; md.dir = "ltr"; md.value = s && s.month_day ? s.month_day : "";
-          const dt = field(f, "وقت الاستحقاق (فاضي = 11:59 م)", node("input")); dt.type = "time"; dt.dir = "ltr"; dt.value = s && s.due_time ? s.due_time.slice(0, 5) : "";
+          const dt = field(f, "وقت الاستحقاق (الفراغ = 11:59 م)", node("input")); dt.type = "time"; dt.dir = "ltr"; dt.value = s && s.due_time ? s.due_time.slice(0, 5) : "";
           const off = field(f, "الاستحقاق", node("select"));
           [["0", "نفس يوم البداية"], ["1", "اليوم التالي (وردية ليلية)"], ["2", "بعد يومين (وردية 48 ساعة)"], ["3", "بعد 3 أيام"]].forEach(([v, l]) => off.append(new Option(l, v)));
           off.value = String(s ? s.due_day_offset : 0);
@@ -923,7 +923,7 @@
             fillPeople(lead, names, ["المشرف", ""], ""); fillPeople(mem, names, ["الموظف", ""], "");
             $("delAdd").onclick = async () => {
               if (!lead.value || !mem.value) return msg("اختر المشرف والموظف.");
-              if (lead.value === mem.value) return msg("المشرف ما يكون في فريقه.");
+              if (lead.value === mem.value) return msg("لا يكون المشرف ضمن فريقه.");
               const r = await api.from("opd_task_delegates").insert({ lead_user: lead.value, member_user: mem.value, approved_by: me });
               if (r.error) return msg(/duplicate/.test(r.error.message) ? "الموظف موجود في هذا الفريق." : r.error.message);
               mem.value = ""; await loadDelegates();
@@ -971,7 +971,7 @@
             const box = $("dlgIn"); box.replaceChildren(node("h2", "تقرير المهام العالقة"));
             const age = (t) => (Date.now() - new Date(t.created_at)) / 864e5;
             const B = [["أقل من يوم", (a) => a < 1], ["من يوم إلى 3 أيام", (a) => a >= 1 && a <= 3], ["أكثر من 3 أيام", (a) => a > 3]];
-            if (!admin) box.append(node("p", "هذا التقرير للمهام اللي أسندتها أو حوّلتها أنت." + (manage ? " إجمالي مهام الفريق المفتوحة: " + tasks.filter((t) => t.status !== "done").length + " · متأخرة: " + tasks.filter((t) => t.status !== "done" && isLate(t)).length : ""), "muted"));
+            if (!admin) box.append(node("p", "هذا التقرير للمهام التي أسندتها أو حوّلتها أنت." + (manage ? " إجمالي مهام الفريق المفتوحة: " + tasks.filter((t) => t.status !== "done").length + " · متأخرة: " + tasks.filter((t) => t.status !== "done" && isLate(t)).length : ""), "muted"));
             box.append(node("p", "المهام المفتوحة: " + open.length + " · متأخرة: " + open.filter(isLate).length + " · بانتظار: " + open.filter((t) => t.status === "waiting").length, "muted"));
             /* [2026-12-26] مؤشرات آخر 14 يوم: الإنجاز داخل المهلة، وقت البدء، مدة الإنجاز، وإعادة الفتح */
             const doneT = tasks.filter((t) => t.status === "done" && t.done_at && (admin || mine(t)));

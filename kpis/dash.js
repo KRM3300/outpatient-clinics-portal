@@ -165,12 +165,12 @@
       kind: "assistant",
       metrics: [
         { k: "unique", l: "المحادثات الفريدة (أشخاص)", good: 0 },
-        { k: "interactions", l: "التفاعلات المخدومة (رسائل: مجابة + ما فهم + طلبات)", good: 0 },
+        { k: "interactions", l: "التفاعلات المخدومة (رسائل: مجابة + لم تُفهم + طلبات)", good: 0 },
         { k: "answer_rate", l: "نسبة الأسئلة المجابة", pct: true, good: 1 },
         { k: "answered", l: "الأسئلة المجابة", good: 1 },
         { k: "unknown", l: "ردود «ما فهمت»", good: -1 },
         { k: "escalated", l: "التصعيد للمشرف", good: 0 },
-        { k: "requests", l: "الطلبات اللي رفعها المساعد", good: 0 },
+        { k: "requests", l: "الطلبات التي رفعها المساعد", good: 0 },
         { k: "incomplete", l: "طلبات بدأت وما اكتملت", good: -1 },
         { k: "links", l: "روابط الخدمات المرسلة", good: 0 },
         { k: "status_ok", l: "استعلامات حالة الطلب الناجحة", good: 0 },
@@ -186,7 +186,7 @@
     esvc: {
       label: "الخدمات الإلكترونية (الطلبات)", live: true, src: "شيت OPD Services Responses",
       metrics: [
-        { k: "received", l: "الطلبات المستلمة (كل الخدمات)", good: 0, def: "كل الطلبات اللي وصلت من صفحة المريض أو المساعد في الفترة، بتاريخ الطلب." },
+        { k: "received", l: "الطلبات المستلمة (كل الخدمات)", good: 0, def: "كل الطلبات التي وردت من صفحة المريض أو المساعد في الفترة، بتاريخ الطلب." },
         { k: "completion", l: "نسبة الإنجاز (تجديد وتعديل وإلغاء)", pct: true, good: 1, def: "(تم + لم يتم) ÷ إجمالي طلبات التجديد والتعديل والإلغاء." },
         { k: "done", l: "تم", good: 1 },
         { k: "notDone", l: "لم يتم", good: -1 },
@@ -201,7 +201,7 @@
     msgs: {
       label: "رسائل الخدمات الإلكترونية", live: true, src: "سجل الرسائل في شيت OPD Services Responses",
       metrics: [
-        { k: "sent", l: "الرسائل المرسلة", good: 1, def: "الرسائل اللي حالتها «تم» في سجل الرسائل، بتاريخ نسخها للسجل." },
+        { k: "sent", l: "الرسائل المرسلة", good: 1, def: "الرسائل التي حالتها «تم» في سجل الرسائل، بتاريخ نسخها إلى السجل." },
         { k: "total", l: "الرسائل في السجل", good: 0 },
         { k: "refuse", l: "رسائل «تعذر تقديم الخدمة»", good: -1, def: "ملاحظة الموظف فيها تعذر أو لا يمكن أو غير متاح أو نعتذر." },
         { k: "refuseRate", l: "نسبة «تعذر» من الرسائل", pct: true, good: -1 },
@@ -216,7 +216,7 @@
     },
     extra: {
       label: "حجز موعد إضافي", live: true, src: "شيت حجز موعد إضافي – تجربة المريض",
-      metrics: [{ k: "total", l: "الحجوزات", good: 0 }, { k: "sent", l: "انرسلت للمراجع", good: 1 }, { k: "pending", l: "بانتظار الإرسال", good: -1 }],
+      metrics: [{ k: "total", l: "الحجوزات", good: 0 }, { k: "sent", l: "أُرسلت إلى المراجع", good: 1 }, { k: "pending", l: "بانتظار الإرسال", good: -1 }],
       get: (s) => (s.pb && !s.pb.error ? { total: s.pb.total, sent: s.pb.sent, pending: s.pb.pending } : null),
       lists: (s) => [["حسب العيادة", (L(s, "pb.clinics", []) || []).map((x) => [x.name, x.n])]],
     },
@@ -230,8 +230,8 @@
     ovd: {
       label: "مواعيد تحتاج حجز (المتجاوز)", live: true, src: "شيت مواعيد تحتاج حجز",
       metrics: [
-        { k: "added", l: "انضافت في الفترة", good: 0 }, { k: "done", l: "انقدّمت", good: 1 }, { k: "doneInTime", l: "انقدّمت ضمن المهلة", good: 1 },
-        { k: "resolved", l: "انحلت (موعد جديد)", good: 1 }, { k: "expired", l: "انتهت مهلتها", good: -1 }, { k: "open", l: "مفتوحة", good: -1 },
+        { k: "added", l: "أُضيفت في الفترة", good: 0 }, { k: "done", l: "انقدّمت", good: 1 }, { k: "doneInTime", l: "انقدّمت ضمن المهلة", good: 1 },
+        { k: "resolved", l: "حُلّت (موعد جديد)", good: 1 }, { k: "expired", l: "انتهت مهلتها", good: -1 }, { k: "open", l: "مفتوحة", good: -1 },
       ],
       get: (s) => (s.ovd && s.ovd.total ? s.ovd.total : null),
       lists: (s) => [["حسب العيادة", (L(s, "ovd.clinics", []) || []).map((x) => (Array.isArray(x) ? [x[0], x[1]] : [x.name || x.clinic, x.n ?? x.total ?? x.added])).filter((x) => x[0] != null)]],
@@ -249,7 +249,7 @@
     pe: {
       label: "تجربة المريض (البلاغات)", live: true, src: "بلاغات المنصة",
       metrics: [
-        { k: "total", l: "البلاغات في الفترة", good: 0 }, { k: "openNow", l: "المفتوح الحين (كل الفترات)", good: -1, nocmp: true },
+        { k: "total", l: "البلاغات في الفترة", good: 0 }, { k: "openNow", l: "المفتوح الآن (كل الفترات)", good: -1, nocmp: true },
         { k: "closed", l: "أُغلقت", good: 1 }, { k: "closeRate", l: "نسبة الإغلاق", pct: true, good: 1 }, { k: "avgClose", l: "متوسط زمن الإغلاق (ساعة)", dec: true, good: -1 },
       ],
       get: (s, l) => { const p = l && l.pe; if (!p) return null; return { total: p.total, openNow: p.openNow, closed: p.closed, closeRate: pct1(p.closed, p.total), avgClose: p.avgCloseHours }; },
@@ -312,7 +312,7 @@
     const mad = med(vals.map((x) => Math.abs(x - md))) * 1.4826;
     const out = vals.length >= 5 && mad > 0 ? v.filter((x) => Math.abs(x.r - md) > 3 * mad) : [];
     const r1 = (x) => Math.round(x * 10) / 10;
-    return out.length ? { val: r1(md), note: "وسيط يومي (فيه " + out.length + " يوم شاذ)" } : { val: r1(mean), note: "متوسط يومي (بدون قيم شاذة)" };
+    return out.length ? { val: r1(md), note: "وسيط يومي (يوجد " + out.length + " يوم شاذ)" } : { val: r1(mean), note: "متوسط يومي (دون قيم شاذة)" };
   }
   window.OPDKpi = { roomsAt: (d) => roomsAt(d), apptsIn: (a, b) => { const p = apptDays(); let s = 0, n = 0; for (const k in p) if (k >= a && k <= b) { s += p[k].appointments || 0; n++; } return n ? s : null; } };
   const monthEnd = (mo) => { const d = D(mo + "-01"); return iso(new Date(d.getFullYear(), d.getMonth() + 1, 0)); };
@@ -767,7 +767,7 @@
       if (EXP.tiles.length) sections.push({ title: "ملخص " + ind.label, headers: cr ? ["المقياس", "القيمة", "المقارنة (" + cr[2] + ")"] : ["المقياس", "القيمة"], rows: EXP.tiles.map((r) => (cr ? r : r.slice(0, 2))) });
       if (EXP.daily && EXP.daily.rows.length) sections.push(EXP.daily);
       for (const [title, rows] of EXP.lists) sections.push({ title, headers: ["البند", "العدد"], rows: rows.map((r) => [r[0], +r[1] || 0]) });
-      if (!sections.length) { $("d-period").append(node("span", " · ما فيه بيانات للتنزيل في هذي الفترة", "late")); return; }
+      if (!sections.length) { $("d-period").append(node("span", " · لا توجد بيانات للتنزيل في هذه الفترة", "late")); return; }
       btn.disabled = true;
       try {
         const period = st.from + " — " + st.to, title = ind.label;
@@ -797,7 +797,7 @@
 
     if (ind.soon) {
       $("d-period").textContent = "";
-      $("d-tiles").replaceChildren(node("p", "قيد الإعداد: أقرب موعد زيارة جديدة، وأقرب موعد متابعة، والمتوسط لكل تخصص. سيُضاف هنا أول ما يتحدد مصدر البيانات.", "empty"));
+      $("d-tiles").replaceChildren(node("p", "قيد الإعداد: أقرب موعد زيارة جديدة، وأقرب موعد متابعة، والمتوسط لكل تخصص. سيُضاف هنا حال تحديد مصدر البيانات.", "empty"));
       $("d-chart").replaceChildren(); $("d-legend").replaceChildren(); $("d-chart-title").textContent = ""; $("d-rank-sec").hidden = true;
       return;
     }
@@ -808,7 +808,7 @@
     const allPts = seriesPoints(st.ind, "2020-01-01", today()), lastD = allPts.length ? allPts[allPts.length - 1].d : null;
     if (lastD) {
       const late = DAILY_IND.includes(st.ind) && lastD < add(today(), -3);
-      const fl = node("span", " · آخر بيانات وصلت: " + fmt(lastD) + (late ? " (متأخرة، تأكد من مصدرها)" : ""), late ? "late" : "");
+      const fl = node("span", " · آخر بيانات وردت: " + fmt(lastD) + (late ? " (متأخرة، تأكد من مصدرها)" : ""), late ? "late" : "");
       $("d-period").append(fl);
     }
 
@@ -868,7 +868,7 @@
       const p = S(lp).pending, due3 = num(p.due3) || 0;
       const t = card("المتجاوز لم يُعالج", n(p.open), [p.nearestDue ? "أقرب مهلة: " + fmt(p.nearestDue) : "", due3 ? due3 + " مهلتها خلال 3 أيام" : "", "حسب تقرير " + fmt(lp.period_to)], due3 > 0 ? "alert" : "");
       if (due3 > 0) t.insertBefore(node("span", "تنتهي مهلته قريباً", "pill bad"), t.children[2] || null);
-      const d = card("حركة اليوم", n(p.resolvedTodayAll) + " انحل", ["جديد اليوم: " + n(p.newToday), "انتهت مهلته: " + n(p.expiredToday)], "");
+      const d = card("حركة اليوم", n(p.resolvedTodayAll) + " حُلّ", ["جديد اليوم: " + n(p.newToday), "انتهت مهلته: " + n(p.expiredToday)], "");
       d.classList.add("wide");
       const pts = reps.filter((r) => S(r).pending && typeof S(r).pending === "object").map((r) => ({ d: r.period_to, open: num(S(r).pending.open), res: num(S(r).pending.resolvedTodayAll) }));
       const byDay = {};
@@ -879,7 +879,7 @@
     if (lt) card("أكثر عيادة تجاوز", S(lt).overdueTop, ["حسب تقرير " + fmt(lt.period_to)], "");
     if (ln) {
       const m = S(ln).nmr, pr = num(m.preemptRate), it = num(m.inTimeRate);
-      card("مؤشر نمر", pr == null ? "—" : pr.toFixed(1).replace(/\.0$/, "") + "%", ["انحلت قبل التذكرة", "انقدّمت ضمن المهلة: " + (it == null ? "—" : "\u2066" + it.toFixed(1).replace(/\.0$/, "") + "%\u2069"), "آخر دفعة: " + (m.received ? fmt(m.received) : "—") + (m.tickets != null ? " · " + n(m.tickets) + " تذكرة" : "")], "");
+      card("مؤشر نمر", pr == null ? "—" : pr.toFixed(1).replace(/\.0$/, "") + "%", ["حُلّت قبل التذكرة", "انقدّمت ضمن المهلة: " + (it == null ? "—" : "\u2066" + it.toFixed(1).replace(/\.0$/, "") + "%\u2069"), "آخر دفعة: " + (m.received ? fmt(m.received) : "—") + (m.tickets != null ? " · " + n(m.tickets) + " تذكرة" : "")], "");
     }
     box.append(head, tiles);
   }
@@ -905,7 +905,7 @@
     series.forEach((p, i) => { if (i % step && i !== n - 1) return; const tx = svg("text", { x: X(i), y: H - 6, class: "ax", "text-anchor": "middle" }); tx.textContent = fmtShort(p.d); g.append(tx); });
     const lg = node("div", undefined, "legend");
     const key = (cls, t) => { const s = node("span", undefined, "lk"); s.append(node("i", undefined, cls), node("span", t)); return s; };
-    lg.append(key("k-cur", "المفتوح"), key("k-res", "انحل"));
+    lg.append(key("k-cur", "المفتوح"), key("k-res", "حُلّ"));
     wrap.append(g, lg);
     return wrap;
   }
@@ -1071,7 +1071,7 @@
       return wrap;
     };
     box.append(table("الأعلى", rated.slice(0, 3)), table("الأقل", rated.slice(-3).reverse()));
-    box.append(node("p", "يشمل الأقسام اللي وصلها " + MIN + " إحالات واردة فأكثر في الفترة.", "page-note"));
+    box.append(node("p", "يشمل الأقسام التي وصلها " + MIN + " إحالات واردة فأكثر في الفترة.", "page-note"));
   }
 
   /* عدم الحضور لكل تخصص ولكل طبيب */
@@ -1138,7 +1138,7 @@
   function drawBotTypes(cr) {
     const sec = $("d-rank-sec"), box = $("d-rank");
     sec.hidden = false;
-    $("d-rank-title").textContent = "الطلبات اللي رفعها المساعد حسب النوع";
+    $("d-rank-title").textContent = "الطلبات التي رفعها المساعد حسب النوع";
     box.replaceChildren();
     const cur = aggregate("assistant", seriesPoints("assistant", st.from, st.to));
     const prev = cr ? aggregate("assistant", seriesPoints("assistant", cr[0], cr[1])) : null;
@@ -1154,7 +1154,7 @@
       t.append(tr);
     }
     wrap.append(t);
-    box.append(wrap, node("p", "أرقام يومية يرسلها المساعد كل ليلة، بدون أي نص محادثات أو بيانات مرضى. المحادثات الفريدة تبدأ من يوم إضافة عدادها؛ قبلها «التفاعلات المخدومة» عدد رسائل مو أشخاص. الرقم الرسمي للطلبات في الشيت بعمود «مصدر الطلب».", "page-note"));
+    box.append(wrap, node("p", "أرقام يومية يرسلها المساعد كل ليلة، دون أي نص محادثات أو بيانات مرضى. تبدأ المحادثات الفريدة من يوم إضافة عدادها؛ وقبله كانت «التفاعلات المخدومة» عدد رسائل لا أشخاص. الرقم الرسمي للطلبات في الشيت بعمود «مصدر الطلب».", "page-note"));
   }
 
   /* أسباب عدم الحضور كما ذكرها المراجع في طلبات التجديد (بالأشهر اللي تشملها الفترة) */
@@ -1187,7 +1187,7 @@
       t.append(tr);
     }
     wrap.append(t);
-    box.append(wrap, node("p", "الأسباب محسوبة بالشهر كامل للأشهر اللي تشملها الفترة.", "page-note"));
+    box.append(wrap, node("p", "الأسباب محسوبة بالشهر كاملاً للأشهر التي تشملها الفترة.", "page-note"));
   }
 
   /* ---------- التشغيل ---------- */

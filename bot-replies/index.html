@@ -93,7 +93,7 @@
         </section>
         <section id="importBox" class="card hidden">
           <h2>تحميل القاموس الحالي</h2>
-          <p class="muted">مرة وحدة: اختر ملف القاموس، ويتوزع تلقائياً بين المنتظر والمعتمد.</p>
+          <p class="muted">مرة واحدة: اختر ملف القاموس، ويُوزَّع تلقائياً بين المنتظر والمعتمد.</p>
           <input id="importFile" type="file" accept="application/json,.json" aria-label="ملف القاموس" />
         </section>
         <div class="filters">
@@ -104,7 +104,7 @@
         <div class="chips" id="kinds" role="group" aria-label="النوع"></div>
         <div id="view"></div>
         <div id="sendBar" class="send hidden"><span id="sendTxt"></span><button id="send" type="button">إرسال القرارات</button></div>
-        <p class="muted" style="margin-top: 16px">ما يتغير شيء في المساعد إلا بعد أمر المدير بالتركيب. لا تُكتب أسماء مرضى ولا أرقامهم في الملاحظات.</p>
+        <p class="muted" style="margin-top: 16px">لا يتغير شيء في المساعد إلا بعد أمر المدير بالتركيب. لا تُكتب أسماء مرضى ولا أرقامهم في الملاحظات.</p>
       </div>
       <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
     </main>
@@ -165,10 +165,10 @@
           if (i.asked_on) m.append(node("span", fmtDate(i.asked_on)));
           f.append(m, node("p", "«" + i.q + "»", "q"));
           if (i.intent && i.intent !== i.topic) f.append(node("div", "المقصود: " + i.intent, "muted"));
-          if ((i.context || []).length) f.append(node("div", "سياق المحادثة (المميّز هو اللي ما فهمه المساعد)", "lbl"), chat(i));
-          if (text(i)) f.append(node("div", i.decision === "edited" ? "الرد بعد التعديل" : "الرد اللي يوصل للمراجع", "lbl"), bubble(text(i)));
+          if ((i.context || []).length) f.append(node("div", "سياق المحادثة (المميّز هو ما لم يفهمه المساعد)", "lbl"), chat(i));
+          if (text(i)) f.append(node("div", i.decision === "edited" ? "الرد بعد التعديل" : "الرد الذي يصل إلى المراجع", "lbl"), bubble(text(i)));
           if (i.confirm) f.append(node("div", "يحتاج تأكيد المدير: " + i.confirm, "ask"));
-          else if (i.needs_owner && i.state === "pending" && !admin) f.append(node("div", "هذا الرد جديد أو فيه رقم أو وقت، فيروح للمدير بعد إرسالك.", "ask"));
+          else if (i.needs_owner && i.state === "pending" && !admin) f.append(node("div", "هذا الرد جديد أو فيه رقم أو وقت، فيُحال إلى المدير بعد إرسالك.", "ask"));
           if (i.note) f.append(node("div", "ملاحظة: " + i.note, "muted"));
           if (i.comment) f.append(node("div", "ملاحظة المراجع: " + i.comment, "muted"));
           if (i.by && i.source !== "base") f.append(node("div", "القرار: " + i.by + " · " + window.OPDKit.fmt(i.decided_at), "muted"));
@@ -199,7 +199,7 @@
           const L = found(), k = L.findIndex((x) => x.id === i.id), next = L[k + 1] || L[k - 1];
           const { error } = await api.rpc("opd_bot_decide", { p_id: i.id, p_decision: d, p_text: t, p_comment: c });
           busy = false;
-          if (error) return msg("ما انحفظ القرار: " + error.message);
+          if (error) return msg("لم يُحفظ القرار: " + error.message);
           msg(""); editing = null; cur = next ? next.id : null;
           await refresh(); done();
         }
@@ -251,7 +251,7 @@
           const all = found(true);
           $("kinds").replaceChildren(...["", ...KINDS].map((k) => [k, all.filter((i) => !k || i.kind === k).length]).filter(([k, n]) => !k || n || k === kind).map(([k, n]) => { const b = btn((k || "الكل") + " " + n, () => { kind = k; cur = null; draw(); }); b.setAttribute("aria-pressed", String(k === kind)); return b; }));
           const L = found();
-          if (!L.length) $("view").replaceChildren(node("p", $("search").value || kind || $("topic").value ? "لا توجد نتائج مطابقة." : { review: "ما فيه ردود تنتظر المراجعة.", mine: "ما فيه قرارات غير مرسلة.", owner: "ما فيه ردود عند المدير.", archive: "الأرشيف فاضي." }[tab], "muted"));
+          if (!L.length) $("view").replaceChildren(node("p", $("search").value || kind || $("topic").value ? "لا توجد نتائج مطابقة." : { review: "لا توجد ردود تنتظر المراجعة.", mine: "لا توجد قرارات غير مرسلة.", owner: "لا توجد ردود لدى المدير.", archive: "الأرشيف فارغ." }[tab], "muted"));
           else if (tab === "archive") $("view").replaceChildren(...drawIndex(L));
           else $("view").replaceChildren(drawCard(L));
           const dr = items.filter((i) => i.state === "draft" && i.mine).length;
@@ -276,7 +276,7 @@
           let t;
           if (open) t = "طلب " + pubKind(open.kind) + " " + (open.count ?? 0) + " رد ينتظر التنفيذ، منذ " + pubWhen(open.at) + ".";
           else if (last) t = "آخر " + pubKind(last.kind) + ": " + (last.count ?? 0) + " رد، " + (last.status === "done" ? "تم" : "تعذّر") + "، " + pubWhen(last.at) + (last.result ? ". " + last.result : ".");
-          else t = n ? "ما فيه نشر سابق." : "ما فيه ردود معتمدة تنتظر النشر.";
+          else t = n ? "لا يوجد نشر سابق." : "لا توجد ردود معتمدة تنتظر النشر.";
           $("pubTxt").textContent = t;
           hide("pubBar", true);
         }
@@ -289,19 +289,19 @@
         }
         $("pubGo").onclick = () => {
           const n = items.filter((i) => i.state === "approved").length;
-          if (confirm("بيتم نشر " + n + " رد في المساعد، متأكد؟")) pubCall("opd_bot_publish_request", { p_kind: "publish" }, "انرسل طلب النشر، وينفذ على جهاز المساعد.");
+          if (confirm("بيتم نشر " + n + " رد في المساعد، متأكد؟")) pubCall("opd_bot_publish_request", { p_kind: "publish" }, "أُرسل طلب النشر، ويُنفَّذ على جهاز المساعد.");
         };
-        $("pubUndo").onclick = () => { if (confirm("بيتم عكس آخر نشر في المساعد، متأكد؟")) pubCall("opd_bot_publish_request", { p_kind: "undo" }, "انرسل طلب عكس آخر نشر."); };
-        $("pubCancel").onclick = () => pubCall("opd_bot_publish_cancel", {}, "انلغى الطلب.");
+        $("pubUndo").onclick = () => { if (confirm("بيتم عكس آخر نشر في المساعد، متأكد؟")) pubCall("opd_bot_publish_request", { p_kind: "undo" }, "أُرسل طلب عكس آخر نشر."); };
+        $("pubCancel").onclick = () => pubCall("opd_bot_publish_cancel", {}, "أُلغي الطلب.");
         $("status").replaceChildren(new Option("كل الحالات", ""), ...TABS.archive[1].map((s) => new Option(ST[s][0], s)));
         $("search").oninput = $("topic").onchange = $("status").onchange = () => { cur = null; draw(); };
         $("send").onclick = async () => {
           $("send").disabled = true;
           const { data, error } = await api.rpc("opd_bot_submit");
           $("send").disabled = false;
-          if (error) return msg("ما انرسلت القرارات: " + error.message);
+          if (error) return msg("لم تُرسل القرارات: " + error.message);
           await refresh(); draw();
-          msg("انرسل " + data.sent + " قرار" + (data.owner ? "، منها " + data.owner + " تنتظر المدير." : "."));
+          msg("أُرسل " + data.sent + " قرار" + (data.owner ? "، منها " + data.owner + " تنتظر المدير." : "."));
         };
         $("importFile").onchange = async (e) => {
           const f = e.target.files[0]; if (!f) return;

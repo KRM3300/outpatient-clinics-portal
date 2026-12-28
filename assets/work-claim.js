@@ -1,5 +1,5 @@
 /* زر «استلمته» لمتابعة الفترات — 8 ديسمبر 2026
-   في وضع التجربة يظهر للمدير فقط (والقاعدة تمنع غيره). الاستلام يحدد مين تنكتب عليه مسودة التقرير إذا تأخر الطلب.
+   في وضع التجربة يظهر للمدير فقط (والقاعدة تمنع غيره). الاستلام يحدد من تُكتب عليه مسودة التقرير إذا تأخر الطلب.
    الاستخدام: await OPDClaim.init(api) ثم OPDClaim.el("pe" | "es", ref) */
 window.OPDClaim = (() => {
   let api = null, me = null, on = false, claims = new Map(), names = new Map();
@@ -42,7 +42,7 @@ window.OPDClaim = (() => {
         b.onclick = async () => {
           b.disabled = true;
           const r = await api.from("opd_work_claims").insert({ source, ref }).select().single();
-          if (r.error) { b.disabled = false; b.textContent = "تعذر، حاول مرة ثانية"; return; }
+          if (r.error) { b.disabled = false; b.textContent = "تعذّر ذلك، حاول مرة أخرى"; return; }
           claims.set(key(source, ref), r.data); draw();
         };
         box.append(b);

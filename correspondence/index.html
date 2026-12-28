@@ -373,7 +373,7 @@
           const q = id ? api.from(table).update(row).eq("id", id) : api.from(table).insert(row);
           const { error } = await q;
           if (error) {
-            if (/corr_action_close_needs_proof/.test(error.message)) return alert("التوصية ما تُغلق «منفذة» إلا إذا كُتب ما تم أو أُرفق رابط إثبات.");
+            if (/corr_action_close_needs_proof/.test(error.message)) return alert("لا تُغلق التوصية «منفذة» إلا إذا كُتب ما تم أو أُرفق رابط إثبات.");
             return alert(error.message);
           }
           dlg.close();

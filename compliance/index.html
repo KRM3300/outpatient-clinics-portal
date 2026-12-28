@@ -140,7 +140,7 @@
           </form>
           <div id="mine" class="hidden" style="margin-top: 22px; border-top: 1px solid var(--line); padding-top: 6px">
             <h3>تقاريري</h3>
-            <p class="muted">تقدر تعدّل التقرير اللي رفعته خلال 7 أيام من رفعه، مثل تصحيح اسم الطبيب أو الموظف بعد التحقق. بعدها التعديل للإدارة.</p>
+            <p class="muted">يمكنك تعديل التقرير الذي رفعته خلال 7 أيام من رفعه، مثل تصحيح اسم الطبيب أو الموظف بعد التحقق. وبعدها يكون التعديل للإدارة.</p>
             <div class="tw"><table class="recs" id="mine-t"></table></div>
           </div>
         </section>
@@ -183,7 +183,7 @@
 
         <section id="admin" class="card hidden">
           <h2>الصلاحيات</h2>
-          <p class="page-note">اطلب من الشخص يسجّل دخول هنا مرة وحدة، ثم أضف بريده. التمريض والاستقبال وكير لينك المعتمدون في المنصة يقدرون يرفعون بدون منح.</p>
+          <p class="page-note">اطلب من الشخص تسجيل الدخول هنا مرة واحدة، ثم أضف بريده. يستطيع التمريض والاستقبال وكير لينك المعتمدون في المنصة الرفع دون منح.</p>
           <form id="grantForm" class="bar">
             <div><label for="g-email">البريد الإلكتروني</label><input id="g-email" type="email" required dir="ltr" /></div>
             <div style="flex: 0 0 auto"><label><input type="checkbox" id="g-submit" checked /> رفع</label></div>
@@ -368,7 +368,7 @@
           const { data, error } = await api.from("opd_nc_reports").update(upd).eq("id", editing.id).select("id");
           $("e-save").disabled = false;
           if (error) return ($("e-msg").textContent = error.message);
-          if (!data || !data.length) return ($("e-msg").textContent = "لم يُحفظ التعديل: انتهت مدة التعديل أو ما عندك صلاحية.");
+          if (!data || !data.length) return ($("e-msg").textContent = "لم يُحفظ التعديل: انتهت مدة التعديل أو ليست لديك صلاحية.");
           $("editDlg").close();
           msg("تم تعديل تقرير " + upd.employee_name + ".");
           if (canView) await records();
@@ -583,7 +583,7 @@
           e.preventDefault();
           const { data, error } = await api.rpc("opd_nc_grant", { p_email: $("g-email").value, p_submit: $("g-submit").checked, p_view: $("g-view").checked });
           if (error) return err(error);
-          if (data === "not_found") return msg("هذا البريد ما سجّل دخول بعد.");
+          if (data === "not_found") return msg("لم يسجّل صاحب هذا البريد الدخول بعد.");
           e.target.reset(); $("g-submit").checked = true;
           msg("تم حفظ الصلاحية"); await grants();
         };

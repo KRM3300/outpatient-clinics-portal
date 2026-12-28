@@ -45,7 +45,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>مطابقة الجداول مع Vida</h1>
-          <p>الجدول الأسبوعي (الشيت) هو المرجع، وأي فرق في Vida يصير مهمة تصحيح</p>
+          <p>الجدول الأسبوعي (الشيت) هو المرجع، وأي فرق في Vida يصبح مهمة تصحيح</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -56,7 +56,7 @@
     <main class="page wrap">
       <div id="message" class="status-msg" role="status" aria-live="polite"></div>
       <section id="login" class="card hidden"></section>
-      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة لمن عنده صلاحية «مطابقة الجداول مع Vida».</p></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة لمن لديه صلاحية «مطابقة الجداول مع Vida».</p></section>
       <div id="app" class="hidden">
         <section class="card" id="syncCard" hidden>
           <h2>جاري التحديث من Vida</h2>
@@ -73,9 +73,9 @@
           <details style="margin-top:12px">
             <summary>كيف أحدّث من Vida؟</summary>
             <ol class="muted">
-              <li>من جهاز المستشفى، اسحب هذا الزر إلى شريط المفضلة مرة وحدة: <a class="bm" id="bm" href="#">تحديث من Vida</a></li>
+              <li>من جهاز المستشفى، اسحب هذا الزر إلى شريط المفضلة مرة واحدة: <a class="bm" id="bm" href="#">تحديث من Vida</a></li>
               <li>افتح Vida وسجّل دخولك، واضغط أي زر View.</li>
-              <li>اضغط «تحديث من Vida» من المفضلة. تنفتح هذه الصفحة وتتحدث لحالها خلال دقيقتين تقريباً، وتنشأ المهام أو تنقفل.</li>
+              <li>اضغط «تحديث من Vida» من المفضلة. تُفتح هذه الصفحة وتتحدث تلقائياً خلال دقيقتين تقريباً، وتُنشأ المهام أو تُغلق.</li>
             </ol>
             <p class="muted">يقرأ جداول الأطباء فقط (التاريخ والعيادة والوقت وعدد المواعيد)، ولا يقرأ بيانات مرضى.</p>
           </details>
@@ -95,7 +95,7 @@
 
         <section class="card">
           <h2>الجدول الفعلي في Vida حسب التخصص</h2>
-          <p class="muted">الأسود: جلسة في يوم إجازة معتمدة (ما أحد يقدر يحجز فيها). الأحمر: فترة في الشيت ما لها جلسة في Vida. الأزرق الفاتح: عيادة عن بعد. الخدمات المساندة (هولتر، إيكو، تخطيط، مناظير) تظهر بالجدول ولا تُحسب فرق.</p>
+          <p class="muted">الأسود: جلسة في يوم إجازة معتمدة (لا يمكن لأحد الحجز فيها). الأحمر: فترة في الشيت ليست لها جلسة في Vida. الأزرق الفاتح: عيادة عن بعد. الخدمات المساندة (هولتر، إيكو، تخطيط، مناظير) تظهر في الجدول ولا تُحتسب فرقاً.</p>
           <div class="row">
             <select id="dSpec" aria-label="التخصص"></select>
             <input id="dWeek" type="date" aria-label="بداية الأسبوع" />
@@ -130,7 +130,7 @@
         const START = "2027-01-03"; // قبلها جداول قديمة معروفة العيوب
         const CONT = /screening|ddh|nose ear|one ?stop|minor/i;
         const NES = /nose ear/i;
-        const TYPES = { missing: ["ناقص في Vida", "الشيت فيه فترة، وVida ما فيه جلسة لها"], cover: ["عيادة مستمرة في إجازة: يلزم بديل", "الطبيب في إجازة معتمدة، والعيادة مستمرة ما تنقفل"], extra: ["زائد في Vida", "جلسة في Vida ما لها فترة في الشيت"], double: ["عيادتين بوقت واحد", "جلستين متداخلتين لنفس الطبيب"], holiday: ["مفتوح في إجازة رسمية", "جلسة في يوم إجازة رسمية"], dup: ["عيادة مستمرة مكررة", "طبيبين بنفس العيادة المستمرة ونفس الوقت، والاثنين متاحين للحجز (غالباً بديل بقي بعد تعديل إجازة)"] };
+        const TYPES = { missing: ["ناقص في Vida", "في الشيت فترة ليست لها جلسة في Vida"], cover: ["عيادة مستمرة في إجازة: يلزم بديل", "الطبيب في إجازة معتمدة، والعيادة مستمرة لم تُغلق"], extra: ["زائد في Vida", "جلسة في Vida ليست لها فترة في الشيت"], double: ["عيادتان في وقت واحد", "جلستان متداخلتان للطبيب نفسه"], holiday: ["مفتوح في إجازة رسمية", "جلسة في يوم إجازة رسمية"], dup: ["عيادة مستمرة مكررة", "طبيبان في العيادة المستمرة نفسها وفي الوقت نفسه، وكلاهما متاح للحجز (غالباً بديل بقي بعد تعديل إجازة)"] };
 
         let D = null, SCH = [], LEAVES = {}, TEMP = new Set(), MM = [], isAdmin = false, leavesOk = true;
         const tm = (s) => { const [h, m] = String(s).split(":"); return +h * 60 + +m; };
@@ -150,7 +150,7 @@
         fetch("vida-bookmarklet.js?v=1").then((r) => r.text()).then((t) => {
           const code = t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\n\s*/g, " ");
           $("bm").href = "javascript:" + encodeURIComponent(code);
-          $("bm").onclick = (e) => { e.preventDefault(); msg("اسحب الزر إلى شريط المفضلة، ولا تضغطه هنا. يشتغل داخل Vida."); };
+          $("bm").onclick = (e) => { e.preventDefault(); msg("اسحب الزر إلى شريط المفضلة، ولا تضغطه هنا. يعمل داخل Vida فقط."); };
         });
 
         /* ===== البيانات ===== */
@@ -161,7 +161,7 @@
             api.rpc("opd_clinic_schedule_get"),
             api.functions.invoke("doctorleave", { body: { action: "list" } }).catch((e) => ({ error: e })),
           ]);
-          if (d.error) { msg(/Not authorized/.test(d.error.message) ? "لا توجد صلاحية." : "تعذّر التحميل، حاول مرة ثانية."); return false; }
+          if (d.error) { msg(/Not authorized/.test(d.error.message) ? "لا توجد صلاحية." : "تعذّر التحميل، حاول مرة أخرى."); return false; }
           D = d.data; isAdmin = !!D.admin;
           const byName = {}; (D.doctors || []).forEach((x) => (byName[String(x.name).trim().toUpperCase()] = x.emp));
           SCH = ((sch.data && sch.data.SCH_DATA) || []).map((x) => ({ ...x, emp: byName[String(x.fullName || "").trim().toUpperCase()] || "" })).filter((x) => x.emp);
@@ -246,7 +246,7 @@
             const ex = g.dates.slice(0, 12).map((d) => short(d) + (g.info[d] ? " (" + g.info[d] + ")" : "")).join("، ");
             return { k: g.k, first: g.dates[0],
               title: ("مطابقة Vida: د. " + g.name + (slotTxt(g) ? " – " + slotTxt(g) : "") + " – " + t).slice(0, 200),
-              details: (TYPES[g.type][1] + ". الطبيب " + (g.full || g.name) + " (" + g.emp + ")" + (g.clinic ? "، عيادة الشيت: " + cl(g.clinic) : "") + ". التواريخ (" + g.dates.length + "): " + ex + (g.dates.length > 12 ? "…" : "") + ". صحّح في Vida حسب الشيت، والمهمة تنقفل لحالها بعد التحديث من Vida.").slice(0, 2000) };
+              details: (TYPES[g.type][1] + ". الطبيب " + (g.full || g.name) + " (" + g.emp + ")" + (g.clinic ? "، عيادة الشيت: " + cl(g.clinic) : "") + ". التواريخ (" + g.dates.length + "): " + ex + (g.dates.length > 12 ? "…" : "") + ". صحّح في Vida حسب الشيت، وتُغلق المهمة تلقائياً بعد التحديث من Vida.").slice(0, 2000) };
           });
         }
         async function syncTasks(silent) {
@@ -259,15 +259,15 @@
         /* ===== العرض ===== */
         function drawAll() {
           const run = D.run;
-          if (!run) { $("runTxt").textContent = "ما صار تحديث من Vida للحين."; }
+          if (!run) { $("runTxt").textContent = "لم يُحدَّث من Vida حتى الآن."; }
           else {
-            $("runTxt").textContent = fmt(run.at) + (run.by ? " · " + run.by : "") + " · الفترة " + fmtDate(run.d_from) + " إلى " + fmtDate(run.d_to) + " · " + run.doctors + " طبيب، " + run.sessions + " جلسة" + (run.missing && run.missing.length ? " · ما لقيت في Vida: " + run.missing.join("، ") : "");
+            $("runTxt").textContent = fmt(run.at) + (run.by ? " · " + run.by : "") + " · الفترة " + fmtDate(run.d_from) + " إلى " + fmtDate(run.d_to) + " · " + run.doctors + " طبيب، " + run.sessions + " جلسة" + (run.missing && run.missing.length ? " · لم يُعثر عليه في Vida: " + run.missing.join("، ") : "");
             const age = (Date.now() - new Date(run.at).getTime()) / 36e5;
-            $("stale").hidden = age < 30; $("stale").textContent = "آخر تحديث قبل أكثر من يوم، فالفروق ممكن ما تكون دقيقة. حدّث من Vida.";
+            $("stale").hidden = age < 30; $("stale").textContent = "آخر تحديث قبل أكثر من يوم، فقد لا تكون الفروق دقيقة. حدّث من Vida.";
           }
           const open = MM.filter((g) => !g.ign), cnt = (t) => open.filter((g) => g.type === t).length;
           $("kpis").replaceChildren(...[["كل الفروق", open.length, open.length ? "bad" : "ok"], ...Object.keys(TYPES).map((t) => [TYPES[t][0], cnt(t), cnt(t) ? "bad" : ""])].map(([a, b, c]) => { const k = node("div", null, "kpi " + c); k.append(node("b", String(b)), node("span", a, "muted")); return k; }));
-          $("rules").textContent = "من " + fmtDate([START, addDays(today(), 1)].sort()[1]) + " إلى آخر يوم محدّث. لا تُقارن أيام رمضان، ولا تُعد العيادات عن بعد، وNose Ear مسموح يتداخل. الطبيب في إجازة معتمدة غير متاح، والعيادة المستمرة (الفرز، الخلوع، Nose Ear، التوقف الواحد، الجراحة الصغرى) في إجازته تحتاج بديل." + (leavesOk ? "" : " تنبيه: ما قدرت أقرأ الإجازات، فالمقارنة بدونها.");
+          $("rules").textContent = "من " + fmtDate([START, addDays(today(), 1)].sort()[1]) + " إلى آخر يوم محدّث. لا تُقارن أيام رمضان، ولا تُعد العيادات عن بعد، ويُسمح بتداخل Nose Ear. الطبيب في إجازة معتمدة غير متاح، والعيادة المستمرة (الفرز، الخلوع، Nose Ear، التوقف الواحد، الجراحة الصغرى) في إجازته تحتاج إلى بديل." + (leavesOk ? "" : " تنبيه: تعذّرت قراءة الإجازات، فالمقارنة دونها.");
           const ft = $("fType"), fs = $("fSpec"), ds = $("dSpec");
           if (!ft.options.length) {
             ft.append(new Option("كل الأنواع", "")); Object.entries(TYPES).forEach(([k, v]) => ft.append(new Option(v[0], k)));
@@ -280,7 +280,7 @@
         function drawList() {
           const t = $("fType").value, s = $("fSpec").value, q = $("fQ").value.trim().toUpperCase(), ign = $("showIgn").checked;
           const L = MM.filter((g) => (ign || !g.ign) && (!t || g.type === t) && (!s || g.spec === s || g.clinic === s) && (!q || (g.name + " " + g.full + " " + g.emp).toUpperCase().includes(q)));
-          if (!D.run) { $("list").replaceChildren(node("div", "حدّث من Vida أول مرة عشان تطلع الفروق.", "muted")); return; }
+          if (!D.run) { $("list").replaceChildren(node("div", "حدّث من Vida أول مرة لتظهر الفروق.", "muted")); return; }
           $("list").replaceChildren(...(L.length ? L.slice(0, 300).map((g) => {
             const c = node("article", null, "mm " + g.type + (g.ign ? " ign" : "")), top = node("div", null, "top");
             top.append(node("span", TYPES[g.type][0], "badge " + (g.type === "extra" ? "wait" : "danger")), node("span", g.dates.length + " تاريخ", "badge wait"));
@@ -288,7 +288,7 @@
             c.append(top, node("h3", "د. " + g.name + (slotTxt(g) ? " · " + slotTxt(g) : "")), node("div", (g.full ? g.full + " · " : "") + g.emp + (g.clinic ? " · " + cl(g.clinic) : ""), "muted"));
             c.append(node("div", g.dates.slice(0, 16).map((d) => short(d) + (g.info[d] ? " (" + g.info[d] + ")" : "")).join("، ") + (g.dates.length > 16 ? "…" : ""), "dates"));
             if (isAdmin && !(g.ign && !Object.prototype.hasOwnProperty.call(D.ignore || {}, g.k))) {
-              const a = node("div", null, "acts"), b = node("button", g.ign ? "إلغاء الاستثناء" : "استثناء (ما يصير مهمة)", "alt"); b.type = "button";
+              const a = node("div", null, "acts"), b = node("button", g.ign ? "إلغاء الاستثناء" : "استثناء (لا يصبح مهمة)", "alt"); b.type = "button";
               b.onclick = async () => {
                 const note = g.ign ? "" : prompt("سبب الاستثناء (يظهر في القائمة):", "معلّق حتى قرار");
                 if (!g.ign && note === null) return;
@@ -299,7 +299,7 @@
               a.append(b); c.append(a);
             }
             return c;
-          }) : [node("div", "ما فيه فروق بهذا الاختيار.", "muted")]));
+          }) : [node("div", "لا توجد فروق بهذا الاختيار.", "muted")]));
         }
         function drawDash() {
           const spec = $("dSpec").value, w0 = $("dWeek").value; if (!spec || !w0) return;
@@ -344,7 +344,7 @@
               const { error } = await api.rpc("opd_vida_ingest", { p_from: m.from, p_to: m.to, p_emps: m.emps, p_rows: m.rows, p_missing: m.missing || [] });
               if (error) { $("syncTxt").textContent = "تعذّر الحفظ: " + error.message; return; }
               await load(); const r = AUTO_TASKS ? await syncTasks(true) : null;
-              $("syncTxt").textContent = "تم التحديث: " + m.rows.length + " جلسة." + (r ? " المهام: جديدة " + r.created + "، مقفلة " + r.closed + "." : "") + " تقدر تقفل صفحة Vida."; $("syncBar").style.width = "100%";
+              $("syncTxt").textContent = "تم التحديث: " + m.rows.length + " جلسة." + (r ? " المهام: جديدة " + r.created + "، مقفلة " + r.closed + "." : "") + " يمكنك إغلاق صفحة Vida."; $("syncBar").style.width = "100%";
             }
           });
         }

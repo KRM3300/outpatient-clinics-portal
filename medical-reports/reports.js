@@ -122,7 +122,7 @@
         FREQS.map((x) => '<td><input type="text" inputmode="numeric" data-k="' + k + "_" + x + '" aria-label="' + lab + " " + x + '"></td>').join("") + "</tr>";
     });
     t.innerHTML = h; tw.append(t); f.append(tw);
-    f.append(node("p", "اكتب الرقم بالديسيبل (من ‎-10 إلى 120). إذا ما فيه استجابة اكتب NR أو الرقم مع NR مثل 110NR. الرسم يتحدث تلقائياً.", "hint"));
+    f.append(node("p", "اكتب الرقم بالديسيبل (من ‎-10 إلى 120). إذا لم توجد استجابة فاكتب NR أو الرقم مع NR مثل 110NR. يتحدّث الرسم تلقائياً.", "hint"));
     const charts = node("div", null, "charts"); f.append(charts);
     box.append(f);
 
@@ -311,7 +311,7 @@
 
   /* ===== القائمة ===== */
   async function listView(box) {
-    box.append(node("h2", me.admin ? "كل التقارير" : "التقارير اللي أصدرتها"));
+    box.append(node("h2", me.admin ? "كل التقارير" : "التقارير التي أصدرتها"));
     const top = node("div", null, "list-top");
     const q = node("input"); q.placeholder = "بحث بالاسم أو رقم الملف أو رقم التقرير أو التاريخ";
     const b = node("button", "بحث"); b.type = "button";
@@ -350,7 +350,7 @@
     const act = node("div", null, "act");
     const save = node("button", "حفظ وإصدار التقرير"); save.type = "button";
     act.append(save); box.append(act);
-    box.append(node("p", "بعد الحفظ يأخذ التقرير رقماً ولا يُعدَّل. إذا فيه خطأ أصدر تقريراً جديداً.", "hint"));
+    box.append(node("p", "بعد الحفظ يأخذ التقرير رقماً ولا يُعدَّل. إذا وُجد خطأ فأصدر تقريراً جديداً.", "hint"));
     save.onclick = async () => {
       const d = collect(form);
       if (!d.pt_name || d.pt_name.length < 3) return msg("اكتب اسم المريض.");

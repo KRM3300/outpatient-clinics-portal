@@ -545,7 +545,7 @@
             /></label>
           </div>
           <h3 style="margin-top: 16px">الصلاحيات المطلوبة</h3>
-          <p class="page-note">تتعلّم تلقائياً صلاحيات وظيفتك، وتقدر تزيد أو تشيل. المدير يعتمد أو يعدّل.</p>
+          <p class="page-note">تُحدَّد صلاحيات وظيفتك تلقائياً، ويمكنك الإضافة إليها أو الحذف منها، ثم يعتمدها المدير أو يعدّلها.</p>
           <div id="auth-perms" class="perm-grid"></div>
           <button id="auth-register" type="button">إرسال طلب الاعتماد</button>
         </div>
@@ -611,7 +611,7 @@
               <button type="button" class="alt" id="ping-test">جرّب الصوت</button>
               <button type="button" class="alt hidden" id="ping-notify">تفعيل إشعارات الجهاز</button>
             </div>
-            <p class="page-note hidden" id="ping-note" style="margin: 2px 0">يطلع صوت قصير إذا وصلك شي جديد وأنت فاتح المنصة: مهمة، أو طلب مسند لك، أو طلبات حجز. وإذا فعّلت إشعارات الجهاز يوصلك إشعار والمنصة بالخلفية. المنصة تفحص كل دقيقتين.</p>
+            <p class="page-note hidden" id="ping-note" style="margin: 2px 0">يصدر صوت قصير إذا وصلك جديد والمنصة مفتوحة: مهمة، أو طلب مسند إليك، أو طلبات حجز. وإذا فعّلت إشعارات الجهاز يصلك إشعار والمنصة في الخلفية. تفحص المنصة كل دقيقتين.</p>
           </details>
           <div id="auth-profile" class="line hidden" style="margin: 4px 0 14px">
             <label><span>الوظيفة</span>
@@ -669,7 +669,7 @@
             </div>
             <div class="toolbar" style="margin-bottom: 12px">
               <h3 style="margin: 0">خريطة المنصة</h3>
-              <a class="btn-link" href="./map/">الصلاحيات ومن يشوف كل صفحة، ومصادر البيانات وطريقة تحديثها</a>
+              <a class="btn-link" href="./map/">الصلاحيات ومن يطّلع على كل صفحة، ومصادر البيانات وطريقة تحديثها</a>
             </div>
             <p id="drive-sync-alert" class="hidden" role="alert" style="color:#b42331;background:#fff0f1;border-right:4px solid #c32937;border-radius:8px;padding:9px 12px;font-weight:700;margin:0 0 14px"></p>
             <div class="toolbar" style="margin-bottom: 18px">
@@ -697,7 +697,7 @@
 
       <section class="gate" id="gate-guest" aria-labelledby="gate-guest-title">
         <h2 id="gate-guest-title">منصة العيادات الخارجية</h2>
-        <p>منصة داخلية لمنسوبي العيادات الخارجية بمستشفى الرس العام، والممارسين والأقسام اللي تقدّم خدماتها داخل العيادات أو ترتبط بها. سجّل دخولك ببريدك الإلكتروني لعرض الخدمات المتاحة لك.</p>
+        <p>منصة داخلية لمنسوبي العيادات الخارجية بمستشفى الرس العام، والممارسين والأقسام التي تقدّم خدماتها داخل العيادات أو ترتبط بها. سجّل دخولك ببريدك الإلكتروني لعرض الخدمات المتاحة لك.</p>
         <button type="button" class="gate-cta" id="gate-login">الدخول بالبريد الإلكتروني</button>
         <ol class="gate-steps">
           <li>أول مرة؟ اضغط «الدخول بالبريد الإلكتروني» واكتب بريدك، ويوصلك رمز دخول.</li>
@@ -711,7 +711,7 @@
       </section>
       <section class="gate" id="gate-pending" aria-labelledby="gate-pending-title">
         <h2 id="gate-pending-title">حسابك بانتظار الاعتماد</h2>
-        <p>سجّلت دخولك بنجاح. بعد ما يعتمد صاحب الصلاحية حسابك، تظهر خدماتك هنا حسب صلاحياتك. تأكد إن بياناتك مكتملة وصحيحة.</p>
+        <p>سجّلت دخولك بنجاح. بعد أن يعتمد صاحب الصلاحية حسابك، تظهر خدماتك هنا حسب صلاحياتك. تأكد من أن بياناتك مكتملة وصحيحة.</p>
         <button type="button" class="gate-cta alt" id="gate-profile">مراجعة بياناتي</button>
         <div class="gate-links" aria-label="روابط عامة">
           <a href="./about/">عن العيادات الخارجية</a>
@@ -732,7 +732,7 @@
         <div class="cc-act"><button type="button" id="cc-ack">اطلعت</button><a href="./circulars/">كل التعاميم</a></div>
       </section>
       <section class="circ-late hidden" id="circ-late" role="status">
-        <strong>تنبيه: تعاميم انتهت مهلة الاطلاع عليها (24 ساعة عمل) وفيه من لم يطلع</strong>
+        <strong>تنبيه: تعاميم انتهت مهلة الاطلاع عليها (24 ساعة عمل) ولم يطّلع عليها بعض الموظفين</strong>
         <div id="cl-list"></div>
         <a href="./circulars/#admin">فتح إدارة التعاميم</a>
       </section>
@@ -776,7 +776,7 @@
             <span class="state">خدمة معتمدة</span>
           </div>
           <div class="en">My Tasks</div>
-          <p class="desc">كل اللي عليك اليوم: مناوباتك، ومهامك، وقائمة التحقق، والتذكيرات، والتعاميم الجديدة، وطريقة عملك.</p>
+          <p class="desc">كل ما عليك اليوم: مناوباتك، ومهامك، وقائمة التحقق، والتذكيرات، والتعاميم الجديدة، وطريقة عملك.</p>
           <a class="go" href="./my/">فتح مهامي</a>
         </article>
         <article class="tile" data-group="active" data-search="المهام كانبان تكليف متابعة إجراء تصحيحي">
@@ -915,7 +915,7 @@
             <span class="state">خدمة معتمدة</span>
           </div>
           <div class="en">Circulars</div>
-          <p class="desc">تعاميم وتعليمات العيادات الخارجية. التعميم الجديد يطلع أعلى الرئيسية حتى تضغط «اطلعت»، ويبقى هنا للرجوع له.</p>
+          <p class="desc">تعاميم وتعليمات العيادات الخارجية. يظهر التعميم الجديد أعلى الرئيسية حتى تضغط «اطلعت»، ويبقى هنا للرجوع إليه.</p>
           <a class="go" href="./circulars/">فتح الخدمة</a>
         </article>
         <article class="tile" data-group="active" data-perm="cl_staff cl_supervisor cl_priority_add" data-search="كير لينك كيرلينك care link مرضى الأولوية كبار السن ذوي الإعاقة الطب المنزلي التأهيل الشامل الغسيل الكلوي توحيد المواعيد">
@@ -945,7 +945,7 @@
             <span class="state">خدمة معتمدة</span>
           </div>
           <div class="en">Queue &amp; Calling</div>
-          <p class="desc">العلامات الحيوية والعيادات اللي تشتغل بالأرقام: كم ينتظر في كل قسم، والشبابيك والعيادات المفتوحة. ومنها شباك النداء، وإصدار الرقم المطبوع للاستقبال.</p>
+          <p class="desc">العلامات الحيوية والعيادات التي تعمل بالأرقام: عدد المنتظرين في كل قسم، والشبابيك والعيادات المفتوحة. ومنها شباك النداء، وإصدار الرقم المطبوع للاستقبال.</p>
           <a class="go" href="./vitals/board/">فتح الخدمة</a>
         </article>
         <article class="tile" data-group="active" data-perm="extref_coord" data-search="سجل التحويل الخارجي تحويل خارجي إحالة التنسيق الطبي رفض المستشفى المحال إليه">
@@ -986,7 +986,7 @@
             <span class="state">خدمة معتمدة</span>
           </div>
           <div class="en">Staff &amp; Physicians Directory</div>
-          <p class="desc">ابحث بالتخصص أو الاسم (عربي أو إنجليزي) وتطلع لك الأسماء والمسمى الوظيفي والرقم الوظيفي. تظهر لمن لديه صلاحية «دليل الأطباء والموظفين».</p>
+          <p class="desc">ابحث بالتخصص أو الاسم (عربي أو إنجليزي) فتظهر لك الأسماء والمسمى الوظيفي والرقم الوظيفي. تظهر لمن لديه صلاحية «دليل الأطباء والموظفين».</p>
           <a class="go" href="./directory/">فتح الخدمة</a>
         </article>
         <article class="tile" data-group="active" data-perm="corr_view corr_edit" data-search="المراسلات والتوصيات الخطابات خطاب رد بين محضر اجتماع توصيات متابعة الردود أرشيف الخطابات المدير الطبي">
@@ -1012,7 +1012,7 @@
             <span class="state">خدمة معتمدة</span>
           </div>
           <div class="en">Unbooked Follow-ups &amp; Referrals</div>
-          <p class="desc">تحويل أو متابعة قالها الطبيب وما انحجزت: اعتماد كير لينك، ثم الحجز من الخدمات الإلكترونية، وتصعيد المتأخر، وإحصائية حسب العيادة والطبيب. تظهر للمدير ومشرفي كير لينك.</p>
+          <p class="desc">تحويل أو متابعة طلبها الطبيب ولم تُحجز: اعتماد كير لينك، ثم الحجز من الخدمات الإلكترونية، وتصعيد المتأخر، وإحصائية حسب العيادة والطبيب. تظهر للمدير ومشرفي كير لينك.</p>
           <a class="go" href="./follow-up/">فتح الخدمة</a>
         </article>
         <article class="tile" data-group="active" data-perm="bot_review" data-search="مراجعة ردود المساعد واتساب قاموس اعتماد رد تعديل أسئلة بلا إجابة استفسار خدمة">
@@ -1152,7 +1152,7 @@
             <span class="state">خدمة معتمدة</span>
           </div>
           <div class="en">Clinic Improvement Initiatives</div>
-          <p class="desc">سجل كل تطوير وتحسين: المنصة والسكربتات والتطبيقات والسياسات والتقارير، وش كان قبل ووش صار بعد.</p>
+          <p class="desc">سجل كل تطوير وتحسين: المنصة والسكربتات والتطبيقات والسياسات والتقارير، والوضع قبله وبعده.</p>
           <a class="go" href="./improvements/">فتح الخدمة</a>
         </article>
         <article class="tile" data-group="data" data-perm="perf_report" data-search="تقييم الأداء التقرير الداخلي المبادرات التحسين الدورات التعلم الجدارات performance">
@@ -1480,7 +1480,7 @@
           "مختبر": "Laboratory",
           "علاج طبيعي": "Physiotherapy",
           "الصلاحيات المطلوبة": "Requested permissions",
-          "تتعلّم تلقائياً صلاحيات وظيفتك، وتقدر تزيد أو تشيل. المدير يعتمد أو يعدّل.": "Permissions are preselected for your role. You can change your request before administrator review.",
+          "تُحدَّد صلاحيات وظيفتك تلقائياً، ويمكنك الإضافة إليها أو الحذف منها، ثم يعتمدها المدير أو يعدّلها.": "Permissions are preselected for your role. You can change your request before administrator review.",
           "الصلاحيات والاعتماد": "Permissions and approvals",
           "تحديث": "Refresh",
           "تصفية الموظفين": "Filter staff",
@@ -1571,14 +1571,14 @@
           "سجّل دخولك بالبريد الإلكتروني لعرض صلاحياتك": "Sign in with email to view your access rights",
           "دخول / إدارة المستخدمين": "Sign in / Manage users",
           "منصة العيادات الخارجية": "Outpatient Clinics Platform",
-          "منصة داخلية لمنسوبي العيادات الخارجية بمستشفى الرس العام، والممارسين والأقسام اللي تقدّم خدماتها داخل العيادات أو ترتبط بها. سجّل دخولك ببريدك الإلكتروني لعرض الخدمات المتاحة لك.": "An internal platform for Al Rass General Hospital outpatient staff, and for practitioners and departments that provide services in or connected to the clinics. Sign in with your email to see the services available to you.",
+          "منصة داخلية لمنسوبي العيادات الخارجية بمستشفى الرس العام، والممارسين والأقسام التي تقدّم خدماتها داخل العيادات أو ترتبط بها. سجّل دخولك ببريدك الإلكتروني لعرض الخدمات المتاحة لك.": "An internal platform for Al Rass General Hospital outpatient staff, and for practitioners and departments that provide services in or connected to the clinics. Sign in with your email to see the services available to you.",
           "الدخول بالبريد الإلكتروني": "Sign in with email",
           "أول مرة؟ اضغط «الدخول بالبريد الإلكتروني» واكتب بريدك، ويوصلك رمز دخول.": "First time? Tap Sign in with email, enter your email and you will receive a sign-in code.",
           "أكمل بياناتك (الاسم، الرقم الوظيفي، القسم).": "Complete your details (name, employee number, department).",
           "يعتمد صاحب الصلاحية حسابك، وتظهر لك خدماتك حسب صلاحياتك.": "Once the authorized approver approves your account, your services appear based on your permissions.",
           "الخدمات الإلكترونية للمراجعين": "Patient e-services",
           "حسابك بانتظار الاعتماد": "Your account is awaiting approval",
-          "سجّلت دخولك بنجاح. بعد ما يعتمد صاحب الصلاحية حسابك، تظهر خدماتك هنا حسب صلاحياتك. تأكد إن بياناتك مكتملة وصحيحة.": "You are signed in. Once the authorized approver approves your account, your services will appear here. Make sure your details are complete and correct.",
+          "سجّلت دخولك بنجاح. بعد أن يعتمد صاحب الصلاحية حسابك، تظهر خدماتك هنا حسب صلاحياتك. تأكد من أن بياناتك مكتملة وصحيحة.": "You are signed in. Once the authorized approver approves your account, your services will appear here. Make sure your details are complete and correct.",
           "مراجعة بياناتي": "Review my details",
           "التصفح كـ": "Preview as",
           "اعرض الخدمات كـ": "Show services as",
@@ -1977,7 +1977,7 @@
                 const hero = document.getElementById("home-hero");
                 if (!dismissed && hero && !document.getElementById("notify-banner")) {
                   const bn = document.createElement("div"); bn.id = "notify-banner"; bn.className = "notify-banner"; bn.setAttribute("role", "status");
-                  const tx = document.createElement("span"); tx.textContent = "فعّل إشعارات المنصة على جهازك عشان توصلك المهام والطلبات الجديدة حتى لو المنصة بالخلفية.";
+                  const tx = document.createElement("span"); tx.textContent = "فعّل إشعارات المنصة على جهازك لتصلك المهام والطلبات الجديدة حتى لو كانت المنصة في الخلفية.";
                   const on = document.createElement("button"); on.type = "button"; on.textContent = "تفعيل"; on.onclick = ask;
                   const no = document.createElement("button"); no.type = "button"; no.className = "alt"; no.textContent = "لاحقاً"; no.onclick = () => { try { localStorage.setItem("opd_notify_banner", "0"); } catch (e) {} bn.remove(); };
                   bn.append(tx, on, no); hero.parentNode.insertBefore(bn, hero);
@@ -2113,7 +2113,7 @@
           ["طلبات المواعيد", "appt_low_back_request", "تحويل عيادة أسفل الظهر", "موعد جراحة المخ والأعصاب من المسار المعتمد"],
           ["طلبات المواعيد", "appt_breast_request", "الكشف المبكر للثدي", "طلب جراحة عامة من قسم أشعة الماموجرام"],
           ["طلبات المواعيد", "appt_phc_triage_request", "حجز فرز من المراكز", "وقت تفعيل المسار البديل لتعطل موعد"],
-          ["سجل التحويل الخارجي", "extref_coord", "التنسيق الطبي", "يشوف طلبات التمريض ويكمل إجراءها (الإحالة، النواقص، رد المستشفى). المرفوض من المستشفى ينزل لصفحة «حجز موعد إضافي» نوع «تحويل مرفوض»", true],
+          ["سجل التحويل الخارجي", "extref_coord", "التنسيق الطبي", "يطّلع على طلبات التمريض ويكمل إجراءها (الإحالة، النواقص، رد المستشفى). ويُحال المرفوض من المستشفى إلى صفحة «حجز موعد إضافي» بنوع «تحويل مرفوض»", true],
           ["طلبات المواعيد", "appt_booking_handle", "معالجة طلبات الحجز", "معالجة الطلبات من جميع المسارات", true],
           ["طلبات المواعيد", "appt_booking_admin", "التحكم في مسارات الحجز", "تشغيل وإيقاف الطوارئ والفرز", true],
           ["طلبات المواعيد", "appt_fu_handle", "معالجة طلبات المتابعة", "يطّلع على طلبات المتابعة ويحجزها ويقفلها"],
@@ -2123,44 +2123,44 @@
           ["تجربة المريض", "pe_supervisor", "مشرف", "يتابع كل البلاغات ويعالجها"],
           ["تجربة المريض", "pe_alert", "تنبيه صوتي", "يرن عند البلاغ الجديد والتصعيد والتحويل وصفحة تجربة المريض مفتوحة (مع صلاحية اطلاع على البلاغات)"],
           ["تقرير عدم الالتزام", "nc_submit", "رفع", "يسجّل ملاحظة عدم التزام على موظف"],
-          ["تقرير عدم الالتزام", "nc_view", "اطلاع", "يشوف عناوين التقارير وإحصائياتها بدون أسماء ولا تفاصيل (التفاصيل للمدير)", true],
-          ["تقرير عدم الالتزام", "nc_edit", "تعديل التقارير", "يصحح حقول أي تقرير بعد رفعه (مع صلاحية الاطلاع). الحذف للمدير بس، وكل تعديل ينحفظ في سجل", true],
-          ["الأداء والمؤشرات", "kpi_view", "اطلاع", "يشوف لوحة المؤشرات والتقارير", true],
-          ["تقييم الأداء", "perf_report", "كتابة التقرير الداخلي", "يكتب تقريراً إيجابياً أو سلبياً عن موظف، ولا يكتب على نفسه. بعد تفعيل الإصدار 2 يطّلع على تقاريره اللي كتبها فقط (بدون درجات)"],
+          ["تقرير عدم الالتزام", "nc_view", "اطلاع", "يطّلع على عناوين التقارير وإحصائياتها دون أسماء ولا تفاصيل (التفاصيل للمدير)", true],
+          ["تقرير عدم الالتزام", "nc_edit", "تعديل التقارير", "يصحح حقول أي تقرير بعد رفعه (مع صلاحية الاطلاع). الحذف للمدير فقط، ويُحفظ كل تعديل في سجل", true],
+          ["الأداء والمؤشرات", "kpi_view", "اطلاع", "يطّلع على لوحة المؤشرات والتقارير", true],
+          ["تقييم الأداء", "perf_report", "كتابة التقرير الداخلي", "يكتب تقريراً إيجابياً أو سلبياً عن موظف، ولا يكتب على نفسه. بعد تفعيل الإصدار 2 يطّلع على التقارير التي كتبها فقط (دون درجات)"],
           ["تقييم الأداء", "perf_guide", "دليل التقييم", "يفتح صفحة «دليل تقييم الأداء: كيف يُحسب» في الدليل (الجدارات والبنود والقواعد، بدون أي درجة أو تقرير)"],
-          ["إنتاجية الموظفين", "prod_view", "اطلاع", "يشوف عدد ما رفعه وأقفله كل موظف ومدة الإقفال (فيها أسماء موظفين)", true],
+          ["إنتاجية الموظفين", "prod_view", "اطلاع", "يطّلع على عدد ما رفعه وأغلقه كل موظف ومدة الإغلاق (فيها أسماء موظفين)", true],
           ["الخدمات الإلكترونية", "eservices", "معالجة طلبات المرضى", "تجديد الموعد وتعديله وإلغاؤه والاستعلام، وسجل رسائل الواتساب (فيها بيانات مرضى)", true],
           ["دليل الموظف الذكي", "guide_view", "اطلاع", "يدخل الدليل من المنصة بحسابه (التعليمات، التعاميم، الجداول)"],
-          ["أرقام تواصل الأطباء", "doctor_contacts", "اطلاع", "يشوف جوالات أطباء المستشفى حسب التخصص (أرقام شخصية للعمل فقط)"],
-          ["دليل الأطباء والموظفين", "directory_view", "اطلاع", "يشوف أسماء الأطباء والموظفين (عربي وإنجليزي) وتخصصهم أو قسمهم ومسماهم والرقم الوظيفي"],
-          ["المراسلات والتوصيات", "corr_view", "اطلاع", "يشوف سجل الخطابات والاجتماعات والتوصيات وما تم فيها", true],
+          ["أرقام تواصل الأطباء", "doctor_contacts", "اطلاع", "يطّلع على جوالات أطباء المستشفى حسب التخصص (أرقام شخصية للعمل فقط)"],
+          ["دليل الأطباء والموظفين", "directory_view", "اطلاع", "يطّلع على أسماء الأطباء والموظفين (بالعربية والإنجليزية) وتخصصاتهم أو أقسامهم ومسمياتهم وأرقامهم الوظيفية"],
+          ["المراسلات والتوصيات", "corr_view", "اطلاع", "يطّلع على سجل الخطابات والاجتماعات والتوصيات وما تم فيها", true],
           ["المراسلات والتوصيات", "corr_edit", "تسجيل وتحديث", "يضيف الخطابات والاجتماعات والتوصيات ويحدّث حالتها وما تم (الحذف للمدير فقط)", true],
-          ["مراجعة ردود المساعد", "bot_review", "مراجعة واعتماد", "يعتمد ردود المساعد أو يعدّلها أو يرفضها ثم يرسلها. الجديد والمعدّل وما فيه رقم أو وقت يرجع للمدير", true],
-          ["حجز موعد إضافي", "rr_book", "تحويل مرفوض", "يحجز موعداً للحالات اللي رفضها المستشفى المحال إليه (بعد 3 أيام على الأقل)، وتدخل الرسالة سجل رسائل الخدمات الإلكترونية (فيها بيانات مرضى)", true],
+          ["مراجعة ردود المساعد", "bot_review", "مراجعة واعتماد", "يعتمد ردود المساعد أو يعدّلها أو يرفضها ثم يرسلها. ويُعاد الجديد والمعدّل وما فيه رقم أو وقت إلى المدير", true],
+          ["حجز موعد إضافي", "rr_book", "تحويل مرفوض", "يحجز موعداً للحالات التي رفضها المستشفى المحال إليه (بعد 3 أيام على الأقل)، وتُضاف الرسالة إلى سجل رسائل الخدمات الإلكترونية (فيها بيانات مرضى)", true],
           ["حجز موعد إضافي", "clinic_book", "العيادات", "يحجز موعداً إضافياً حسب جدول الطبيب مع سبب الحجز، وتدخل الرسالة سجل رسائل الخدمات الإلكترونية (فيها بيانات مرضى)", true],
           ["تجربة المريض", "pe_book", "حجز موعد إضافي", "يحجز موعداً إضافياً مستقبلياً حسب جدول الطبيب ويرسل بطاقة الموعد للمراجع (فيها بيانات مرضى)"],
-          ["مواعيد تحتاج حجز", "overdue_book", "حجز وتقديم", "يشوف المواعيد المتجاوزة في صفحة المهام ويسجّل «تم تقديم الموعد» أو «تعذر» (فيها بيانات مرضى)"],
+          ["مواعيد تحتاج حجز", "overdue_book", "حجز وتقديم", "يطّلع على المواعيد المتجاوزة في صفحة المهام ويسجّل «تم تقديم الموعد» أو «تعذر» (فيها بيانات مرضى)"],
           ["مواعيد تحتاج حجز", "overdue_supervise", "مشرف", "يتابع كل الحالات وأعداد المفتوح والعاجل والمتعذر في صفحتي"],
-          ["التقارير الطبية", "reports_audio", "تقارير السمعيات", "يصدر تقرير قياس السمع PDF ويشوف التقارير اللي أصدرها (فيها بيانات مرضى)"],
-          ["التقارير الطبية", "reports_optic", "تقارير البصريات", "يصدر تقرير قياس النظر PDF ويشوف التقارير اللي أصدرها (فيها بيانات مرضى)"],
+          ["التقارير الطبية", "reports_audio", "تقارير السمعيات", "يُصدر تقرير قياس السمع PDF ويطّلع على التقارير التي أصدرها (فيها بيانات مرضى)"],
+          ["التقارير الطبية", "reports_optic", "تقارير البصريات", "يُصدر تقرير قياس النظر PDF ويطّلع على التقارير التي أصدرها (فيها بيانات مرضى)"],
           ["تنسيق العمليات", "ops_handle", "معالجة الطلبات", "تأجيل وإلغاء العمليات وحجز البرامج وسجل رسائل العمليات (فيها بيانات مرضى)"],
           ["تنسيق العمليات", "ops_supervisor", "مشرف", "المعالجة + تعديل الملاحظات الجاهزة", true],
-          ["تنسيق العمليات", "prog_register", "برنامج الخلوع الولادية: تسجيل وتوثيق", "يدخل صفحة برنامج الخلوع فقط: يسجّل المريض في القائمة ويوثّق حالته بعد عيادة الاستشاري، ولا يشوف طلبات تنسيق العمليات (فيها بيانات مرضى)"],
+          ["تنسيق العمليات", "prog_register", "برنامج الخلوع الولادية: تسجيل وتوثيق", "يدخل صفحة برنامج الخلوع فقط: يسجّل المريض في القائمة ويوثّق حالته بعد عيادة الاستشاري، ولا يطّلع على طلبات تنسيق العمليات (فيها بيانات مرضى)"],
           ["مطابقة الجداول مع Vida", "vida_sync", "تحديث ومتابعة", "يحدّث جداول الأطباء من Vida ويشوف الفروق مع الشيت ومهام التصحيح (بدون بيانات مرضى)"],
-          ["مبادرات التحسين", "imp_view", "اطلاع", "يشوف سجل مبادرات تحسين العيادات (قراءة فقط، والإضافة والتعديل للمدير)"],
+          ["مبادرات التحسين", "imp_view", "اطلاع", "يطّلع على سجل مبادرات تحسين العيادات (قراءة فقط، والإضافة والتعديل للمدير)"],
           ["السياسات والمراجع", "policies_view", "اطلاع", "يفتح فهرس سياسات وإجراءات ومعايير العيادات بآخر إصدار وحالته وروابطها في درايف"],
-          ["طلبات تشغيل العيادات", "cor_view", "اطلاع", "يشوف طلبات إغلاق العيادات وتعديل الإجازات وفتح الجداول وتعديلها وحالة كل طلب (قراءة فقط، والقرار للمدير)", true],
+          ["طلبات تشغيل العيادات", "cor_view", "اطلاع", "يطّلع على طلبات إغلاق العيادات وتعديل الإجازات وفتح الجداول وتعديلها وحالة كل طلب (قراءة فقط، والقرار للمدير)", true],
           ["طلبات تشغيل العيادات", "cor_manage", "قرار وإدخال", "نفس صلاحية المدير في تشغيل العيادات: يعتمد ويرفض طلبات الجداول الدائمة والمؤقتة والإلغاء، ويتابع إقفال الإجازات وتعديلها (بدون تقييم الأداء أو المبادرات)"],
-          ["طلبات تشغيل العيادات", "cor_alert", "تنبيه", "صوت والمنصة مفتوحة عند وصول طلب جديد أو عيادة ما انقفلت (مع صلاحية الاطلاع)", true],
-          ["إجازات الأطباء", "doctor_leaves_view", "اطلاع", "يشوف طلبات إجازات الأطباء وحالة إقفال عياداتهم من شيت الإجازات (قراءة فقط)", true],
-          ["كير لينك", "cl_staff", "موظفة كير لينك", "تشوف قائمة مرضى الأولوية ومواعيدهم، وتضيف وتعدّل وتسجل المتابعة وتوحيد المواعيد (فيها بيانات مرضى)", true],
+          ["طلبات تشغيل العيادات", "cor_alert", "تنبيه", "صوت والمنصة مفتوحة عند وصول طلب جديد أو عيادة لم تُغلق (مع صلاحية الاطلاع)", true],
+          ["إجازات الأطباء", "doctor_leaves_view", "اطلاع", "يطّلع على طلبات إجازات الأطباء وحالة إغلاق عياداتهم من شيت الإجازات (قراءة فقط)", true],
+          ["كير لينك", "cl_staff", "موظفة كير لينك", "تطّلع على قائمة مرضى الأولوية ومواعيدهم، وتضيف وتعدّل وتسجّل المتابعة وتوحيد المواعيد (فيها بيانات مرضى)", true],
           ["كير لينك", "cl_supervisor", "مشرفة كير لينك", "نفس صلاحية الموظفة، وتشرف على المتابعة", true],
-          ["كير لينك", "cl_priority_add", "توثيق مريض أولوية", "يضيف مريض أولوية (إعاقة، طب منزلي، تأهيل شامل، غسيل كلوي، من خارج الرس) بدون ما يشوف القائمة"],
-          ["كير لينك", "cl_pathways", "مسارات الرعاية وجولة العيادات", "تشوف تبويبي «مسارات الرعاية» و«جولة العيادات» في كير لينك (مع صلاحية موظفة أو مشرفة كير لينك). الفنية تشوف الحالات المكلفة لها فقط (فيها بيانات مرضى).", true],
+          ["كير لينك", "cl_priority_add", "توثيق مريض أولوية", "يضيف مريض أولوية (إعاقة، طب منزلي، تأهيل شامل، غسيل كلوي، من خارج الرس) دون الاطلاع على القائمة"],
+          ["كير لينك", "cl_pathways", "مسارات الرعاية وجولة العيادات", "تطّلع على تبويبي «مسارات الرعاية» و«جولة العيادات» وما يتبعهما في كير لينك (مع صلاحية موظفة أو مشرفة كير لينك). وتُعرض للفنية الحالات المكلفة بها فقط (فيها بيانات مرضى).", true],
           ["التفويج والانتظار", "vq_nurse", "شباك النداء", "يفتح شباكه أو عيادته في أي قسم مفعّل (العلامات الحيوية، عيادة الخلوع…) وينادي الأرقام ويسجّل «تم» أو «لم يحضر». الأرقام بدون أسماء مرضى", true],
-          ["التفويج والانتظار", "vq_supervise", "مشرف الشبابيك", "يشوف لوحة الانتظار لكل الأقسام وتصعيد الشباك أو العيادة المتوقفة، ويقفلها", true],
+          ["التفويج والانتظار", "vq_supervise", "مشرف الشبابيك", "يطّلع على لوحة الانتظار لكل الأقسام وتصعيد الشباك أو العيادة المتوقفة، ويغلقها", true],
           ["التفويج والانتظار", "vq_issue", "إصدار رقم مطبوع", "موظف الاستقبال يختار القسم ويطبع رقم الانتظار للمراجع بعد تسجيل وصوله (بدون أسماء مرضى)", true],
-          ["قسم العلاج الطبيعي", "pt_head", "رئيس قسم العلاج الطبيعي", "يشوف طلبات القسم كلها ويعالجها، والإحصائية، ويعدّل الردود الجاهزة (فيها بيانات مرضى)", true],
+          ["قسم العلاج الطبيعي", "pt_head", "رئيس قسم العلاج الطبيعي", "يطّلع على طلبات القسم كلها ويعالجها، والإحصائية، ويعدّل الردود الجاهزة (فيها بيانات مرضى)", true],
           ["قسم العلاج الطبيعي", "pt_staff", "موظف علاج طبيعي", "يعالج طلبات مرضى القسم من صفحة الخدمات الإلكترونية ويرسل رسائلهم من سجل رسائل القسم (فيها بيانات مرضى)", true],
           ["المهام وقوائم التحقق", "tasks_manage", "مشرف", "يكلّف أي موظف بمهام، ويدير قوائم التحقق وأحداث التقويم ويتابع الإنجاز", true],
         ];
@@ -2308,14 +2308,14 @@
         function circDue(c) {
           if (c.read || !c.due) return null;
           const due = new Date(c.due), now = new Date(), late = due < now, trial = now < CIRC_LIVE;
-          if (late) return { late, text: trial ? "تأخرت في الاطلاع. من الأحد 3 يناير يُكتب على التأخير تقرير سلبي." : "انتهت المهلة، اضغط «اطلعت» الحين." };
+          if (late) return { late, text: trial ? "تأخرت في الاطلاع. من الأحد 3 يناير يُكتب على التأخير تقرير سلبي." : "انتهت المهلة، اضغط «اطلعت» الآن." };
           const h = Math.ceil((due - now) / 3600000);
           return { late, text: "المهلة تنتهي " + fmtDT(due) + " (باقي " + (h < 48 ? h + " ساعة" : Math.ceil(h / 24) + " أيام") + ")" + (trial ? ". أسبوع تجريبي بدون تقرير حتى 3 يناير." : ".") };
         }
         function selfCircs(L) {
           const box = document.getElementById("sp-circs");
           if (!box) return;
-          if (!L.length) { box.replaceChildren(Object.assign(document.createElement("p"), { className: "sp-note", textContent: "ما فيه تعاميم سارية." })); return; }
+          if (!L.length) { box.replaceChildren(Object.assign(document.createElement("p"), { className: "sp-note", textContent: "لا توجد تعاميم سارية." })); return; }
           box.replaceChildren(...L.map((c) => {
             const d = document.createElement("details"), sm = document.createElement("summary"), t = document.createElement("b"), st = document.createElement("span"), p = document.createElement("p");
             d.className = "sp-c" + (c.read ? "" : " unread");
@@ -2457,12 +2457,12 @@
           const mine = (clinicPerms.perms || {})[m.user_id] || null;
           const sum = document.createElement("summary");
           const restricted = new Set(clinicPerms.restricted || []);
-          const sumText = () => (mine ? "العيادات اللي يحجز لها: " + mine.length + " عيادة" : "العيادات اللي يحجز لها: كل العيادات" + (restricted.size ? " ما عدا " + [...restricted].join("، ") : ""));
+          const sumText = () => (mine ? "العيادات التي يحجز لها: " + mine.length + " عيادة" : "العيادات التي يحجز لها: كل العيادات" + (restricted.size ? " ما عدا " + [...restricted].join("، ") : ""));
           sum.textContent = sumText();
           box.append(sum);
           const hint = document.createElement("p");
           hint.className = "page-note";
-          hint.textContent = "التوزيع يعطيه طلبات هذي العيادات بس. «كل العيادات» تعني كل العيادات ما عدا المقيّدة" + (restricted.size ? " (" + [...restricted].join("، ") + ")" : "") + "، والمقيّدة تنعطى بالاختيار.";
+          hint.textContent = "يُسند إليه التوزيع طلبات هذه العيادات فقط. و«كل العيادات» تعني كل العيادات ما عدا المقيّدة" + (restricted.size ? " (" + [...restricted].join("، ") + ")" : "") + "، والمقيّدة تُسند بالاختيار.";
           const all = document.createElement("label");
           all.className = "clinic-all";
           const allCb = document.createElement("input");
@@ -2492,7 +2492,7 @@
           save.textContent = "حفظ العيادات";
           save.onclick = async () => {
             const picked = boxes.filter((b) => b.checked).map((b) => b.value);
-            if (!allCb.checked && !picked.length) { note.textContent = "اختر عيادة وحدة على الأقل، أو «كل العيادات»."; note.style.color = "var(--danger)"; return; }
+            if (!allCb.checked && !picked.length) { note.textContent = "اختر عيادة واحدة على الأقل، أو «كل العيادات»."; note.style.color = "var(--danger)"; return; }
             save.disabled = true;
             const { error } = await api.rpc("opd_clinic_perms_set", { p_user: m.user_id, p_clinics: allCb.checked ? null : picked });
             save.disabled = false;
@@ -2504,7 +2504,7 @@
             note.textContent = "✓ تم حفظ العيادات";
             note.style.color = "var(--ok-ink)";
           };
-          const mine_set = (v) => { sum.textContent = v ? "العيادات اللي يحجز لها: " + v.length + " عيادة" : "العيادات اللي يحجز لها: كل العيادات" + (restricted.size ? " ما عدا " + [...restricted].join("، ") : ""); };
+          const mine_set = (v) => { sum.textContent = v ? "العيادات التي يحجز لها: " + v.length + " عيادة" : "العيادات التي يحجز لها: كل العيادات" + (restricted.size ? " ما عدا " + [...restricted].join("، ") : ""); };
           box.append(hint, all, list, save, note);
           return box;
         }
@@ -2656,7 +2656,7 @@
                   profileNote.style.color = "var(--danger)";
                   return;
                 }
-                if (!confirm("تغيير إيميل الدخول لـ «" + (m.full_name || "الموظف") + "» إلى:\n" + newEmail + "\n\nبعد الحفظ يدخل المنصة بهذا الإيميل فقط. تأكد أنه صحيح.")) return;
+                if (!confirm("تغيير إيميل الدخول لـ «" + (m.full_name || "الموظف") + "» إلى:\n" + newEmail + "\n\nبعد الحفظ يدخل المنصة بهذا البريد فقط. تأكد من صحته.")) return;
               }
               profileSave.disabled = true;
               profileSave.textContent = "جاري الحفظ…";
@@ -2690,7 +2690,7 @@
               m.outpatient_staff = opdCb.checked;
               for (const k in edit) m[k] = edit[k].value.trim() || null;
               if (m.email) m.email = m.email.toLowerCase();
-              profileNote.textContent = emailChanged ? "✓ تم الحفظ، والإيميل الجديد صار إيميل الدخول" : "✓ تم الحفظ";
+              profileNote.textContent = emailChanged ? "✓ حُفظ، وأصبح البريد الجديد بريد الدخول" : "✓ تم الحفظ";
               profileNote.style.color = "var(--ok-ink)";
             };
             const edit = {};
@@ -2864,14 +2864,14 @@
           if (error || !data || !data.length) return;
           byId("stale-acc-title").textContent = lang === "en"
             ? data.length + " incomplete sign-up(s) older than 7 days. Delete the ones you don't recognize."
-            : "حسابات ما اكتمل تسجيلها من أكثر من 7 أيام (" + data.length + "). احذف اللي ما تعرفه، وصاحبه يقدر يسجّل من جديد.";
+            : "حسابات ما اكتمل تسجيلها من أكثر من 7 أيام (" + data.length + "). احذف ما لا تعرفه، ويستطيع صاحبه التسجيل من جديد.";
           for (const a of data) {
             const li = document.createElement("li");
             li.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap";
             const t = document.createElement("span");
             const em = document.createElement("bdi"); em.dir = "ltr"; em.textContent = a.email; em.style.cssText = "display:block;overflow-wrap:anywhere;font-weight:600";
             const meta = document.createElement("small");
-            meta.textContent = (lang === "en" ? "Signed up " : "سجّل ") + new Date(a.created_at).toLocaleDateString(lang === "en" ? "en-GB" : "ar-SA-u-ca-gregory") + (a.last_sign_in_at ? "" : (lang === "en" ? " · never signed in" : " · ما دخل"));
+            meta.textContent = (lang === "en" ? "Signed up " : "سجّل ") + new Date(a.created_at).toLocaleDateString(lang === "en" ? "en-GB" : "ar-SA-u-ca-gregory") + (a.last_sign_in_at ? "" : (lang === "en" ? " · never signed in" : " · لم يدخل"));
             t.append(em, meta); t.style.minWidth = "0"; t.style.flex = "1";
             const b = document.createElement("button");
             b.type = "button"; b.className = "alt"; b.style.minHeight = "44px";
@@ -2880,7 +2880,7 @@
               if (!confirm((lang === "en" ? "Delete this account permanently? " : "حذف الحساب نهائياً؟ ") + a.email)) return;
               b.disabled = true;
               const r = await api.rpc("opd_admin_delete_stale", { p_id: a.id });
-              if (r.error) { b.disabled = false; alert(r.error.message === "MEMBER" ? "هذا الحساب صار عضو، ما ينحذف من هنا." : "تعذر الحذف."); return; }
+              if (r.error) { b.disabled = false; alert(r.error.message === "MEMBER" ? "أصبح هذا الحساب عضواً، ولا يُحذف من هنا." : "تعذر الحذف."); return; }
               await checkStaleAccounts();
             };
             li.append(t, b); list.append(li);
@@ -2998,7 +2998,7 @@
               byId("auth-profile-empno").value = data.employee_no || "";
               const empOpen = !data.employee_no || isAdmin;
               byId("auth-profile-empno").disabled = !empOpen;
-              byId("auth-profile-empno-note").textContent = isAdmin ? "تقدر تعدّل رقمك الوظيفي من هنا." : data.employee_no ? "الرقم الوظيفي يعدّله مدير النظام. للتعديل راسله." : "اكتب رقمك الوظيفي مرة وحدة، وبعد الحفظ يعدّله مدير النظام فقط.";
+              byId("auth-profile-empno-note").textContent = isAdmin ? "يمكنك تعديل رقمك الوظيفي من هنا." : data.employee_no ? "الرقم الوظيفي يعدّله مدير النظام. للتعديل راسله." : "اكتب رقمك الوظيفي مرة وحدة، وبعد الحفظ يعدّله مدير النظام فقط.";
               byId("auth-profile-dept").value = data.department || "";
               byId("auth-profile-phone").value = data.phone || "";
               const miss = [!data.phone && "رقم الجوال", !data.department && "القسم", String(data.full_name || "").trim().split(/\s+/).length < 3 && "الاسم الكامل"].filter(Boolean);
@@ -3073,7 +3073,7 @@
             b.style.cssText = "color:#b42318;font-weight:700;margin:6px 0 0";
             tile.before(b);
           }
-          b.textContent = "تنبيه: " + data.length + " طلب فيه إدخال يدوي يحتاج مراجعتك";
+          b.textContent = "تنبيه: " + data.length + " طلب فيه إدخال يدوي يحتاج إلى مراجعتك";
         }
         /* عرض سريع: إذا الجلسة محفوظة وكان الحساب معتمداً في آخر زيارة، تظهر الخدمات فوراً
            ثم يكمل check() التحقق ويحدّث العرض (كل صفحة خدمة تتحقق من الدخول والصلاحيات بنفسها). */

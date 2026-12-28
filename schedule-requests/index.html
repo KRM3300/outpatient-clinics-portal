@@ -90,7 +90,7 @@
         const kindOf = (i) => (i.kind && KIND[i.kind] ? " (" + KIND[i.kind] + ")" : "");
         const changeText = (i) => (i.op === "remove" ? "إلغاء: " + cl(i.clinic) + "، " + slot(i.d, i.p)
           : i.op === "add" ? "إضافة: " + cl(i.clinic2) + "، " + slot(i.d2, i.p2)
-          : (i.d === i.d2 && i.p === i.p2 ? "تغيير العيادة " + slot(i.d, i.p) + ": من " + cl(i.clinic) + " إلى " + cl(i.clinic2) : "نقل " + cl(i.clinic) + ": من " + slot(i.d, i.p) + " إلى " + slot(i.d2, i.p2) + (i.clinic2 !== i.clinic ? "، وتصير " + cl(i.clinic2) : ""))) + kindOf(i);
+          : (i.d === i.d2 && i.p === i.p2 ? "تغيير العيادة " + slot(i.d, i.p) + ": من " + cl(i.clinic) + " إلى " + cl(i.clinic2) : "نقل " + cl(i.clinic) + ": من " + slot(i.d, i.p) + " إلى " + slot(i.d2, i.p2) + (i.clinic2 !== i.clinic ? "، وتصبح " + cl(i.clinic2) : ""))) + kindOf(i);
 
         function week(r) {
           const days = DAY.slice(0, r.items.some((i) => (i.d2 ?? i.d) > 4) ? 7 : 5);
@@ -129,7 +129,7 @@
           const ul = node("ul", null, "chg"); r.items.forEach((i) => ul.append(node("li", changeText(i), i.op))); a.append(ul, node("div", "السبب: " + r.reason));
           /* [2026-12-25] الطبيب يقدر يرفع أكثر من طلب: نبين الطلبات المفتوحة الثانية له */
           const others = ["new", "failed", "approved"].includes(r.state) ? D.requests.filter((x) => x.id !== r.id && x.emp === r.emp && ["new", "failed", "approved"].includes(x.state)) : [];
-          if (others.length) a.append(node("div", "عند الطبيب " + (others.length === 1 ? "طلب ثاني مفتوح: رقم " : others.length + " طلبات ثانية مفتوحة: رقم ") + others.map((x) => x.id).join("، ") + ". راجعها قبل الاعتماد، علشان ما يتعارض طلب مع طلب.", "warns"));
+          if (others.length) a.append(node("div", "عند الطبيب " + (others.length === 1 ? "طلب آخر مفتوح: رقم " : others.length + " طلبات أخرى مفتوحة: رقم ") + others.map((x) => x.id).join("، ") + ". راجعها قبل الاعتماد حتى لا يتعارض طلب مع آخر.", "warns"));
           if (r.warns.length) { a.append(node("h4", "انتبه قبل الاعتماد")); const w = node("ul", null, "warns"); r.warns.forEach((x) => w.append(node("li", x))); a.append(w); }
           if (r.note) a.append(node("div", "الملاحظة: " + r.note, "warns"));
           if (r.current_week.length || r.items.length) { const d = node("details"); d.open = r.state === "new"; d.append(node("summary", "الجدول قبل وبعد"), week(r)); a.append(d); }
@@ -137,8 +137,8 @@
           if (["new", "failed", "approved"].includes(r.state)) {
             const n = node("textarea"), b = node("div", null, "acts"); n.maxLength = 500; n.placeholder = "ملاحظة، وهي إلزامية عند الرفض أو الإعادة"; n.setAttribute("aria-label", "ملاحظة الطلب " + r.id);
             if (r.state !== "approved") b.append(btn("اعتماد", () => act(r, "approve", n.value, "اعتُمد الطلب " + r.id + "، وينتظر التنفيذ في Vida.")));
-            else if (!r.vida_at) b.append(btn("تم في Vida", () => act(r, "vida_done", n.value, "سُجّل التنفيذ في Vida للطلب " + r.id + ".")), btn("تعذر في Vida", () => act(r, "vida_failed", n.value, "رجع الطلب " + r.id + " لقرارك."), "alt"));
-            else b.append(btn("تحدّث جدول المنصة", () => act(r, "sched_done", n.value, "انتهى الطلب " + r.id + ".")));
+            else if (!r.vida_at) b.append(btn("تم في Vida", () => act(r, "vida_done", n.value, "سُجّل التنفيذ في Vida للطلب " + r.id + ".")), btn("تعذر في Vida", () => act(r, "vida_failed", n.value, "أُعيد الطلب " + r.id + " لقرارك."), "alt"));
+            else b.append(btn("حُدّث جدول المنصة", () => act(r, "sched_done", n.value, "انتهى الطلب " + r.id + ".")));
             if (!r.vida_at) b.append(btn("إعادة لرئيس القسم", () => act(r, "return", n.value, "أُعيد الطلب " + r.id + "."), "alt"), btn("رفض", () => act(r, "reject", n.value, "رُفض الطلب " + r.id + "."), "alt"));
             a.append(n, b);
           }
@@ -148,11 +148,11 @@
         function draw() {
           $("tabs").replaceChildren(...Object.entries(TABS).map(([k, [t, f]]) => { const b = btn(t + " (" + D.requests.filter(f).length + ")", () => { tab = k; msg(""); draw(); }); if (k === tab) b.setAttribute("aria-current", "page"); return b; }));
           const list = D.requests.filter(TABS[tab][1]);
-          $("view").replaceChildren(...(list.length ? list.map(card) : [node("div", { todo: "ما فيه طلبات تنتظر قرارك.", run: "ما فيه طلبات قيد التنفيذ.", end: "ما فيه طلبات منتهية." }[tab], "card")]));
+          $("view").replaceChildren(...(list.length ? list.map(card) : [node("div", { todo: "لا توجد طلبات تنتظر قرارك.", run: "لا توجد طلبات قيد التنفيذ.", end: "لا توجد طلبات منتهية." }[tab], "card")]));
         }
         async function load() {
           const { data, error } = await api.rpc("opd_sc_list");
-          if (error) { if (/Not authorized/.test(error.message)) { hide("app", false); hide("noaccess", true); } else msg("تعذّر تحميل الطلبات، حاول مرة ثانية."); return; }
+          if (error) { if (/Not authorized/.test(error.message)) { hide("app", false); hide("noaccess", true); } else msg("تعذّر تحميل الطلبات، حاول مرة أخرى."); return; }
           D = data; draw();
         }
         $("reload").onclick = () => { msg(""); load(); };

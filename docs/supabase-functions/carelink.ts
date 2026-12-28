@@ -124,12 +124,12 @@ async function revFollow(body: Record<string, unknown>, role: string, me: string
   const id = dig(body.id), contact = clean(body.contact, 30), note = clean(body.note, 500);
   let plan: string | null = clean(body.plan, 10), back: string | null = clean(body.back, 10);
   if (!REV_CONTACT.includes(contact)) throw new Error("اختر نتيجة التواصل");
-  if (contact === "تم التواصل") { if (!REV_YN.includes(plan) || !REV_YN.includes(back)) throw new Error("حدد شرح الخطة وتعليمات الرجوع"); }
+  if (contact === "تم التواصل") { if (!REV_YN.includes(plan) || !REV_YN.includes(back)) throw new Error("حدد شرح الخطة وتعليمات العودة"); }
   else { plan = null; back = null; }
   const db = admin(), r = await db.from("opd_cl_reverse").select("id, assignee, log").eq("id", id).maybeSingle();
   if (r.error) throw new Error(r.error.message);
   if (!r.data) throw new Error("الحالة غير موجودة، حدّث الصفحة");
-  if (role === "staff" && r.data.assignee !== me) throw new Error("الحالة مو مسندة لك");
+  if (role === "staff" && r.data.assignee !== me) throw new Error("الحالة ليست مسندة إليك");
   const at = new Date().toISOString();
   const log = [...((r.data.log as unknown[]) ?? []), { at, by: me, contact, plan, back, note }];
   const u = await db.from("opd_cl_reverse").update({ contact, plan, back, note: note || null, followed_at: at, followed_by: me, log }).eq("id", id);
@@ -189,11 +189,11 @@ async function triFollow(body: Record<string, unknown>, role: string, me: string
   const id = dig(body.id), contact = clean(body.contact, 30), note = clean(body.note, 500);
   let wants: string | null = clean(body.wants, 10);
   if (!REV_CONTACT.includes(contact)) throw new Error("اختر نتيجة التواصل");
-  if (contact === "تم التواصل") { if (!REV_YN.includes(wants)) throw new Error("حدد هل يرغب بموعد جديد"); } else wants = null;
+  if (contact === "تم التواصل") { if (!REV_YN.includes(wants)) throw new Error("حدد هل يرغب في موعد جديد"); } else wants = null;
   const db = admin(), r = await db.from("opd_cl_triage_ns").select("id, assignee, log").eq("id", id).maybeSingle();
   if (r.error) throw new Error(r.error.message);
   if (!r.data) throw new Error("الحالة غير موجودة، حدّث الصفحة");
-  if (role === "staff" && r.data.assignee !== me) throw new Error("الحالة مو مسندة لك");
+  if (role === "staff" && r.data.assignee !== me) throw new Error("الحالة ليست مسندة إليك");
   const at = new Date().toISOString();
   const log = [...((r.data.log as unknown[]) ?? []), { at, by: me, contact, wants, note }];
   const u = await db.from("opd_cl_triage_ns").update({ contact, wants, note: note || null, followed_at: at, followed_by: me, log }).eq("id", id);

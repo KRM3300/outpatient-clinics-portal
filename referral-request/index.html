@@ -47,7 +47,7 @@
         </div>
         <label>ملاحظة للتنسيق (اختياري)<textarea id="note" maxlength="500"></textarea></label>
         <button id="send" type="submit">إرسال الطلب</button>
-        <p class="muted" style="margin:10px 0 0">الطلب يوصل للتنسيق الطبي، وما تقدر تشوفه بعد الإرسال من هنا. للاستفسار تواصل مع التنسيق.</p>
+        <p class="muted" style="margin:10px 0 0">يصل الطلب إلى التنسيق الطبي، ولا يمكنك الاطلاع عليه من هنا بعد الإرسال. للاستفسار تواصل مع التنسيق.</p>
       </form>
       <div id="ok" class="done hidden">
         <strong>تم إرسال الطلب للتنسيق الطبي.</strong>
@@ -79,7 +79,7 @@
         };
         try { $("nurse_name").value = localStorage.getItem("opd_extref_nurse") || ""; $("code").value = localStorage.getItem("opd_extref_code") || ""; } catch (e) {}
         const digits = (s) => String(s || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
-        const ERR = { CODE: "رمز التمريض غير صحيح.", RATE: "وصلت طلبات كثيرة خلال الساعة. حاول بعد قليل.", MOBILE: "جوال المريض لازم يكون 05 وبعدها 8 أرقام.", NAME: "اكتب اسم المريض ثلاثي على الأقل، بدون أرقام.", FILE: "رقم الملف أرقام فقط.", DATE: "تاريخ الطلب غير صحيح." };
+        const ERR = { CODE: "رمز التمريض غير صحيح.", RATE: "وصلت طلبات كثيرة خلال الساعة. حاول بعد قليل.", MOBILE: "يجب أن يكون جوال المريض 05 وبعدها 8 أرقام.", NAME: "اكتب اسم المريض ثلاثي على الأقل، بدون أرقام.", FILE: "رقم الملف أرقام فقط.", DATE: "تاريخ الطلب غير صحيح." };
         $("f").onsubmit = async (e) => {
           e.preventDefault(); msg("");
           let mob = digits($("mobile").value); if (/^5\d{8}$/.test(mob)) mob = "0" + mob;
@@ -92,7 +92,7 @@
           $("send").disabled = true; msg("جاري الإرسال…");
           const r = await api.rpc("opd_extref_submit", { p });
           $("send").disabled = false;
-          if (r.error) { const k = Object.keys(ERR).find((x) => r.error.message.includes(x)); return msg(k ? ERR[k] : "تعذر الإرسال، حاول مرة ثانية."); }
+          if (r.error) { const k = Object.keys(ERR).find((x) => r.error.message.includes(x)); return msg(k ? ERR[k] : "تعذّر الإرسال، حاول مرة أخرى."); }
           try { localStorage.setItem("opd_extref_nurse", p.nurse_name); localStorage.setItem("opd_extref_code", p.code); } catch (e) {}
           msg(""); $("okRef").textContent = "رقم الطلب: " + r.data + " · " + p.patient_name;
           $("f").classList.add("hidden"); $("ok").classList.remove("hidden");

@@ -226,7 +226,7 @@
         </section>
         <dialog id="mvEd" aria-labelledby="mvTitle">
           <h3 id="mvTitle">نقل موظف بين الشفتات</h3>
-          <p class="muted">ينتهي في خانته من يوم البداية ويبدأ في الجديدة. وإذا حددت تاريخ نهاية يرجع لخانته بعدها تلقائياً.</p>
+          <p class="muted">ينتهي في خانته من يوم البداية ويبدأ في الجديدة. وإذا حددت تاريخ نهاية يعود إلى خانته بعدها تلقائياً.</p>
           <label for="mvWho">الموظف</label>
           <select id="mvWho"></select>
           <p class="muted" id="mvNow" style="margin: 4px 0 0"></p>
@@ -234,7 +234,7 @@
             <div><label for="mvShift">الشفت الجديد</label><select id="mvShift"></select></div>
             <div><label for="mvRole">الدور</label><select id="mvRole"></select></div>
             <div><label for="mvFrom">من تاريخ</label><input type="date" id="mvFrom" dir="ltr" /></div>
-            <div><label for="mvTo">إلى تاريخ (فاضي = دائم)</label><input type="date" id="mvTo" dir="ltr" /></div>
+            <div><label for="mvTo">إلى تاريخ (الفراغ = دائم)</label><input type="date" id="mvTo" dir="ltr" /></div>
           </div>
           <div class="ed-actions"><button type="button" id="mvGo">نقل</button><button type="button" class="alt" id="mvClose">إغلاق</button></div>
           <p class="muted" id="mvMsg" role="status"></p>
@@ -275,7 +275,7 @@
             <h2 style="margin: 0">تغطية الفترة المسائية بالدور</h2>
             <label class="muted" style="display: flex; gap: 6px; align-items: center; margin: 0">الأسبوع <input type="date" id="cvDate" dir="ltr" style="width: auto; margin: 0" /></label>
           </div>
-          <p class="muted">التغطية أسبوع كامل (الأحد إلى الخميس) وتُحسب دور واحد. الدور على موظفي الشفت الأول في جدول الأسبوع، واللي عنده إجازة معتمدة في أي يوم منه ما يدخل. الترتيب: الأقل تغطية واعتذاراً، وإذا تساووا الأطول من آخر مرة. الاعتذار يأخذ دوره.</p>
+          <p class="muted">التغطية أسبوع كامل (الأحد إلى الخميس) وتُحسب دور واحد. الدور على موظفي الشفت الأول في جدول الأسبوع، ولا يدخل من لديه إجازة معتمدة في أي يوم منه. الترتيب: الأقل تغطية واعتذاراً، وعند التساوي الأبعد عن آخر مرة. والاعتذار يُحتسب دوراً.</p>
           <div id="cvNext"></div>
           <form class="addrow" id="cvForm" novalidate>
             <span class="addlbl" id="cvFormLbl">تسجيل تغطية لهذا الأسبوع</span>
@@ -574,7 +574,7 @@
           d.value = today() >= r.start_date && today() < r.end_date ? today() : r.start_date;
           lb.htmlFor = d.id = "cut-" + r.id;
           go.type = "button";
-          const show = () => { info.textContent = d.value ? "تصير " + ((D(d.value) - D(r.start_date)) / 864e5 + 1) + " يوم بدل " + r.days + "، ويرجع للجدول يوم " + dm(add(d.value, 1)) + "." : ""; };
+          const show = () => { info.textContent = d.value ? "تصبح " + ((D(d.value) - D(r.start_date)) / 864e5 + 1) + " يوماً بدل " + r.days + "، ويعود إلى الجدول يوم " + dm(add(d.value, 1)) + "." : ""; };
           d.oninput = show;
           show();
           go.onclick = async () => {
@@ -614,7 +614,7 @@
           const who = $("admWho").value, f = $("admFrom").value, t = $("admTo").value;
           if (!who) return err({ message: "اختر الموظف" });
           if (!f || !t) return err({ message: "حدد تاريخ البداية والنهاية" });
-          if (t < f) return err({ message: "تاريخ النهاية لازم يكون بعد البداية أو نفسها" });
+          if (t < f) return err({ message: "يجب أن يكون تاريخ النهاية بعد البداية أو مساوياً لها" });
           $("admSave").disabled = true;
           const { error } = await api.rpc("opd_team_leave_admin_add", { p_staff: who, p_type: $("admType").value, p_from: f, p_to: t, p_note: $("admNote").value });
           $("admSave").disabled = false;
@@ -692,7 +692,7 @@
           hide("wFull", phone);
           for (const id of ["wPrev", "wNext", "wNow", "wTitle"]) hide(id, !phone || fullGrid);
           const hs = $("editHint").querySelector("span");
-          if (phone && !fullGrid) hs.textContent = "اختر اليوم، ثم «تعديل» جنب الدور لإضافة موظف أو إزالته أو نقله لشفت آخر. ولنقل موظف مباشرة: «نقل موظف بين الشفتات».";
+          if (phone && !fullGrid) hs.textContent = "اختر اليوم، ثم «تعديل» بجانب الدور لإضافة موظف أو إزالته أو نقله إلى شفت آخر. ولنقل موظف مباشرة: «نقل موظف بين الشفتات».";
           else hs.innerHTML = EDIT_HINT;
           $("wFull").textContent = fullGrid ? "عرض يوم بيوم" : "عرض الجدول كامل";
           if (phone && !fullGrid) {
@@ -779,7 +779,7 @@
           $("edSub").textContent = DAYS[w] + " " + dmy(d);
           const list = $("edList");
           list.replaceChildren();
-          if (!rows.length) list.append(el("p", "الخانة فاضية في هذا اليوم.", "muted"));
+          if (!rows.length) list.append(el("p", "الخانة فارغة في هذا اليوم.", "muted"));
           for (const x of rows) {
             const row = el("div", null, "ed-row"),
               info = el("div");
@@ -867,13 +867,13 @@
           sh.onchange = fillRoles;
           sh.value = x.shift; fillRoles(); ro.value = x.role;
           const st = mk("من تاريخ", el("input")); st.type = "date"; st.dir = "ltr"; st.value = d; st.min = x.valid_from;
-          const en = mk("إلى تاريخ (فاضي = دائم)", el("input")); en.type = "date"; en.dir = "ltr";
+          const en = mk("إلى تاريخ (الفراغ = دائم)", el("input")); en.type = "date"; en.dir = "ltr";
           /* [2026-12-27] الأيام: كانت تنقل أيام الخانة القديمة بدون ما تبين (مثل «الخميس فقط»)، الحين تظهر وتقدر تغيّرها */
           const dy = mk("الأيام", el("select"));
           dy.add(new Option(x.weekday == null ? "كل أيام الأسبوع (الأحد إلى الخميس)" : "نفس أيامه الحالية: " + DAYS[x.weekday] + " فقط", "keep"));
           if (x.weekday != null) dy.add(new Option("كل أيام الأسبوع (الأحد إلى الخميس)", "all"));
           f.append(g);
-          const note = el("p", "إذا حددت تاريخ نهاية: يرجع لخانته الحالية بعدها تلقائياً.", "muted"); note.style.margin = "6px 0";
+          const note = el("p", "إذا حددت تاريخ نهاية: يعود إلى خانته الحالية بعدها تلقائياً.", "muted"); note.style.margin = "6px 0";
           const go = el("button", "نقل"); go.type = "button";
           f.append(note, go);
           go.onclick = async () => {
@@ -925,7 +925,7 @@
           const id = $("mvWho").value, d = $("mvFrom").value;
           const cur = id && d ? slotsOn(id, d) : [];
           if (cur.length && [...$("mvRole").options].some((o) => o.value === cur[0].role)) $("mvRole").value = cur[0].role;
-          $("mvNow").textContent = !id ? "" : cur.length ? "خانته يوم " + dm(d) + ": " + cur.map((x) => ROLES[x.role] + " بالشفت " + SHIFT_NAME[x.shift] + (x.weekday == null ? "" : " (كل " + DAYS[x.weekday] + ")")).join("، ") : "ما له خانة في الجدول يوم " + dm(d) + "، فبيُضاف في الخانة الجديدة.";
+          $("mvNow").textContent = !id ? "" : cur.length ? "خانته يوم " + dm(d) + ": " + cur.map((x) => ROLES[x.role] + " بالشفت " + SHIFT_NAME[x.shift] + (x.weekday == null ? "" : " (كل " + DAYS[x.weekday] + ")")).join("، ") : "ليست له خانة في الجدول يوم " + dm(d) + "، فبيُضاف في الخانة الجديدة.";
         }
         $("mvOpen").onclick = () => {
           $("mvWho").replaceChildren(new Option("— اختر الموظف —", ""), ...STAFF.filter((x) => x.active).map((x) => new Option(x.name, x.id)));
@@ -947,7 +947,7 @@
           if (!f) return ($("mvMsg").textContent = "اختر تاريخ البداية.");
           if (t && t < f) return ($("mvMsg").textContent = "تاريخ النهاية قبل البداية.");
           const cur = slotsOn(id, f);
-          if (cur.length && cur.every((x) => x.shift === sh && x.role === ro)) return ($("mvMsg").textContent = "هو أصلاً في هذي الخانة. اختر شفتاً أو دوراً مختلفاً.");
+          if (cur.length && cur.every((x) => x.shift === sh && x.role === ro)) return ($("mvMsg").textContent = "الموظف في هذه الخانة أصلاً. اختر شفتاً أو دوراً مختلفاً.");
           $("mvGo").disabled = true;
           const e2 = await moveRows(cur.filter((x) => !(x.shift === sh && x.role === ro)), id, sh, ro, f, t);
           $("mvGo").disabled = false;
@@ -1095,12 +1095,12 @@
           nx.replaceChildren();
           const box = el("div", null, "cv-next");
           if (list.length) {
-            box.append(el("span", "الدور الجاي على:"), el("strong", list[0].name), el("span", list[0].last ? "آخر مرة " + dmy(list[0].last) : "ما غطّى قبل", "muted"));
-          } else box.append(el("span", "ما فيه موظفين متاحين لهذا الأسبوع."));
+            box.append(el("span", "الدور القادم على:"), el("strong", list[0].name), el("span", list[0].last ? "آخر مرة " + dmy(list[0].last) : "لم يغطِّ من قبل", "muted"));
+          } else box.append(el("span", "لا يوجد موظفون متاحون لهذا الأسبوع."));
           nx.append(el("p", "أسبوع " + weekLbl(coverDay), "muted"));
           if (busy.length) nx.append(el("p", "يغطي المسائي هذا الأسبوع: " + busy.join("، "), "pill ok"));
           nx.append(box);
-          if (!fromRoster) nx.append(el("p", "ما فيه شفت أول في جدول هذا الأسبوع، فالقائمة فيها كل الموظفين النشطين.", "pill warn"));
+          if (!fromRoster) nx.append(el("p", "لا يوجد شفت أول في جدول هذا الأسبوع، فالقائمة تضم كل الموظفين النشطين.", "pill warn"));
           if (leave.length) nx.append(el("p", "بإجازة في هذا الأسبوع (خارج الدور): " + leave.map(staffName).join("، "), "muted"));
           /* اختيار الموظف: اللي عليه الدور أول */
           const who = $("cvWho"), keep = who.value;
@@ -1113,7 +1113,7 @@
             const li = el("li");
             const nm = el("span", i + 1 + ". " + x.name, "nm");
             if (i === 0) nm.append(" ", el("span", "عليه الدور", "pill ok"));
-            li.append(nm, el("span", "غطّى " + x.pulled + " · اعتذر " + x.excused, "ct"), el("span", x.last ? "آخر مرة " + dmy(x.last) : "ما غطّى قبل", "ct"));
+            li.append(nm, el("span", "غطّى " + x.pulled + " · اعتذر " + x.excused, "ct"), el("span", x.last ? "آخر مرة " + dmy(x.last) : "لم يغطِّ من قبل", "ct"));
             rk.append(li);
           });
           if (!list.length) rk.append(el("li", "لا يوجد", "muted"));
@@ -1158,7 +1158,7 @@
               if (r.error) { del.disabled = false; return err(r.error); }
               COVER = COVER.filter((x) => x.id !== c.id);
               const e2 = c.outcome === "pulled" ? await coverUnmove(c) : null;
-              msg(e2 ? "تم حذف التسجيل، لكن الجدول ما رجع: " + e2.message : "تم حذف التسجيل" + (c.outcome === "pulled" ? " ورجع الجدول مثل ما كان." : "."));
+              msg(e2 ? "حُذف التسجيل، لكن الجدول لم يُستعد: " + e2.message : "تم حذف التسجيل" + (c.outcome === "pulled" ? " ورجع الجدول مثل ما كان." : "."));
               drawCover();
             };
             li.append(del);
@@ -1194,7 +1194,7 @@
           let extra = "";
           if (row.outcome === "pulled") {
             const e2 = await coverMove(staff_id, coverDay, row.to_shift);
-            extra = e2 ? " ما انتقل في الجدول: " + e2.message : " وانتقل في الجدول للشفت " + SHIFT_NAME[row.to_shift] + " من " + dm(coverDay) + " إلى " + dm(add(coverDay, 4)) + "، ويرجع لشفته بعدها.";
+            extra = e2 ? " لم يُنقل في الجدول: " + e2.message : " ونُقل في الجدول إلى الشفت " + SHIFT_NAME[row.to_shift] + " من " + dm(coverDay) + " إلى " + dm(add(coverDay, 4)) + "، ويرجع لشفته بعدها.";
           }
           msg("تم التسجيل: " + staffName(staff_id) + " (" + OUT[row.outcome] + ")." + extra);
           drawCover();
@@ -1238,20 +1238,20 @@
         const coverPeriod = () => ($("cvMonth").value ? "شهر " + $("cvMonth").selectedOptions[0].textContent : "كل الفترات") + ($("cvStaff").value ? " · " + staffName($("cvStaff").value) : "");
         $("cvPdf").onclick = async () => {
           const rows = coverFiltered();
-          if (!rows.length) return msg("ما فيه تسجيل في هذه الفترة.");
+          if (!rows.length) return msg("لا يوجد تسجيل في هذه الفترة.");
           $("cvPdf").disabled = true; msg("جاري تجهيز PDF…");
           try {
             const p = rows.filter((c) => c.outcome === "pulled").length;
             await window.OPDExport.downloadPDF("تغطية الفترة المسائية", coverSections(), coverPeriod(), {
               kpis: [{ label: "أسابيع التغطية", value: p }, { label: "الاعتذارات", value: rows.length - p }, { label: "الموظفون", value: new Set(rows.map((c) => c.staff_id)).size }],
-              required: (() => { const n = coverRank(coverDay).list[0]; return n ? "الدور الجاي على " + n.name + " (أسبوع " + weekLbl(coverDay) + ")." : "لا يوجد موظف متاح في اليوم المحدد."; })(),
+              required: (() => { const n = coverRank(coverDay).list[0]; return n ? "الدور القادم على " + n.name + " (أسبوع " + weekLbl(coverDay) + ")." : "لا يوجد موظف متاح في اليوم المحدد."; })(),
             });
             msg("تم تجهيز PDF.");
           } catch (e2) { err(e2); }
           $("cvPdf").disabled = false;
         };
         $("cvXls").onclick = async () => {
-          if (!coverFiltered().length) return msg("ما فيه تسجيل في هذه الفترة.");
+          if (!coverFiltered().length) return msg("لا يوجد تسجيل في هذه الفترة.");
           try { await window.OPDExport.downloadExcel("تغطية الفترة المسائية", coverSections(), coverPeriod()); msg("تم تجهيز Excel."); } catch (e2) { err(e2); }
         };
 

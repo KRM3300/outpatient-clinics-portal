@@ -88,7 +88,7 @@
         </section>
         <section class="card hidden" id="mgPanel" aria-labelledby="mgTitle">
           <h2 id="mgTitle">إدخال يدوي</h2>
-          <p class="muted">تدخل الطلب عن الطبيب بدون كود رئيس القسم. نفس قواعد التعارض والمدة، وينكتب على الطلب اسمك. الإجازة تروح لشيت الإجازات وتمشي عليها مهمة الإقفال في Vida، والجدول يصير طلب ينتظر الاعتماد.</p>
+          <p class="muted">تُدخل الطلب نيابة عن الطبيب دون كود رئيس القسم، بقواعد التعارض والمدة نفسها، ويُكتب اسمك على الطلب. تُضاف الإجازة إلى شيت الإجازات وتُعالجها مهمة الإغلاق في Vida، ويصبح طلب الجدول طلباً ينتظر الاعتماد.</p>
           <div class="mg">
             <div class="row"><div><label for="mgEmp">الرقم الوظيفي للطبيب</label><input id="mgEmp" inputmode="numeric" autocomplete="off" maxlength="12" /></div>
             <div style="display:flex;align-items:flex-end"><button type="button" id="mgFind" style="min-height:44px">عرض الطبيب</button></div></div>
@@ -184,8 +184,8 @@
           if (ADMIN && ["new", "failed", "approved"].includes(r.state)) {
             const n = node("textarea"), b = node("div", null, "acts"); n.maxLength = 500; n.placeholder = "ملاحظة، وهي إلزامية عند الرفض أو الإعادة"; n.setAttribute("aria-label", "ملاحظة الطلب " + r.id);
             if (r.state !== "approved") b.append(btn("اعتماد", () => act(r, "approve", n.value, "اعتُمد الطلب " + r.id + "، وينتظر التنفيذ في Vida.")));
-            else if (!r.vida_at) b.append(btn("تم في Vida", () => act(r, "vida_done", n.value, "سُجّل التنفيذ في Vida للطلب " + r.id + ".")), btn("تعذر في Vida", () => act(r, "vida_failed", n.value, "رجع الطلب " + r.id + " لقرارك."), "alt"));
-            else b.append(btn("تحدّث جدول المنصة", () => act(r, "sched_done", n.value, "انتهى الطلب " + r.id + ".")));
+            else if (!r.vida_at) b.append(btn("تم في Vida", () => act(r, "vida_done", n.value, "سُجّل التنفيذ في Vida للطلب " + r.id + ".")), btn("تعذر في Vida", () => act(r, "vida_failed", n.value, "أُعيد الطلب " + r.id + " لقرارك."), "alt"));
+            else b.append(btn("حُدّث جدول المنصة", () => act(r, "sched_done", n.value, "انتهى الطلب " + r.id + ".")));
             if (!r.vida_at) b.append(btn("إعادة لرئيس القسم", () => act(r, "return", n.value, "أُعيد الطلب " + r.id + "."), "alt"), btn("رفض", () => act(r, "reject", n.value, "رُفض الطلب " + r.id + "."), "alt"));
             a.append(n, b);
           }
@@ -207,7 +207,7 @@
           /* [2026-12-27] «لم تُغلق» وانحلت مع الطبيب: المدير أو صاحب cor_manage يحوّلها «تم» في الشيت */
           if (ADMIN && (x.status === "NOT_DONE" || x.status === "APPTS") && x.emp && x.row) {
             const b = btn("تم الإقفال يدوياً", () => {
-              if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "تأكيد: انحلت مع الطبيب"; return; }
+              if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "تأكيد: حُلّت مع الطبيب"; return; }
               guard(b, async () => { const o = await dl("mgr_mark_done", { emp: x.emp, targetRow: x.row }); if (!o || !o.ok) throw new Error((o && o.error) || "");
                 msg("تحوّل الطلب " + (o.ref || x.ref) + " إلى «تم» وانكتب عليه اسمك."); load(true); });
             }, "alt");
@@ -245,21 +245,21 @@
           const R = rows(A), v = R.slice(0, shown);
           $("fPeriod").disabled = !!quick;
           $("count").textContent = R.length + " طلب" + (R.length !== A.length ? " من " + A.length : "");
-          $("list").replaceChildren(...(v.length ? v.map((x) => (x.k === "s" ? schedCard(x.r) : leaveCard(x.r))) : [node("div", "ما فيه طلبات بهذا الاختيار.", "card")]));
+          $("list").replaceChildren(...(v.length ? v.map((x) => (x.k === "s" ? schedCard(x.r) : leaveCard(x.r))) : [node("div", "لا توجد طلبات بهذا الاختيار.", "card")]));
           if (R.length > shown) { const b = btn("عرض المزيد (" + (R.length - shown) + ")", () => { shown += PAGE; draw(); }, "alt more"); $("list").append(b); }
         }
 
         /* ===== [2026-12-27] إدخال يدوي للمدير ونائبه (cor_manage): إجازات عبر doctorleave mgr_*، وجداول عبر opd_sc_mgr_* ===== */
-        const ERR = { EMP: "اكتب الرقم الوظيفي صحيح.", NAME: "اكتب اسم الطبيب (3 أحرف على الأقل).", SPEC: "اختر التخصص.", DATES: "اختر تاريخ البداية والنهاية.", ORDER: "النهاية قبل البداية.",
+        const ERR = { EMP: "اكتب الرقم الوظيفي صحيحاً.", NAME: "اكتب اسم الطبيب (3 أحرف على الأقل).", SPEC: "اختر التخصص.", DATES: "اختر تاريخ البداية والنهاية.", ORDER: "النهاية قبل البداية.",
           PAST: "البداية لا تكون قبل اليوم.", TOO_FAR: "البداية بعيدة أكثر من المسموح.", TOO_LONG: "المدة أطول من المسموح (180 يوم).", DUPLICATE: "نفس الطلب موجود وينتظر الإقفال.",
-          INSIDE: "التواريخ داخل إجازة مقفلة من قبل.", TARGET: "الطلب ما عاد متاح للتعديل، حدّث الصفحة.", PENDING_CHANGE: "على هذي الإجازة طلب تعديل أو إلغاء ينتظر الإقفال.",
-          ENDED: "الإجازة انتهت.", STARTED: "الإجازة بدأت، تقدر تغيّر النهاية فقط.", SAME: "ما فيه تغيير على التواريخ.", OTHER_OVERLAP: "التواريخ الجديدة تتداخل مع إجازة ثانية.",
-          STARTED_CANCEL: "الإجازة بدأت، ما تنلغي. عدّل نهايتها بدل الإلغاء.", NOT_PENDING: "الطلب انعالج أو انسحب من قبل.", NOT_CONTIG: "الدمج يحتاج إجازة ملاصقة أو متداخلة.",
-          CODE_MISMATCH: "ما يطابق كود الطلب الأصلي.", BUSY: "السكربت مشغول، حاول بعد ثواني.", not_authorized: "ما عندك صلاحية الإدخال اليدوي.",
-          START: "اختر تاريخ البداية.", START_PAST: "البداية لازم بعد اليوم.", START_FAR: "تاريخ البداية بعيد.", REASON: "اكتب السبب.", ITEMS: "ما فيه تغيير على الجدول.",
-          CLINIC: "اختر العيادة.", DAY: "الجمعة والسبت للطب المنزلي فقط.", KIND: "اختر نوع الفترة.", CTYPE: "اختر نوع العيادة: دائمة أو مؤقتة.", END: "تاريخ نهاية المؤقتة لازم بعد البداية وخلال سنة.",
-          CLASH: "الطبيب عنده عيادة بنفس الفترة.", GONE: "الجدول تغيّر، اعرض الطبيب من جديد.", RATE: "وصلت حد الطلبات لهذا اليوم.", NOT_FAILED: "الطلب ما عاد حالته «لم يتم»، حدّث الصفحة." };
-        const errText = (e) => { const m = String((e && (e.message || e.error)) || e || ""); return ERR[m] || ERR[m.replace(/^.*?([A-Z_]{3,}).*$/, "$1")] || m || "صار خطأ، حاول مرة ثانية."; };
+          INSIDE: "التواريخ داخل إجازة مقفلة من قبل.", TARGET: "الطلب لم يعد متاحاً للتعديل، حدّث الصفحة.", PENDING_CHANGE: "على هذه الإجازة طلب تعديل أو إلغاء ينتظر الإغلاق.",
+          ENDED: "الإجازة انتهت.", STARTED: "بدأت الإجازة، ويمكنك تغيير النهاية فقط.", SAME: "لا يوجد تغيير على التواريخ.", OTHER_OVERLAP: "التواريخ الجديدة تتداخل مع إجازة أخرى.",
+          STARTED_CANCEL: "بدأت الإجازة ولا يمكن إلغاؤها. عدّل نهايتها بدل الإلغاء.", NOT_PENDING: "عولج الطلب أو سُحب من قبل.", NOT_CONTIG: "الدمج يحتاج إجازة ملاصقة أو متداخلة.",
+          CODE_MISMATCH: "لا يطابق كود الطلب الأصلي.", BUSY: "السكربت مشغول، حاول بعد ثوانٍ.", not_authorized: "ليست لديك صلاحية الإدخال اليدوي.",
+          START: "اختر تاريخ البداية.", START_PAST: "يجب أن تكون البداية بعد اليوم.", START_FAR: "تاريخ البداية بعيد.", REASON: "اكتب السبب.", ITEMS: "لا يوجد تغيير على الجدول.",
+          CLINIC: "اختر العيادة.", DAY: "الجمعة والسبت للطب المنزلي فقط.", KIND: "اختر نوع الفترة.", CTYPE: "اختر نوع العيادة: دائمة أو مؤقتة.", END: "يجب أن يكون تاريخ نهاية المؤقتة بعد البداية وخلال سنة.",
+          CLASH: "لدى الطبيب عيادة في الفترة نفسها.", GONE: "الجدول تغيّر، اعرض الطبيب من جديد.", RATE: "وصلت إلى حد الطلبات لهذا اليوم.", NOT_FAILED: "لم تعد حالة الطلب «لم يتم»، حدّث الصفحة." };
+        const errText = (e) => { const m = String((e && (e.message || e.error)) || e || ""); return ERR[m] || ERR[m.replace(/^.*?([A-Z_]{3,}).*$/, "$1")] || m || "حدث خطأ، حاول مرة أخرى."; };
         const MG = { emp: "", lv: null, sc: null, tab: "leave", specs: [], items: [], edit: -1, last: null, busy: false };
         const KINDS = [["spec", "تخصصية"], ["int", "فرز داخلي"], ["ext", "فرز خارجي"]];
         const label = (t, el) => { const w = node("div"), l = node("label", t); if (el.id) l.htmlFor = el.id; w.append(l, el); return w; };
@@ -298,7 +298,7 @@
           const w = node("div"), L = MG.lv.leaves || [];
           const live = L.filter((x) => x.canModify || x.canCancel || x.canWithdraw);
           w.append(node("h3", "إجازات قائمة"));
-          if (!live.length) w.append(node("div", "ما فيه إجازة قادمة أو طلب ينتظر الإقفال.", "muted"));
+          if (!live.length) w.append(node("div", "لا توجد إجازة قادمة أو طلب ينتظر الإغلاق.", "muted"));
           live.forEach((x) => {
             const c = node("div", null, "box"), st = LV[x.status] || [x.status];
             c.append(node("div", (x.type || "جديد") + " · " + st[0] + " · " + x.ref, "muted"), node("div", "من " + fmtDate(slash(x.from)) + " إلى " + fmtDate(slash(x.to)), "per"));
@@ -308,16 +308,16 @@
               const f = inp("mgMf" + x.row, "date", slash(x.from)), t = inp("mgMt" + x.row, "date", slash(x.to)), r = node("div", null, "row");
               if (x.started) f.disabled = true;
               r.append(label("من", f), label("إلى", t));
-              const s = btn("حفظ التعديل", () => guard(s, async () => { const o = await dl("mgr_modify", { emp: MG.emp, targetRow: x.row, from: f.value, to: t.value }); if (!o.ok) throw new Error(o.error); await mgDone("انحفظ تعديل الإجازة " + o.ref + "، وينتظر الإقفال في Vida."); }));
+              const s = btn("حفظ التعديل", () => guard(s, async () => { const o = await dl("mgr_modify", { emp: MG.emp, targetRow: x.row, from: f.value, to: t.value }); if (!o.ok) throw new Error(o.error); await mgDone("حُفظ تعديل الإجازة " + o.ref + "، وينتظر الإقفال في Vida."); }));
               a.replaceWith(r, s);
             }, "alt"));
             if (x.canCancel) a.append(btn("إلغاء الإجازة", (e) => {
               const b2 = e.currentTarget; if (b2.dataset.sure !== "1") { b2.dataset.sure = "1"; b2.textContent = "تأكيد الإلغاء"; return; }
-              guard(b2, async () => { const o = await dl("mgr_cancel", { emp: MG.emp, targetRow: x.row }); if (!o.ok) throw new Error(o.error); await mgDone("انحفظ طلب إلغاء الإجازة " + o.ref + "."); });
+              guard(b2, async () => { const o = await dl("mgr_cancel", { emp: MG.emp, targetRow: x.row }); if (!o.ok) throw new Error(o.error); await mgDone("حُفظ طلب إلغاء الإجازة " + o.ref + "."); });
             }, "alt"));
             if (x.canWithdraw) a.append(btn("سحب الطلب", (e) => {
               const b2 = e.currentTarget; if (b2.dataset.sure !== "1") { b2.dataset.sure = "1"; b2.textContent = "تأكيد السحب"; return; }
-              guard(b2, async () => { const o = await dl("mgr_withdraw", { emp: MG.emp, targetRow: x.row }); if (!o.ok) throw new Error(o.error); await mgDone("انسحب الطلب " + x.ref + " قبل الإقفال."); });
+              guard(b2, async () => { const o = await dl("mgr_withdraw", { emp: MG.emp, targetRow: x.row }); if (!o.ok) throw new Error(o.error); await mgDone("سُحب الطلب " + x.ref + " قبل الإقفال."); });
             }, "alt"));
             c.append(a); w.append(c);
           });
@@ -329,8 +329,8 @@
             const req = { emp: MG.emp, name: nm.value.trim(), spec: sp.value, from: f.value, to: t.value };
             const o = await dl("mgr_check", req); if (!o.ok) throw new Error(o.error);
             const a = o.analysis || {}, acts = node("div", null, "acts"), info = node("div", null, "box");
-            const send = (mode, row, txt) => { const x = btn(txt, () => guard(x, async () => { const r = await dl("mgr_new", Object.assign({}, req, mode ? { mode, targetRow: row } : {})); if (!r.ok) throw new Error(r.needChoice ? "INSIDE" : r.error); await mgDone("انحفظت الإجازة " + r.ref + "، وتمشي عليها مهمة الإقفال في Vida."); })); return x; };
-            if (a.kind === "CLEAR") { info.append(node("div", "ما فيه تعارض.")); acts.append(send("", null, "حفظ الإجازة")); }
+            const send = (mode, row, txt) => { const x = btn(txt, () => guard(x, async () => { const r = await dl("mgr_new", Object.assign({}, req, mode ? { mode, targetRow: row } : {})); if (!r.ok) throw new Error(r.needChoice ? "INSIDE" : r.error); await mgDone("حُفظت الإجازة " + r.ref + "، وتمشي عليها مهمة الإقفال في Vida."); })); return x; };
+            if (a.kind === "CLEAR") { info.append(node("div", "لا يوجد تعارض.")); acts.append(send("", null, "حفظ الإجازة")); }
             else if (a.kind === "DUPLICATE" || a.kind === "INSIDE") { info.append(node("div", ERR[a.kind])); }
             else {
               info.append(node("div", "تتداخل مع:"), ...(a.conflicts || []).map((c) => node("div", "• " + (c.type || "") + " من " + fmtDate(slash(c.from)) + " إلى " + fmtDate(slash(c.to)) + " (" + (LV[c.status] || [c.status])[0] + ")")));
@@ -368,7 +368,7 @@
         function mgSched() {
           const w = node("div"), wk = MG.sc.week || [];
           w.append(node("h3", "الجدول الحالي"));
-          if (!wk.length) w.append(node("div", "ما فيه فترات مسجلة لهذا الطبيب. أضف الفترات المطلوبة.", "muted"));
+          if (!wk.length) w.append(node("div", "لا توجد فترات مسجلة لهذا الطبيب. أضف الفترات المطلوبة.", "muted"));
           wk.forEach((s, n) => {
             const i = MG.items.find((x) => same(x, s)), c = node("div", null, "box" + (i ? (i.op === "remove" ? " rem" : " chg") : ""));
             c.append(node("div", slot(s.d, s.p) + " · " + cl(s.clinic), "per"));
@@ -419,7 +419,7 @@
         async function load(refresh) {
           $("reload").disabled = true;
           const [s, l] = await Promise.all([api.rpc("opd_cor_sched"), api.functions.invoke("doctorleave", { body: { action: "list", refresh: !!refresh } })]);
-          if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة ثانية."); else { ADMIN = !!s.data.admin; $("schedLink").classList.toggle("hidden", !ADMIN); $("mgOpen").classList.toggle("hidden", !ADMIN); if (!ADMIN) $("mgPanel").classList.add("hidden"); if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
+          if (s.error) msg("تعذّر تحميل طلبات الجداول، حاول مرة أخرى."); else { ADMIN = !!s.data.admin; $("schedLink").classList.toggle("hidden", !ADMIN); $("mgOpen").classList.toggle("hidden", !ADMIN); if (!ADMIN) $("mgPanel").classList.add("hidden"); if (!ADMIN) { STATE.new[0] = "ينتظر قرار المدير"; STATE.failed[0] = "تعذر في Vida، ينتظر قرار المدير"; } sched = s.data.requests; }
           leavesErr = l.error || !l.data || !l.data.ok ? "تعذّر تحميل طلبات الإغلاق والإجازات من الشيت. الجداول ظاهرة، واضغط «تحديث» للمحاولة." : "";
           if (leavesErr) msg(leavesErr); else leaves = l.data.items.map((x) => Object.assign(x, { t: lvType(x), st: lvState(x) }));
           if (seen === undefined && !leavesErr) { const ar = leaves.filter((x) => x.status === "APPTS" || x.status === "NOT_DONE").map((x) => Number(x.row) || 0); const m = await api.rpc("opd_cor_seen_mark_v2", { p_appt_rows: ar }); seen = m.error ? null : m.data; }

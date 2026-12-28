@@ -36,7 +36,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>إعدادات أقسام الانتظار</h1>
-          <p>العلامات الحيوية والعيادات اللي تشتغل بالأرقام والنداء</p>
+          <p>العلامات الحيوية والعيادات التي تعمل بالأرقام والنداء</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../board/"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للوحة</span></a>
@@ -48,12 +48,12 @@
       <section id="noaccess" class="card hidden"><h2>للمدير فقط</h2><p>إعدادات الأقسام من صلاحية مدير النظام. سجّل الدخول من المنصة أولاً.</p></section>
       <div id="app" class="hidden">
         <section class="card">
-          <p class="muted" style="margin: 0">لكل قسم: اسمه، كلمة المكان اللي يُنادى له (شباك أو عيادة أو غرفة)، حرف قبل الرقم يميّز أرقامه عن باقي الأقسام، وعدد الشبابيك/العيادات. القسم «الموقوف» يختفي من الاستقبال وشباك النداء والمراجعين، ويبقى عندك هنا وفي اللوحة. الأرقام تبدأ من 1 كل يوم لكل قسم لحاله. الصلاحيات نفسها لكل الأقسام: شباك النداء، إصدار رقم، المشرف.</p>
+          <p class="muted" style="margin: 0">لكل قسم: اسمه، وكلمة المكان الذي يُنادى إليه (شباك أو عيادة أو غرفة)، حرف قبل الرقم يميّز أرقامه عن باقي الأقسام، وعدد الشبابيك/العيادات. القسم «الموقوف» يختفي من الاستقبال وشباك النداء والمراجعين، ويبقى لديك هنا وفي اللوحة. تبدأ الأرقام من 1 كل يوم لكل قسم على حدة. الصلاحيات نفسها لكل الأقسام: شباك النداء، إصدار رقم، المشرف.</p>
         </section>
         <div id="list"></div>
         <section class="card">
           <h2 style="font-size: 18px; margin-top: 0">متابعة الرقم بالواتساب <span id="waPill" class="pill"></span></h2>
-          <p class="muted" style="margin-top: 0">إذا فعّلتها يطلع للمراجع زر «تابع رقمك بالواتساب» في صفحة رقمه، ويراسل هو رقم العيادات. ما نحفظ جواله ولا نرسل له رسائل. لا تفعّلها إلا بعد ربط الرد في المساعد.</p>
+          <p class="muted" style="margin-top: 0">إذا فعّلتها يظهر للمراجع زر «تابع رقمك بالواتساب» في صفحة رقمه، ويراسل هو رقم العيادات. لا نحفظ جواله ولا نرسل له رسائل. لا تفعّلها إلا بعد ربط الرد في المساعد.</p>
           <div class="grid"><label>رقم واتساب العيادات<input id="waPhone" dir="ltr" inputmode="numeric" maxlength="14" /></label></div>
           <div class="acts"><button type="button" id="waToggle"></button></div>
         </section>
@@ -112,7 +112,7 @@
           $("list").replaceChildren(...list.map((s) => {
             const c = el("section", null, "svc" + (s.active ? "" : " off"));
             const h = el("h3", s.name); h.append(el("span", s.active ? "مفعّل" : "موقوف", "pill " + (s.active ? "on" : "off")));
-            c.append(h, el("div", "الرقم يطلع مثل «" + VQ.label(s, 12) + "» ويُنادى إلى «" + VQ.unit(s) + " 3» · بالانتظار الآن " + s.waiting + " · مفتوح " + s.open + " من " + s.windows, "muted"));
+            c.append(h, el("div", "يظهر الرقم مثل «" + VQ.label(s, 12) + "» ويُنادى إلى «" + VQ.unit(s) + " 3» · بالانتظار الآن " + s.waiting + " · مفتوح " + s.open + " من " + s.windows, "muted"));
             c.append(form(s, false));
             const L = el("div", null, "links");
             [["شاشة الصالة", "../screen/"], ["ملصق الباركود", "../qr/"], ["جهاز الاستقبال", "../kiosk/"], ["صفحة المراجع", "../"]].forEach(([t, p]) => { const a = el("a", t); a.href = VQ.href(p, s.code); L.append(a); });

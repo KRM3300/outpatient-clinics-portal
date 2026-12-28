@@ -82,7 +82,7 @@
         </section>
         <section class="card">
           <h2>مستنداتي</h2>
-          <p class="muted">الملف PDF وحجمه أقل من 10 ميجا. ينحفظ في درايف العيادات الخارجية، ويطلع لمدير العيادات الخارجية فقط.</p>
+          <p class="muted">الملف بصيغة PDF وحجمه أقل من 10 ميجابايت. يُحفظ في درايف العيادات الخارجية، ولا يطّلع عليه إلا مدير العيادات الخارجية.</p>
           <div id="myTypes"><p class="muted">جاري التحميل…</p></div>
         </section>
 
@@ -101,14 +101,14 @@
           </section>
           <section class="card" id="oldCard" hidden>
             <h2>ملفات عمرها أكثر من سنة</h2>
-            <p class="muted">اختر اللي تبي تحذفه. الحذف يرسله لسلة الدرايف، وتقدر ترجعه خلال 30 يوم. «أبقِها» يأجل السؤال عنها سنة.</p>
+            <p class="muted">اختر ما تريد حذفه. ينقله الحذف إلى سلة الدرايف، ويمكنك استعادته خلال 30 يوماً. «أبقِها» يؤجّل السؤال عنها سنة.</p>
             <div id="oldList"></div>
             <div class="bar"><button id="oldDel" type="button">حذف المحدد</button><button id="oldKeep" type="button" class="alt">أبقِ المحدد سنة</button></div>
           </section>
           <section class="card">
             <details>
               <summary style="cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center">أنواع المستندات</summary>
-              <p class="muted">فعّل النوع وقت ما تطلبه. «تاريخ انتهاء» يطلب من الموظف تاريخ الانتهاء ويجيكم تنبيه قبل شهر. «أكثر من ملف» للدورات وغيرها.</p>
+              <p class="muted">فعّل النوع عند الحاجة إليه. «تاريخ انتهاء» يطلب من الموظف تاريخ الانتهاء ويصلكم تنبيه قبل شهر. «أكثر من ملف» للدورات وغيرها.</p>
               <div id="types"></div>
               <div class="bar"><input id="newType" type="text" maxlength="80" placeholder="نوع جديد" aria-label="نوع جديد" /><button id="addType" type="button" class="alt">إضافة</button></div>
             </details>
@@ -138,7 +138,7 @@
           if (m.role === "scheduler") return "موظف العيادات";
           return ROLES[m.role] && m.role !== "pending" && m.role !== "admin" ? ROLES[m.role] : "أخرى";
         };
-        const SCOPE = { all: "الكل", health: "الممارس الصحي", assigned: "اللي عنده تكليف", optional: "اختياري" };
+        const SCOPE = { all: "الكل", health: "الممارس الصحي", assigned: "من لديه تكليف", optional: "اختياري" };
         let my = null, adm = null;
 
         function status(type, docs) {
@@ -148,7 +148,7 @@
           if (!exp) return ["مرفوع", "green", "ok"];
           if (exp < today()) return ["منتهي " + fmtDate(exp), "red", "expired"];
           if (exp <= addDays(today(), 30)) return ["ينتهي " + fmtDate(exp), "amber", "soon"];
-          return ["ساري لين " + fmtDate(exp), "green", "ok"];
+          return ["ساري حتى " + fmtDate(exp), "green", "ok"];
         }
 
         async function fn(body) {
@@ -168,7 +168,7 @@
           $("natureCard").hidden = !needNature;
           if (needNature) $("nature").value = my.nature || "";
           const box = $("myTypes"); box.replaceChildren();
-          if (!(my.types || []).length) return box.append(node("p", "ما فيه مستندات مطلوبة الحين.", "muted"));
+          if (!(my.types || []).length) return box.append(node("p", "لا توجد مستندات مطلوبة حالياً.", "muted"));
           for (const t of my.types) box.append(typeCard(t, (my.docs || []).filter((d) => d.type_id === t.id)));
         }
         function typeCard(t, docs) {
@@ -191,8 +191,8 @@
           b.onclick = async () => {
             const f = file.files && file.files[0];
             if (!f) return msg("اختر ملف PDF.");
-            if (f.size > 10 * 1024 * 1024) return msg("حجم الملف لازم يكون أقل من 10 ميجا.");
-            if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) return msg("الملف لازم يكون PDF.");
+            if (f.size > 10 * 1024 * 1024) return msg("يجب أن يكون حجم الملف أقل من 10 ميجابايت.");
+            if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) return msg("يجب أن يكون الملف بصيغة PDF.");
             if (title && !title.value.trim()) return msg("اكتب اسم المستند.");
             if (exp && !exp.value) return msg("اكتب تاريخ انتهاء الشهادة.");
             b.disabled = true; msg("جاري رفع الملف…");
@@ -246,7 +246,7 @@
           }
           const total = counts.ok + counts.soon + counts.expired + counts.missing, done = counts.ok + counts.soon;
           const pct = total ? Math.round((done / total) * 100) : 0;
-          const kt = node("div", null, "kt"), lbl = node("span", t.name + ($("aJob").value ? " · " + $("aJob").selectedOptions[0].text.replace(/ \(\d+\)$/, "") : "") + ": " + done + " من " + total + (t.has_expiry ? " عندهم مستند ساري" : " رفعوا"));
+          const kt = node("div", null, "kt"), lbl = node("span", t.name + ($("aJob").value ? " · " + $("aJob").selectedOptions[0].text.replace(/ \(\d+\)$/, "") : "") + ": " + done + " من " + total + (t.has_expiry ? " لديهم مستند ساري" : " رفعوا"));
           kt.append(lbl, node("b", pct + "%"));
           const meter = node("div", null, "meter"), bar = node("i"); bar.style.width = pct + "%"; meter.append(bar);
           meter.setAttribute("role", "img"); meter.setAttribute("aria-label", "نسبة الالتزام " + pct + "%");
@@ -258,7 +258,7 @@
             sum.append(b);
           };
           k("ok", t.has_expiry ? "ساري" : "رفعوا", counts.ok, "green"); k("missing", "ناقص", counts.missing, "red"); k("soon", "ينتهي خلال شهر", counts.soon, "amber"); k("expired", "منتهي", counts.expired, "red");
-          if (!rows.length) return box.append(node("p", "ما فيه نتائج.", "muted"));
+          if (!rows.length) return box.append(node("p", "لا توجد نتائج.", "muted"));
           box.append(OPDKit.table(["الموظف", "الرقم", "الوظيفة", "الحالة", "آخر رفع", "الملف"], rows));
         }
         function drawOld() {
@@ -277,7 +277,7 @@
             const nm = node("input"); nm.type = "text"; nm.value = t.name; nm.maxLength = 80; nm.className = "nm"; nm.setAttribute("aria-label", "اسم النوع");
             const ck = (label, v) => { const l = node("label"); const c = node("input"); c.type = "checkbox"; c.checked = !!v; l.append(c, node("span", label)); return [l, c]; };
             const [lA, cA] = ck("مفعّل", t.active), [lE, cE] = ck("تاريخ انتهاء", t.has_expiry), [lM, cM] = ck("أكثر من ملف", t.multi), [lY, cY] = ck("سنوي", t.yearly);
-            const sc = node("select"); sc.setAttribute("aria-label", "على مين"); for (const k in SCOPE) sc.append(new Option(SCOPE[k], k)); sc.value = t.scope;
+            const sc = node("select"); sc.setAttribute("aria-label", "على من"); for (const k in SCOPE) sc.append(new Option(SCOPE[k], k)); sc.value = t.scope;
             const sv = node("button", "حفظ", "alt"); sv.type = "button";
             sv.onclick = async () => { const r2 = await api.rpc("opd_docs_type_save", { p_id: t.id, p_name: nm.value, p_has_expiry: cE.checked, p_multi: cM.checked, p_scope: sc.value, p_yearly: cY.checked, p_active: cA.checked, p_sort: t.sort }); if (r2.error) return msg(r2.error.message); msg("تم الحفظ."); await loadAdmin(); };
             r.append(nm, lA, lE, lM, lY, sc, sv); box.append(r);
