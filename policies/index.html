@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>السياسات والمراجع | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+      .sum div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; text-align: center; }
+      .sum b { display: block; font-size: 22px; } .sum span { color: var(--ink-soft); font-size: 13.5px; }
+      .filters { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 8px; margin-top: 10px; }
+      .filters input, .filters select { width: 100%; min-height: 44px; }
+      .doc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+      .doc .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .doc .top .code { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; direction: ltr; }
+      .doc h3 { margin: 8px 0 4px; font-size: 17px; overflow-wrap: anywhere; }
+      .doc .meta { color: var(--ink-soft); font-size: 14px; }
+      .doc .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+      .doc .acts a { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 10px; background: var(--action); color: #fff; text-decoration: none; font-weight: 600; }
+      .doc details { margin-top: 8px; font-size: 14px; } .doc details li { margin: 4px 0; } .doc details a { overflow-wrap: anywhere; }
+      h2.sec { font-size: 18px; margin: 18px 0 10px; }
+      @media (max-width: 640px) { .sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .filters { grid-template-columns: 1fr; } }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>السياسات والمراجع</h1>
+          <p>سياسات وإجراءات ومعايير العيادات الخارجية بآخر إصدار وحالته</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لمدير العيادات الخارجية ومن يعطيه صلاحية «السياسات والمراجع».</p></section>
+      <div id="app" class="hidden">
+        <div id="sum" class="sum"></div>
+        <div class="card">
+          <div class="toolbar"><strong id="identity"></strong></div>
+          <div class="filters">
+            <input id="q" type="search" placeholder="بحث بالرقم أو العنوان" aria-label="بحث بالرقم أو العنوان" />
+            <select id="fKind" aria-label="النوع"></select>
+            <select id="fStatus" aria-label="الحالة"></select>
+          </div>
+          <p id="note" class="muted"></p>
+        </div>
+        <div id="list"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=16"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, fmtDate } = window.OPDKit;
+        const KIND = { POL: "سياسة", PRO: "إجراء", STD: "معيار", GDE: "دليل" };
+        const ST = { APPROVED: ["معتمد", "ok"], FOR_APPROVAL: ["بانتظار الاعتماد", "wait"], DRAFT: ["مسودة", "warn"], REF: ["مرجع", ""] };
+        const RANK = { APPROVED: 3, FOR_APPROVAL: 2, DRAFT: 1, REF: 0 };
+        const ver = (v) => (v || "0").split(".").map(Number).reduce((a, n, i) => a + n / Math.pow(1000, i), 0);
+        const ar = (t) => /[\u0600-\u06FF]/.test(t || "");
+        let CUR = [], OTHER = [];
+        const sel = (el, opts) => { el.replaceChildren(...opts.map(([v, t]) => { const o = node("option", t); o.value = v; return o; })); el.onchange = draw; };
+        function build(rows) {
+          const by = new Map();
+          rows.filter((r) => r.code).forEach((r) => { if (!by.has(r.code)) by.set(r.code, []); by.get(r.code).push(r); });
+          CUR = [...by.entries()].map(([code, list]) => {
+            list.sort((a, b) => RANK[b.status] - RANK[a.status] || ver(b.version) - ver(a.version) || (ar(b.title) - ar(a.title)));
+            const top = list[0];
+            const title = ar(top.title) ? top.title : (list.find((x) => ar(x.title)) || top).title;
+            return { ...top, title, older: list.slice(1) };
+          }).sort((a, b) => a.code.localeCompare(b.code));
+          OTHER = rows.filter((r) => !r.code);
+        }
+        function card(d) {
+          const a = node("article", null, "doc");
+          const top = node("div", null, "top");
+          const s = ST[d.status] || [d.status, ""];
+          top.append(node("span", KIND[d.kind] || "وثيقة", "badge"), node("span", s[0], "badge " + s[1]));
+          if (d.code) top.append(node("span", d.code, "code"));
+          a.append(top, node("h3", d.title));
+          a.append(node("div", (d.version ? "الإصدار " + d.version + " · " : "") + "آخر تعديل " + fmtDate(d.updated_on), "meta"));
+          const acts = node("div", null, "acts"), l = node("a", "فتح الوثيقة"); l.href = d.url; l.target = "_blank"; l.rel = "noopener"; acts.append(l); a.append(acts);
+          if (d.older && d.older.length) {
+            const det = node("details"); det.append(node("summary", "إصدارات سابقة (" + d.older.length + ")"));
+            const ul = node("ul");
+            d.older.forEach((o) => { const li = node("li"), x = node("a", (ST[o.status] || [o.status])[0] + (o.version ? " v" + o.version : "") + " · " + fmtDate(o.updated_on)); x.href = o.url; x.target = "_blank"; x.rel = "noopener"; li.append(x); ul.append(li); });
+            det.append(ul); a.append(det);
+          }
+          return a;
+        }
+        function draw() {
+          const q = $("q").value.trim().toLowerCase(), k = $("fKind").value, st = $("fStatus").value;
+          const ok = (d) => (!k || d.kind === k) && (!st || d.status === st) && (!q || (d.title + " " + (d.code || "")).toLowerCase().includes(q));
+          const L = CUR.filter(ok), O = OTHER.filter((d) => (!k || k === "OTHER") && (!st || d.status === st) && (!q || d.title.toLowerCase().includes(q)));
+          const v = [];
+          if (L.length) v.push(...L.map(card));
+          if (O.length) { v.push(node("h2", "خطط وتقارير ووثائق أخرى", "sec")); v.push(...O.map(card)); }
+          if (!v.length) v.push(node("p", "ما فيه وثائق بهذا البحث.", "muted"));
+          $("list").replaceChildren(...v);
+        }
+        window.OPDKit.start({ perm: "policies_view", onReady: async () => {
+          const { data, error } = await api.rpc("opd_policies_list");
+          if (error) return msg("تعذر تحميل الوثائق: " + error.message);
+          const rows = data || [];
+          build(rows);
+          const c = (s) => CUR.filter((d) => d.status === s).length;
+          const k = (n, t) => { const e = node("div"); e.append(node("b", String(n)), node("span", t)); return e; };
+          $("sum").replaceChildren(k(CUR.length, "وثيقة مرقّمة"), k(c("APPROVED"), "معتمد"), k(c("FOR_APPROVAL"), "بانتظار الاعتماد"), k(c("DRAFT"), "مسودة"));
+          sel($("fKind"), [["", "كل الأنواع"], ["POL", "السياسات"], ["PRO", "الإجراءات"], ["STD", "المعايير"], ["GDE", "الأدلة"], ["OTHER", "خطط وتقارير"]]);
+          sel($("fStatus"), [["", "كل الحالات"], ["APPROVED", "معتمد"], ["FOR_APPROVAL", "بانتظار الاعتماد"], ["DRAFT", "مسودة"]]);
+          $("q").oninput = draw;
+          const sync = rows.reduce((m, r) => (r.synced_at > m ? r.synced_at : m), "");
+          $("note").textContent = "المصدر: مجلد ILOS في درايف العيادات. لكل وثيقة يطلع آخر إصدار، والإصدارات القديمة تحتها. آخر تحديث للفهرس: " + (sync ? fmtDate(sync.slice(0, 10)) : "-") + ".";
+          draw();
+        } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
