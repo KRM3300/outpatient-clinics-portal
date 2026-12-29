@@ -6,8 +6,7 @@
    وقت الحضور = آخر ساعة من فترة الطبيب. البطاقة تُرسم هنا صورة (A4) وتُرسل بالواتساب ولا تُحفظ. */
 (() => {
   const { api, $, node, msg, start, today } = OPDKit;
-  /* [2026-12-29] عيادات بلا ترجمة في clinics.js: نفس أسمائها في صفحات المنصة الأخرى */
-  const AR = Object.assign({ DDH: "الخلوع الولادية", "Nose Ear Surgery": "عمليات وطوارئ الأنف والأذن", "Ophthalmology Screening": "فرز العيون", "Optometry Screening": "فرز البصريات", "Orthopedic Fracture": "كسور العظام", "Orthopedic Screening": "فرز العظام", "Pediatric Optometry": "بصريات الأطفال" }, window.OPD_CLINIC_AR || {});
+  const AR = window.OPD_CLINIC_AR || {};
   const PER = [
     { n: "الفترة الصباحية", r: "7:30 – 11:30", t: "10:30 ص" },
     { n: "الفترة الظهرية", r: "11:30 – 3:30", t: "2:30 م" },

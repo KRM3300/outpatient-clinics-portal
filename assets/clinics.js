@@ -2,6 +2,14 @@
    لإضافة طبيب أو نقله: عدّل هنا فقط. */
 /* أسماء العيادات بالعربي (القيمة المحفوظة في قاعدة البيانات تبقى بالإنجليزي) */
 window.OPD_CLINIC_AR = {
+  /* [2026-12-29] عيادات كانت تظهر بالإنجليزية: نفس ترجمتها في صفحات الجدول */
+  DDH: "الخلوع الولادية",
+  "Nose Ear Surgery": "عمليات وطوارئ الأنف والأذن",
+  "Ophthalmology Screening": "فرز العيون",
+  "Optometry Screening": "فرز البصريات",
+  "Orthopedic Fracture": "كسور العظام",
+  "Orthopedic Screening": "فرز العظام",
+  "Pediatric Optometry": "بصريات الأطفال",
   Anesthesia: "التخدير",
   Chest: "الصدرية",
   "Infectious disease": "الأمراض المعدية",
