@@ -14,6 +14,8 @@
   ];
   const DAYN = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
   const OTHER = "__other";
+  /* [2026-12-29] المناظير لموظف تنسيق العمليات (قرار خالد: مشاري): الطبيب بالاسم، والوقت 10:30 أو 2:30، بدون قيود الجدول */
+  const ENDO = "__endo"; let ENDO_DOCS = null;
   /* اسم الطبيب بالعربي: الاسم الكامل من فيدا، وإلا الاسم الأول بالعربي */
   const DAR = window.OPD_DOCTOR_AR || {}, FAR = window.OPD_FIRST_AR || {};
   function arName(d) {
@@ -81,12 +83,32 @@
     const s = $("clinic");
     s.replaceChildren(new Option("— اختر العيادة —", ""));
     Object.values(CL).sort((a, b) => a.label.localeCompare(b.label, "ar")).forEach((c) => s.add(new Option(c.label, c.key)));
+    if (ENDO_DOCS && kind === "clinic") s.add(new Option("المناظير (تنسيق العمليات)", ENDO));
     s.add(new Option("أخرى (بدون جدول)", OTHER));
+  }
+  function refreshEndo(iso) {
+    const dsel = $("doctor"), keepDoc = dsel.value, psel = $("period"), keepP = psel.value;
+    dsel.replaceChildren(new Option("— اختر الطبيب —", ""));
+    ENDO_DOCS.forEach((d) => dsel.add(new Option("د. " + d.name, d.name)));
+    if ([...dsel.options].some((o) => o.value === keepDoc)) dsel.value = keepDoc;
+    psel.replaceChildren(new Option("— اختر الوقت —", ""), new Option("10:30 صباحاً", "0"), new Option("2:30 ظهراً", "1"));
+    if (keepP === "0" || keepP === "1") psel.value = keepP;
+    BLOCK = []; const warns = [];
+    if (iso && iso < today()) warns.push("التاريخ المختار قبل اليوم.");
+    if (iso && wd(iso) > 4) warns.push("التاريخ المختار يوم " + DAYN[wd(iso)] + " (عطلة نهاية الأسبوع).");
+    const box = $("check"); box.replaceChildren();
+    if (warns.length) { const w = node("div", null, "warn"); w.innerHTML = warns.map(esc).join("<br>"); box.append(w); }
+    else box.append(node("div", "حجز مناظير حسب تنسيقك مع الطبيب. اختر الطبيب والوقت.", "ok"));
+    $("confirmBox").classList.toggle("hidden", !warns.length);
+    if (!warns.length) $("confirm").checked = false;
+    box.dataset.warns = warns.join(" ");
+    $("schBox").replaceChildren(); $("schInfo").textContent = "";
   }
 
   function refresh() {
     const key = $("clinic").value, iso = $("date").value, c = CL[key];
     $("clinicOther").classList.toggle("hidden", key !== OTHER);
+    if (key === ENDO && ENDO_DOCS) return refreshEndo(iso);
     const dsel = $("doctor"), keepDoc = dsel.value, psel = $("period"), keepP = psel.value;
     dsel.replaceChildren(new Option(c ? "— أي طبيب في العيادة —" : "—", ""));
     const warns = []; BLOCK = [];
@@ -166,8 +188,8 @@
     const key = $("clinic").value, c = CL[key];
     const data = {
       pt_name: $("pt_name").value.trim(), pt_id: $("pt_id").value.trim(), phone: $("phone").value.replace(/\D/g, ""),
-      clinic: key === OTHER ? $("clinicOther").value.trim() : c ? c.label + (c.label !== c.key ? " - " + c.key : "") : "",
-      doctor: c && $("doctor").value ? "د. " + arName(c.docs[$("doctor").value]) : "", date: $("date").value, room: $("room").value.trim(), reason: $("reason").value.trim(),
+      clinic: key === ENDO ? "المناظير" : key === OTHER ? $("clinicOther").value.trim() : c ? c.label + (c.label !== c.key ? " - " + c.key : "") : "",
+      doctor: key === ENDO ? ($("doctor").value ? "د. " + $("doctor").value : "") : c && $("doctor").value ? "د. " + arName(c.docs[$("doctor").value]) : "", date: $("date").value, room: $("room").value.trim(), reason: $("reason").value.trim(),
     };
     const p = $("period").value;
     if (kind === "rr" && !rrSel) return msg("اختر حالة التحويل المرفوض من القائمة أعلاه.");
@@ -177,7 +199,8 @@
     if (!/^05\d{8}$/.test(data.phone)) return msg("يجب أن يبدأ رقم الجوال بـ 05 ويتكون من 10 أرقام.");
     if (!data.clinic) return msg("اختر العيادة.");
     if (!data.date) return msg("اختر التاريخ.");
-    if (p === "") return msg("اختر الفترة.");
+    if (key === ENDO && !data.doctor) return msg("اختر طبيب المناظير.");
+    if (p === "") return msg(key === ENDO ? "اختر الوقت." : "اختر الفترة.");
     const warns = $("check").dataset.warns || "";
     if (warns && !$("confirm").checked) return msg("يوجد تنبيه على الجدول. راجعه، وإذا كان الحجز مقصوداً فعلّم «أؤكد الحجز رغم التنبيه».");
     if (BLOCK.length) return msg(BLOCK.join(" "));
@@ -277,6 +300,7 @@
     document.querySelector('#tabs [data-t="msgs"]').classList.toggle("hidden", k !== "pe");
     document.querySelector('#tabs [data-t="list"]').classList.toggle("hidden", k === "rr");
     $("date").min = rr ? minRR() : today();
+    if (SCH || ENDO_DOCS) { const keep = $("clinic").value; fillClinics(); if ([...$("clinic").options].some((o) => o.value === keep)) $("clinic").value = keep; }
     resetForm(); busy(false); go("new");
     if (rr) loadRR();
   }
@@ -388,6 +412,7 @@
       if (ALLOWED.includes("pe")) { try { me = await call({ action: "pbMe" }); } catch (e) { ALLOWED = ALLOWED.filter((k) => k !== "pe"); } }
       if (!ALLOWED.length) { OPDKit.hide("app", false); OPDKit.hide("noaccess", true); return; }
       for (const k of ALLOWED) { const b = node("button", KINDS[k][0], "alt"); b.type = "button"; b.dataset.k = k; b.onclick = () => { remember(k); setKind(k); }; $("kinds").append(b); }
+      if (ALLOWED.includes("clinic")) { const e = await api.rpc("opd_endo_doctors"); ENDO_DOCS = Array.isArray(e.data) && e.data.length ? e.data : null; }
       const s = await api.rpc("opd_clinic_schedule_get");
       if (s.data) buildSchedule(s.data);
       else msg("تعذّر تحميل جدول العيادات. يمكنك إكمال الحجز دون الجدول.");
