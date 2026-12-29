@@ -11,6 +11,8 @@
   const withLink = (t) => (String(t || "").includes(ES_URL) ? String(t || "") : String(t || "").replace(/\s+$/, "") + "\n\nخدماتنا الإلكترونية: " + ES_URL);
   const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const wd = (iso) => new Date(iso + "T12:00:00").getDay();
+  /* [2026-12-29] المناظير: الموعد من 9:00 إلى 9:30 صباحاً وبدون طبيب (قرار خالد) */
+  const isEndo = (c) => /المناظير/.test(String(c || ""));
   const dmy = (iso) => (iso ? iso.slice(8, 10) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4) : "");
   /* ===== البطاقة (صفحة A4 794×1123) ===== */
   function cardHtml(k) {
@@ -24,8 +26,8 @@
       '<div style="background:#0f3a57;color:#fff;text-align:center;border-radius:10px;padding:10px;font-weight:700;font-size:20px">بطاقة موعد | Appointment Card</div>' +
       '<div style="display:flex;gap:20px;align-items:stretch">' +
       '<div style="width:160px;flex:none;border-radius:16px;overflow:hidden;border:1px solid #dbe4ea;text-align:center;display:flex;flex-direction:column"><div style="background:#0f3a57;color:#fff;font-size:15px;padding:6px">' + (iso ? MON[+iso.slice(5, 7) - 1] + " " + iso.slice(0, 4) : "") + '</div><div style="font-size:72px;font-weight:700;color:#0f3a57;line-height:1.15;flex:1;display:flex;align-items:center;justify-content:center">' + iso.slice(8, 10) + '</div><div style="font-size:17px;font-weight:600;padding-bottom:8px">' + esc(k.day || (iso ? DAYN[wd(iso)] : "")) + "</div></div>" +
-      '<div style="width:190px;flex:none;background:#e8f3fa;border-radius:16px;padding:14px;display:flex;flex-direction:column;justify-content:center;gap:6px"><div style="font-size:14px;color:#4f6b80">' + esc(k.timeLabel || "وقت الحضور") + '</div><div style="font-weight:700;font-size:34px;color:#0f3a57;white-space:nowrap">' + esc(k.time) + '</div><div style="font-size:14px;color:#4f6b80">العيادة رقم</div><div style="font-weight:700;font-size:34px;color:#0f3a57">' + esc(room || "—") + "</div></div>" +
-      '<div style="flex:1;min-width:0">' + row("الاسم", k.name) + (k.pid === undefined ? "" : row("رقم الهوية / الملف", k.pid)) + row("العيادة", k.clinic) + row("الطبيب", k.doctor) + row("التاريخ", (k.day || "") + " " + dmy(iso)) + "</div></div>" +
+      '<div style="width:190px;flex:none;background:#e8f3fa;border-radius:16px;padding:14px;display:flex;flex-direction:column;justify-content:center;gap:6px"><div style="font-size:14px;color:#4f6b80">' + esc(k.timeLabel || "وقت الحضور") + '</div><div style="font-weight:700;font-size:' + (isEndo(k.clinic) ? "28px;line-height:1.3" : "34px") + ';color:#0f3a57;white-space:nowrap">' + (isEndo(k.clinic) ? 'من 9:00<br>إلى 9:30 ص' : esc(k.time)) + '</div><div style="font-size:14px;color:#4f6b80">العيادة رقم</div><div style="font-weight:700;font-size:34px;color:#0f3a57">' + esc(room || "—") + "</div></div>" +
+      '<div style="flex:1;min-width:0">' + row("الاسم", k.name) + (k.pid === undefined ? "" : row("رقم الهوية / الملف", k.pid)) + row("العيادة", k.clinic) + (isEndo(k.clinic) && !k.doctor ? "" : row("الطبيب", k.doctor)) + row("التاريخ", (k.day || "") + " " + dmy(iso)) + "</div></div>" +
       '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px">' +
       '<div style="background:#e8f3fa;border-radius:16px;padding:16px 18px"><div style="font-weight:700;font-size:18px;color:#0f3a57">يوم الموعد</div><div style="margin-top:6px;font-size:16px;line-height:1.5">' + steps + "</div></div>" +
       '<div style="border:1px solid #dbe4ea;border-radius:16px;padding:16px 18px;display:flex;gap:14px;align-items:center"><img src="../assets/eservices-qr.png" alt="" style="width:130px;height:130px;flex:none"><div><div style="font-weight:700;font-size:18px;color:#0f3a57">خدماتنا الإلكترونية</div><div style="font-size:13px;color:#4f6b80">امسح الرمز للوصول إليها</div><div style="margin-top:6px;font-size:14.5px;line-height:1.4">' + serv + "</div></div></div></div>" +
@@ -160,7 +162,7 @@
   }
   function bookingText(b, rr) {
     const clinic = String(b.clinic || "").replace(/^عيادة\s+/, "").replace(/\s*[-–]\s*[A-Za-z][A-Za-z0-9 &/(),.'-]*$/, "").trim();
-    const time = String(b.time || "").replace(/\s*ص$/, " صباحاً").replace(/\s*م$/, " مساءً");
+    const time = isEndo(b.clinic) ? "من 9:00 إلى 9:30 صباحاً" : String(b.time || "").replace(/\s*ص$/, " صباحاً").replace(/\s*م$/, " مساءً");
     return [
       "السلام عليكم، معكم العيادات الخارجية بمستشفى الرس العام.",
       rr ? "تعذّر قبول تحويلكم لدى المستشفى المحال إليه، وتم حجز موعد لكم مع الطبيب لإكمال اللازم:" : "تم حجز موعد لكم:",

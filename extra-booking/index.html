@@ -118,8 +118,8 @@
             <div class="g">
               <label class="rq">العيادة<select id="clinic"></select><input id="clinicOther" class="hidden" maxlength="120" placeholder="اكتب اسم العيادة" /></label>
               <label class="rq">التاريخ<input id="date" type="date" /></label>
-              <label>الطبيب<select id="doctor"></select></label>
-              <label class="rq">الفترة<select id="period"></select></label>
+              <label id="docBox">الطبيب<select id="doctor"></select></label>
+              <label class="rq" id="perBox"><span id="perLbl">الفترة</span><select id="period"></select></label>
               <label>رقم العيادة (تلقائي من الجدول)<input id="room" maxlength="10" class="num" /></label>
             </div>
             <p class="hint" id="schInfo"></p>
@@ -164,7 +164,7 @@
     <script src="../assets/page-kit.js?v=1"></script>
     <script src="../assets/nav-back.js?v=3"></script>
     <script src="../assets/vendor/html2canvas-1.4.1.min.js"></script>
-    <script src="../assets/appt-card.js?v=9"></script>
-    <script src="booking.js?v=11"></script>
+    <script src="../assets/appt-card.js?v=10"></script>
+    <script src="booking.js?v=12"></script>
   </body>
 </html>
