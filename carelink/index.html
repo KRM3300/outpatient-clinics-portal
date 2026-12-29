@@ -677,6 +677,15 @@
         const band = (h) => (h < 8 ? ["أخضر", "ok"] : h <= 24 ? ["برتقالي", "warn"] : ["أحمر", "bad"]);
         const durTxt = (h) => (h < 1 ? Math.max(1, Math.round(h * 60)) + " دقيقة" : h < 48 ? Math.round(h) + " ساعة" : Math.round(h / 24) + " يوماً");
         async function loadClo() { try { clo = await rpc("opd_clo_list"); drawClo(); } catch (e) { $("cloList").replaceChildren(el("p", e.message, "muted")); } }
+        /* [2026-12-29] قائمة أطباء Vida لاختيار اسم الطبيب في التوثيق (يوحّد الاسم ليُحسب التكرار صح) */
+        let cloDocs = null;
+        async function cloDocList() {
+          if (cloDocs) return cloDocs;
+          const { data } = await api.from("opd_vida_doctors").select("full_name, clinic").order("full_name").limit(1000);
+          cloDocs = data || [];
+          if (!$("cloDocs")) { const dl = document.createElement("datalist"); dl.id = "cloDocs"; cloDocs.forEach((d) => dl.append(new Option(d.clinic, d.full_name))); document.body.append(dl); }
+          return cloDocs;
+        }
         function cloForm() {
           const g = el("div", null, "form"), kind = sel([["alert", "تنبيه صاحب إجراء"], ["dept", "حالة قادمة من قسم آخر"]], "alert");
           const pt = sel(["طبيب", "تمريض", "موظف", "قسم"], "طبيب"), pn = inp("text"), dp = inp("text"), tp = sel(A_TOPICS, "", "اختر"), other = inp("text"), st = inp("datetime-local", localDT(new Date()));
@@ -686,7 +695,11 @@
           const ln = lbl("اسم صاحب الإجراء (يظهر في خطاب التصعيد فقط)", pn);
           g.append(lbl("النوع", kind), lbl("صاحب الإجراء", pt), ln, lbl("العيادة أو القسم", dp), lbl("الإجراء أو نوع الحالة", tp), lo, lbl("وقت بداية المشكلة", st), ul, lbl("التفاصيل (دون أسماء مرضى)", note, true));
           const sync = () => { const t = kind.value === "alert" ? A_TOPICS : D_TOPICS, v = tp.value; tp.replaceChildren(new Option("اختر", ""), ...t.map((x) => new Option(x, x))); if (t.includes(v)) tp.value = v; lo.classList.toggle("hidden", tp.value !== "أخرى"); };
-          kind.onchange = () => { if (kind.value === "dept") pt.value = "قسم"; sync(); }; tp.onchange = () => lo.classList.toggle("hidden", tp.value !== "أخرى"); sync();
+          kind.onchange = () => { if (kind.value === "dept") pt.value = "قسم"; sync(); docMode(); }; tp.onchange = () => lo.classList.toggle("hidden", tp.value !== "أخرى"); sync();
+          let autoDept = "";
+          const docMode = () => { if (pt.value === "طبيب") { pn.setAttribute("list", "cloDocs"); pn.placeholder = "اكتب أول الاسم واختر من القائمة"; cloDocList(); } else { pn.removeAttribute("list"); pn.placeholder = "مثال: د. فلان"; } };
+          pt.onchange = docMode; docMode();
+          pn.onchange = () => { if (pt.value !== "طبيب" || !cloDocs) return; const d = cloDocs.find((x) => x.full_name === pn.value.trim()); if (d && (!dp.value.trim() || dp.value === autoDept)) { dp.value = autoDept = d.clinic; } };
           const b = el("button", "حفظ"); b.type = "button";
           b.onclick = async () => {
             b.disabled = true; msg("");
@@ -781,6 +794,15 @@
             ["إجراءات غير مكتوبة رُصدت", s.unwritten, "تُعدّ وتُعتمد"]]));
           if (s.topics.length) out.push(table(["الأكثر تكراراً في آخر 30 يوماً", "النوع", "العدد"], s.topics.slice(0, 8).map((t) => [t.topic, t.kind === "alert" ? "تنبيه" : "قسم آخر", t.n])));
           if (s.initiatives.length) out.push(table(["المبادرات " + s.quarter + " لكل فنية", "العدد", "الحالة"], s.initiatives.map((x) => [x.name, x.n, x.n >= 1 ? "محقق" : "لم تُقدّم"])));
+          /* [2026-12-29] حسب الطبيب والعيادة والبند (للمدير فقط، الدالة ترفض غيره) */
+          let ps = null; try { ps = await rpc("opd_clo_party_stats"); } catch (e) { ps = null; }
+          if (ps) {
+            out.push(el("h3", "الملاحظات حسب الطبيب والعيادة (لك أنت فقط)", "sec"), el("p", "الربع الحالي من " + fmtD(String(ps.quarter_from).slice(0, 10)) + ". «تكرر نفس البند» = ملاحظات على البند نفسه بعد أول مرة.", "muted"));
+            if (ps.doctors.length) out.push(table(["الطبيب", "العيادة", "آخر 30 يوماً", "الربع الحالي", "الإجمالي", "تكرر نفس البند", "أكثر بند"], ps.doctors.slice(0, 15).map((d) => [d.name, d.clinic || "-", d.n30, d.nq, d.total, d.repeat, d.top])));
+            else out.push(el("p", "لا توجد تنبيهات موثقة على أطباء بعد.", "muted"));
+            if (ps.clinics.length) out.push(table(["العيادة أو التخصص", "آخر 30 يوماً", "الربع الحالي", "الإجمالي", "أكثر بند"], ps.clinics.slice(0, 15).map((c) => [c.clinic, c.n30, c.nq, c.total, c.top])));
+            if (ps.topics.length) out.push(table(["البند", "النوع", "آخر 30 يوماً", "الربع الحالي", "الإجمالي"], ps.topics.map((t) => [t.topic, t.kind === "alert" ? "تنبيه" : "قسم آخر", t.n30, t.nq, t.total])));
+          }
           return out;
         }
 
