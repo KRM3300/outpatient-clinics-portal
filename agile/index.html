@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>سجل المشروع (أجايل) | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0 0 12px; }
+      .sum div { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
+      .sum b { display: block; font-size: 22px; } .sum span { color: var(--ink-soft); font-size: 13.5px; }
+      h2.sec { font-size: 19px; margin: 18px 0 10px; }
+      .sp { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
+      .sp.cur { border-inline-start: 5px solid var(--action); }
+      .sp .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .sp .top .d { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
+      .sp h3 { margin: 6px 0; font-size: 17px; } .sp ul { margin: 6px 0 0; padding-inline-start: 20px; } .sp li { margin: 3px 0; overflow-wrap: anywhere; }
+      .bl { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .bl input { width: 22px; height: 22px; flex: none; margin-top: 2px; } .bl.done span { color: var(--ink-soft); text-decoration: line-through; }
+      .bl span { flex: 1; overflow-wrap: anywhere; }
+      .addrow { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; } .addrow input { flex: 1 1 220px; min-height: 44px; } .addrow button { min-height: 44px; }
+      .tbl { width: 100%; border-collapse: collapse; } .tbl th, .tbl td { padding: 8px; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+      .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .two > div { background: var(--surface-alt); border-radius: var(--radius-sm); padding: 10px 12px; }
+      .two h4 { margin: 0 0 6px; } .two ul { margin: 0; padding-inline-start: 18px; }
+      .tbl td:first-child { overflow-wrap: normal; white-space: nowrap; }
+      @media (max-width: 640px) { .two { grid-template-columns: 1fr; } .tbl th:nth-child(3), .tbl td:nth-child(3) { display: none; } }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>سجل المشروع (أجايل)</h1>
+          <p>تطور المنصة في دورات قصيرة: ما سُلّم، وما ينتظر، وما تعلمناه</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لمدير العيادات الخارجية فقط.</p></section>
+      <div id="app" class="hidden">
+        <div id="sum" class="sum"></div>
+
+        <section class="card">
+          <h2 class="sec" style="margin-top:0">مساران للعمل</h2>
+          <div class="two">
+            <div><h4>إصلاح عاجل (Hotfix)</h4><ul><li>للحالات الحرجة فقط: شيء معطّل يوقف شغل الموظفين أو يكشف بيانات.</li><li>يُصلَح في نفس اليوم بعد موافقتك، ويُسجَّل في الدورة الجارية.</li></ul></div>
+            <div><h4>تحسين (عبر الدورة)</h4><ul><li>أي فكرة أو تطوير يدخل «قائمة العمل» أولاً.</li><li>تختار أولويته، ثم يُنفَّذ في الدورة ويُعتمد ويُسجَّل.</li></ul></div>
+          </div>
+        </section>
+
+        <h2 class="sec">الدورات (Sprints)</h2>
+        <div id="sprints"></div>
+
+        <section class="card">
+          <h2 class="sec" style="margin-top:0">قائمة العمل (Product Backlog)</h2>
+          <p class="muted">البنود المنتظرة مرتبة بالأولوية. علّم البند إذا انتهى، أو أضف بنداً جديداً.</p>
+          <div id="backlog"></div>
+          <div class="addrow"><input id="newItem" maxlength="300" placeholder="بند جديد: أنا كـ… أبي… عشان…" aria-label="بند جديد" /><button id="addItem" type="button">إضافة للقائمة</button></div>
+        </section>
+
+        <section class="card">
+          <h2 class="sec" style="margin-top:0">المراجعة الذاتية (Retrospective)</h2>
+          <h3 style="font-size:16px">ما نجح ونستمر عليه</h3>
+          <ul id="keep"></ul>
+          <h3 style="font-size:16px">ما نحسّنه</h3>
+          <div style="overflow-x:auto"><table class="tbl" id="improve"></table></div>
+        </section>
+
+        <section class="card">
+          <h2 class="sec" style="margin-top:0">تعريف الإنجاز (Definition of Done)</h2>
+          <ol>
+            <li>اعتمدته بعد ما يُكتب لك الفهم والتغيير.</li>
+            <li>اختُبر على الجوال والكمبيوتر بدون أخطاء ولا شيء يخرج عن الشاشة.</li>
+            <li>الصلاحيات مفروضة في قاعدة البيانات وليس في الواجهة فقط.</li>
+            <li>حُدّث دليل الاستخدام وخريطة المنصة في نفس الرفع.</li>
+            <li>سُجّل في سجل المبادرات وفي منجزاتك وفي الدورة الجارية هنا.</li>
+            <li>وصلك ملخص قصير، ومسودة رسالة للموظفين إذا كان التغيير يمسّهم.</li>
+          </ol>
+        </section>
+
+        <section class="card">
+          <h2 class="sec" style="margin-top:0">قاموس مختصر</h2>
+          <p class="muted">أجايل للشغل التقني الذي يتغير مع الاستخدام. وترفول للشغل الذي نطاقه واضح من البداية، مثل سياسة أو خطة: تحليل ثم تصميم ثم تنفيذ ثم اعتماد.</p>
+          <div style="overflow-x:auto"><table class="tbl">
+            <tr><th>المصطلح</th><th>معناه عندنا</th></tr>
+            <tr><td>Product Backlog</td><td>كل الطلبات والأفكار المنتظرة، مرتبة بالأولوية</td></tr>
+            <tr><td>User Story</td><td>طلب واحد بصيغة: أنا كموظف أبي كذا عشان كذا</td></tr>
+            <tr><td>Sprint</td><td>فترة قصيرة ثابتة ننجز فيها مجموعة طلبات. عندنا أسبوع</td></tr>
+            <tr><td>Increment</td><td>ما انضاف للمنصة وصار شغالاً في نهاية الدورة</td></tr>
+            <tr><td>Sprint Review</td><td>عرض المنجز على المالك واعتماده: الملخص بعد كل رفع</td></tr>
+            <tr><td>Retrospective</td><td>وش نجح ووش نحسّن في طريقة الشغل</td></tr>
+            <tr><td>Hotfix</td><td>إصلاح عاجل لحالة حرجة خارج ترتيب الدورة</td></tr>
+            <tr><td>Velocity</td><td>كم ننجز في الدورة الواحدة</td></tr>
+          </table></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=17"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=17"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide } = window.OPDKit;
+        let D = [];
+        const stat = (t, n) => { const d = node("div"); d.append(node("b", String(n)), node("span", t)); return d; };
+        function draw() {
+          const S = D.filter((r) => r.kind === "sprint").sort((a, b) => b.no - a.no), B = D.filter((r) => r.kind === "backlog").sort((a, b) => a.sort - b.sort || a.id - b.id), L = D.filter((r) => r.kind === "lesson").sort((a, b) => a.sort - b.sort);
+          const items = (r) => String(r.body || "").split("\n").map((x) => x.trim()).filter(Boolean);
+          const cur = S.find((r) => r.status === "current");
+          $("sum").replaceChildren(stat("دورات", S.length), stat("الدورة الجارية", cur ? cur.no : "—"), stat("ما سُلّم في الدورات", S.reduce((n, r) => n + items(r).length, 0)), stat("بنود منتظرة", B.filter((r) => r.status !== "done").length));
+          $("sprints").replaceChildren(...S.map((r) => {
+            const a = node("article", null, "sp" + (r.status === "current" ? " cur" : "")), top = node("div", null, "top");
+            top.append(node("span", "الدورة " + r.no, "badge"), node("span", r.status === "current" ? "جارية" : "منتهية", "badge " + (r.status === "current" ? "wait" : "")), node("span", r.period || "", "d"));
+            const ul = node("ul"); items(r).forEach((x) => ul.append(node("li", x)));
+            a.append(top, node("h3", "الهدف: " + r.title), ul); return a;
+          }));
+          $("backlog").replaceChildren(...(B.length ? B.map((r) => {
+            const row = node("label", null, "bl" + (r.status === "done" ? " done" : "")), cb = node("input"); cb.type = "checkbox"; cb.checked = r.status === "done";
+            cb.onchange = () => setStatus(r, cb.checked ? "done" : "open"); row.append(cb, node("span", r.title)); return row;
+          }) : [node("p", "القائمة فاضية.", "muted")]));
+          $("keep").replaceChildren(...L.filter((r) => r.status === "keep").map((r) => node("li", r.title)));
+          const t = $("improve"), h = node("tr"); h.append(node("th", "المشكلة"), node("th", "ما غيّرناه")); t.replaceChildren(h);
+          L.filter((r) => r.status === "improve").forEach((r) => { const tr = node("tr"); tr.append(node("td", r.title), node("td", r.period || "")); t.append(tr); });
+        }
+        async function load() {
+          const { data, error } = await api.from("opd_agile_items").select("*");
+          if (error) return msg("تعذّر تحميل السجل، حاول مرة أخرى.");
+          D = data || []; draw();
+        }
+        async function setStatus(r, s) {
+          const { error } = await api.from("opd_agile_items").update({ status: s, updated_at: new Date().toISOString() }).eq("id", r.id);
+          if (error) { msg("لم يُحفظ: " + error.message); return load(); }
+          r.status = s; draw();
+        }
+        $("addItem").onclick = async () => {
+          const v = $("newItem").value.trim(); if (v.length < 3) return msg("اكتب البند.");
+          const max = Math.max(0, ...D.filter((r) => r.kind === "backlog").map((r) => r.sort || 0));
+          const { error } = await api.from("opd_agile_items").insert({ kind: "backlog", title: v, status: "open", sort: max + 1 });
+          if (error) return msg("لم يُحفظ: " + error.message);
+          $("newItem").value = ""; msg("أُضيف البند لقائمة العمل."); load();
+        };
+        window.OPDKit.start({ onReady: async () => {
+          const a = await api.rpc("opd_kpi_is_admin");
+          if (a.data !== true) { hide("app", false); hide("noaccess", true); return; }
+          await load();
+        } });
+      })();
+    </script>
+  </body>
+</html>
