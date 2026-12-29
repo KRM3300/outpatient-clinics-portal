@@ -216,9 +216,10 @@
 
         let fu = null;
         let data = null, tab = store.get("es_tab") || "alerts", dirty = false, busy = false, timer = null, lastStats = null;
-        /* [2026-12-27] قرار خالد: موظف تنسيق العمليات (job_title=ops) ما يشوف «سجل الرسائل» حق العيادات، سجله في صفحة تنسيق العمليات */
+        /* [2026-12-27] قرار خالد: موظف تنسيق العمليات (job_title=ops) ما يشوف «سجل الرسائل» حق العيادات، سجله في صفحة تنسيق العمليات.
+           [2026-12-29] قرار خالد: يرى فيه رسائل حجوزاته الإضافية فقط (الفرز في دالة الحافة eservices، فالقائمة تصله مفلترة) */
         let OPS_STAFF = false;
-        const tabList = () => (OPS_STAFF ? TABS.filter(([k]) => k !== "messages") : TABS);
+        const tabList = () => (OPS_STAFF ? TABS.map(([k, t]) => (k === "messages" ? [k, "رسائل حجوزاتي الإضافية"] : [k, t])) : TABS);
         /* [2026-12-25] رابط مباشر من «حجز موعد إضافي»: ?tab=messages&mob=آخر 9 أرقام من الجوال */
         const QS = new URLSearchParams(location.search);
         let focusMob = (QS.get("mob") || "").replace(/\D/g, "").slice(-9);
@@ -285,7 +286,6 @@
             const me = await api.from("opd_appt_members").select("job_title").eq("user_id", u.id).maybeSingle();
             OPS_STAFF = !!(me.data && me.data.job_title === "ops");
           }
-          if (OPS_STAFF && tab === "messages") { tab = "alerts"; store.set("es_tab", "alerts"); }
           if (!canEditNotes && ["noteSettings","clinicSettings"].includes(tab)) tab = "alerts";
           try { await refreshManagedClinics(); } catch (_error) { managedClinics = []; }
           hide("app", true);
@@ -376,7 +376,7 @@
             summary.push([s, n, over, mid, Math.round(oldest)]);
           }
           let mP = 0, mO = 0, mM = 0, mF = 0, mOld = 0;
-          for (const m of OPS_STAFF ? [] : data.messages) {
+          for (const m of data.messages) {
             if (m.status === "تم") continue;
             const h = hoursSince(m.copied);
             if (m.status) { mF++; overdue.push(["messages", m, m.status, h]); continue; }
@@ -385,7 +385,7 @@
             else if (h >= GREEN_H) mM++;
           }
           total += mO + mF;
-          if (!OPS_STAFF) summary.push(["سجل الرسائل - لم تُرسل", mP, mO, mM, Math.round(mOld)], ["سجل الرسائل - تعذر الإرسال", mF, mF, "-", "-"]);
+          summary.push([(OPS_STAFF ? "رسائل حجوزاتي الإضافية" : "سجل الرسائل") + " - لم تُرسل", mP, mO, mM, Math.round(mOld)], [(OPS_STAFF ? "رسائل حجوزاتي الإضافية" : "سجل الرسائل") + " - تعذر الإرسال", mF, mF, "-", "-"]);
           overdue.sort((a, b) => b[3] - a[3]);
           return { summary, overdue, total };
         }
@@ -434,7 +434,7 @@
           if (tab === "alerts") return drawAlerts(v);
           if (tab === FU_TAB) return drawFu(v);
           if (SERVICES.includes(tab)) return drawService(v, tab);
-          if (tab === "messages" && !OPS_STAFF) return drawMessages(v);
+          if (tab === "messages") return drawMessages(v);
           if (tab === "search") return drawSearch(v);
           if (tab === "stats") return drawStats(v);
         }

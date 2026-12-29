@@ -43,7 +43,7 @@ async function advMap(admin: any, st: Row, link: Row | null): Promise<Record<str
   } catch { return old; } // شيت المواعيد ما رد: القائمة تطلع بآخر نسخة
 }
 // deno-lint-ignore no-explicit-any
-async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: string, isAdmin = false): Promise<Response> {
+async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: string, isAdmin = false, opsKeys: string[] | null = null): Promise<Response> {
   const a = String(body.action), day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : null);
   if (a === "timing") return json({ ok: true, data: { since: "", summary: {}, recent: [] } });
   if (a === "count") {
@@ -61,7 +61,9 @@ async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: s
       const w = words(x.clinic), hit = (fresh[String(x.nid)] ?? []).find((v) => !w.length || words(v.clinic).some((y) => w.includes(y)));
       if (hit) x.adv = hit;
     }
-    return json({ ok: true, data: { ...r.data, me: me.data ?? actor } });
+    // [2026-12-29] موظف تنسيق العمليات: يرى في «سجل الرسائل» رسائل حجوزاته الإضافية فقط
+    if (opsKeys) r.data.messages = ((r.data.messages ?? []) as Row[]).filter((m) => opsKeys.includes(String(m.key)));
+    return json({ ok: true, data: { ...r.data, me: me.data ?? actor, ops: !!opsKeys } });
   }
   if (a === "search") {
     if (!/^\d{10}$/.test(String(body.nid ?? ""))) return json({ ok: false, error: "رقم الهوية 10 أرقام" });
@@ -80,6 +82,7 @@ async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: s
     const r = await admin.rpc("opd_es_stats", { p_from: day(body.from), p_to: day(body.to) });
     return r.error ? json({ ok: false, error: "تعذر حساب الإحصائية" }, 502) : json({ ok: true, data: r.data.esvc });
   }
+  if (a === "msg" && opsKeys && !opsKeys.includes(String(body.key ?? ""))) return json({ ok: false, error: "هذه الرسالة ليست من حجوزاتك الإضافية" }, 403);
   const who = (await admin.rpc("opd_es_actor", { p_name: actor })).data || actor;
   if (a === "reopen") {
     const x = await admin.rpc("opd_es_reopen", { p_ref: String(body.raw ?? ""), p_sheet: String(body.sheet ?? ""), p_reason: String(body.reason ?? ""), p_actor: who, p_admin: isAdmin });
@@ -128,7 +131,14 @@ Deno.serve(async (req) => {
   const actor = String(mem.data ?? "").trim() || String(who.data.user?.email ?? "");
   if (st.error) return json({ ok: false, error: "تعذر الاتصال، حاول بعد لحظات" }, 503);
   const isAdmin = wantAdmin && !check.error && check.data === true;
-  if (st.data?.live === true) return await direct(admin, st.data, link.data, body, actor, isAdmin);
+  let opsKeys: string[] | null = null;
+  if (body.action === "list" || body.action === "msg") {
+    // يرجع null لغير موظف العمليات، وقائمة مفاتيح رسائل حجوزاته الإضافية له. تعذّر القراءة = لا نعرض شي
+    const ok = await admin.rpc("opd_es_ops_keys", { p_uid: uid });
+    if (ok.error) return json({ ok: false, error: "تعذر التحقق من الصلاحية، حاول بعد لحظات" }, 503);
+    opsKeys = ok.data === null ? null : (ok.data as string[]);
+  }
+  if (st.data?.live === true) return await direct(admin, st.data, link.data, body, actor, isAdmin, opsKeys);
   if (body.action === "reopen") return json({ ok: false, error: "إعادة الفتح متاحة بعد نقل الخدمة للمنصة" });
   const url = link.data?.script_url, secret = link.data?.secret;
   if (!url || !secret) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
