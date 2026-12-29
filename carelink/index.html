@@ -48,6 +48,7 @@
       .kpi { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); padding: 10px 12px; }
       .kpi b { display: block; font-size: 24px; }
       .kpi span { font-size: 13px; color: var(--ink-soft); }
+      #kpiBox h4 { margin: 12px 0 4px; font-size: 15px; }
       .kpi.good b { color: var(--ok-ink); } .kpi.bad b { color: #8a1c14; }
       .tbl { width: 100%; border-collapse: collapse; font-size: 14px; }
       .tbl th, .tbl td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: start; }
@@ -411,6 +412,36 @@
           out.push(table(["المتابعات المسجّلة", "آخر 7 أيام", "آخر 30 يوماً"], types));
           return out;
         }
+        /* [2026-12-29] «حجم العمل الكلي»: أرقام عامة للفريق كله من opd_cl_overview (بدون أسماء أو أرقام لكل موظفة) */
+        async function overviewStats(P) {
+          const out = [el("h3", "حجم العمل الكلي للفريق", "sec")];
+          const { data: o, error } = await api.rpc("opd_cl_overview");
+          if (error || !o) { out.push(el("p", "تعذّر تحميل حجم العمل، حدّث الصفحة.", "muted")); return out; }
+          out.push(el("p", "أرقام عامة لكل حالات الفريق، وليست حالاتك فقط. لا تظهر فيها أرقام أي موظفة.", "muted"));
+          const R = o.rev, T = o.tri;
+          out.push(el("h4", "الإحالة العكسية (آخر " + R.days + " يوماً)"));
+          const k1 = el("div", null, "kpis");
+          k1.append(kpi(R.total, "إجمالي الحالات"), kpi(R.done, "اكتمل التواصل", "good"), kpi(R.total - R.done, "متبقية"),
+            kpi(R.none, "لم يُتواصل معها"), kpi(R.noanswer, "لم يرد"), kpi(R.badnum, "رقم غير صحيح"));
+          if (R.partial) k1.append(kpi(R.partial, "تواصل بدون اكتمال الخطة"));
+          if (R.unassigned) k1.append(kpi(R.unassigned, "بانتظار التوزيع"));
+          out.push(k1);
+          out.push(el("h4", "غياب عيادات الفرز (آخر " + T.days + " يوماً)"));
+          const k2 = el("div", null, "kpis");
+          k2.append(kpi(T.total, "إجمالي الحالات"), kpi(T.reached, "تم التواصل", "good"), kpi(T.wants, "يرغب في موعد جديد"),
+            kpi(T.none, "لم يُتواصل معها"), kpi(T.noanswer, "لم يرد"), kpi(T.badnum, "رقم غير صحيح"));
+          if (T.unassigned) k2.append(kpi(T.unassigned, "بانتظار التوزيع"));
+          out.push(k2);
+          const names = { onestop: "الخدمة الواحدة", postop: "ما بعد العملية" };
+          const C = Object.keys(names).map((k) => { const r = (o.clp || []).find((x) => x.pathway === k) || { open: 0, done: 0 }; return [names[k], r.open, r.done, r.open + r.done]; });
+          out.push(el("h4", "مسارات الرعاية"), table(["المسار", "مفتوحة", "مقفلة", "الإجمالي"], C));
+          if (P) {
+            const act = P.filter((p) => p.status === "نشط");
+            const cats = (data.cats || []).map((c) => [c, act.filter((p) => p.cats.includes(c)).length]);
+            out.push(el("h4", "مرضى الأولوية النشطون: " + act.length), table(["الفئة", "العدد"], cats));
+          }
+          return out;
+        }
         async function loadKpi() {
           const box = $("kpiBox");
           const { data: s, error } = await api.rpc("opd_cl_stats");
@@ -418,6 +449,7 @@
           kpiDone = true; const out = [];
           let P = data && data.patients;
           if (!P) { try { data = await call({ action: "clList" }); role = data.role || role; P = data.patients; } catch (e) { P = null; } }
+          out.push(...(await overviewStats(P)));
           if (P) out.push(...priorityStats(P));
           else out.push(el("h3", "مرضى الأولوية", "sec"), el("p", "تعذّر تحميل قائمة مرضى الأولوية، حدّث الصفحة.", "muted"));
           const R = s.rev, ratio = pct(R.out_with_in, R.in);
