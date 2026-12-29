@@ -1304,6 +1304,9 @@
           fuAccess = false,
           fuTimer = null,
           corTimer = null,
+          heroTimer = null,
+          heroAt = 0,
+          heroBusy = false,
           accountApproved = false;
         const serviceStatus = { emergency: "trial", followup: "trial" };
         function searchText(value) {
@@ -1977,6 +1980,8 @@
         async function loadHero() {
           const hero = byId("home-hero");
           if (!accountApproved || isPhysio) { hero.classList.add("hidden"); return; }
+          if (heroBusy) return;
+          heroBusy = true; heroAt = Date.now();
           try {
             const { data: s, error } = await api.rpc("opd_my_summary");
             if (error || !s || !s.approved) return;
@@ -2055,7 +2060,7 @@
               count().then((n) => { cell.textContent = String(n); badge(href, n); })
                 .catch(() => { cell.textContent = "—"; });
             }
-          } catch (e) {}
+          } catch (e) {} finally { heroBusy = false; }
         }
         const HOME_CACHE = "opd_home_cache";
         function homeCache(v) {
@@ -2964,6 +2969,11 @@
             homeCache(accountApproved ? { approved: true } : null);
             render();
             loadHero();
+            /* [2026-12-29] أرقام الرئيسية (مهامي، مستحقة اليوم، علامات البطاقات) تتحدث كل دقيقتين والصفحة قدام الموظف، وأول ما يرجع لها */
+            if (!heroTimer) {
+              heroTimer = setInterval(() => { if (!document.hidden) loadHero(); }, 120000);
+              document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - heroAt > 30000) loadHero(); });
+            }
             vqCount();
             byId("auth-user-status").textContent =
               user.email + " — " + (statusNames[data.status] || data.status);
