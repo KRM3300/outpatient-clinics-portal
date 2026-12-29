@@ -1013,6 +1013,10 @@
         function clinicKey(name) {
           const AR = window.OPD_CLINIC_AR || {}, n = normAr(name);
           if (!n) return "";
+          /* [2026-12-29] أسماء القائمة الموحدة التي لا تطابق ترجمة الجدول حرفياً (الطبيب يتعبى في بطاقة الموعد) */
+          const ALIAS = { "الباطنة": "Medical", "الجراحة": "Surgery", "الروماتزم": "Rheumatology", "الأطفال": "Pediatric", "الأطفال ( الطفل السليم - حديثي الولادة )": "Pediatric", "الأخصائي النفسي": "Psychotherapy" };
+          const al = Object.keys(ALIAS).find((k) => normAr(k) === n);
+          if (al) return ALIAS[al];
           const keys = Object.keys(AR);
           const exact = keys.filter((k) => normAr(AR[k]) === n || normAr(k) === n);
           if (exact.length) return exact[0];
