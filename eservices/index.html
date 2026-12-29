@@ -1159,8 +1159,24 @@
             try {
               const res = await call({ action: "search", nid: id });
               msg("");
+              // [2026-12-29] «إعادة فتح للتصحيح»: يظهر لمن أقفل الطلب أو للمدير، خلال 7 أيام من الإقفال
+              const reopenBtn = (r) => {
+                if (!r.canReopen) return "";
+                const bt = node("button", "إعادة فتح للتصحيح"); bt.type = "button";
+                bt.onclick = async () => {
+                  const reason = (prompt("سبب إعادة فتح الطلب (إلزامي):") || "").trim();
+                  if (reason.length < 3) return msg("اكتب سبب إعادة الفتح.");
+                  bt.disabled = true; msg("جاري إعادة الفتح…");
+                  try {
+                    const x = await call({ action: "reopen", raw: r.ref, sheet: r.source, reason });
+                    await refresh(false); await go();
+                    msg(x && x.msgSent ? "أُعيد فتح الطلب، وهو الآن في قائمة «" + r.source + "». تنبيه: وصلت المراجع رسالة سابقة عن هذا الطلب." : "أُعيد فتح الطلب، وهو الآن في قائمة «" + r.source + "» لتعديله وإقفاله من جديد.");
+                  } catch (e) { msg(e.message); bt.disabled = false; }
+                };
+                return bt;
+              };
               out.replaceChildren(res.length
-                ? table(["المصدر", "الاسم", "العيادة", "الطبيب", "التاريخ", "الحالة", "الموظف", "ملاحظات"], res.map((r) => [r.source, r.fullName, r.clinic, r.doctor, fmt(r.timestamp), r.status, r.employee, r.notes]))
+                ? table(["المصدر", "الاسم", "العيادة", "الطبيب", "التاريخ", "الحالة", "الموظف", "ملاحظات", ""], res.map((r) => [r.source, r.fullName, r.clinic, r.doctor, fmt(r.timestamp), r.status, r.employee, r.notes, reopenBtn(r)]))
                 : node("p", "لا توجد طلبات مسجلة لهذا الرقم", "empty"));
             } catch (e) { msg(e.message); } finally { b.disabled = false; }
           };
@@ -1186,7 +1202,12 @@
           const go = async () => {
             store.set("es_from", f.value); store.set("es_to", t.value);
             b.disabled = true; msg("جاري الحساب…");
-            try { lastStats = await call({ action: "stats", from: f.value, to: t.value }); msg(""); paintStats(out, lastStats); }
+            try {
+              lastStats = await call({ action: "stats", from: f.value, to: t.value }); msg(""); paintStats(out, lastStats);
+              // [2026-12-29] عدد مرات «إعادة فتح للتصحيح» للمدير فقط (الدالة ترفض غيره)
+              const { data: ro, error: re } = await api.rpc("opd_reopen_counts", { p_from: f.value || null, p_to: t.value || null });
+              if (!re && ro) out.prepend(node("p", "طلبات أُعيد فتحها للتصحيح في الفترة: " + ro.eservices + " (للمدير فقط).", "muted"));
+            }
             catch (e) { msg(e.message); } finally { b.disabled = false; }
           };
           b.onclick = go;

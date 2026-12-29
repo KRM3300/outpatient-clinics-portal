@@ -12,7 +12,7 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["list", "update", "msg", "search", "stats", "editNote", "count", "timing"];
+const ACTIONS = ["list", "update", "msg", "search", "stats", "editNote", "count", "timing", "reopen"];
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 // مفتاح الخدمة يحقنه Supabase تلقائياً (القديم أو الجديد) — لا يُكتب يدوياً
 function serviceKey(): string {
@@ -43,7 +43,7 @@ async function advMap(admin: any, st: Row, link: Row | null): Promise<Record<str
   } catch { return old; } // شيت المواعيد ما رد: القائمة تطلع بآخر نسخة
 }
 // deno-lint-ignore no-explicit-any
-async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: string): Promise<Response> {
+async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: string, isAdmin = false): Promise<Response> {
   const a = String(body.action), day = (v: unknown) => (/^\d{4}-\d{2}-\d{2}$/.test(String(v ?? "")) ? String(v) : null);
   if (a === "timing") return json({ ok: true, data: { since: "", summary: {}, recent: [] } });
   if (a === "count") {
@@ -65,14 +65,27 @@ async function direct(admin: any, st: Row, link: Row | null, body: Row, actor: s
   }
   if (a === "search") {
     if (!/^\d{10}$/.test(String(body.nid ?? ""))) return json({ ok: false, error: "رقم الهوية 10 أرقام" });
-    const r = await admin.rpc("opd_es_search", { p_nid: String(body.nid) });
-    return r.error ? json({ ok: false, error: "تعذر البحث" }, 502) : json({ ok: true, data: r.data });
+    const [r, me] = await Promise.all([admin.rpc("opd_es_search", { p_nid: String(body.nid) }), admin.rpc("opd_es_actor", { p_name: actor })]);
+    if (r.error) return json({ ok: false, error: "تعذر البحث" }, 502);
+    // [2026-12-29] زر «إعادة فتح للتصحيح»: لمن أقفل الطلب أو للمدير، خلال 7 أيام (القاعدة تتحقق مرة ثانية عند التنفيذ)
+    const norm = (v: unknown) => String(v ?? "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();
+    const mine = norm(me.data ?? actor), week = Date.now() - 7 * 864e5;
+    for (const x of (r.data ?? []) as Row[]) {
+      const closed = x.status === "تم" || x.status === "لم يتم";
+      x.canReopen = closed && (isAdmin || (norm(x.employee) === mine && new Date(String(x.finalAt ?? 0)).getTime() >= week));
+    }
+    return json({ ok: true, data: r.data });
   }
   if (a === "stats") {
     const r = await admin.rpc("opd_es_stats", { p_from: day(body.from), p_to: day(body.to) });
     return r.error ? json({ ok: false, error: "تعذر حساب الإحصائية" }, 502) : json({ ok: true, data: r.data.esvc });
   }
   const who = (await admin.rpc("opd_es_actor", { p_name: actor })).data || actor;
+  if (a === "reopen") {
+    const x = await admin.rpc("opd_es_reopen", { p_ref: String(body.raw ?? ""), p_sheet: String(body.sheet ?? ""), p_reason: String(body.reason ?? ""), p_actor: who, p_admin: isAdmin });
+    if (x.error) return json({ ok: false, error: x.error.code === "P0001" ? x.error.message : "تعذّر إعادة الفتح، حاول مرة أخرى" });
+    return json({ ok: true, data: x.data });
+  }
   const r = a === "update" ? await admin.rpc("opd_es_update", { p_ref: String(body.raw ?? body.row ?? ""), p_sheet: String(body.sheet ?? ""), p_status: String(body.status ?? ""), p_note: String(body.staffNote ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev), p_ver: body.ver === undefined ? null : String(body.ver) })
     : a === "msg" ? await admin.rpc("opd_es_msg", { p_id: Number(body.row), p_key: String(body.key ?? ""), p_status: String(body.status ?? ""), p_actor: who, p_prev: body.prev === undefined ? null : String(body.prev), p_ver: body.ver === undefined ? null : String(body.ver) })
     : await admin.rpc("opd_es_edit_note", { p_sheet: String(body.sheet ?? ""), p_prev: String(body.previous ?? ""), p_note: String(body.note ?? ""), p_actor: who });
@@ -98,9 +111,10 @@ Deno.serve(async (req) => {
   // [2026-12-07] التحققات تعمل بالتوازي بدل واحد بعد الثاني (أسرع لكل عملية، ونفس الشروط)
   const admin = createClient(Deno.env.get("SUPABASE_URL")!, serviceKey(), { auth: { persistSession: false } });
   const needAdmin = body.action === "editNote" || body.action === "timing";
+  const wantAdmin = needAdmin || body.action === "search" || body.action === "reopen";
   const [perm, check, who, mem, link, st] = await Promise.all([
     sb.rpc("opd_has_perm", { p: "eservices" }),
-    needAdmin ? sb.rpc("opd_kpi_is_admin") : Promise.resolve({ data: true, error: null }),
+    wantAdmin ? sb.rpc("opd_kpi_is_admin") : Promise.resolve({ data: true, error: null }),
     sb.auth.getUser(),
     sb.rpc("opd_my_full_name"),
     admin.from("opd_eservices_link").select("script_url, secret").eq("id", 1).maybeSingle(),
@@ -113,7 +127,9 @@ Deno.serve(async (req) => {
   if (!uid) return json({ ok: false, error: "not_signed_in" }, 401);
   const actor = String(mem.data ?? "").trim() || String(who.data.user?.email ?? "");
   if (st.error) return json({ ok: false, error: "تعذر الاتصال، حاول بعد لحظات" }, 503);
-  if (st.data?.live === true) return await direct(admin, st.data, link.data, body, actor);
+  const isAdmin = wantAdmin && !check.error && check.data === true;
+  if (st.data?.live === true) return await direct(admin, st.data, link.data, body, actor, isAdmin);
+  if (body.action === "reopen") return json({ ok: false, error: "إعادة الفتح متاحة بعد نقل الخدمة للمنصة" });
   const url = link.data?.script_url, secret = link.data?.secret;
   if (!url || !secret) return json({ ok: false, error: "الربط مع سكربت الشيت غير مكتمل" }, 500);
 

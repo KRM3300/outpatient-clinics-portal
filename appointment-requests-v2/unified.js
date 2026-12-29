@@ -503,6 +503,7 @@
         if(statusClosed(r.status)&&!isDone)card.append(el("p","الطلب مُقفل.","hint"));
       }
       if(queueMode==="manage"&&canManage&&!statusClosed(r.status))actionBox(r,card);
+      if(queueMode==="manage"&&statusClosed(r.status)&&canReopen.has(r.id))reopenBox(r,card);
       root.append(card);
     }
     if(queueHasMore){
@@ -511,10 +512,24 @@
     if(queueData.length>=200)root.append(el("p","للتحقق من النتائج القديمة استخدم التصفية ثم «عرض المزيد».","hint"));
   }
   let queueSeq=0;
+  const canReopen=new Set();
+  function reopenBox(r,container){
+    const b=el("button","إعادة فتح للتصحيح","alt"),m=el("p","","save-msg");
+    b.onclick=async()=>{
+      const reason=(prompt("سبب إعادة فتح الطلب (إلزامي):")||"").trim();
+      if(reason.length<3){m.className="save-msg error";m.textContent="اكتب سبب إعادة الفتح.";return;}
+      b.disabled=true;m.className="save-msg hint";m.textContent="جارٍ إعادة الفتح…";
+      const x=await api.rpc("opd_booking_reopen",{p_id:r.id,p_reason:reason});
+      if(x.error){b.disabled=false;m.className="save-msg error";m.textContent="لم يُفتح: "+x.error.message;return;}
+      feedback("queueMessage","أُعيد فتح الطلب، وهو الآن ضمن «المفتوحة» لتعديله وإقفاله من جديد."+(x.data&&x.data.msgSent?" تنبيه: وصلت المراجع رسالة سابقة عن هذا الطلب.":""),true);
+      await loadQueue(true);
+    };
+    container.append(b,m);
+  }
   async function loadQueue(reset){
     if(queueBusy&&!reset)return;queueBusy=true;
     const seq=++queueSeq,mode=queueMode;
-    if(reset){queueOffset=0;queueData=[];queueHasMore=true;}
+    if(reset){queueOffset=0;queueData=[];queueHasMore=true;canReopen.clear();}
     let query=api.from("opd_appt_requests")
       .select("id,kind,requested_by,doctor_name,manual_fields,patient_name,patient_identifier,patient_dob,patient_mobile,mother_name,diagnosis_reason,request_note,source_facility,clinic_name,referring_doctor,requester_name,status,created_at,closed_at,booked_date,booked_time,rejection_reason,handler_note")
       .neq("kind","rejected_referral").order("created_at",{ascending:false}).range(queueOffset,queueOffset+199);
@@ -527,6 +542,11 @@
     queueData.push(...(r.data||[]));
     queueOffset+=r.data?.length||0;
     queueHasMore=(r.data?.length||0)===200;
+    // [2026-12-29] الطلبات المقفلة التي يحق لي إعادة فتحها (من أقفلها أو المدير، خلال 7 أيام) — القاعدة تقرر
+    if(queueMode==="manage"){
+      const ids=(r.data||[]).filter(x=>statusClosed(x.status)).map(x=>x.id);
+      if(ids.length){const c=await api.rpc("opd_booking_can_reopen",{p_ids:ids});if(seq!==queueSeq)return;if(!c.error)(c.data||[]).forEach(id=>canReopen.add(id));}
+    }
     renderQueue();
   }
   function statCard(title,value){
@@ -564,6 +584,9 @@
     const r=await api.rpc("opd_booking_dashboard",{p_from:$("statsFrom").value,p_to:$("statsTo").value});
     if(r.error)return $("statBreakdown").append(el("p","لم تُفعّل بعد خدمة إحصائيات الحجز الشاملة: "+r.error.message,"hint"));
     drawStats(r.data||{});
+    // [2026-12-29] عدد مرات «إعادة فتح للتصحيح» للمدير فقط (الدالة ترفض غيره)
+    const ro=await api.rpc("opd_reopen_counts",{p_from:$("statsFrom").value||null,p_to:$("statsTo").value||null});
+    if(!ro.error&&ro.data)$("statCards").append(statCard("إعادة فتح للتصحيح (للمدير)",String(ro.data.booking)));
   }
   async function manualAlerts(){
     const r=await api.rpc("opd_booking_manual_alerts");
