@@ -384,6 +384,53 @@
       if (!pingMuted()) pingSound();
     } catch (e) {}
   }
+  /* [2026-12-29] تنبيه المهام الجديدة (مبادرة فهد عبيد، اعتمدها خالد): شريط فوق أي صفحة في المنصة + صوت مرة لكل مهمة.
+     يطلع للمهام اللي ما بدأها الموظف (opd_my_new_tasks، ولا شي في الإجازة أو برا الفترة)، ويرجع كل جلسة لين يبدأها.
+     «لاحقاً» يخفيه في هالجلسة لين تنسند مهمة جديدة. */
+  const TASK_SEEN = "opd_task_alerted", TASK_LATER = "opd_task_later";
+  let taskPendingSound = false, taskBox = null;
+  function taskBanner(d) {
+    const items = d.items || [], n = Number(d.n) || items.length, ids = items.map((x) => x.id);
+    if (taskBox) { taskBox.remove(); taskBox = null; }
+    if (!n || /\/tasks\/?$/.test(location.pathname)) return;
+    let later = []; try { later = JSON.parse(sessionStorage.getItem(TASK_LATER) || "[]"); } catch (e) {}
+    if (ids.length && ids.every((id) => later.includes(id))) return;
+    const box = document.createElement("div");
+    box.setAttribute("role", "alert"); box.dir = "rtl"; box.id = "opd-task-alert";
+    box.style.cssText = "position:fixed;inset-inline:10px;top:10px;z-index:99999;max-width:560px;margin:0 auto;background:#e8f1fb;color:#0b2a4a;border:1px solid #6b9bd1;border-radius:12px;padding:10px 12px;font:15px/1.6 Tajawal,system-ui,sans-serif;box-shadow:0 6px 18px rgba(0,0,0,.15);display:flex;gap:8px;align-items:center;flex-wrap:wrap";
+    const t = document.createElement("div"); t.style.cssText = "flex:1 1 220px;min-width:0;overflow-wrap:anywhere";
+    t.textContent = n === 1 && items[0] ? "عندك مهمة جديدة: " + items[0].title : "عندك " + n + " " + (n <= 10 ? "مهام جديدة" : "مهمة جديدة") + " ما بدأتها";
+    const go = document.createElement("a"); go.textContent = n === 1 ? "افتح المهمة" : "افتح مهامي";
+    go.href = "/outpatient-clinics-portal/tasks/" + (n === 1 && items[0] ? "#" + items[0].id : "");
+    go.style.cssText = "display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border-radius:8px;background:#1d4f86;color:#fff;text-decoration:none;font-weight:700";
+    const x = document.createElement("button"); x.type = "button"; x.textContent = "لاحقاً";
+    x.style.cssText = "min-height:40px;min-width:64px;border:1px solid #6b9bd1;border-radius:8px;background:#fff;color:#1d4f86;font:inherit;cursor:pointer";
+    x.onclick = () => { try { sessionStorage.setItem(TASK_LATER, JSON.stringify(ids)); } catch (e) {} box.remove(); taskBox = null; };
+    box.append(t, go, x); (document.body || document.documentElement).appendChild(box); taskBox = box;
+  }
+  async function taskCheck(client) {
+    if (!hasSession()) return;
+    let r; try { r = await client.rpc("opd_my_new_tasks"); } catch (e) { return; }
+    const d = r && r.data;
+    if (!d || typeof d !== "object") { if (taskBox) { taskBox.remove(); taskBox = null; } return; }
+    const ids = (d.items || []).map((x) => x.id);
+    let seen = []; try { seen = JSON.parse(localStorage.getItem(TASK_SEEN) || "[]"); } catch (e) {}
+    const fresh = ids.filter((id) => !seen.includes(id));
+    if (fresh.length) {
+      try { localStorage.setItem(TASK_SEEN, JSON.stringify(ids.concat(seen.filter((id) => !ids.includes(id))).slice(0, 50))); sessionStorage.removeItem(TASK_LATER); } catch (e) {}
+      if (document.hidden) {
+        try { if ("Notification" in window && Notification.permission === "granted") {
+          const one = d.items.find((x) => x.id === fresh[0]);
+          const opt = { body: fresh.length === 1 && one ? "مهمة جديدة: " + one.title : "عندك " + fresh.length + " مهام جديدة", icon: "/outpatient-clinics-portal/assets/app-icon-192.png", dir: "rtl", lang: "ar", tag: "opd-task", renotify: true, data: { url: "/outpatient-clinics-portal/tasks/" + (fresh.length === 1 ? "#" + fresh[0] : "") } };
+          if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then((reg) => { if (reg) reg.showNotification("منصة العيادات الخارجية", opt); else new Notification("منصة العيادات الخارجية", opt); });
+          else new Notification("منصة العيادات الخارجية", opt); } } catch (e) {}
+      } else if (!pingMuted()) {
+        pingUnlock();
+        if (pingCtx && pingCtx.state === "running") pingSound(); else taskPendingSound = true; // المتصفح يمنع الصوت قبل أول لمسة
+      }
+    }
+    if (!document.hidden) taskBanner(d);
+  }
   async function pingCheck(client) {
     if (!hasSession()) return;
     if (document.hidden && !("Notification" in window && Notification.permission === "granted")) return;
@@ -402,16 +449,17 @@
     let prev = null; try { prev = JSON.parse(sessionStorage.getItem(PING_LAST) || "null"); } catch (e) {}
     try { sessionStorage.setItem(PING_LAST, JSON.stringify(cur)); } catch (e) {}
     if (!prev) return;
-    const upKeys = Object.keys(cur).filter((k) => (k.startsWith("cor_") && !(Number(prev[k]) > 0) ? false : Number(cur[k]) > Number(prev[k] || 0)));
+    const upKeys = Object.keys(cur).filter((k) => k !== "tasks" && (k.startsWith("cor_") && !(Number(prev[k]) > 0) ? false : Number(cur[k]) > Number(prev[k] || 0)));
     if (!upKeys.length) return;
     if (document.hidden) pingNotify(upKeys); else if (!pingMuted()) pingSound();
   }
   function pingStart(client) {
     if (pingTimer || typeof client.rpc !== "function") return;
-    document.addEventListener("pointerdown", pingUnlock, { once: true });
+    document.addEventListener("pointerdown", () => { pingUnlock(); if (taskPendingSound && !pingMuted()) { taskPendingSound = false; setTimeout(pingSound, 50); } }, { once: true });
     setTimeout(() => pingCheck(client), 5000);
-    pingTimer = setInterval(() => pingCheck(client), 120000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) pingCheck(client); });
+    setTimeout(() => taskCheck(client), 2500);
+    pingTimer = setInterval(() => { pingCheck(client); taskCheck(client); }, 120000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { pingCheck(client); taskCheck(client); } });
   }
   window.OPDPing = { enabled: false, muted: pingMuted, setMuted: (on) => { try { localStorage.setItem(PING_MUTE, on ? "1" : "0"); } catch (e) {} }, test: pingSound };
   const create = window.supabase.createClient.bind(window.supabase);
