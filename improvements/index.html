@@ -41,6 +41,11 @@
         .printfoot { display: block !important; text-align: left; direction: ltr; margin-top: 16px; font-size: 12px; color: #444; }
       }
       .printfoot { display: none; }
+      h2.sec { font-size: 19px; margin: 6px 0 10px; } h3.sec { font-size: 17px; margin: 14px 0 8px; }
+      #sForm label { display: block; margin-top: 10px; font-weight: 600; } #sForm input, #sForm textarea { width: 100%; } #sForm textarea { min-height: 80px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .chips button { min-height: 36px; }
+      .ppl { width: 100%; border-collapse: collapse; } .ppl th, .ppl td { padding: 8px; border-bottom: 1px solid var(--line); text-align: start; } .ppl td.n { text-align: center; width: 70px; }
+      .imp .pb { margin-top: 6px; color: var(--ink-soft); font-size: 14px; overflow-wrap: anywhere; } .imp .nt { margin-top: 8px; padding: 8px 12px; border-radius: var(--radius-sm); background: var(--surface-alt); }
     </style>
   </head>
   <body>
@@ -50,7 +55,7 @@
         <div class="site-titles">
           <span class="crumb">منصة العيادات الخارجية</span>
           <h1>مبادرات تحسين العيادات</h1>
-          <p>كل تطوير أو تحسين: الوضع قبله، وما نُفّذ، والنتيجة بعده</p>
+          <p>ارفع فكرتك لتحسين العمل، وتابع حالتها بعد اعتماد المدير</p>
         </div>
         <div class="site-actions">
           <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
@@ -61,8 +66,32 @@
     <main class="page wrap">
       <div id="message" class="status-msg" role="status" aria-live="polite"></div>
       <section id="login" class="card hidden"></section>
-      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة لمدير العيادات الخارجية ومن يعطيه صلاحية «مبادرات التحسين».</p></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة للموظفين المعتمدين في المنصة.</p></section>
       <div id="app" class="hidden">
+        <section id="staffArea" class="hidden noprint">
+          <h2 class="sec">مبادرات الموظفين</h2>
+          <div id="bSum" class="sum"></div>
+          <section id="subBox" class="card">
+            <div class="toolbar"><strong>رفع مبادرة جديدة</strong><button id="sOpen" type="button">رفع مبادرة</button></div>
+            <div id="sForm" class="hidden">
+              <label for="sTitle">عنوان المبادرة</label><input id="sTitle" maxlength="300" />
+              <label for="sProblem">المشكلة أو الوضع الحالي</label><textarea id="sProblem" maxlength="2000"></textarea>
+              <label for="sSolution">الحل المقترح أو ما نفذته</label><textarea id="sSolution" maxlength="2000"></textarea>
+              <div class="row2">
+                <div><label for="sDate">التاريخ</label><input id="sDate" type="date" /></div>
+                <div><label for="sPart">زملاء مشاركون (3 على الأكثر)</label><input id="sPart" list="sPeople" placeholder="اكتب اسم الزميل ثم اختره" /><datalist id="sPeople"></datalist></div>
+              </div>
+              <div id="sChips" class="chips"></div>
+              <p class="muted">بعد الرفع يراجعها المدير. المبادرة المعتمدة تُحسب لك ولمن شاركك في «التطوير» بتقييم الأداء.</p>
+              <div class="acts"><button id="sSave" type="button">إرسال المبادرة</button><button id="sCancel" type="button" class="alt">إلغاء</button></div>
+            </div>
+          </section>
+          <section id="aPend" class="hidden"><h3 class="sec">مبادرات الموظفين بانتظار اعتمادك وما سبق</h3><div id="aList"></div></section>
+          <section id="mineBox"><h3 class="sec">مبادراتي</h3><div id="mine"></div></section>
+          <section class="card"><h3 class="sec" style="margin-top:0">مبادرات الزملاء</h3><p class="muted">عدد ما رفعه كل زميل وما اعتُمد له، بدون تفاصيل المبادرات.</p><div id="people"></div></section>
+        </section>
+        <div id="regArea" class="hidden">
+        <h2 class="sec noprint">سجل مبادرات المدير</h2>
         <div class="printhead"><b>مستشفى الرس العام · العيادات الخارجية</b><div>مبادرات تحسين العيادات · <span id="pdate"></span></div></div>
         <div id="sum" class="sum"></div>
         <div class="card tools">
@@ -98,6 +127,7 @@
           <div class="acts"><button id="save" type="button">حفظ</button><button id="cancel" type="button" class="alt">إلغاء</button></div>
         </section>
         <div id="view"></div>
+        </div>
         <div class="printfoot">Prepared by Khalid Rumayh Alrumayh</div>
       </div>
     </main>
@@ -174,7 +204,72 @@
         ["q", "fKind", "fAxis", "fStatus"].forEach((i) => $(i).addEventListener(i === "q" ? "input" : "change", draw));
         $("add").onclick = () => openForm(null); $("cancel").onclick = () => { hide("form", false); editing = null; }; $("save").onclick = save;
         $("pdf").onclick = () => { $("pdate").textContent = new Date().toLocaleDateString("en-GB", { timeZone: "Asia/Riyadh" }).replace(/\//g, "-"); window.print(); };
-        window.OPDKit.start({ perm: "imp_view", onReady: async () => { const a = await api.rpc("opd_kpi_is_admin"); admin = a.data === true; hide("add", admin); await load(); } });
+        /* مبادرات الموظفين */
+        const IST = { pending: ["بانتظار الاعتماد", "wait"], approved: ["معتمدة", ""], rejected: ["غير معتمدة", "danger"] };
+        let PEOPLE = [], PARTS = [];
+        function sCard(r, adm) {
+          const a = node("article", null, "imp"), top = node("div", null, "top"), s = IST[r.status] || [r.status, ""];
+          top.append(node("span", s[0], "badge " + s[1]), node("span", fmtDate(r.date), "d"));
+          a.append(top, node("h3", r.title));
+          const who = adm || !r.mine ? "رفعها: " + r.by : ""; const ps = (r.participants || []).join("، ");
+          if (who || ps) a.append(node("div", [who, ps ? "المشاركون: " + ps : ""].filter(Boolean).join(" · "), "pb"));
+          const ba = node("div", null, "ba"); ba.append(box("b", "المشكلة", r.problem), box("a", "الحل", r.solution)); a.append(ba);
+          if (r.note) a.append(node("div", "ملاحظة المدير: " + r.note, "nt"));
+          if (adm) {
+            const b = node("div", null, "acts");
+            if (r.status !== "approved") b.append(btn("اعتماد", () => decide(r, "approved")));
+            if (r.status !== "rejected") b.append(btn("عدم اعتماد", () => decide(r, "rejected"), "alt"));
+            if (r.status !== "pending") b.append(btn("إرجاع للانتظار", () => decide(r, "pending"), "alt"));
+            a.append(b);
+          }
+          return a;
+        }
+        async function decide(r, st) {
+          const note = st === "rejected" ? prompt("سبب عدم الاعتماد (يظهر للموظف، اختياري):", "") : "";
+          if (note === null) return;
+          const { data, error } = await api.rpc("opd_imp_decide", { p_id: r.id, p_status: st, p_note: note || null });
+          if (error) return msg("لم يُحفظ القرار: " + error.message);
+          msg(st === "approved" ? (data && data.counted ? "اعتُمدت المبادرة وحُسبت في التقييم." : "اعتُمدت المبادرة. لم تُحسب في التقييم لأن الرافع والمشاركين ليسوا في فريق التقييم.") : "حُفظ القرار.");
+          await loadStaff();
+        }
+        async function loadStaff() {
+          const [b, m] = await Promise.all([api.rpc("opd_imp_board"), admin ? api.rpc("opd_imp_admin_list") : api.rpc("opd_imp_mine")]);
+          if (b.error || m.error) { msg("تعذّر تحميل المبادرات، حاول مرة أخرى."); return; }
+          const B = b.data || { total: 0, approved: 0, pending: 0, people: [] };
+          $("bSum").replaceChildren(...[["مبادرات مرفوعة", B.total], ["معتمدة", B.approved], ["بانتظار الاعتماد", B.pending]].map(([t, n]) => { const d = node("div"); d.append(node("b", String(n)), node("span", t)); return d; }));
+          const P = B.people || [];
+          if (!P.length) $("people").replaceChildren(node("p", "لم يرفع أحد مبادرة بعد. كن أول من يرفع.", "muted"));
+          else { const t = node("table", null, "ppl"), h = node("tr"); h.append(node("th", "الزميل"), node("th", "رفع"), node("th", "اعتُمد")); t.append(h);
+            P.forEach((x) => { const tr = node("tr"); tr.append(node("td", x.name), node("td", String(x.submitted), "n"), node("td", String(x.approved), "n")); t.append(tr); }); $("people").replaceChildren(t); }
+          const L = m.data || [];
+          if (admin) $("aList").replaceChildren(...(L.length ? L.map((r) => sCard(r, true)) : [node("div", "لا توجد مبادرات من الموظفين بعد.", "card")]));
+          else $("mine").replaceChildren(...(L.length ? L.map((r) => sCard(r, false)) : [node("div", "لم ترفع مبادرة بعد. اضغط «رفع مبادرة» وشاركنا فكرتك.", "card")]));
+        }
+        function drawChips() { $("sChips").replaceChildren(...PARTS.map((p) => btn(p.name + " ✕", () => { PARTS = PARTS.filter((x) => x.id !== p.id); drawChips(); }, "alt"))); }
+        $("sPart").addEventListener("change", () => {
+          const v = $("sPart").value.trim(), p = PEOPLE.find((x) => x.name === v); if (!p) return;
+          $("sPart").value = ""; if (PARTS.some((x) => x.id === p.id)) return; if (PARTS.length >= 3) return msg("اختر 3 مشاركين على الأكثر.");
+          PARTS.push(p); drawChips();
+        });
+        $("sOpen").onclick = () => { ["sTitle", "sProblem", "sSolution"].forEach((i) => ($(i).value = "")); $("sDate").value = today(); PARTS = []; drawChips(); hide("sForm", true); $("sTitle").focus(); };
+        $("sCancel").onclick = () => hide("sForm", false);
+        $("sSave").onclick = async () => {
+          const p = { title: $("sTitle").value.trim(), problem: $("sProblem").value.trim(), solution: $("sSolution").value.trim(), event_date: $("sDate").value || today(), participants: PARTS.map((x) => x.id) };
+          if (p.title.length < 3) return msg("اكتب عنوان المبادرة.");
+          if (p.problem.length < 3 || p.solution.length < 3) return msg("اكتب المشكلة والحل.");
+          $("sSave").disabled = true;
+          const { error } = await api.rpc("opd_imp_submit", { p });
+          $("sSave").disabled = false;
+          if (error) return msg("لم تُرسل المبادرة: " + error.message);
+          hide("sForm", false); msg("أُرسلت المبادرة، وستظهر حالتها هنا بعد مراجعة المدير."); await loadStaff();
+        };
+        window.OPDKit.start({ onReady: async () => {
+          const a = await api.rpc("opd_kpi_is_admin"); admin = a.data === true;
+          hide("staffArea", true); hide("regArea", admin); hide("add", admin); hide("aPend", admin); hide("mineBox", !admin); hide("subBox", !admin);
+          const pp = await api.rpc("opd_imp_people"); PEOPLE = pp.data || [];
+          $("sPeople").replaceChildren(...PEOPLE.map((x) => new Option(x.name)));
+          await loadStaff(); if (admin) await load();
+        } });
       })();
     </script>
   </body>
