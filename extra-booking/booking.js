@@ -6,7 +6,8 @@
    وقت الحضور = آخر ساعة من فترة الطبيب. البطاقة تُرسم هنا صورة (A4) وتُرسل بالواتساب ولا تُحفظ. */
 (() => {
   const { api, $, node, msg, start, today } = OPDKit;
-  const AR = window.OPD_CLINIC_AR || {};
+  /* [2026-12-29] عيادات بلا ترجمة في clinics.js: نفس أسمائها في صفحات المنصة الأخرى */
+  const AR = Object.assign({ DDH: "الخلوع الولادية", "Nose Ear Surgery": "عمليات وطوارئ الأنف والأذن", "Ophthalmology Screening": "فرز العيون", "Optometry Screening": "فرز البصريات", "Orthopedic Fracture": "كسور العظام", "Orthopedic Screening": "فرز العظام", "Pediatric Optometry": "بصريات الأطفال" }, window.OPD_CLINIC_AR || {});
   const PER = [
     { n: "الفترة الصباحية", r: "7:30 – 11:30", t: "10:30 ص" },
     { n: "الفترة الظهرية", r: "11:30 – 3:30", t: "2:30 م" },
@@ -60,8 +61,10 @@
     SCH = data; CL = {};
     for (const x of data.SCH_DATA || []) {
       const c = (CL[x.clinic] = CL[x.clinic] || { key: x.clinic, label: AR[x.clinic] || x.clinic, docs: {} });
-      const d = (c.docs[x.name] = c.docs[x.name] || { name: x.name, full: x.fullName || x.name, slots: {}, leaves: [] });
-      d.slots[x.day + "-" + x.period] = { room: x.room || "", leave: !!x.leave, date: x.date };
+      /* [2026-12-29] الطبيب وعيادة الفرز الخاصة به («Dr. X (فرز)») طبيب واحد، والفرز يُكتب بجانب فترته */
+      const tri = /\(فرز\)\s*$/.test(x.name || ""), base = String(x.name || "").replace(/\s*\(فرز\)\s*$/, "");
+      const d = (c.docs[base] = c.docs[base] || { name: base, full: x.fullName || base, slots: {}, leaves: [] });
+      d.slots[x.day + "-" + x.period] = { room: x.room || "", leave: !!x.leave, date: x.date, tri };
       const ls = toIso(x.leaveStart), le = toIso(x.leaveEnd);
       if (x.leave && ls && le && !d.leaves.some((l) => l[0] === ls && l[1] === le)) d.leaves.push([ls, le]);
     }
@@ -73,7 +76,7 @@
     const periods = [0, 1, 2].filter((p) => d.slots[w + "-" + p]);
     let leave = d.leaves.find((l) => iso >= l[0] && iso <= l[1]) || null;
     if (!leave && SCH && SCH.WEEK && SCH.WEEK[w] === iso && periods.some((p) => d.slots[w + "-" + p].leave)) leave = ["", ""];
-    return { periods, leave, rooms: Object.fromEntries(periods.map((p) => [p, d.slots[w + "-" + p].room])) };
+    return { periods, leave, rooms: Object.fromEntries(periods.map((p) => [p, d.slots[w + "-" + p].room])), tri: Object.fromEntries(periods.map((p) => [p, d.slots[w + "-" + p].tri])) };
   }
   let BLOCK = [];
   const minRR = () => OPDKit.addDays ? OPDKit.addDays(today(), 3) : new Date(Date.now() + 3 * 864e5).toISOString().slice(0, 10);
@@ -118,7 +121,7 @@
         let tag = "";
         if (iso) {
           const st = docState(d, iso);
-          tag = st.weekend ? "" : st.leave ? " — " + leaveText(st.leave) : st.periods.length ? " — يعمل: " + st.periods.map((p) => PER[p].n.replace("الفترة ", "") + (st.rooms[p] ? " · عيادة " + st.rooms[p] : "")).join("، ") : " — لا توجد عيادة هذا اليوم";
+          tag = st.weekend ? "" : st.leave ? " — " + leaveText(st.leave) : st.periods.length ? " — يعمل: " + st.periods.map((p) => PER[p].n.replace("الفترة ", "") + (st.tri[p] ? " · فرز" : "") + (st.rooms[p] ? " · عيادة " + st.rooms[p] : "")).join("، ") : " — لا توجد عيادة هذا اليوم";
         }
         const o = new Option("د. " + arName(d) + tag, d.name);
         dsel.add(o);
@@ -172,7 +175,7 @@
         const cells = [0, 1, 2].filter((p) => d.slots[i + "-" + p]).map((p) => {
           const s = d.slots[i + "-" + p];
           const isLv = (i === w && lv) || (s.leave && SCH.WEEK[i] === iso);
-          return '<span class="p' + (isLv ? " lv" : "") + '">' + PER[p].n.replace("الفترة ", "") + (s.room ? " · " + esc(s.room) : "") + "</span>";
+          return '<span class="p' + (isLv ? " lv" : "") + '">' + PER[p].n.replace("الفترة ", "") + (s.tri ? " · فرز" : "") + (s.room ? " · " + esc(s.room) : "") + "</span>";
         });
         h += "<td" + (i === w && (!docName || docName === d.name) ? ' class="sel"' : "") + ">" + (cells.join("") || "—") + "</td>";
       }
