@@ -714,11 +714,15 @@
         }
 
         /* الملاحظة من قائمة الشيت فقط (بدون كتابة).
-           الاستعلام: «يوجد موعد» (العيادة + التاريخ من الأحد للخميس + الوقت من 7:30 ص إلى 7:30 م) أو «لا يوجد موعد» */
+           الاستعلام: «يوجد موعد» (العيادة + التاريخ من الأحد للخميس + الوقت من 7:30 ص إلى 7:30 م، وفي رمضان 10:00 ص إلى 4:00 م أو 9:00 م إلى 11:59 م) أو «لا يوجد موعد» */
         const NO_APPT = "لا يوجد موعد";
         const APPT_OPTION = "__appt__", OTHER = "__other__";
         const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
         const isExistingAppointmentNote = (v) => /لوجود موعد محجوز مسبقًا|لوجود موعد محجوز مسبقا|موعد محجوز مسبقًا|موعد محجوز مسبقا/.test(String(v || ""));
+        /* [2026-12-30] دوام رمضان (قرار خالد): الصباحي 10:00 ص إلى 4:00 م، والممتد 9:00 م إلى 12:00 منتصف الليل.
+           رمضان 1448 حسب أم القرى: 8 فبراير إلى 8 مارس 2027، مع يوم احتياطي لاكتمال الشهر. نفس الفترات في opd_es_appt_ok_ */
+        const RAMADAN = [["2027-02-08", "2027-03-09"]];
+        const inRamadan = (d) => RAMADAN.some(([a, b]) => d >= a && d <= b);
         const todayISO = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
         function apptText(clinic, d, t) {
           const [y, m, dd] = d.split("-").map(Number);
@@ -737,7 +741,9 @@
           if (d < todayISO()) return "تاريخ الموعد قبل اليوم.";
           if (!t) return "حدّد وقت الموعد.";
           const [hh, mi] = t.split(":").map(Number), mins = hh * 60 + mi;
-          if (mins < 450 || mins > 1170) return "يجب أن يكون الوقت من 7:30 ص إلى 7:30 م.";
+          if (inRamadan(d)) {
+            if (!((mins >= 600 && mins <= 960) || mins >= 1260)) return "في رمضان يجب أن يكون الوقت من 10:00 ص إلى 4:00 م، أو من 9:00 م إلى 11:59 م.";
+          } else if (mins < 450 || mins > 1170) return "يجب أن يكون الوقت من 7:30 ص إلى 7:30 م.";
           return "";
         }
         /* اختيار الملاحظة: كل صيغة تظهر كاملة على أكثر من سطر (القائمة المنسدلة تقص النص الطويل) */
@@ -804,6 +810,9 @@
             dirty = true;
           };
           clinic.onchange = () => { other.classList.toggle("hidden", clinic.value !== OTHER); upd(); };
+          /* حدود حقل الوقت تتبع التاريخ: رمضان بلا حدود في الحقل (يُتحقق في apptError) */
+          const limits = () => { if (inRamadan(d.value)) { t.removeAttribute("min"); t.removeAttribute("max"); } else { t.min = "07:30"; t.max = "19:30"; } };
+          d.addEventListener("input", limits); d.addEventListener("change", () => { limits(); upd(); });
           other.oninput = d.oninput = t.oninput = upd;
           const lc = node("label", "العيادة "), ld = node("label", "التاريخ "), lt = node("label", "الوقت ");
           lc.append(clinic); ld.append(d); lt.append(t);
