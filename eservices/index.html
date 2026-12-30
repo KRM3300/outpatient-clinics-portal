@@ -719,9 +719,13 @@
         const APPT_OPTION = "__appt__", OTHER = "__other__";
         const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
         const isExistingAppointmentNote = (v) => /لوجود موعد محجوز مسبقًا|لوجود موعد محجوز مسبقا|موعد محجوز مسبقًا|موعد محجوز مسبقا/.test(String(v || ""));
-        /* [2026-12-30] دوام رمضان (قرار خالد): الصباحي 10:00 ص إلى 4:00 م، والممتد 9:00 م إلى 12:00 منتصف الليل.
-           رمضان 1448 حسب أم القرى: 8 فبراير إلى 8 مارس 2027، مع يوم احتياطي لاكتمال الشهر. نفس الفترات في opd_es_appt_ok_ */
-        const RAMADAN = [["2027-02-08", "2027-03-09"]];
+        /* [2026-12-30] دوام رمضان (قرار خالد): الصباحي 10:00 ص إلى 4:00 م، والممتد 9:00 م إلى 11:59 م.
+           تواريخ رمضان من جدول opd_ramadan (أم القرى، والمدير يعدّلها من الرئيسية) + يوم احتياطي لاكتمال الشهر.
+           القائمة الثابتة هنا احتياط فقط لو تعذّر التحميل. نفس القاعدة في الخادم opd_es_appt_ok_ */
+        let RAMADAN = [["2027-02-08", "2027-03-09"], ["2028-01-28", "2028-02-26"]];
+        const plusDay = (iso) => { const t = new Date(iso + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
+        let ramLoaded = false;
+        const loadRamadan = () => { if (ramLoaded) return; ramLoaded = true; api.rpc("opd_ramadan_list").then(({ data }) => { if (Array.isArray(data) && data.length) RAMADAN = data.map((r) => [r.starts, plusDay(r.ends)]); else ramLoaded = false; }).catch(() => { ramLoaded = false; }); };
         const inRamadan = (d) => RAMADAN.some(([a, b]) => d >= a && d <= b);
         const todayISO = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
         function apptText(clinic, d, t) {
@@ -789,6 +793,7 @@
         }
 
         function appointmentEditor(initialClinic) {
+          loadRamadan();
           const extra = node("div", null, "bar");
           const clinic = node("select"); clinic.setAttribute("aria-label", "عيادة الموعد");
           const choices = activeClinicNames();

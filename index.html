@@ -675,6 +675,11 @@
               <h3 style="margin: 0">سجل المشروع (أجايل)</h3>
               <a class="btn-link" href="./agile/">الدورات وقائمة العمل والدروس</a>
             </div>
+            <details id="ram-box" style="margin-bottom: 12px">
+              <summary style="cursor:pointer;font-weight:700">مواعيد رمضان (دوام الخدمات الإلكترونية)</summary>
+              <p class="muted" style="margin:8px 0">من تقويم أم القرى. عدّل البداية أو النهاية إذا جاء إعلان الرؤية مختلفاً، ويُقبل يوم إضافي بعد النهاية تلقائياً. الدوام في رمضان: 10:00 ص إلى 4:00 م، و9:00 م إلى 11:59 م.</p>
+              <div id="ram-list"></div>
+            </details>
             <p id="drive-sync-alert" class="hidden" role="alert" style="color:#b42331;background:#fff0f1;border-right:4px solid #c32937;border-radius:8px;padding:9px 12px;font-weight:700;margin:0 0 14px"></p>
             <div class="toolbar" style="margin-bottom: 18px">
               <h3 style="margin: 0">إجازات وجدول الموظفين</h3>
@@ -2881,6 +2886,26 @@
           }
           box.classList.remove("hidden");
         }
+        /* [2026-12-30] تواريخ رمضان للمدير (opd_ramadan_list / opd_ramadan_set) */
+        async function loadRamadanAdmin() {
+          const box = byId("ram-list"); if (!box || !isAdmin) return;
+          const { data, error } = await api.rpc("opd_ramadan_list");
+          if (error || !Array.isArray(data)) { box.textContent = "تعذّر تحميل تواريخ رمضان."; return; }
+          box.replaceChildren(...data.map((r) => {
+            const row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)";
+            const lab = document.createElement("strong"); lab.textContent = "رمضان " + r.year + " هـ"; lab.style.minWidth = "110px";
+            const a = document.createElement("input"); a.type = "date"; a.value = r.starts; a.setAttribute("aria-label", "بداية رمضان " + r.year);
+            const b = document.createElement("input"); b.type = "date"; b.value = r.ends; b.setAttribute("aria-label", "نهاية رمضان " + r.year);
+            const btn = document.createElement("button"); btn.type = "button"; btn.className = "alt"; btn.textContent = "حفظ";
+            const note = document.createElement("span"); note.className = "muted";
+            btn.onclick = async () => {
+              btn.disabled = true;
+              const res = await api.rpc("opd_ramadan_set", { p_year: r.year, p_starts: a.value, p_ends: b.value });
+              btn.disabled = false; note.textContent = res.error ? "لم يُحفظ: " + res.error.message : "حُفظ.";
+            };
+            row.append(lab, a, document.createTextNode("إلى"), b, btn, note); return row;
+          }));
+        }
         async function checkDriveFreshness() {
           const alert = byId("drive-sync-alert");
           alert.classList.add("hidden");
@@ -3039,6 +3064,7 @@
               bookingAlerts();
               await checkDriveFreshness();
               checkStaleAccounts();
+              loadRamadanAdmin();
             } else {
               title.textContent = "حساب المستخدم";
               info.textContent =
