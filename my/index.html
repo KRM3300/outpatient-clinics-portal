@@ -110,6 +110,7 @@
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=17"></script>
     <script src="../assets/page-kit.js?v=1"></script>
+    <script type="module" src="../assets/num-roll.js?v=1"></script>
     <script>
       (() => {
         const { api, $, node, msg, hide, today, fmtDate, start, memberNames } = OPDKit;
@@ -121,7 +122,9 @@
         const tile = (root, label, value, href, cls) => {
           const e = node(href ? "a" : "div", null, cls || "");
           if (href) e.href = href;
-          e.append(node("b", String(value)), node("span", label));
+          const b = node("b", String(value));
+          if (window.OPDRoll) window.OPDRoll(b, "my-" + label);
+          e.append(b, node("span", label));
           root.append(e);
           return e;
         };
@@ -208,7 +211,7 @@
             let el = svc.querySelector('[data-k="' + key + '"]');
             if (!el) { el = tile(svc, label, count ? "…" : "فتح", href); el.dataset.k = key; }
             if (!count) continue;
-            count().then((n) => { el.querySelector("b").textContent = String(n); el.className = n ? "red" : "green"; notifyIfMore(key, label + " — معلق", n, href); })
+            count().then((n) => { const b = el.querySelector("b"); b.textContent = String(n); if (window.OPDRoll) window.OPDRoll(b, "svc-" + key); el.className = n ? "red" : "green"; notifyIfMore(key, label + " — معلق", n, href); })
               .catch(() => { el.querySelector("b").textContent = "—"; });
           }
           const uid = (await api.auth.getUser()).data.user.id;

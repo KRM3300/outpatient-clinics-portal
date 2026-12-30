@@ -584,7 +584,9 @@
     const dd = node("div", def, "tdef"); dd.hidden = true;
     q.onclick = (e) => { e.stopPropagation(); dd.hidden = !dd.hidden; q.setAttribute("aria-expanded", String(!dd.hidden)); };
     top.append(q);
-    t.append(top, node("div", show(mt, v), "tv"));
+    const tv = node("div", show(mt, v), "tv");
+    t.append(top, tv);
+    if (window.OPDRoll) window.OPDRoll(tv, "kpi-" + indKey + "-" + mt.k);
     const s = status(mt, v);
     if (s) t.append(node("span", s[1], "pill " + s[0]));
     if (mt.target != null) t.append(node("div", tgtText(mt), "tm"));

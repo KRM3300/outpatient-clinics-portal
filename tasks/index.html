@@ -216,6 +216,7 @@
     <script src="../assets/supabase-2.57.0.js"></script>
     <script src="../assets/auth-otp.js?v=17"></script>
     <script src="../assets/page-kit.js?v=1"></script>
+    <script type="module" src="../assets/num-roll.js?v=1"></script>
     <script src="overdue.js?v=2"></script>
     <script>
       (() => {
@@ -629,7 +630,7 @@
               const cd = node("details", null, "transfer"); cd.open = true;
               const sum = node("summary"); cd.append(sum);
               const left = () => calls.filter((x) => !x.call_state).length;
-              const paint = () => { sum.textContent = "قائمة الاتصال (" + (calls.length - left()) + " من " + calls.length + ")"; };
+              const paint = () => { sum.textContent = "قائمة الاتصال (" + (calls.length - left()) + " من " + calls.length + ")"; if (window.OPDRoll) window.OPDRoll(sum, "calls-" + t.id); };
               paint();
               cd.append(node("p", "اتصل بكل مريض حتى 3 مرات. إذا رد اضغط «تم الاتصال»، وبعد المحاولة الثالثة بدون رد اضغط «لم يرد». كل ضغطة تنحفظ مباشرة.", "muted calls-note"));
               const can = (t.assignee === me || canPlan) && t.status !== "done";
