@@ -63,6 +63,12 @@
       #waitDlg select, #waitDlg textarea { width: 100%; margin: 6px 0; min-height: 44px; } #waitDlg .row { display: flex; gap: 8px; } #waitDlg button { min-height: 44px; }
       .steps { list-style: none; padding: 0; margin: 6px 0; } .steps li { display: flex; align-items: center; gap: 8px; min-height: 44px; border-bottom: 1px solid var(--line); }
       .steps li label { flex: 1; display: flex; align-items: center; gap: 8px; } .steps li input { width: 20px; height: 20px; } .steps li.done span { text-decoration: line-through; color: var(--ink-soft); }
+      /* [2026-12-30] قائمة الاتصال */
+      .calls { list-style: none; padding: 0; margin: 6px 0; } .calls li { padding: 10px 0; border-bottom: 1px solid var(--line); }
+      .calls .who { display: block; line-height: 1.6; overflow-wrap: anywhere; } .calls .tel { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; direction: ltr; }
+      .calls .cbtns { display: flex; gap: 8px; margin-top: 4px; } .calls .cbtns button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; font-weight: 600; }
+      .calls .cbtns button.on-called { background: #0b6b5c; border-color: #0b6b5c; color: #fff; } .calls .cbtns button.on-noanswer { background: #7a5100; border-color: #7a5100; color: #fff; }
+      .calls li.called .who, .calls li.noanswer .who { color: var(--ink-soft); } .calls-note { margin: 6px 0; font-size: .95em; }
       .addrow { display: flex; gap: 6px; flex-wrap: wrap; } .addrow > * { flex: 1 1 160px; min-height: 44px; } .addrow button { flex: 0 0 auto; }
       .wip { color: #9b2c1f; font-weight: 600; }
       .pickline { display: flex; align-items: center; gap: 6px; min-height: 36px; font-size: 13px; } .pickline input { width: 20px; height: 20px; }
@@ -252,11 +258,11 @@
           /* [2026-12-26] المتابَعة والخطوات */
           const [wq, sq] = await Promise.all([
             api.from("opd_task_watchers").select("task_id").eq("user_id", me),
-            tasks.length ? api.from("opd_task_steps").select("task_id,done").in("task_id", tasks.filter((t) => t.status !== "done").map((t) => t.id).slice(0, 300)) : Promise.resolve({ data: [] }),
+            tasks.length ? api.from("opd_task_steps").select("task_id,done,kind").in("task_id", tasks.filter((t) => t.status !== "done").map((t) => t.id).slice(0, 300)) : Promise.resolve({ data: [] }),
           ]);
           watching = new Set((wq.data || []).map((x) => x.task_id));
           stepsOf = new Map();
-          for (const x of sq.data || []) { const v = stepsOf.get(x.task_id) || [0, 0]; v[1]++; if (x.done) v[0]++; stepsOf.set(x.task_id, v); }
+          for (const x of sq.data || []) { const v = stepsOf.get(x.task_id) || [0, 0, false]; v[1]++; if (x.done) v[0]++; if (x.kind === "call") v[2] = true; stepsOf.set(x.task_id, v); }
           draw();
           const h = location.hash.slice(1);
           if (h) { const t = tasks.find((x) => x.id === h); if (t) openTask(t); history.replaceState(null, "", location.pathname); }
@@ -567,7 +573,7 @@
             info.append(node("span", "الأولوية: " + (PRI[t.priority] || PRI.normal), "pill" + (t.priority !== "normal" ? " " + t.priority : "")));
             if (t.source && t.source !== "other") info.append(node("span", (SRC[t.source] || t.source) + (t.source_ref ? " " + t.source_ref : ""), "pill"));
             if (t.recurrence) info.append(node("span", REC[t.recurrence], "pill"));
-            const stp = stepsOf.get(t.id); if (stp) info.append(node("span", "الخطوات " + stp[0] + " من " + stp[1], "pill"));
+            const stp = stepsOf.get(t.id); if (stp) info.append(node("span", (stp[2] ? "الاتصال " : "الخطوات ") + stp[0] + " من " + stp[1], "pill"));
             if (admin && t.counts_in_eval) info.append(node("span", "تُحتسب في التقييم", "pill eval"));
             if (isStuck(t)) info.append(node("span", "ما بدأ", "pill late"));
             box.append(info);
@@ -577,7 +583,7 @@
           const topActs = node("div", null, "dlg-acts");
           const actBtn = (label, cls, fn) => { const b = node("button", label, cls || ""); b.type = "button"; b.onclick = fn; topActs.append(b); return b; };
           const canMove = t.assignee === me || t.created_by === me || t.owner === me || t.handed_by === me || manage || admin;
-          const stepTo = (s) => async () => { $("dlg").close(); await move(t, s); };
+          const stepTo = (s) => async () => { if (s === "done" && t._callsLeft && t._callsLeft() > 0) return msg("باقي " + t._callsLeft() + " في قائمة الاتصال بدون «تم الاتصال» أو «لم يرد». أكمل القائمة ثم أغلق المهمة."); $("dlg").close(); await move(t, s); };
           if (canMove && t.status !== "done" && !t.cancelled_at) {
             if (t.status === "new") actBtn("ابدأ", "", stepTo("doing"));
             if (t.status === "waiting") actBtn("كمّل", "", stepTo("doing"));
@@ -616,7 +622,41 @@
           /* [2026-12-26] الخطوات: المنشئ أو المشرف يضيف، والمكلَّف يأشّر */
           const canPlan = manage || t.created_by === me || t.owner === me || t.handed_by === me;
           {
-            const { data: st } = await api.from("opd_task_steps").select("id,body,done").eq("task_id", t.id).order("sort").order("id");
+            const { data: st0 } = await api.from("opd_task_steps").select("id,body,done,kind,call_state,phone").eq("task_id", t.id).order("sort").order("id");
+            /* [2026-12-30] قائمة الاتصال: لكل مريض «تم الاتصال» أو «لم يرد»، تنحفظ مباشرة، والمهمة ما تنغلق قبل اكتمالها */
+            const calls = (st0 || []).filter((x) => x.kind === "call"), st = (st0 || []).filter((x) => x.kind !== "call");
+            if (calls.length) {
+              const cd = node("details", null, "transfer"); cd.open = true;
+              const sum = node("summary"); cd.append(sum);
+              const left = () => calls.filter((x) => !x.call_state).length;
+              const paint = () => { sum.textContent = "قائمة الاتصال (" + (calls.length - left()) + " من " + calls.length + ")"; };
+              paint();
+              cd.append(node("p", "اتصل بكل مريض حتى 3 مرات. إذا رد اضغط «تم الاتصال»، وبعد المحاولة الثالثة بدون رد اضغط «لم يرد». كل ضغطة تنحفظ مباشرة.", "muted calls-note"));
+              const can = (t.assignee === me || canPlan) && t.status !== "done";
+              const ul = node("ul", null, "calls");
+              for (const x of calls) {
+                const li = node("li", null, x.call_state || "");
+                li.append(node("span", x.body, "who"));
+                if (x.phone) { const a = node("a", x.phone, "tel"); a.href = "tel:" + x.phone; li.append(a); }
+                const bx = node("div", null, "cbtns");
+                const mk = (label, val) => {
+                  const b = node("button", label); b.type = "button"; b.disabled = !can;
+                  const sync = () => { b.className = x.call_state === val ? "on-" + val : ""; b.setAttribute("aria-pressed", x.call_state === val ? "true" : "false"); };
+                  b.onclick = async () => {
+                    const nv = x.call_state === val ? null : val, prev = x.call_state;
+                    x.call_state = nv; bx.querySelectorAll("button").forEach((y) => y._sync()); li.className = nv || ""; paint();
+                    const r = await api.from("opd_task_steps").update({ call_state: nv }).eq("id", x.id).select("id");
+                    if (r.error || !(r.data || []).length) { x.call_state = prev; bx.querySelectorAll("button").forEach((y) => y._sync()); li.className = prev || ""; paint(); return msg(r.error ? r.error.message : "ما انحفظ، حدّث الصفحة وحاول مرة ثانية"); }
+                    const v = stepsOf.get(t.id); if (v) { v[0] = calls.length - left(); }
+                  };
+                  b._sync = sync; sync(); return b;
+                };
+                bx.append(mk("تم الاتصال", "called"), mk("لم يرد", "noanswer"));
+                li.append(bx); ul.append(li);
+              }
+              cd.append(ul); box.append(cd);
+              t._callsLeft = left;
+            }
             if ((st || []).length || canPlan) {
               const sd = node("details", null, "transfer"); sd.open = (st || []).length > 0;
               sd.append(node("summary", "الخطوات" + ((st || []).length ? " (" + st.filter((x) => x.done).length + " من " + st.length + ")" : "")));
@@ -633,7 +673,7 @@
               if (canPlan && t.status !== "done") {
                 const row = node("div", null, "addrow"); const inp = node("input"); inp.maxLength = 200; inp.placeholder = "خطوة جديدة"; inp.setAttribute("aria-label", "خطوة جديدة");
                 const add = node("button", "إضافة"); add.type = "button";
-                add.onclick = async () => { if (inp.value.trim().length < 2) return; const r = await api.from("opd_task_steps").insert({ task_id: t.id, body: inp.value.trim(), sort: (st || []).length }); if (r.error) return msg(r.error.message); openTask(t); };
+                add.onclick = async () => { if (inp.value.trim().length < 2) return; const r = await api.from("opd_task_steps").insert({ task_id: t.id, body: inp.value.trim(), sort: (st0 || []).length * 10 + 10 }); if (r.error) return msg(r.error.message); openTask(t); };
                 row.append(inp, add); sd.append(row);
               }
               box.append(sd);
