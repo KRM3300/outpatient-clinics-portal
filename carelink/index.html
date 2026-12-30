@@ -93,6 +93,14 @@
       <div id="message" class="status-msg" role="status" aria-live="polite"></div>
       <section id="noaccess" class="card hidden"><h2>ليست لديك صلاحية</h2><p>هذه الصفحة لفريق كير لينك. سجّل الدخول من المنصة، واطلب صلاحية «كير لينك» إن لم تكن لديك.</p><p><a href="../">الذهاب للمنصة</a></p></section>
       <div id="app" class="hidden">
+        <div id="leadBox" class="hidden">
+          <details class="card sub" id="fieldBox"><summary>الموظفات الميدانيات (لا يُوزَّع عليهن تلقائياً)</summary><p class="muted">علّمي الموظفة الميدانية، فلا تدخل في «توزيع غير المسندة بالتساوي». ويبقى الإسناد اليدوي لها ممكناً.</p><div id="fieldList"></div></details>
+          <details class="card sub" id="repBox"><summary>تقرير الأسبوع (PDF)</summary>
+            <div class="form"><label>بداية الأسبوع (الأحد)<input type="date" id="repFrom" /></label></div>
+            <div class="acts"><button type="button" id="repGo">إعداد التقرير</button></div>
+            <p class="muted">يفتح التقرير في نافذة جديدة، ومنها «حفظ بصيغة PDF» أو الطباعة.</p>
+          </details>
+        </div>
         <div class="tabs" id="tabs" role="tablist">
           <button type="button" data-t="t-pts" aria-pressed="true">مرضى الأولوية</button>
           <button type="button" data-t="t-rev" aria-pressed="false">الإحالة العكسية</button>
@@ -112,6 +120,7 @@
         <section id="t-cli" class="hidden">
           <p class="muted">مبادرة تحسين واحدة على الأقل لكل فنية كل ربع سنة، مبنية على ما رُصد. والقرار لمدير العيادات.</p>
           <details class="card sub" id="cliAddBox"><summary>مبادرة جديدة</summary><div id="cliAdd"></div></details>
+          <div class="chips" id="cliChips"></div>
           <div id="cliList"><p class="muted">جاري التحميل…</p></div>
         </section>
         <section id="t-clp" class="hidden">
@@ -154,6 +163,7 @@
           <div id="listBox">
             <div class="chips" id="chips"></div>
             <input class="search" id="q" type="search" placeholder="ابحث بالاسم أو الهوية أو الجوال" />
+            <div id="ptsBulk" class="acts hidden"></div>
             <p class="muted" id="ptsNote"></p>
             <div id="ptsList"><p class="muted">جاري التحميل…</p></div>
             <div class="acts"><button type="button" id="more" class="alt hidden">عرض المزيد</button></div>
@@ -176,7 +186,25 @@
         const fmtD = (iso) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "");
         const fmt = (iso) => (iso ? new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", year: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso)) : "");
         const WD = (iso) => new Intl.DateTimeFormat("ar-SA", { weekday: "long", timeZone: "UTC" }).format(new Date(iso + "T12:00:00Z"));
-        let role = null, data = null, filter = "", busy = false, shown = 40;
+        let role = null, data = null, filter = "__need", busy = false, shown = 40;
+        /* [2026-12-30] طلبات المشرفة: مكتملة/تحتاج متابعة، وإسناد مرضى الأولوية، والموظفات الميدانيات */
+        let ASG = {}, META = [];
+        const isLead = () => role === "supervisor" || role === "admin";
+        const fieldSet = () => new Set(META.filter((m) => m.field).map((m) => m.name));
+        const DONE_DAYS = 14;
+        const ptDone = (p) => (p.logs || []).some((l) => l.at && Date.now() - Date.parse(l.at) < DONE_DAYS * 864e5);
+        const ptNeed = (p) => p.status === "نشط" && p.split && !ptDone(p);
+        const teamOpt = (sel, names, cur) => { sel.append(new Option("غير مسندة", "")); const F = fieldSet(); names.forEach((t) => sel.append(new Option(t + (F.has(t) ? " (ميدانية)" : ""), t))); if (cur && !names.includes(cur)) sel.append(new Option(cur, cur)); sel.value = cur || ""; };
+        async function loadMeta() {
+          if (!isLead()) return;
+          try { const r = await api.rpc("opd_cl_team_meta"); META = Array.isArray(r.data) ? r.data : []; } catch { META = []; }
+          $("leadBox").classList.remove("hidden");
+          $("fieldList").replaceChildren(...(META.length ? META.map((m) => {
+            const l = el("label", null, "chk"), c = el("input"); c.type = "checkbox"; c.checked = !!m.field;
+            c.onchange = async () => { c.disabled = true; msg(""); const r = await api.rpc("opd_cl_set_field", { p_name: m.name, p_field: c.checked }); c.disabled = false; if (r.error) { msg("لم يُحفظ: " + r.error.message); c.checked = !c.checked; } else { m.field = c.checked; msg("حُفظ."); } };
+            l.append(c, m.name); return l;
+          }) : [el("p", "لا يوجد أعضاء في الفريق.", "muted")]));
+        }
         const CATS = ["كبار السن (أكبر من 65)", "ذوي الإعاقة", "الطب المنزلي", "التأهيل الشامل", "الغسيل الكلوي", "من خارج الرس"];
 
         async function call(body) {
@@ -225,12 +253,30 @@
         }
         function drawPts() {
           const P = data.patients, act = P.filter((p) => p.status === "نشط");
-          const counts = [["", "النشطون", act.length], ["__split", "مواعيد متفرقة", act.filter((p) => p.split).length],
+          const counts = [["__need", "تحتاج متابعة", act.filter(ptNeed).length], ["__done", "مكتملة", act.filter(ptDone).length],
+            ...(isLead() ? [["__un", "غير مسندة", act.filter((p) => ptNeed(p) && !ASG[p.ref]).length]] : [["__mine", "المسندة لي", act.filter((p) => ASG[p.ref] && ASG[p.ref] === data.me).length]]),
+            ["", "النشطون", act.length], ["__split", "مواعيد متفرقة", act.filter((p) => p.split).length],
             ...data.cats.map((c) => [c, c, act.filter((p) => p.cats.includes(c)).length]), ["__off", "موقوف", P.length - act.length]];
           $("chips").replaceChildren(...counts.map(([k, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(filter === k)); b.append(l, el("b", String(n))); b.onclick = () => { filter = k; shown = 40; drawPts(); }; return b; }));
-          $("ptsNote").textContent = data.apptsLoadedAt ? "آخر تحديث للمواعيد: " + fmt(data.apptsLoadedAt) : "";
+          $("ptsNote").textContent = (data.apptsLoadedAt ? "آخر تحديث للمواعيد: " + fmt(data.apptsLoadedAt) + ". " : "") + "«مكتملة»: سُجّلت لها متابعة خلال آخر " + DONE_DAYS + " يوماً. ولا تُحسب مواعيد سحب الدم والعيادات الافتراضية والزيارات المنزلية.";
+          const pb = $("ptsBulk"); pb.replaceChildren(); pb.classList.toggle("hidden", !isLead());
+          if (isLead()) {
+            const un = act.filter((p) => ptNeed(p) && !ASG[p.ref]), Fd = fieldSet(), team = (data.team || []).filter((t) => !Fd.has(t));
+            const b = el("button", "توزيع غير المسندة بالتساوي (" + un.length + ")"); b.type = "button"; b.disabled = !un.length || !team.length;
+            b.onclick = async () => {
+              b.disabled = true; msg("");
+              try {
+                const load = {}; team.forEach((t) => (load[t] = act.filter((p) => ASG[p.ref] === t && ptNeed(p)).length));
+                const groups = {}; un.forEach((p) => { const t = team.slice().sort((x, y) => load[x] - load[y])[0]; load[t]++; (groups[t] = groups[t] || []).push(p.ref); });
+                for (const t of Object.keys(groups)) { const r = await api.rpc("opd_cl_pts_assign_set", { p_refs: groups[t], p_assignee: t }); if (r.error) throw new Error(r.error.message); }
+                msg("تم التوزيع."); await loadAsg(); drawPts();
+              } catch (e) { msg(e.message); b.disabled = false; }
+            };
+            pb.append(b);
+          }
           const q = $("q").value.trim(), qd = digits(q);
-          const rows = P.filter((p) => (filter === "__off" ? p.status !== "نشط" : p.status === "نشط" && (!filter || (filter === "__split" ? p.split : p.cats.includes(filter)))) &&
+          const F = (p) => filter === "__need" ? ptNeed(p) : filter === "__done" ? ptDone(p) : filter === "__un" ? ptNeed(p) && !ASG[p.ref] : filter === "__mine" ? ASG[p.ref] === data.me : filter === "__split" ? p.split : p.cats.includes(filter);
+          const rows = P.filter((p) => (filter === "__off" ? p.status !== "نشط" : p.status === "نشط" && (!filter || F(p))) &&
             (!q || p.name.includes(q) || (qd.length >= 3 && (p.nid.includes(qd) || p.mobile.includes(qd)))));
           $("ptsList").replaceChildren(...(rows.length ? rows.slice(0, shown).map(ptItem) : [el("p", data.patients.length ? "لا يوجد مرضى في هذا التصنيف." : "لا يوجد مرضى مسجلون حتى الآن. ابدأ من «إضافة مريض».", "muted")]));
           $("more").classList.toggle("hidden", rows.length <= shown); $("more").textContent = "عرض المزيد (" + (rows.length - shown) + ")";
@@ -251,6 +297,12 @@
           m.append(el("span", p.ref));
           it.append(m);
           if (p.note) it.append(el("div", p.note, "muted"));
+          if (isLead()) {
+            const al = el("label", null, "acts"), sel = el("select"); teamOpt(sel, data.team || [], ASG[p.ref] || "");
+            sel.onchange = async () => { sel.disabled = true; msg(""); const r = await api.rpc("opd_cl_pts_assign_set", { p_refs: [p.ref], p_assignee: sel.value }); sel.disabled = false; if (r.error) return msg(r.error.message); msg("حُفظ الإسناد."); await loadAsg(); drawPts(); };
+            al.append("المسؤولة: ", sel); it.append(al);
+          } else if (ASG[p.ref]) it.append(el("div", "المسؤولة: " + ASG[p.ref], "muted"));
+          if (ptDone(p)) it.querySelector(".head span").prepend(el("span", "مكتملة", "pill ok"), " ");
           const ap = el("div", null, "appts");
           ap.append(el("b", p.appts.length ? "المواعيد القادمة:" : "لا توجد مواعيد قادمة محمّلة"));
           p.appts.forEach((a) => ap.append(el("div", WD(a.date) + " " + fmtD(a.date) + (a.time ? " " + a.time : "") + " · " + (a.clinic || "") + (a.doctor ? " · " + a.doctor : "") + (a.source ? " (" + a.source + ")" : ""))));
@@ -270,9 +322,11 @@
           it.append(d1, d2);
           return it;
         }
+        async function loadAsg() { try { const r = await api.rpc("opd_cl_pts_assign_list"); ASG = r.data || {}; } catch { ASG = {}; } }
+        let MY = null; async function myName() { if (MY == null) { const r = await api.rpc("opd_my_full_name"); MY = r.data || ""; } return MY; }
         async function loadPts() {
           if (busy) return; busy = true;
-          try { data = await call({ action: "clList" }); role = data.role || role; drawPts(); if (!$("addForm").children.length) $("addForm").append(patientForm(null, () => ($("addBox").open = false))); }
+          try { data = await call({ action: "clList" }); role = data.role || role; await Promise.all([loadAsg(), loadMeta()]); data.me = await myName(); if (isLead()) data.team = META.map((m) => m.name); drawPts(); if (!$("addForm").children.length) $("addForm").append(patientForm(null, () => ($("addBox").open = false))); }
           catch (e) { msg(e.message); }
           busy = false;
         }
@@ -314,7 +368,7 @@
           $(k + "Note").textContent = C.note(D) + (D.role === "staff" ? "، المسندة لك فقط" : "");
           const bulk = $(k + "Bulk"); bulk.replaceChildren(); bulk.classList.toggle("hidden", !lead);
           if (lead) {
-            const un = R.filter((r) => !r.assignee), team = D.team || [];
+            const un = R.filter((r) => !r.assignee), Fd = fieldSet(), team = (D.team || []).filter((t) => !Fd.has(t));
             const b = el("button", "توزيع غير المسندة بالتساوي (" + un.length + ")"); b.type = "button"; b.disabled = !un.length || !team.length;
             b.onclick = async () => {
               b.disabled = true; msg("");
@@ -345,9 +399,7 @@
           C.body(r, it);
           if (r.at) it.append(el("div", fmt(r.at) + " · " + r.by + C.after(r) + (r.note ? " · " + r.note : ""), "muted"));
           if (lead) {
-            const al = el("label", null, "acts"); const sel = el("select"); sel.append(new Option("غير مسندة", ""));
-            (D.team || []).forEach((t) => sel.append(new Option(t, t))); if (r.assignee && !(D.team || []).includes(r.assignee)) sel.append(new Option(r.assignee, r.assignee));
-            sel.value = r.assignee || "";
+            const al = el("label", null, "acts"); const sel = el("select"); teamOpt(sel, D.team || [], r.assignee || "");
             sel.onchange = async () => { sel.disabled = true; msg(""); try { await call({ action: "cl" + C.act + "Assign", ids: [r.id], assignee: sel.value }); msg("حُفظ الإسناد."); await loadList(k); } catch (e) { msg(e.message); } sel.disabled = false; };
             al.append("المسؤولة: ", sel); it.append(al);
           } else if (r.assignee) it.append(el("div", "المسؤولة: " + r.assignee, "muted"));
@@ -366,7 +418,28 @@
             sb.disabled = false;
           };
           const a = el("div", null, "acts"); a.append(sb); d.append(a); it.append(d);
+          if (lead) it.append(editBox(k, r));
           return it;
+        }
+        /* تصحيح بيانات الحالة (المشرفة والمدير)، يُسجَّل التعديل بالقيم قبل وبعد */
+        const EDF = { rev: [["name", "الاسم"], ["nid", "الهوية"], ["mobile", "الجوال"], ["fromSpec", "من عيادة"], ["center", "المركز"], ["date", "تاريخ الموعد", "date"], ["time", "الوقت"]],
+          tri: [["name", "الاسم"], ["nid", "الهوية"], ["mobile", "الجوال"], ["clinic", "العيادة"], ["doctor", "الطبيب"], ["date", "تاريخ الموعد", "date"], ["time", "الوقت"]] };
+        function editBox(k, r) {
+          const d = el("details", null, "sub"); d.append(el("summary", "تصحيح البيانات"));
+          d.addEventListener("toggle", () => {
+            if (!d.open || d.children.length > 1) return;
+            const g = el("div", null, "form"), F = {};
+            EDF[k].forEach(([f, l, t]) => { const lb = el("label"), i = el("input"); i.type = t || "text"; i.value = r[f] || ""; if (f === "nid" || f === "mobile") i.inputMode = "numeric"; lb.append(l, i); g.append(lb); F[f] = i; });
+            const b = el("button", "حفظ التصحيح"); b.type = "button";
+            b.onclick = async () => {
+              b.disabled = true; msg("");
+              try { const body = { action: "cl" + LISTS[k].act + "Edit", id: r.id }; Object.keys(F).forEach((f) => (body[f] = F[f].value.trim())); const res = await call(body); msg(res.changed ? "حُفظ التصحيح." : "لا يوجد تغيير."); await loadList(k); }
+              catch (e) { msg(e.message); }
+              b.disabled = false;
+            };
+            const a = el("div", null, "acts"); a.append(b); d.append(g, el("p", "يُسجَّل التصحيح باسمك مع القيمة قبل وبعد.", "muted"), a);
+          });
+          return d;
         }
         async function loadList(k) {
           const S = LS[k]; if (S.busy) return; S.busy = true;
@@ -714,7 +787,7 @@
         }
         function drawClo() {
           if (!$("cloAdd").children.length) $("cloAdd").append(cloForm());
-          const R = clo.rows, sets = [["open", "مفتوحة", R.filter((o) => !o.resolved_at).length], ["late", "تجاوزت يوماً", R.filter((o) => !o.resolved_at && hrs(o) > 24).length], ["closed", "مغلقة", R.filter((o) => o.resolved_at).length], ["all", "الكل", R.length]];
+          const R = clo.rows, sets = [["open", "مفتوحة", R.filter((o) => !o.resolved_at).length], ["late", "تجاوزت يوماً", R.filter((o) => !o.resolved_at && hrs(o) > 24).length], ["closed", "مكتملة", R.filter((o) => o.resolved_at).length], ["all", "الكل", R.length]];
           $("cloChips").replaceChildren(...sets.map(([k, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(cloF === k)); b.append(l, el("b", String(n))); b.onclick = () => { cloF = k; drawClo(); }; return b; }));
           const rows = R.filter((o) => cloF === "all" || (cloF === "open" ? !o.resolved_at : cloF === "late" ? !o.resolved_at && hrs(o) > 24 : !!o.resolved_at));
           $("cloList").replaceChildren(...(rows.length ? rows.map(cloItem) : [el("p", "لا توجد حالات هنا.", "muted")]));
@@ -750,6 +823,7 @@
         /* ===== المبادرات ===== */
         let cli = null;
         const ISTAT = ["مقترحة", "معتمدة", "قيد التنفيذ", "منفذة", "مرفوضة"];
+        let cliF = "open";
         async function loadCli() { try { cli = await rpc("opd_cli_list"); drawCli(); } catch (e) { $("cliList").replaceChildren(el("p", e.message, "muted")); } }
         function cliForm(x) {
           const g = el("div", null, "form"), t = inp("text", x ? x.title : ""), ob = el("textarea"), pr = el("textarea");
@@ -761,7 +835,10 @@
         }
         function drawCli() {
           if (!$("cliAdd").children.length) $("cliAdd").append(cliForm(null));
-          const R = cli.rows;
+          const DN = (x) => x.status === "منفذة" || x.status === "مرفوضة";
+          const sets = [["open", "قيد العمل", cli.rows.filter((x) => !DN(x)).length], ["done", "مكتملة", cli.rows.filter(DN).length], ["all", "الكل", cli.rows.length]];
+          $("cliChips").replaceChildren(...sets.map(([k, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(cliF === k)); b.append(l, el("b", String(n))); b.onclick = () => { cliF = k; drawCli(); }; return b; }));
+          const R = cli.rows.filter((x) => cliF === "all" || (cliF === "done" ? DN(x) : !DN(x)));
           $("cliList").replaceChildren(...(R.length ? R.map((x) => {
             const it = el("div", null, "item" + (x.status === "مرفوضة" ? " off" : "")), hd = el("div", null, "head");
             hd.append(el("strong", x.title), el("span", x.status + " · " + x.quarter, "pill" + (x.status === "منفذة" || x.status === "معتمدة" ? " ok" : x.status === "مرفوضة" ? " bad" : x.status === "قيد التنفيذ" ? " warn" : "")));
@@ -833,6 +910,53 @@
           if (b.dataset.t === "t-clo" && !clo) loadClo();
           if (b.dataset.t === "t-cli" && !cli) loadCli();
         }));
+
+        /* ===== تقرير الأسبوع (PDF من نافذة الطباعة): إجمالي الفريق للمشرفة، وتفصيل الموظفات للمدير فقط (قانون تقارير الموظفين) ===== */
+        const sunday = () => { const d = new Date(Date.now() + 3 * 3600e3); d.setUTCDate(d.getUTCDate() - d.getUTCDay() - 7); return d.toISOString().slice(0, 10); };
+        $("repFrom").value = sunday();
+        const escH = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+        $("repGo").onclick = async () => {
+          const from = $("repFrom").value; if (!from) return msg("اختر بداية الأسبوع.");
+          const w = window.open("", "_blank"); if (!w) return msg("اسمحي بالنوافذ المنبثقة لهذه الصفحة ثم أعيدي المحاولة.");
+          w.document.write("<p style='font-family:sans-serif;padding:20px'>جاري إعداد التقرير…</p>");
+          $("repGo").disabled = true; msg("");
+          try {
+            const a = Date.parse(from + "T00:00:00+03:00"), b = a + 7 * 864e5, inW = (t) => { if (!t) return false; const x = Date.parse(t); return x >= a && x < b; };
+            const to = new Date(a + 4 * 864e5 + 3 * 3600e3).toISOString().slice(0, 10); /* العرض الأحد إلى الخميس، والعدّ يشمل الأسبوع كاملاً */
+            if (!LS.rev.d) await loadList("rev"); if (!LS.tri.d) await loadList("tri"); if (!data) await loadPts();
+            if (clpCan && !clo) await loadClo();
+            const admin = role === "admin", per = {}, add = (who, k) => { if (!admin || !who) return; (per[who] = per[who] || { rev: 0, tri: 0, pts: 0, clo: 0 })[k]++; };
+            const sec = [];
+            const rv = LS.rev.d.rows, rvW = rv.filter((r) => inW(r.at)); rvW.forEach((r) => add(r.by, "rev"));
+            const cnt = (arr, f) => arr.reduce((m, r) => { const k = f(r) || "-"; m[k] = (m[k] || 0) + 1; return m; }, {});
+            const rvC = cnt(rvW, (r) => r.contact);
+            sec.push(["الإحالة العكسية", [["تمت متابعتها هذا الأسبوع", rvW.length], ["مكتملة (تواصل + شرح الخطة + تعليمات الرجوع)", rvW.filter(LISTS.rev.done).length], ...Object.entries(rvC).map(([k, n]) => ["نتيجة التواصل: " + k, n]), ["لم تكتمل حتى الآن (كل الفترة)", rv.filter((r) => !LISTS.rev.done(r)).length]]]);
+            const tr = LS.tri.d.rows, trW = tr.filter((r) => inW(r.at)); trW.forEach((r) => add(r.by, "tri"));
+            sec.push(["غياب عيادات الفرز", [["تمت متابعتها هذا الأسبوع", trW.length], ["مكتملة (تم التواصل وعُرفت الرغبة)", trW.filter(LISTS.tri.done).length], ["يرغب في موعد جديد", trW.filter((r) => r.wants === "نعم").length], ...Object.entries(cnt(trW, (r) => r.contact)).map(([k, n]) => ["نتيجة التواصل: " + k, n]), ["لم تكتمل حتى الآن (كل الفترة)", tr.filter((r) => !LISTS.tri.done(r)).length]]]);
+            const lg = []; (data.patients || []).forEach((p) => (p.logs || []).forEach((l) => { if (inW(l.at)) { lg.push(l); add(l.by, "pts"); } }));
+            const act = (data.patients || []).filter((p) => p.status === "نشط");
+            sec.push(["مرضى الأولوية", [["متابعات مسجلة هذا الأسبوع", lg.length], ...Object.entries(cnt(lg, (l) => l.type)).map(([k, n]) => ["نوع المتابعة: " + k, n]), ["مرضى نشطون", act.length], ["تحتاج متابعة الآن (مواعيد متفرقة)", act.filter(ptNeed).length]]]);
+            if (clo) {
+              const R = clo.rows || [], cr = R.filter((o) => inW(o.started_at)), cl = R.filter((o) => inW(o.resolved_at)); cr.forEach((o) => add(o.by, "clo"));
+              const top = Object.entries(cnt(cr, (o) => o.topic)).sort((x, y) => y[1] - x[1]).slice(0, 5);
+              sec.push(["التنبيهات والرصد", [["موثقة هذا الأسبوع", cr.length], ["أُغلقت هذا الأسبوع", cl.length], ...top.map(([k, n]) => ["الأكثر تكراراً: " + k, n]), ["مفتوحة الآن", R.filter((o) => !o.resolved_at).length]]]);
+            }
+            const total = rvW.length + trW.length + lg.length + (clo ? (clo.rows || []).filter((o) => inW(o.started_at)).length : 0);
+            const card = (n, l) => "<div class='k'><b>" + n + "</b><span>" + escH(l) + "</span></div>";
+            let h = "<!doctype html><html lang='ar' dir='rtl'><head><meta charset='utf-8'><title>تقرير كير لينك الأسبوعي " + from + "</title><style>body{font-family:Tajawal,'Segoe UI',Tahoma,sans-serif;color:#1f2a27;margin:24px;font-size:14px}h1{font-size:20px;margin:4px 0}h2{font-size:16px;margin:18px 0 6px}.hd{border-bottom:3px solid #0b6b5c;padding-bottom:8px;margin-bottom:12px;color:#0b6b5c;font-weight:700}.ks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.k{border:1px solid #d6dedb;border-radius:8px;padding:8px}.k b{display:block;font-size:22px}.k span{color:#55625e;font-size:12px}table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border-bottom:1px solid #e2e8e6;padding:6px 8px;text-align:right}th{background:#f2f5f4}td.n{width:90px;text-align:center}.ft{margin-top:28px;border-top:1px solid #d6dedb;padding-top:8px;font-size:12px;color:#55625e;text-align:center}@media print{body{margin:12mm}.np{display:none}}</style></head><body>";
+            h += "<div class='hd'>مستشفى الرس العام · العيادات الخارجية</div><h1>تقرير كير لينك الأسبوعي</h1><div>الفترة: " + fmtD(from) + " إلى " + fmtD(to) + "</div>";
+            h += "<div class='ks'>" + card(total, "إجمالي ما أُنجز") + card(rvW.length, "متابعات الإحالة العكسية") + card(trW.length, "متابعات غياب الفرز") + card(lg.length, "متابعات مرضى الأولوية") + "</div>";
+            sec.forEach(([t, rows]) => { h += "<h2>" + escH(t) + "</h2><table><tr><th>البند</th><th>العدد</th></tr>" + rows.map(([l, n]) => "<tr><td>" + escH(l) + "</td><td class='n'>" + n + "</td></tr>").join("") + "</table>"; });
+            if (admin && Object.keys(per).length) {
+              h += "<h2>تفصيل الموظفات (للمدير فقط)</h2><table><tr><th>الموظفة</th><th>الإحالة العكسية</th><th>غياب الفرز</th><th>مرضى الأولوية</th><th>التنبيهات</th></tr>";
+              Object.entries(per).sort((x, y) => (y[1].rev + y[1].tri + y[1].pts + y[1].clo) - (x[1].rev + x[1].tri + x[1].pts + x[1].clo)).forEach(([n, v]) => { h += "<tr><td>" + escH(n) + "</td><td class='n'>" + v.rev + "</td><td class='n'>" + v.tri + "</td><td class='n'>" + v.pts + "</td><td class='n'>" + v.clo + "</td></tr>"; });
+              h += "</table>";
+            }
+            h += "<p class='np'><button onclick='print()' style='font-size:16px;padding:10px 18px'>حفظ PDF / طباعة</button></p><div class='ft' dir='ltr'>Prepared by Khalid Rumayh Alrumayh</div></body></html>";
+            w.document.open(); w.document.write(h); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch {} }, 400);
+          } catch (e) { try { w.close(); } catch {} msg(e.message); }
+          $("repGo").disabled = false;
+        };
 
         $("q").oninput = () => { shown = 40; data && drawPts(); };
         $("more").onclick = () => { shown += 40; drawPts(); };

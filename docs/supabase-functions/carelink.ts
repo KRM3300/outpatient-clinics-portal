@@ -7,6 +7,8 @@
 //   (carelink_reverse.py)، و clRevList / clRevFollow لفريق كير لينك (الموظفة تشوف المسندة لها فقط)، و clRevAssign للمشرفة والمدير فقط.
 // غياب عيادات الفرز (28 ديسمبر 2026، جدول opd_cl_triage_ns المقفل): clTriImport بمفتاح الاستيراد (carelink_triage.py)،
 //   و clTriList / clTriFollow لفريق كير لينك (الموظفة تشوف المسندة لها فقط)، و clTriAssign للمشرفة والمدير فقط.
+// [2026-12-30] طلبات مشرفة كير لينك: clList يشيل من مواعيد مرضى الأولوية سحب الدم والعيادات الافتراضية (عن بعد) والزيارات المنزلية
+//   ويعيد حساب «مواعيد متفرقة» بعدها. و clRevEdit / clTriEdit للمشرفة والمدير: تصحيح بيانات الحالة مع سطر في log (قبل وبعد).
 // clImportAdaa: مرضى فوق 65 من ملف أداء الأسبوعي (kpis/adaa-calc.js) بجلسة المدير فقط، مرضى بدون مواعيد، المصدر «أداء». (23 ديسمبر 2026)
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -17,7 +19,22 @@ const cors = {
 };
 const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
-const ACTIONS = ["clList", "clAdd", "clEdit", "clLog", "clRevList", "clRevAssign", "clRevFollow", "clTriList", "clTriAssign", "clTriFollow"];
+const ACTIONS = ["clList", "clAdd", "clEdit", "clLog", "clRevList", "clRevAssign", "clRevFollow", "clRevEdit", "clTriList", "clTriAssign", "clTriFollow", "clTriEdit"];
+// مواعيد لا تحتاج توحيداً ولا حضوراً للعيادة (قرار خالد 30-12-2026)
+const SKIP_APPT = /سحب|عين(?:ة|ات)|مختبر|phleb|laborator|\blab\b|blood|عن\s*بعد|افتراض|virtual|tele|منزل|home/i;
+function trimPriority(data: Record<string, unknown>) {
+  const pts = Array.isArray(data.patients) ? data.patients as Record<string, unknown>[] : [];
+  const win = Number(data.splitDays) || 14;
+  const today = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  const to = new Date(Date.parse(today + "T00:00:00Z") + win * 864e5).toISOString().slice(0, 10);
+  for (const p of pts) {
+    const ap = (Array.isArray(p.appts) ? p.appts as Record<string, unknown>[] : []).filter((a) => !SKIP_APPT.test(String(a.clinic ?? "") + " " + String(a.source ?? "")));
+    p.appts = ap;
+    const near = [...new Set(ap.map((a) => String(a.date ?? "")).filter((d) => d && d <= to))];
+    p.splitDays = near.length;
+    p.split = near.length >= 2;
+  }
+}
 const PUBLIC_KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
 function serviceKey(): string {
   try {
@@ -134,6 +151,34 @@ async function revFollow(body: Record<string, unknown>, role: string, me: string
   const u = await db.from("opd_cl_reverse").update({ contact, plan, back, note: note || null, followed_at: at, followed_by: me, log }).eq("id", id);
   if (u.error) throw new Error(u.error.message);
   return { id };
+}
+
+// تصحيح بيانات حالة (المشرفة والمدير): الحقول المسموحة فقط، وسطر في log بالقيم قبل وبعد
+const EDIT_FIELDS: Record<string, Record<string, [string, number]>> = {
+  opd_cl_reverse: { name: ["name", 120], nid: ["nid", 10], mobile: ["mobile", 15], fromSpec: ["from_spec", 80], center: ["center", 120], date: ["appt_date", 10], time: ["appt_time", 20] },
+  opd_cl_triage_ns: { name: ["name", 120], nid: ["nid", 10], mobile: ["mobile", 15], clinic: ["clinic", 120], doctor: ["doctor", 120], date: ["appt_date", 10], time: ["appt_time", 20] },
+};
+async function caseEdit(table: string, body: Record<string, unknown>, me: string) {
+  const id = dig(body.id), F = EDIT_FIELDS[table];
+  const db = admin(), r = await db.from(table).select("*").eq("id", id).maybeSingle();
+  if (r.error) throw new Error(r.error.message);
+  if (!r.data) throw new Error("الحالة غير موجودة، حدّث الصفحة");
+  const upd: Record<string, unknown> = {}, diff: Record<string, unknown> = {};
+  for (const [k, [col, n]] of Object.entries(F)) {
+    if (!(k in body)) continue;
+    let v: string | null = k === "nid" ? dig(body[k]).slice(0, 10) : k === "mobile" ? mob(body[k]) : k === "date" ? isoD(body[k]) : clean(body[k], n);
+    if (k === "name" && (!v || v.length < 3)) throw new Error("اكتب اسم المريض");
+    if (k === "date" && body[k] && !v) throw new Error("التاريخ غير صحيح");
+    if (v === "") v = null;
+    const old = (r.data as Record<string, unknown>)[col] ?? null;
+    if ((old ?? "") === (v ?? "")) continue;
+    upd[col] = v; diff[k] = [old, v];
+  }
+  if (!Object.keys(upd).length) return { id, changed: 0 };
+  upd.log = [...(((r.data as Record<string, unknown>).log as unknown[]) ?? []), { at: new Date().toISOString(), by: me, edit: diff }];
+  const u = await db.from(table).update(upd).eq("id", id);
+  if (u.error) throw new Error(u.error.message);
+  return { id, changed: Object.keys(diff).length };
 }
 
 /* ===== غياب عيادات الفرز (جدول opd_cl_triage_ns) ===== */
@@ -275,11 +320,13 @@ Deno.serve(async (req) => {
   const mem = await sb.rpc("opd_my_full_name");
   const actor = String(mem.data ?? "").trim() || String(who.data.user?.email ?? "");
   if (action.startsWith("clRev") || action.startsWith("clTri")) {
-    if ((action === "clRevAssign" || action === "clTriAssign") && role !== "supervisor" && role !== "admin") return json({ ok: false, error: "not_authorized" }, 403);
+    if ((action === "clRevAssign" || action === "clTriAssign" || action === "clRevEdit" || action === "clTriEdit") && role !== "supervisor" && role !== "admin") return json({ ok: false, error: "not_authorized" }, 403);
     try {
       if (action === "clRevList") return json({ ok: true, data: await revList(String(role), actor) });
       if (action === "clRevAssign") return json({ ok: true, data: await revAssign(body, actor) });
       if (action === "clRevFollow") return json({ ok: true, data: await revFollow(body, String(role), actor) });
+      if (action === "clRevEdit") return json({ ok: true, data: await caseEdit("opd_cl_reverse", body, actor) });
+      if (action === "clTriEdit") return json({ ok: true, data: await caseEdit("opd_cl_triage_ns", body, actor) });
       if (action === "clTriList") return json({ ok: true, data: await triList(String(role), actor) });
       if (action === "clTriAssign") return json({ ok: true, data: await triAssign(body, actor) });
       return json({ ok: true, data: await triFollow(body, String(role), actor) });
@@ -292,7 +339,7 @@ Deno.serve(async (req) => {
     const pick = (k: string) => body[k];
     const out = await script({ action, actor, ref: pick("ref"), name: pick("name"), nid: pick("nid"), mobile: pick("mobile"), fileNo: pick("fileNo"), dob: pick("dob"),
       city: pick("city"), note: pick("note"), cats: pick("cats"), status: pick("status"), type: pick("type"), details: pick("details"), date: pick("date") });
-    if (out && out.ok && out.data) out.data.role = role;
+    if (out && out.ok && out.data) { out.data.role = role; if (action === "clList") trimPriority(out.data); }
     return json(out);
   } catch (e) {
     return json({ ok: false, error: "تعذر الوصول لسكربت الشيت: " + String((e as Error)?.message ?? e) }, 502);
