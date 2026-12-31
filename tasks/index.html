@@ -214,7 +214,7 @@
       </div>
     </footer>
     <script src="../assets/supabase-2.57.0.js"></script>
-    <script src="../assets/auth-otp.js?v=17"></script>
+    <script src="../assets/auth-otp.js?v=18"></script>
     <script src="../assets/page-kit.js?v=1"></script>
     <script type="module" src="../assets/num-roll.js?v=1"></script>
     <script src="overdue.js?v=2"></script>
@@ -1047,6 +1047,16 @@
             $("dlg").showModal();
           };
           $("newBtn").onclick = () => { const box = $("dlgIn"); box.replaceChildren(node("h2", "مهمة جديدة"), editor(null)); $("dlg").showModal(); };
+          /* [2027-01-01] تحديث القائمة لحظياً عند وصول مهمة أو تغيّرها (الحدث من assets/auth-otp.js).
+             لا يحدّث والموظف داخل نافذة أو يكتب أو محدد مهام، ويحدّث بعدها مباشرة. */
+          let livePending = false, liveBusyT = null;
+          const liveBusy = () => $("dlg").open || (document.getElementById("waitDlg") || {}).open || picked.size > 0 || (document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+          const liveReload = () => { if (liveBusy()) { livePending = true; return; } livePending = false; load(); };
+          const liveLater = () => { if (!livePending) return; clearTimeout(liveBusyT); liveBusyT = setTimeout(liveReload, 600); };
+          window.addEventListener("opd:tasks", liveReload);
+          $("dlg").addEventListener("close", liveLater);
+          document.addEventListener("focusout", liveLater);
+          document.addEventListener("change", liveLater);
           await load();
           OPDOverdue.init();
           team = admin ? [] : (await api.rpc("opd_task_my_team")).data || [];

@@ -458,8 +458,22 @@
     document.addEventListener("pointerdown", () => { pingUnlock(); if (taskPendingSound && !pingMuted()) { taskPendingSound = false; setTimeout(pingSound, 50); } }, { once: true });
     setTimeout(() => pingCheck(client), 5000);
     setTimeout(() => taskCheck(client), 2500);
-    pingTimer = setInterval(() => { pingCheck(client); taskCheck(client); }, 120000);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) { pingCheck(client); taskCheck(client); } });
+    pingTimer = setInterval(() => { pingCheck(client); taskCheck(client); liveStart(client); }, 120000);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) { pingCheck(client); taskCheck(client); liveStart(client); } });
+    setTimeout(() => liveStart(client), 3000);
+  }
+  /* [2027-01-01] وصول المهام لحظياً: اشتراك في تغيّرات مهام الموظف نفسه فقط (assignee = هو)، والقاعدة تفرض الصلاحية (RLS على opd_tasks).
+     عند أي تغيّر: فحص المهام الجديدة (الصوت/الإشعار) وحدث opd:tasks لصفحة المهام. الفحص كل دقيقتين يبقى احتياطاً لو انقطع الاتصال. */
+  let liveCh = null, liveUid = null, liveT = null;
+  async function liveStart(client) {
+    if (typeof client.channel !== "function" || !client.auth || !hasSession()) return;
+    let uid = null;
+    try { const s = await client.auth.getSession(); uid = s && s.data && s.data.session && s.data.session.user ? s.data.session.user.id : null; } catch (e) {}
+    if (!uid || (uid === liveUid && liveCh && liveCh.state !== "closed" && liveCh.state !== "errored")) return;
+    if (liveCh) { try { client.removeChannel(liveCh); } catch (e) {} liveCh = null; }
+    liveUid = uid;
+    const fire = () => { clearTimeout(liveT); liveT = setTimeout(() => { taskCheck(client); try { window.dispatchEvent(new CustomEvent("opd:tasks")); } catch (e) {} }, 1200); };
+    try { liveCh = client.channel("opd-my-tasks-" + uid).on("postgres_changes", { event: "*", schema: "public", table: "opd_tasks", filter: "assignee=eq." + uid }, fire).subscribe(); } catch (e) { liveCh = null; }
   }
   window.OPDPing = { enabled: false, muted: pingMuted, setMuted: (on) => { try { localStorage.setItem(PING_MUTE, on ? "1" : "0"); } catch (e) {} }, test: pingSound };
   const create = window.supabase.createClient.bind(window.supabase);
