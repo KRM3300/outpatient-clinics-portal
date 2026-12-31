@@ -17,7 +17,7 @@
       .muted { color: var(--ink-soft); font-size: 14px; }
       .trial { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
       .case { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
-      .case.l1 { border-inline-start: 5px solid var(--warn-ink); } .case.l2 { border-inline-start: 5px solid var(--danger); }
+      .case.l1 { border-inline-start: 5px solid var(--warn-ink); } .case.l2 { border-inline-start: 5px solid var(--danger); } .case.l3 { border-inline-start: 5px solid var(--danger); }
       .st-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
       .st-k { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-align: center; }
       .st-k b { display: block; font-size: 22px; } .st-k span { color: var(--ink-soft); font-size: 13px; }
@@ -90,8 +90,8 @@
       (() => {
         const { api, $, node, msg, hide, fmtDate, fmt, today } = window.OPDKit;
         const KIND = { followup: "متابعة طلبها الطبيب ولم تُحجز", referral: "تحويل طلبه الطبيب ولم يُحجز", later: "طلب الطبيب الحجز بعد مدة", virtual: "موعد افتراضي قال الطبيب إنه سيحجزه ولم يُحجز" };
-        const ROLE = { cl_supervisor: "مشرف/ة كير لينك", manager: "مدير كير لينك" };
-        const DUTY = { cl_supervisor: "يعتمد الطلب: حجز موعد جديد، أو تحويل إلى عيادة أخرى، أو لا يحتاج. وبعد الاعتماد يُحال إلى الخدمات الإلكترونية للحجز.", manager: "تصله الحالة إذا لم تُعتمد خلال المدة، وتنتقل إليه مهمتها." };
+        const ROLE = { cl_supervisor: "مشرف/ة كير لينك", deputy: "المستوى الثاني (مشرف العيادات)", manager: "مدير كير لينك" };
+        const DUTY = { cl_supervisor: "يعتمد الطلب: حجز موعد جديد، أو تحويل إلى عيادة أخرى، أو لا يحتاج. وبعد الاعتماد يُحال إلى الخدمات الإلكترونية للحجز.", deputy: "تصله الحالة إذا لم تعتمدها مشرفة كير لينك خلال المدة، ويعتمد ويرفض مثلها.", manager: "تصله الحالة إذا لم تُعتمد عند المستوى الثاني خلال المدة، وتنتقل إليه مهمتها." };
         const SRC = { bot: "المساعد", eservices: "رابط الخدمات الإلكترونية", staff: "موظف" };
         const DEC = { book: "اعتماد: حجز موعد جديد", refer: "اعتماد: حجز موعد جديد في عيادة أخرى", visit: "يحتاج إلى مراجعة الطبيب", none: "لا يحتاج إلى موعد" };
         const TABS = { triage: "للاعتماد", book: "للحجز", late: "المتأخر", wait: "مؤجلة لوقتها", done: "المنتهية", stats: "الإحصائية", how: "سير العمل", settings: "الإعدادات" };
@@ -105,7 +105,8 @@
         let focusId = null;
         const pick = { triage: (c) => (c.state === "triage" || c.state === "decide") && !c.waiting, book: (c) => c.state === "book", late: (c) => c.level > 0, wait: (c) => c.waiting && !ended(c), done: ended };
         const who = (r) => ((D.contacts.find((x) => x.role === r) || {}).users || []).map((u) => u.name).join("، ");
-        const LEVEL = () => ["", "تأخرت: أُحيلت إلى " + (who("manager") || "مدير كير لينك"), "تأخرت: تنبيه للمدير"];
+        /* [2026-12-31] قرار خالد: طيف ← عايد ← محمد الوقيت ← تنبيه المدير */
+        const LEVEL = () => ["", "تأخرت: أُحيلت إلى " + (who("deputy") || "المستوى الثاني"), "تأخرت: أُحيلت إلى " + (who("manager") || "مدير كير لينك"), "تأخرت: تنبيه للمدير"];
         const months = (n) => (n === 1 ? "شهر" : n === 2 ? "شهران" : n <= 10 ? n + " أشهر" : n + " شهر");
 
         async function call(fn, args, ok) {
@@ -120,7 +121,7 @@
           const a = node("article", null, "case l" + c.level); a.id = "case-" + c.id;
           const top = node("div", null, "top");
           top.append(node("span", KIND[c.kind], "badge wait"));
-          if (c.level) top.append(node("span", LEVEL()[c.level], "badge " + (c.level === 2 ? "danger" : "warn")));
+          if (c.level) top.append(node("span", LEVEL()[c.level], "badge " + (c.level >= 3 ? "danger" : "warn")));
           if (c.claimer) top.append(node("span", "مستلمها: " + c.claimer, "badge ok"));
           if (c.assignee_name) top.append(node("span", "المسؤول: " + c.assignee_name, "badge"));
           top.append(node("span", "رقم " + c.id, "ref"));
@@ -241,7 +242,7 @@
         function how() {
           const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "سير الحالة"), o);
           const sup = who("cl_supervisor") || "مشرف/ة كير لينك", mgr = who("manager") || "مدير كير لينك", h = D.settings.step_hours;
-          ["يرفع المريض الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتُفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة أخرى، أو يحتاج إلى مراجعة الطبيب، أو لا يحتاج. وإذا كان الموعد موجوداً أو الطلب مكرراً تغلقه.", "بعد الاعتماد يُحال إلى صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، ليس تجديداً ولا تعديلاً. وتُغلق مهمة الاعتماد.", "يحجز الموظف المسؤول (حسب التوزيع) من هناك ويكتب تاريخ الموعد ويضغط «تم الحجز»، فينقفل الطلب ورسالة الموعد تصل للمريض من فيدا. وإذا كان في الطلب خطأ يمنع الحجز يضغط «إرجاع للتعديل» ويكتب السبب، فيرجع هنا في «للاعتماد» وعليه «راجع للتعديل» والسبب، لتعدّل القرار أو ترفضه.", "الرفض («يحتاج إلى مراجعة الطبيب» أو «لا يحتاج إلى موعد») يضيف رسالة للمريض بالسبب في «سجل الرسائل» بالخدمات الإلكترونية، ويرسلها المسؤول عن السجل. وتبويب «للحجز» هنا للاطلاع فقط.", "إذا لم يُعتمد خلال " + h + " ساعة عمل يُحال تلقائياً إلى " + mgr + " وتنتقل إليه المهمة، وإذا لم يُعتمد خلال " + h + " ساعة أخرى يظهر تنبيه للمدير. ولا تُحتسب الجمعة والسبت.", "الموعد المحذوف بالخطأ يُعالج في الخدمات الإلكترونية مباشرة، لا هنا."].forEach((t) => o.append(node("li", t)));
+          ["يرفع المريض الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتُفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة أخرى، أو يحتاج إلى مراجعة الطبيب، أو لا يحتاج. وإذا كان الموعد موجوداً أو الطلب مكرراً تغلقه.", "بعد الاعتماد يُحال إلى صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، ليس تجديداً ولا تعديلاً. وتُغلق مهمة الاعتماد.", "يحجز الموظف المسؤول (حسب التوزيع) من هناك ويكتب تاريخ الموعد ويضغط «تم الحجز»، فينقفل الطلب ورسالة الموعد تصل للمريض من فيدا. وإذا كان في الطلب خطأ يمنع الحجز يضغط «إرجاع للتعديل» ويكتب السبب، فيرجع هنا في «للاعتماد» وعليه «راجع للتعديل» والسبب، لتعدّل القرار أو ترفضه.", "الرفض («يحتاج إلى مراجعة الطبيب» أو «لا يحتاج إلى موعد») يضيف رسالة للمريض بالسبب في «سجل الرسائل» بالخدمات الإلكترونية، ويرسلها المسؤول عن السجل. وتبويب «للحجز» هنا للاطلاع فقط.", "إذا لم يُعتمد خلال " + h + " ساعة عمل يُحال تلقائياً إلى " + (who("deputy") || "المستوى الثاني") + "، وبعد " + h + " ساعة أخرى إلى " + mgr + "، وتنتقل المهمة مع كل تحويل. وإذا لم يُعتمد خلال " + h + " ساعة بعدها يظهر تنبيه للمدير. ولا تُحتسب الجمعة والسبت.", "الموعد المحذوف بالخطأ يُعالج في الخدمات الإلكترونية مباشرة، لا هنا."].forEach((t) => o.append(node("li", t)));
           return c;
         }
         /* [2026-12-23] الإحصائية (البند 8، OPD-PRO-003): ما قاله الطبيب وما انحجز، حسب الشهر والعيادة والطبيب. آخر 90 يوم، بدون المكرر والتجربة */
