@@ -680,6 +680,11 @@
               <p class="muted" style="margin:8px 0">من تقويم أم القرى. عدّل البداية أو النهاية إذا جاء إعلان الرؤية مختلفاً، ويُقبل يوم إضافي بعد النهاية تلقائياً. الدوام في رمضان: 10:00 ص إلى 4:00 م، و9:00 م إلى 11:59 م.</p>
               <div id="ram-list"></div>
             </details>
+            <details id="headc-box" style="margin-bottom: 12px">
+              <summary style="cursor:pointer;font-weight:700">أكواد اطلاع رؤساء الأقسام (إجازات الأطباء)</summary>
+              <p class="muted" style="margin:8px 0">لكل قسم كود اطلاع مبدئي تعطيه لرئيس القسم، يدخل به من رابط الأطباء «دخول رئيس القسم» ويغيّره أول مرة. بعد التغيير لا يظهر الكود لأحد. إذا ضاع الكود اضغط «إرجاع لكود مبدئي» وأعطه الكود الجديد. هذا الكود غير كود الموافقة على الطلبات.</p>
+              <div id="headc-list" class="muted">افتح القائمة لتحميل الأكواد.</div>
+            </details>
             <p id="drive-sync-alert" class="hidden" role="alert" style="color:#b42331;background:#fff0f1;border-right:4px solid #c32937;border-radius:8px;padding:9px 12px;font-weight:700;margin:0 0 14px"></p>
             <div class="toolbar" style="margin-bottom: 18px">
               <h3 style="margin: 0">إجازات وجدول الموظفين</h3>
@@ -2906,6 +2911,37 @@
             row.append(lab, a, document.createTextNode("إلى"), b, btn, note); return row;
           }));
         }
+        /* [2026-12-31] أكواد اطلاع رؤساء الأقسام: doctorleave head_list / head_reset (للمدير فقط) */
+        async function loadHeadCodes(force) {
+          const box = byId("headc-list"); if (!box || !isAdmin) return;
+          if (box.dataset.loaded === "1" && !force) return;
+          box.textContent = "جارٍ التحميل…";
+          const r = await api.functions.invoke("doctorleave", { body: { action: "head_list" } });
+          renderHeadCodes(r);
+        }
+        function renderHeadCodes(r) {
+          const box = byId("headc-list");
+          const items = r?.data?.ok && Array.isArray(r.data.items) ? r.data.items : null;
+          if (!items) { box.textContent = "تعذّر تحميل الأكواد: " + (r?.data?.error || r?.error?.message || "حاول مرة أخرى"); return; }
+          box.dataset.loaded = "1"; box.classList.remove("muted");
+          box.replaceChildren(...items.map((x) => {
+            const row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)";
+            const lab = document.createElement("strong"); lab.textContent = x.spec; lab.style.cssText = "flex:1 1 220px";
+            const st = document.createElement("span"); st.className = "muted"; st.style.cssText = "flex:1 1 220px;font-size:13px";
+            if (x.changed) st.append("غيّره رئيس القسم" + (x.changedAt ? " " + x.changedAt : ""));
+            else { st.append("ما زال المبدئي: "); const c = document.createElement("bdi"); c.textContent = x.code || ""; c.style.cssText = "font-weight:700;color:inherit;direction:ltr;unicode-bidi:isolate;letter-spacing:.5px"; st.append(c); }
+            if (x.lastIn) st.append(" · آخر دخول " + x.lastIn);
+            if (x.resetAt) st.append(" · آخر إرجاع " + x.resetAt);
+            const btn = document.createElement("button"); btn.type = "button"; btn.className = "alt"; btn.textContent = "إرجاع لكود مبدئي";
+            btn.onclick = async () => {
+              if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "تأكيد الإرجاع"; setTimeout(() => { btn.dataset.sure = ""; btn.textContent = "إرجاع لكود مبدئي"; }, 6000); return; }
+              btn.disabled = true; btn.textContent = "جارٍ…";
+              const res = await api.functions.invoke("doctorleave", { body: { action: "head_reset", req: { spec: x.spec } } });
+              renderHeadCodes(res);
+            };
+            row.append(lab, st, btn); return row;
+          }));
+        }
         async function checkDriveFreshness() {
           const alert = byId("drive-sync-alert");
           alert.classList.add("hidden");
@@ -3065,6 +3101,7 @@
               await checkDriveFreshness();
               checkStaleAccounts();
               loadRamadanAdmin();
+              { const hb = byId("headc-box"); if (hb && !hb.dataset.bound) { hb.dataset.bound = "1"; hb.addEventListener("toggle", () => { if (hb.open) loadHeadCodes(); }); } }
             } else {
               title.textContent = "حساب المستخدم";
               info.textContent =
