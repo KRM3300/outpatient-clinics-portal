@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>تقرير جلسة تعديل الجداول | العيادات الخارجية</title>
+    <link rel="icon" href="../../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; align-items: end; }
+      .bar input { margin: 0; }
+      .bar button { margin: 0; }
+      .rh small { display: block; color: var(--ink-soft); font-size: 13px; }
+      .rh h2 { margin: 2px 0; font-size: 21px; color: var(--header); }
+      .rh p { margin: 0; color: var(--ink-soft); font-size: 14px; }
+      .rh hr { border: 0; border-top: 2px solid #b08d57; margin: 10px 0 14px; }
+      .kp { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px; }
+      .k { background: var(--surface-alt); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+      .k b { display: block; font-size: 26px; line-height: 1.1; color: var(--header); }
+      .k span { font-size: 13px; color: var(--ink-soft); }
+      h3.sec { font-size: 17px; margin: 18px 0 8px; color: var(--header); }
+      .pill { display: inline-block; font-size: 12.5px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface-alt); font-weight: 600; white-space: nowrap; }
+      .p-open { background: var(--ok-bg); color: var(--ok-ink); } .p-close { background: #fdecea; color: var(--danger); } .p-move { background: #e4f1fb; color: #1b5580; } .p-edit { background: var(--warn-bg); color: var(--warn-ink); }
+      table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+      table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 6px; text-align: start; vertical-align: top; }
+      table.t th { color: var(--ink-soft); font-weight: 600; font-size: 13px; }
+      tr.cx td { color: var(--ink-soft); }
+      .wk { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 12.5px; margin-bottom: 4px; }
+      .wk th, .wk td { border: 1px solid var(--line); padding: 5px; vertical-align: top; text-align: start; overflow-wrap: anywhere; }
+      .wk thead th { background: var(--surface-alt); }
+      .wk .d { display: block; border-radius: 6px; padding: 2px 5px; margin-bottom: 3px; background: #f1f8fd; border-inline-start: 4px solid #6fa8d6; }
+      .wk .d.tri { background: #fff8ee; border-inline-start-color: #ff9900; }
+      .wk .d.lv { background: #2b2b2b; color: #fff; border-inline-start-color: #2b2b2b; }
+      .wk .d.chg { outline: 2px solid var(--danger); }
+      .rfoot { margin-top: 16px; padding-top: 8px; border-top: 1px solid var(--line); text-align: center; color: var(--ink-soft); font-size: 12.5px; direction: ltr; }
+      @media (max-width: 640px) {
+        .stack thead { display: none; }
+        .stack tr { display: grid; padding: 6px 0; border-bottom: 1px solid var(--line); }
+        .stack td { border: 0 !important; padding: 2px 0 !important; padding-inline-start: 6.5em !important; }
+        .stack td::before { content: attr(data-l); float: inline-start; width: 6em; margin-inline-start: -6.5em; color: var(--ink-soft); font-size: 12.5px; }
+        .wk thead { display: none; } .wk, .wk tbody, .wk tr, .wk td { display: block; width: 100%; }
+        .wk td::before { content: attr(data-l); display: block; font-weight: 700; }
+      }
+      @media print {
+        .site-header, .site-footer, #ctrl, #message { display: none !important; }
+        body { background: #fff; }
+        .page { padding: 0; }
+        #rep { border: 0; box-shadow: none; padding: 0; }
+        .wk, table.t { page-break-inside: auto; }
+        .wk tr, table.t tr { page-break-inside: avoid; }
+        @page { size: A4 landscape; margin: 12mm; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية · ملف التخصص</span>
+          <h1>تقرير جلسة تعديل الجداول</h1>
+          <p>كل ما سُجّل في ملفات التخصصات خلال الفترة المختارة، والجداول الأسبوعية للتخصصات التي تغيّرت</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة لملف التخصص</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذا التقرير للمدير ولمن لديه صلاحية «ملف التخصص».</p></section>
+      <div id="app" class="hidden">
+        <section class="card" id="ctrl">
+          <div class="bar">
+            <label>من<input type="date" id="from" /></label>
+            <label>إلى<input type="date" id="to" /></label>
+            <button type="button" id="show">عرض</button>
+            <button type="button" id="print" class="alt">طباعة PDF</button>
+          </div>
+          <p class="muted" id="identity" style="margin:6px 0 0"></p>
+        </section>
+        <section class="card" id="rep"><p class="muted">جاري التحميل…</p></section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../../assets/supabase-2.57.0.js"></script>
+    <script src="../../assets/auth-otp.js?v=17"></script>
+    <script src="../../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, msg, today } = window.OPDKit;
+        const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"], PER = ["الأولى", "الثانية", "الثالثة"];
+        const ACT = { open: "فتح", close: "إغلاق", move: "نقل", edit: "تعديل" };
+        const ST = { done: "تم في Vida", planned: "مخطط، لم يُنفّذ", cancelled: "ملغى" };
+        const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const dmy = (d) => d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4);
+        const dayName = (d) => new Date(d + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+        let SPECS = [], SCH = null;
+
+        async function load() {
+          const from = $("from").value, to = $("to").value || from;
+          if (!from) return;
+          if (location.hash.slice(1) !== from + (to !== from ? "_" + to : "")) history.replaceState(null, "", "#" + from + (to !== from ? "_" + to : ""));
+          $("rep").innerHTML = '<p class="muted">جاري التحميل…</p>';
+          const [lg, sp, sb, sch] = await Promise.all([
+            api.from("opd_spec_log").select("*").gte("created_at", from + "T00:00:00+03:00").lte("created_at", to + "T23:59:59+03:00").order("spec").order("created_at"),
+            SPECS.length ? { data: SPECS } : api.from("opd_spec").select("*").order("sort"),
+            api.from("opd_spec_subs").select("*").gte("created_at", from + "T00:00:00+03:00").lte("created_at", to + "T23:59:59+03:00"),
+            SCH ? { data: SCH } : api.rpc("opd_clinic_schedule_get"),
+          ]);
+          if (lg.error) { msg("تعذّر التحميل: " + lg.error.message); return; }
+          SPECS = sp.data || []; SCH = sch.data || {};
+          render(lg.data || [], sb.data || [], from, to);
+        }
+
+        function render(L, SB, from, to) {
+          const name = (k) => (SPECS.find((s) => s.key === k) || {}).name_ar || k;
+          const order = (k) => (SPECS.find((s) => s.key === k) || {}).sort || 999;
+          L.sort((a, b) => order(a.spec) - order(b.spec) || a.created_at.localeCompare(b.created_at));
+          const keys = [...new Set(L.map((x) => x.spec))].sort((a, b) => order(a) - order(b));
+          const done = L.filter((x) => x.status === "done"), c = (a) => done.filter((x) => x.action === a).length;
+          const per = from === to ? dayName(from) : "من " + dmy(from) + " إلى " + dmy(to);
+          let h = `<div class="rh"><small>مستشفى الرس العام · العيادات الخارجية</small><h2>تقرير جلسة تعديل الجداول</h2><p>${E(per)} · ${keys.length} تخصص</p><hr></div>`;
+          h += `<div class="kp">${[[c("open"), "فتح"], [c("close"), "إغلاق"], [c("move"), "نقل"], [c("edit"), "تعديل"], [L.filter((x) => x.status !== "done").length, "مخطط أو ملغى"], [SB.length, "بديل جديد"], [keys.length, "تخصصات"]].map(([b, s]) => `<div class="k"><b>${b}</b><span>${s}</span></div>`).join("")}</div>`;
+          if (!L.length) { $("rep").innerHTML = h + '<p class="muted">لا توجد تعديلات مسجلة في هذه الفترة.</p><div class="rfoot">Prepared by Khalid Rumayh Alrumayh</div>'; return; }
+          h += `<h3 class="sec">كل التعديلات</h3><div class="tw"><table class="t stack"><thead><tr><th>التخصص</th><th>النوع</th><th>الطبيب</th><th>العيادة</th><th>الأيام</th><th>التفاصيل</th><th>الحالة</th></tr></thead><tbody>${L.map((x) => `<tr class="${x.status === "cancelled" ? "cx" : ""}"><td data-l="التخصص">${E(name(x.spec))}</td><td data-l="النوع"><span class="pill p-${x.action}">${ACT[x.action]}</span></td><td data-l="الطبيب">${E(x.doctor || "")}</td><td data-l="العيادة">${E(x.clinic || "")}</td><td data-l="الأيام">${E(x.dates || "")}</td><td data-l="التفاصيل">${E(x.body)}</td><td data-l="الحالة">${ST[x.status]}</td></tr>`).join("")}</tbody></table></div>`;
+          if (SB.length) h += `<h3 class="sec">البدلاء الجدد</h3><div class="tw"><table class="t stack"><thead><tr><th>التخصص</th><th>البديل</th><th>عن</th><th>اليوم والفترة</th><th>المدة</th></tr></thead><tbody>${SB.map((s) => `<tr><td data-l="التخصص">${E(name(s.spec))}</td><td data-l="البديل">${E(s.sub_name)}</td><td data-l="عن">${E(s.for_name)}</td><td data-l="اليوم والفترة">${DAY[s.weekday]} · ${PER[s.period]}</td><td data-l="المدة">${dmy(s.from_date)} إلى ${dmy(s.to_date)}</td></tr>`).join("")}</tbody></table></div>`;
+          // الجداول الأسبوعية: الطبيب اللي ورد اسمه في تعديلات اليوم يُعلَّم بإطار أحمر
+          const rows = (SCH && SCH.SCH_DATA) || [];
+          keys.forEach((k) => {
+            const sp = SPECS.find((s) => s.key === k); if (!sp) return;
+            const R = rows.filter((x) => sp.sheet_clinics.includes(x.clinic)); if (!R.length) return;
+            const txt = L.filter((x) => x.spec === k).map((x) => (x.doctor || "") + " " + (x.body || "")).join(" ").toLowerCase();
+            const hit = (n) => { const w = String(n).replace(/^dr\.?\s*/i, "").replace(/\(.*\)/, "").trim().split(/\s+/)[0].toLowerCase(); return w.length > 2 && txt.includes(w); };
+            h += `<h3 class="sec">الجدول الأسبوعي: ${E(sp.name_ar)}</h3><table class="wk"><thead><tr>${DAY.map((d) => `<th>${d}</th>`).join("")}</tr></thead><tbody><tr>${DAY.map((d, i) => `<td data-l="${d}">${R.filter((x) => x.day === i).sort((a, b) => a.period - b.period).map((x) => `<span class="d ${x.leave ? "lv" : x.triage ? "tri" : ""} ${hit(x.name) ? "chg" : ""}">${PER[x.period]}: ${E(String(x.name).replace(/\s*\(.*\)/, ""))}${x.triage ? " · فرز" : ""}${sp.sheet_clinics.length > 1 ? " · " + E(x.clinic) : ""}${x.leave ? " · إجازة" : ""}</span>`).join("") || "—"}</td>`).join("")}</tr></tbody></table>`;
+          });
+          h += `<p class="muted">الجداول الأسبوعية من جدول المنصة (أسبوع ${rows[0] ? dmy(rows[0].date) : ""}). البرتقالي فرز، والأسود إجازة، والإطار الأحمر طبيب ورد في تعديلات الفترة. بدون أي بيانات مرضى.</p>`;
+          h += '<div class="rfoot">Prepared by Khalid Rumayh Alrumayh</div>';
+          $("rep").innerHTML = h;
+        }
+
+        $("show").onclick = load;
+        $("print").onclick = () => window.print();
+        window.OPDKit.start({ perm: "spec_file", onReady: async () => {
+          const m = location.hash.slice(1).match(/^(\d{4}-\d{2}-\d{2})(?:_(\d{4}-\d{2}-\d{2}))?$/);
+          $("from").value = m ? m[1] : today(); $("to").value = m ? m[2] || m[1] : today();
+          await load();
+        } });
+      })();
+    </script>
+  </body>
+</html>
