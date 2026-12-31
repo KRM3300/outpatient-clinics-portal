@@ -113,7 +113,9 @@
         const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
         const dmy = (d) => d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4);
         const dayName = (d) => new Date(d + "T12:00:00").toLocaleDateString("ar-SA-u-ca-gregory-nu-latn", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
-        let SPECS = [], SCH = null;
+        let SPECS = [], SCH = null, AR = null;
+        const norm = (t) => String(t || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+        const key = (ar) => { const w = norm(ar).trim().split(/\s+/); return (/^(محمد|عبد|ابو)$/.test(w[0]) && w[1] ? w[0] + " " + w[1] : w[0]) || ""; };
 
         async function load() {
           const from = $("from").value, to = $("to").value || from;
@@ -125,7 +127,8 @@
             SPECS.length ? { data: SPECS } : api.from("opd_spec").select("*").order("sort"),
             api.from("opd_spec_subs").select("*").gte("created_at", from + "T00:00:00+03:00").lte("created_at", to + "T23:59:59+03:00"),
             SCH ? { data: SCH } : api.rpc("opd_clinic_schedule_get"),
-          ]);
+            AR ? { data: null } : api.from("opd_spec_doctors").select("full_name,name_ar"),
+          ]).then((r) => { if (r[4].data) { AR = {}; r[4].data.forEach((d) => { if (d.full_name && d.name_ar) AR[d.full_name.trim().toUpperCase()] = key(d.name_ar); }); } return r; });
           if (lg.error) { msg("تعذّر التحميل: " + lg.error.message); return; }
           SPECS = sp.data || []; SCH = sch.data || {};
           render(lg.data || [], sb.data || [], from, to);
@@ -148,9 +151,9 @@
           keys.forEach((k) => {
             const sp = SPECS.find((s) => s.key === k); if (!sp) return;
             const R = rows.filter((x) => sp.sheet_clinics.includes(x.clinic)); if (!R.length) return;
-            const txt = L.filter((x) => x.spec === k).map((x) => (x.doctor || "") + " " + (x.body || "")).join(" ").toLowerCase();
-            const hit = (n) => { const w = String(n).replace(/^dr\.?\s*/i, "").replace(/\(.*\)/, "").trim().split(/\s+/)[0].toLowerCase(); return w.length > 2 && txt.includes(w); };
-            h += `<h3 class="sec">الجدول الأسبوعي: ${E(sp.name_ar)}</h3><table class="wk"><thead><tr>${DAY.map((d) => `<th>${d}</th>`).join("")}</tr></thead><tbody><tr>${DAY.map((d, i) => `<td data-l="${d}">${R.filter((x) => x.day === i).sort((a, b) => a.period - b.period).map((x) => `<span class="d ${x.leave ? "lv" : x.triage ? "tri" : ""} ${hit(x.name) ? "chg" : ""}">${PER[x.period]}: ${E(String(x.name).replace(/\s*\(.*\)/, ""))}${x.triage ? " · فرز" : ""}${sp.sheet_clinics.length > 1 ? " · " + E(x.clinic) : ""}${x.leave ? " · إجازة" : ""}</span>`).join("") || "—"}</td>`).join("")}</tr></tbody></table>`;
+            const txt = norm(L.filter((x) => x.spec === k && x.status === "done").map((x) => (x.doctor || "") + " " + (x.dates || "")).join(" "));
+            const hit = (full) => { const w = (AR || {})[String(full || "").trim().toUpperCase()]; return !!w && w.length > 2 && txt.includes(w); };
+            h += `<h3 class="sec">الجدول الأسبوعي: ${E(sp.name_ar)}</h3><table class="wk"><thead><tr>${DAY.map((d) => `<th>${d}</th>`).join("")}</tr></thead><tbody><tr>${DAY.map((d, i) => `<td data-l="${d}">${R.filter((x) => x.day === i).sort((a, b) => a.period - b.period).map((x) => `<span class="d ${x.leave ? "lv" : x.triage ? "tri" : ""} ${hit(x.fullName) ? "chg" : ""}">${PER[x.period]}: ${E(String(x.name).replace(/\s*\(.*\)/, ""))}${x.triage ? " · فرز" : ""}${sp.sheet_clinics.length > 1 ? " · " + E(x.clinic) : ""}${x.leave ? " · إجازة" : ""}</span>`).join("") || "—"}</td>`).join("")}</tr></tbody></table>`;
           });
           h += `<p class="muted">الجداول الأسبوعية من جدول المنصة (أسبوع ${rows[0] ? dmy(rows[0].date) : ""}). البرتقالي فرز، والأسود إجازة، والإطار الأحمر طبيب ورد في تعديلات الفترة. بدون أي بيانات مرضى.</p>`;
           h += '<div class="rfoot">Prepared by Khalid Rumayh Alrumayh</div>';
