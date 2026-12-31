@@ -23,6 +23,7 @@
     ["تقرير عدم الالتزام", "nc_submit", "رفع", "يسجّل ملاحظة عدم التزام على موظف"],
     ["تقرير عدم الالتزام", "nc_view", "اطلاع", "يطّلع على عناوين التقارير وإحصائياتها دون أسماء ولا تفاصيل (التفاصيل للمدير)", true],
     ["تقرير عدم الالتزام", "nc_edit", "تعديل التقارير", "يصحح حقول أي تقرير بعد رفعه (مع صلاحية الاطلاع). الحذف للمدير فقط، ويُحفظ كل تعديل في سجل", true],
+    ["تقرير عدم الالتزام", "nc_names", "أسماء الأطباء", "يشوف اسم الطبيب في «المشاكل المتكررة» بدل القسم فقط (للمسؤولين، قانون الأسماء)", true],
     ["الأداء والمؤشرات", "kpi_view", "اطلاع", "يطّلع على لوحة المؤشرات والتقارير", true],
     ["تقييم الأداء", "perf_report", "كتابة التقرير الداخلي", "يكتب تقريراً إيجابياً أو سلبياً عن موظف، ولا يكتب على نفسه. بعد تفعيل الإصدار 2 يطّلع على التقارير التي كتبها فقط (دون درجات)"],
     ["تقييم الأداء", "perf_guide", "دليل التقييم", "يفتح صفحة «دليل تقييم الأداء: كيف يُحسب» في الدليل (الجدارات والبنود والقواعد، بدون أي درجة أو تقرير)"],
@@ -75,7 +76,7 @@
   };
   const SECTIONS = ["المراجعين", "العيادات والأطباء", "الأداء والجودة", "الإدارة والمراجع", "أخرى"];
   /* صلاحيات فيها بيانات مرضى أو تقارير وأرقام موظفين: تنبيه قبل الحفظ، وتدخل المراجعة الربعية */
-  const SENSITIVE = new Set(["eservices", "perf_report", "prod_view", "nc_view", "nc_edit", "kpi_view", "corr_view", "corr_edit", "reports_audio", "reports_optic",
+  const SENSITIVE = new Set(["eservices", "perf_report", "prod_view", "nc_view", "nc_edit", "nc_names", "kpi_view", "corr_view", "corr_edit", "reports_audio", "reports_optic",
     "ops_handle", "ops_supervisor", "cl_staff", "cl_supervisor", "pe_book", "overdue_book", "extref_view", "extref_coord", "extref_head", "pt_head", "pt_staff",
     "doctor_contacts", "cor_manage", "tasks_manage", "appt_booking_handle", "appt_fu_handle", "appt_er_handle", "pe_handle", "pe_supervisor", "rr_book", "clinic_book", "prog_register", "cl_pathways"]);
   window.OPD_PERMS = PERMS;

@@ -539,6 +539,7 @@
           if (T.clinics.length) out.push(table(["العيادة", "حضر", "لم يحضر", "عدم الحضور"], T.clinics.map((c) => [c.clinic, c.att, c.ns, pTxt(pct(c.ns, c.att + c.ns))])));
           if (T.days.length) out.push(table(["اليوم", "حضر", "لم يحضر", "عدم الحضور"], T.days.map((d) => [WD(d.d) + " " + fmtD(d.d), d.att, d.ns, pTxt(pct(d.ns, d.att + d.ns))])));
           if (clpCan && role !== "staff") out.push(...(await clpStats()), ...(await cloStats()));
+          else if (role === "staff") out.push(...(await partyStats()));
           out.push(el("p", "آخر تحديث للأرقام: " + fmt(s.at) + ". تُحدَّث كل مساء مع تقارير «موعد».", "muted"));
           box.replaceChildren(...out);
         }
@@ -872,12 +873,19 @@
           if (s.topics.length) out.push(table(["الأكثر تكراراً في آخر 30 يوماً", "النوع", "العدد"], s.topics.slice(0, 8).map((t) => [t.topic, t.kind === "alert" ? "تنبيه" : "قسم آخر", t.n])));
           if (s.initiatives.length) out.push(table(["المبادرات " + s.quarter + " لكل فنية", "العدد", "الحالة"], s.initiatives.map((x) => [x.name, x.n, x.n >= 1 ? "محقق" : "لم تُقدّم"])));
           else if (s.initiatives_total != null) out.push(el("p", "مبادرات الفريق في " + s.quarter + ": " + s.initiatives_total + " (المجموع، والتفصيل لكل فنية للمدير فقط).", "muted"));
-          /* [2026-12-29] حسب الطبيب والعيادة والبند (للمدير فقط، الدالة ترفض غيره) */
+          out.push(...(await partyStats()));
+          return out;
+        }
+
+        /* [2026-12-31] قانون المنصة: الفريق يشوف الملاحظات حسب العيادة والبند بدون أسماء الأطباء، والأسماء للمدير والمشرفة (الدالة ترجعها لهم فقط) */
+        async function partyStats() {
+          const out = [];
           let ps = null; try { ps = await rpc("opd_clo_party_stats"); } catch (e) { ps = null; }
           if (ps) {
-            out.push(el("h3", "الملاحظات حسب الطبيب والعيادة (للمدير والمشرفة)", "sec"), el("p", "الربع الحالي من " + fmtD(String(ps.quarter_from).slice(0, 10)) + ". «تكرر نفس البند» = ملاحظات على البند نفسه بعد أول مرة.", "muted"));
-            if (ps.doctors.length) out.push(table(["الطبيب", "العيادة", "آخر 30 يوماً", "الربع الحالي", "الإجمالي", "تكرر نفس البند", "أكثر بند"], ps.doctors.slice(0, 15).map((d) => [d.name, d.clinic || "-", d.n30, d.nq, d.total, d.repeat, d.top])));
-            else out.push(el("p", "لا توجد تنبيهات موثقة على أطباء بعد.", "muted"));
+            out.push(el("h3", ps.names ? "الملاحظات حسب الطبيب والعيادة" : "الملاحظات حسب العيادة والبند", "sec"), el("p", "الربع الحالي من " + fmtD(String(ps.quarter_from).slice(0, 10)) + ". «تكرر نفس البند» = ملاحظات على البند نفسه بعد أول مرة.", "muted"));
+            if (ps.names && ps.doctors.length) out.push(table(["الطبيب", "العيادة", "آخر 30 يوماً", "الربع الحالي", "الإجمالي", "تكرر نفس البند", "أكثر بند"], ps.doctors.slice(0, 15).map((d) => [d.name, d.clinic || "-", d.n30, d.nq, d.total, d.repeat, d.top])));
+            else if (ps.names) out.push(el("p", "لا توجد تنبيهات موثقة على أطباء بعد.", "muted"));
+            else out.push(el("p", "أسماء الأطباء للمدير والمشرفة فقط (قانون المنصة: الموظف يشوف المشكلة والعيادة والعدد بدون أسماء).", "muted"));
             if (ps.clinics.length) out.push(table(["العيادة أو التخصص", "آخر 30 يوماً", "الربع الحالي", "الإجمالي", "أكثر بند"], ps.clinics.slice(0, 15).map((c) => [c.clinic, c.n30, c.nq, c.total, c.top])));
             if (ps.topics.length) out.push(table(["البند", "النوع", "آخر 30 يوماً", "الربع الحالي", "الإجمالي"], ps.topics.map((t) => [t.topic, t.kind === "alert" ? "تنبيه" : "قسم آخر", t.n30, t.nq, t.total])));
           }
