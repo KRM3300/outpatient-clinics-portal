@@ -178,6 +178,8 @@
             tile(adm, "إجازات بانتظار الاعتماد", s.leaves_pending, "../staff/", s.leaves_pending ? "red" : "");
             tile(adm, "تقارير داخلية جديدة", s.perf_new || 0, "../performance/", s.perf_new ? "red" : "");
             tile(adm, "طلبات لم يجد لها التوزيع صاحب صلاحية", s.dist_none || 0, "../shift-watch/", s.dist_none ? "red" : "");
+            /* [2026-12-31] موظف في جدول التوزيع بلا صلاحية الصفحة اللي يقفل منها (الخدمات الإلكترونية أو معالجة تجربة المريض): التوزيع يتخطاه */
+            if (s.dist_noperm) tile(adm, "موظفون في التوزيع ناقصهم صلاحية الصفحة", s.dist_noperm, "../#approvals", "red");
             if (dc && dc.admin_expiring) tile(adm, "مستندات موظفين تنتهي خلال شهر", dc.admin_expiring, "../staff-docs/", "red");
             if (dc && dc.admin_old) tile(adm, "ملفات مستندات يزيد عمرها على سنة", dc.admin_old, "../staff-docs/", "red");
             notifyIfMore("admin", "بانتظار المدير", approvals + (s.leaves_pending || 0), approvals ? "../#approvals" : "../staff/");

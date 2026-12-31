@@ -1,0 +1,5 @@
+-- [2026-12-31] migrations dist_page_perm_check + fix_my_summary_dist_noperm_alias (مطبّقة في القاعدة؛ هذا ملخص مرجعي)
+-- opd_dist_page_ok(p_user uuid, p_src text): null ← true؛ المدير ← true؛ pe ← pe_handle؛ غيره ← eservices
+-- opd_dist_pick(p_grp, p_clinic, p_day, p_period, p_src default null): كل اختيار مشروط بـ opd_dist_page_ok
+-- opd_dist_sync يمرر r.src، و opd_dist_roll_run(timestamptz) يمرر r.source ويضيف الشرط في الترحيل
+-- opd_my_summary: 'dist_noperm' للمدير (أسماء مستعارة xr/xt/xm/xs)
