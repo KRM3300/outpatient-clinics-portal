@@ -258,7 +258,7 @@
             ["", "النشطون", act.length], ["__split", "مواعيد متفرقة", act.filter((p) => p.split).length],
             ...data.cats.map((c) => [c, c, act.filter((p) => p.cats.includes(c)).length]), ["__off", "موقوف", P.length - act.length]];
           $("chips").replaceChildren(...counts.map(([k, l, n]) => { const b = el("button"); b.type = "button"; b.setAttribute("aria-pressed", String(filter === k)); b.append(l, el("b", String(n))); b.onclick = () => { filter = k; shown = 40; drawPts(); }; return b; }));
-          $("ptsNote").textContent = (data.apptsLoadedAt ? "آخر تحديث للمواعيد: " + fmt(data.apptsLoadedAt) + ". " : "") + "«مكتملة»: سُجّلت لها متابعة خلال آخر " + DONE_DAYS + " يوماً. ولا تُحسب مواعيد سحب الدم والعيادات الافتراضية والزيارات المنزلية.";
+          $("ptsNote").textContent = (data.apptsLoadedAt ? "آخر تحديث للمواعيد: " + fmt(data.apptsLoadedAt) + ". " : "") + "«مكتملة»: سُجّلت لها متابعة خلال آخر " + DONE_DAYS + " يوماً. ولا تُحسب مواعيد سحب الدم والأشعة والعيادات الافتراضية والزيارات المنزلية.";
           const pb = $("ptsBulk"); pb.replaceChildren(); pb.classList.toggle("hidden", !isLead());
           if (isLead()) {
             const un = act.filter((p) => ptNeed(p) && !ASG[p.ref]), Fd = fieldSet(), team = (data.team || []).filter((t) => !Fd.has(t));

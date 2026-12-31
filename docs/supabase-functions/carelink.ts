@@ -21,7 +21,8 @@ const json = (o: unknown, status = 200) =>
   new Response(JSON.stringify(o), { status, headers: { ...cors, "Content-Type": "application/json" } });
 const ACTIONS = ["clList", "clAdd", "clEdit", "clLog", "clRevList", "clRevAssign", "clRevFollow", "clRevEdit", "clTriList", "clTriAssign", "clTriFollow", "clTriEdit"];
 // مواعيد لا تحتاج توحيداً ولا حضوراً للعيادة (قرار خالد 30-12-2026)
-const SKIP_APPT = /سحب|عين(?:ة|ات)|مختبر|phleb|laborator|\blab\b|blood|عن\s*بعد|افتراض|virtual|tele|منزل|home/i;
+// [2026-12-31] قرار خالد: مواعيد الأشعة (الموجات فوق الصوتية، الماموجرام، الرنين، المقطعية، العادية) لا تدخل في توحيد المواعيد
+const SKIP_APPT = /سحب|عين(?:ة|ات)|مختبر|phleb|laborator|\blab\b|blood|عن\s*بعد|افتراض|virtual|tele|منزل|home|[أا]شع[ةه]|radiolog|x-?ray|\bmri\b|رنين|مقطعي|ماموج|mammo|ultrasound|sonar|موجات\s*فوق/i;
 function trimPriority(data: Record<string, unknown>) {
   const pts = Array.isArray(data.patients) ? data.patients as Record<string, unknown>[] : [];
   const win = Number(data.splitDays) || 14;
