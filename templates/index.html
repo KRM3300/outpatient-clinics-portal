@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>قوالب الرسائل | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+      .sec h2 { font-size: 18px; margin: 0 0 4px; }
+      .row { border-top: 1px solid var(--line); padding: 10px 0; display: grid; gap: 6px; }
+      .row:first-of-type { border-top: 0; }
+      .row .lab { font-weight: 600; font-size: 14px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+      .row .body { white-space: pre-wrap; font-size: 15px; }
+      .row textarea { width: 100%; min-height: 70px; }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; } .acts button { min-height: 44px; flex: 0 1 auto; }
+      .pill { border-radius: 999px; padding: 2px 10px; font-size: 12px; background: var(--ok-bg, #eaf3de); color: var(--ok-ink, #27500a); font-weight: 500; }
+      .pill.off { background: #f1f1f1; color: #5e5e5e; }
+      .pv { background: #f4f7fa; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; white-space: pre-line; font-size: 14px; line-height: 1.8; }
+      .meta { font-size: 12px; color: var(--ink-soft); }
+      select, input, textarea { font: inherit; }
+      .tabs2 { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; } .tabs2 button { min-height: 44px; }
+      .tabs2 button[aria-pressed="true"] { background: var(--action); color: #fff; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>قوالب الرسائل</h1>
+          <p>نصوص الرسائل اللي توصل للمراجعين: رفض «مواعيد لم تُحجز» وأسبابه، وملاحظات «لم يتم»</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لمن لديه صلاحية «قوالب الرسائل». اطلبها من المدير.</p></section>
+      <div id="app" class="hidden">
+        <nav class="tabs2" id="tabs" aria-label="أقسام القوالب"></nav>
+        <div id="view"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=17"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, fmt } = window.OPDKit;
+        const TABS = { fu: "رفض «مواعيد لم تُحجز»", notes: "ملاحظات «لم يتم»", log: "سجل التعديلات" };
+        let D = null, tab = "fu", busy = false;
+        const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
+        const body = (k) => ((D.rows || []).find((x) => x.key === k) || {}).body || "";
+        /* معاينة رسالة الرفض بنفس طريقة القاعدة (opd_fu_build_msg_) */
+        function sample(kind, over) {
+          const g = (k) => (over && over[k] != null ? over[k] : body(k));
+          const reason = kind === "none" ? ((D.rows || []).find((x) => x.grp === "fu_reason" && x.active) || {}).body : "";
+          return [g("fu_greet"), g("fu_head").replace("{رقم}", "1071").replace("{العيادة}", "الجلدية"), g(kind === "visit" ? "fu_visit" : "fu_none") + (reason ? "\nالسبب: " + (over && over.reason != null ? over.reason : reason) : ""), g("fu_close")].join("\n");
+        }
+        async function rpc(fn, args, ok) {
+          if (busy) return null;
+          busy = true;
+          const { data, error } = await api.rpc(fn, args);
+          busy = false;
+          if (error) { msg(error.message); return null; }
+          await load(); draw(); if (ok) msg(ok);
+          return data;
+        }
+        async function load() { const { data, error } = await api.rpc("opd_msg_tpl_list"); if (error) return msg("تعذّر التحميل: " + error.message); D = data; }
+        function tabs() {
+          const t = $("tabs"); t.replaceChildren();
+          for (const k in TABS) { const b = btn(TABS[k], () => { tab = k; msg(""); draw(); }, tab === k ? "" : "alt"); b.setAttribute("aria-pressed", String(tab === k)); t.append(b); }
+        }
+        function editRow(x, opts) {
+          const r = node("div", null, "row"), lab = node("div", null, "lab");
+          lab.append(node("span", opts.title || x.label));
+          if (x.grp === "fu_reason") lab.append(node("span", x.active ? "مفعّل" : "موقوف", "pill" + (x.active ? "" : " off")));
+          const b = node("div", x.body, "body");
+          const meta = x.by ? node("div", "آخر تعديل: " + x.by + " · " + fmt(x.updated_at), "meta") : null;
+          const acts = node("div", null, "acts");
+          acts.append(btn("تعديل", () => {
+            const ta = node("textarea"); ta.value = x.body; ta.maxLength = 500; ta.setAttribute("aria-label", "نص " + (opts.title || x.label));
+            const pv = opts.preview ? node("div", null, "pv") : null;
+            const upd = () => { if (pv) pv.textContent = opts.preview(ta.value); };
+            ta.oninput = upd; upd();
+            const a2 = node("div", null, "acts");
+            a2.append(btn("حفظ", () => { const v = ta.value.trim(); if (!v) { ta.focus(); return msg("اكتب النص."); } return rpc("opd_msg_tpl_save", { p_key: x.key, p_body: v, p_active: x.active }, "حُفظ التعديل."); }), btn("إلغاء", () => draw(), "alt"));
+            r.replaceChildren(lab, ta, ...(pv ? [node("div", "معاينة الرسالة:", "meta"), pv] : []), a2); ta.focus();
+          }, "alt"));
+          if (x.grp === "fu_reason") acts.append(btn(x.active ? "إيقاف" : "تفعيل", () => rpc("opd_msg_tpl_save", { p_key: x.key, p_body: x.body, p_active: !x.active }, x.active ? "أُوقف السبب، وما يظهر في القائمة." : "فُعّل السبب."), "alt"));
+          r.append(lab, b); if (meta) r.append(meta); r.append(acts);
+          return r;
+        }
+        function drawFu(v) {
+          const s1 = node("section", null, "sec");
+          s1.append(node("h2", "نص رسالة الرفض"), node("p", "الرسالة تتكون من هذه الأجزاء بالترتيب. {رقم} و{العيادة} يتعبّون تلقائياً.", "muted"));
+          ["fu_greet", "fu_head", "fu_visit", "fu_none", "fu_close"].forEach((k) => { const x = D.rows.find((y) => y.key === k); if (x) s1.append(editRow(x, { preview: (val) => sample(k === "fu_visit" ? "visit" : "none", { [k]: val }) })); });
+          const pvs = node("div", null, "row");
+          pvs.append(node("div", "شكل الرسالة الحين: يحتاج مراجعة العيادة", "lab"), node("div", sample("visit"), "pv"), node("div", "شكل الرسالة الحين: لا يلزم موعد", "lab"), node("div", sample("none"), "pv"));
+          s1.append(pvs);
+          const s2 = node("section", null, "sec");
+          s2.append(node("h2", "أسباب «لا يحتاج إلى موعد»"), node("p", "يختار منها من يرفض الطلب، ويوصل السبب للمريض كما هو. الموقوف ما يظهر في القائمة، والطلبات السابقة تبقى بنصها.", "muted"));
+          D.rows.filter((x) => x.grp === "fu_reason").forEach((x) => s2.append(editRow(x, { title: "سبب", preview: (val) => sample("none", { reason: val }) })));
+          const add = node("div", null, "row"), ta = node("textarea"); ta.maxLength = 500; ta.placeholder = "سبب جديد بصيغة تناسب المريض، مثال: سبق حجز موعدكم في العيادة."; ta.setAttribute("aria-label", "سبب جديد");
+          const a2 = node("div", null, "acts");
+          a2.append(btn("إضافة سبب", () => { const val = ta.value.trim(); if (!val) { ta.focus(); return msg("اكتب السبب."); } return rpc("opd_msg_tpl_save", { p_key: null, p_body: val, p_active: true }, "أُضيف السبب."); }));
+          add.append(node("div", "إضافة سبب", "lab"), ta, a2); s2.append(add);
+          v.append(s1, s2);
+        }
+        function drawNotes(v) {
+          const sec = node("section", null, "sec");
+          sec.append(node("h2", "ملاحظات «لم يتم» في الخدمات الإلكترونية"), node("p", "يختار منها الموظف لما يقفل طلباً بـ«لم يتم»، وتوصل للمريض داخل الرسالة. الحذف يشيلها من القائمة فقط، والطلبات السابقة تبقى بنصها.", "muted"));
+          const notes = D.notes || {};
+          Object.keys(notes).forEach((sh) => {
+            sec.append(node("h3", sh));
+            notes[sh].forEach((n) => {
+              const r = node("div", null, "row"); r.append(node("div", n, "body"));
+              const acts = node("div", null, "acts");
+              acts.append(btn("تعديل", () => {
+                const ta = node("textarea"); ta.value = n; ta.maxLength = 500; ta.setAttribute("aria-label", "نص الملاحظة");
+                const a2 = node("div", null, "acts");
+                a2.append(btn("حفظ", () => { const val = ta.value.trim(); if (!val) { ta.focus(); return msg("اكتب الملاحظة."); } if (val === n) return msg("ما تغيّر شيء."); return rpc("opd_msg_es_note_save", { p_sheet: sh, p_prev: n, p_note: val }, "حُفظت الملاحظة."); }), btn("إلغاء", () => draw(), "alt"));
+                r.replaceChildren(ta, a2); ta.focus();
+              }, "alt"), btn("حذف من القائمة", () => {
+                const a2 = node("div", null, "acts");
+                a2.append(btn("تأكيد الحذف", () => rpc("opd_msg_es_note_save", { p_sheet: sh, p_prev: n, p_note: "" }, "انشالت الملاحظة من القائمة.")), btn("تراجع", () => draw(), "alt"));
+                acts.replaceWith(a2);
+              }, "alt"));
+              r.append(acts); sec.append(r);
+            });
+            const add = node("div", null, "row"), ta = node("textarea"); ta.maxLength = 500; ta.placeholder = "ملاحظة جديدة لـ«" + sh + "»"; ta.setAttribute("aria-label", "ملاحظة جديدة لـ" + sh);
+            const a2 = node("div", null, "acts");
+            a2.append(btn("إضافة ملاحظة", () => { const val = ta.value.trim(); if (!val) { ta.focus(); return msg("اكتب الملاحظة."); } return rpc("opd_msg_es_note_save", { p_sheet: sh, p_prev: "", p_note: val }, "أُضيفت الملاحظة."); }));
+            add.append(ta, a2); sec.append(add);
+          });
+          v.append(sec);
+        }
+        function drawLog(v) {
+          const sec = node("section", null, "sec");
+          sec.append(node("h2", "سجل تعديلات القوالب"), node("p", "آخر 50 تعديلاً على قوالب الرفض وأسبابه. تعديلات ملاحظات «لم يتم» تُسجَّل في سجل الخدمات الإلكترونية.", "muted"));
+          const L = D.log || [];
+          if (!L.length) sec.append(node("p", "لا توجد تعديلات بعد.", "muted"));
+          L.forEach((l) => {
+            const r = node("div", null, "row");
+            r.append(node("div", (l.by || "—") + " · " + fmt(l.at), "meta"));
+            if (l.before) r.append(node("div", "قبل: " + l.before.body + (l.before.active === false ? " (موقوف)" : ""), "body"));
+            r.append(node("div", "بعد: " + l.after.body + (l.after.active === false ? " (موقوف)" : ""), "body"));
+            sec.append(r);
+          });
+          v.append(sec);
+        }
+        function draw() {
+          tabs();
+          const v = $("view"); v.replaceChildren();
+          if (!D) return;
+          if (tab === "fu") drawFu(v); else if (tab === "notes") drawNotes(v); else drawLog(v);
+        }
+        window.OPDKit.start({ perm: "msg_templates", onReady: async () => { await load(); draw(); } });
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>

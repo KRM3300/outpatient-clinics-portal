@@ -212,6 +212,8 @@
         const isPending = (sheet, st, nt) => (sheet = realSheet(sheet), st === "") || ((sheet === "تجديد الموعد" || sheet === OUT_SHEET || sheet === "تعديل الموعد") && st === "لم يتم" && !String(nt || "").trim());
         /* يطابق buildWaMessage_ في السكربت */
         function waText(service, clinic, note) {
+          /* [2026-12-31] رسالة مكتملة من القوالب (رفض «مواعيد لم تُحجز»): تنرسل كما هي بدون تحية ثانية */
+          if (/^\s*السلام عليكم/.test(String(note || ""))) return String(note).trim();
           const s = String(service || "");
           let svc = "موعد";
           if (s.includes("تعطل")) svc = "إعادة جدولة الموعد";
@@ -1233,6 +1235,26 @@
               const called = node("button", "📞 اتصلت بالمريض وبلّغته"); called.type = "button"; called.className = "called-btn";
               called.onclick = () => { st.value = "تم"; sv.click(); };
               it.append(called);
+            }
+            /* [2026-12-31] قرار خالد: رسالة رفض «مواعيد لم تُحجز» قبل إرسالها: «إرجاع للتعديل» بسبب إجباري، ترجع الحالة لمن رفضها وتنشال الرسالة */
+            const fuId = (String(m.key || "").match(/#FU#(\d+)/) || [])[1];
+            if (fuId && m.status !== "تم") {
+              const bk = node("button", "إرجاع للتعديل", "alt called-btn"); bk.type = "button";
+              bk.onclick = () => {
+                it.querySelector(".fu-back")?.remove();
+                const box = node("div", null, "fu-back"), lab = node("label", "سبب الإرجاع للتعديل (إجباري)"), inp = node("input");
+                inp.maxLength = 300; inp.placeholder = "مثال: الرقم غلط، أو المريض عنده موعد"; lab.append(inp);
+                const rr = node("div", null, "bar");
+                rr.append(fuBtn("تأكيد الإرجاع", async () => {
+                  const val = inp.value.trim();
+                  if (!val) { inp.focus(); return msg("اكتب سبب الإرجاع للتعديل أولاً."); }
+                  const { error } = await api.rpc("opd_fu_act", { p_id: Number(fuId), p_action: "msg_back", p_note: val });
+                  if (error) return msg(error.message);
+                  it.remove(); msg("أُرجع الطلب " + fuId + " للتعديل إلى من رفضه، وانشالت الرسالة من السجل."); refresh(false);
+                }), fuBtn("إلغاء", () => box.remove(), "alt"));
+                box.append(lab, node("p", "ترجع الحالة لمن رفضها في «مواعيد لم تُحجز»، والرسالة ما تنرسل.", "muted"), rr); bk.after(box); inp.focus();
+              };
+              it.append(bk);
             }
             it.dataset.key = m.key || "";
             v.append(it);

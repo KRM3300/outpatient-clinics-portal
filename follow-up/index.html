@@ -15,6 +15,10 @@
     <link rel="stylesheet" href="../assets/portal.css?v=7" />
     <style>
       .muted { color: var(--ink-soft); font-size: 14px; }
+      .msg-st { display: inline-block; white-space: normal; max-width: 100%; margin-top: 8px; }
+      .fix-box { margin-top: 10px; padding: 10px; border: 1px dashed var(--line-strong, #c3d1db); border-radius: var(--radius); display: grid; gap: 8px; }
+      .fix-box textarea { min-height: 120px; white-space: pre-wrap; }
+      .fix-box select, .need-box select { min-height: 44px; }
       .trial { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
       .case { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
       .case.l1 { border-inline-start: 5px solid var(--warn-ink); } .case.l2 { border-inline-start: 5px solid var(--danger); } .case.l3 { border-inline-start: 5px solid var(--danger); }
@@ -132,6 +136,8 @@
           if (c.waiting) row("تظهر للفرز", fmtDate(c.show_on));
           row("كلام المريض", c.patient_note); row("وردت من", SRC[c.source]);
           if (c.decision) row("القرار", DEC[c.decision] + (c.decision_note ? ": " + c.decision_note : ""));
+          if (c.reason_text) row("السبب للمريض", c.reason_text);
+          if (c.reject_by_name) row("رفضه", c.reject_by_name);
           if (c.result_note) row("النتيجة", c.result_note);
           if (!ended(c) && !c.waiting) row("مفتوحة من", c.hours + " ساعة عمل");
           const ret = returned(c);
@@ -145,11 +151,28 @@
           if (!ended(c)) acts(c, a);
           if (!ended(c) && D.me.admin && staff.length) assignBox(c, a);
           if (c.state === "book") toEs(a, "الحجز من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد». رسالة الموعد تصل للمريض من فيدا.");
-          if (c.state === "done" && (c.decision === "visit" || c.decision === "none") && c.notified_at) a.append(node("span", "رسالة المريض أُضيفت لسجل الرسائل " + fmt(c.notified_at), "badge ok"));
+          if (c.state === "done" && (c.decision === "visit" || c.decision === "none") && c.notified_at) a.append(node("span", (c.msg && c.msg.sent ? "انرسلت رسالة الرفض للمريض" : "الرسالة في سجل الرسائل ولم تُرسل") + " · " + fmt(c.notified_at), "badge msg-st " + (c.msg && c.msg.sent ? "ok" : "warn")));
+          if (c.can_fix && c.msg && !c.msg.sent) fixBox(c, a);
           const d = node("details"), s = node("summary", "السجل (" + c.events.length + ")"); d.append(s);
           c.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by || "") + " · " + fmt(e.at), "ev")));
           a.append(d);
           return a;
+        }
+        /* [2026-12-31] قرار خالد: رسالة الرفض قبل إرسالها: من رفض والمدير يعدّلون نصها أو يلغون الرفض ويرجع الطلب للاعتماد */
+        function fixBox(c, a) {
+          const box = node("div", null, "fix-box"), lab = node("label", "رسالة المريض قبل الإرسال (تقدر تعدّلها)"), ta = node("textarea");
+          ta.value = c.msg.note || ""; ta.maxLength = 1500; lab.append(ta);
+          const r = node("div", null, "acts");
+          r.append(btn("حفظ التعديل", () => { const v = ta.value.trim(); if (!v) { ta.focus(); return msg("اكتب نص الرسالة."); } if (v === String(c.msg.note || "").trim()) return msg("ما تغيّر شيء في الرسالة."); return call("opd_fu_act", { p_id: c.id, p_action: "msg_edit", p_note: v }, "عُدّلت رسالة الطلب " + c.id + " في سجل الرسائل."); }),
+            btn("إلغاء الرفض وإرجاع الطلب", () => {
+              box.querySelector(".need-box")?.remove();
+              const nb = node("div", null, "need-box"), l2 = node("label", "سبب الإلغاء (اختياري)"), inp = node("input"); inp.maxLength = 300; l2.append(inp);
+              const rr = node("div", null, "acts");
+              rr.append(btn("تأكيد الإلغاء", () => call("opd_fu_act", { p_id: c.id, p_action: "unreject", p_note: inp.value.trim() || null }, "أُلغي رفض الطلب " + c.id + " ورجع للاعتماد، وانشالت رسالته من السجل.")), btn("تراجع", () => nb.remove(), "alt"));
+              nb.append(l2, rr); box.append(nb); inp.focus();
+            }, "alt"));
+          box.append(lab, r);
+          a.append(box);
         }
         /* [2026-12-23] الحجز انتقل لصفحة الخدمات الإلكترونية (تبويب «حجز موعد جديد»)، و[2026-12-31] ما فيه إبلاغ يدوي */
         function toEs(a, t) { const p = node("p", t + " ", "muted"), l = node("a", "افتحها"); l.href = "../eservices/"; p.append(l); a.append(p); }
@@ -169,7 +192,7 @@
           if (c.state === "book") return;
           const can = { triage: D.me.triage, decide: D.me.triage }[c.state];
           if (!can) return follow(c, a);
-          const go = (action, t, dec) => call("opd_fu_act", { p_id: c.id, p_action: action, p_note: t || null, p_decision: dec || null }, "سُجّل الإجراء للحالة " + c.id + ".");
+          const go = (action, t, dec, rsn) => call("opd_fu_act", { p_id: c.id, p_action: action, p_note: t || null, p_decision: dec || null, p_reason: rsn || null }, "سُجّل الإجراء للحالة " + c.id + ".");
           const held = c.claimer && Date.now() - Date.parse(c.claimed_at) < 18e5;
           if (!c.mine) { if (!held) { const r = node("div", null, "acts"); r.append(btn("استلمها", () => go("claim"))); a.append(r); } return; }
           const n = node("textarea"); n.maxLength = 500; n.setAttribute("aria-label", "ملاحظة");
@@ -184,9 +207,19 @@
             rr.append(btn("تأكيد: " + label, () => { const v = inp.value.trim(); if (!v) { inp.focus(); inp.classList.add("bad"); return msg("اكتب " + title + " أولاً."); } return run(v); }), btn("إلغاء", () => box.remove(), "alt"));
             box.append(lab, rr); r.after(box); inp.focus();
           };
-          const NEED = { refer: "اسم العيادة الأخرى", none: "سبب عدم الحاجة إلى موعد" };
+          const NEED = { refer: "اسم العيادة الأخرى" };
+          /* [2026-12-31] «لا يحتاج إلى موعد»: السبب للمريض من القائمة الجاهزة، والملاحظة داخلية ما تنرسل */
+          const askNone = () => {
+            a.querySelector(".need-box")?.remove();
+            const box = node("div", null, "need-box"), l1 = node("label", "السبب اللي يوصل للمريض"), sel = node("select"), l2 = node("label", "ملاحظة داخلية (اختياري، ما تنرسل)"), inp = node("input");
+            sel.append(new Option("اختر السبب", ""), ...REASONS.map((x) => new Option(x.body, x.key))); l1.append(sel);
+            inp.maxLength = 300; inp.value = n.value.trim(); l2.append(inp);
+            const rr = node("div", null, "acts");
+            rr.append(btn("تأكيد: " + DEC.none, () => { if (!sel.value) { sel.focus(); return msg(REASONS.length ? "اختر السبب اللي يوصل للمريض." : "ما فيه أسباب مفعّلة، تواصل مع المدير."); } return go("decide", inp.value.trim(), "none", sel.value); }), btn("إلغاء", () => box.remove(), "alt"));
+            box.append(l1, l2, rr); r.after(box); sel.focus();
+          };
           if (c.state !== "book") {
-            Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => NEED[k] ? ask(DEC[k], NEED[k], (v) => go("decide", v, k)) : go("decide", n.value, k), i ? "alt" : "")));
+            Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => k === "none" ? askNone() : NEED[k] ? ask(DEC[k], NEED[k], (v) => go("decide", v, k)) : go("decide", n.value, k), i ? "alt" : "")));
             r.append(btn("الموعد موجود", () => ask("الموعد موجود", "تاريخ الموعد الموجود ووقته", (v) => go("found", v)), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
           }
           if (c.state === "book") r.append(btn("تم الحجز", () => go("booked", n.value)), btn("إرجاع للتعديل", () => ask("إرجاع للتعديل", "سبب الإرجاع للتعديل", (v) => go("back", v)), "alt"));
@@ -242,7 +275,7 @@
         function how() {
           const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "سير الحالة"), o);
           const sup = who("cl_supervisor") || "مشرف/ة كير لينك", mgr = who("manager") || "مدير كير لينك", h = D.settings.step_hours;
-          ["يرفع المريض الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتُفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة أخرى، أو يحتاج إلى مراجعة الطبيب، أو لا يحتاج. وإذا كان الموعد موجوداً أو الطلب مكرراً تغلقه.", "بعد الاعتماد يُحال إلى صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، ليس تجديداً ولا تعديلاً. وتُغلق مهمة الاعتماد.", "يحجز الموظف المسؤول (حسب التوزيع) من هناك ويكتب تاريخ الموعد ويضغط «تم الحجز»، فينقفل الطلب ورسالة الموعد تصل للمريض من فيدا. وإذا كان في الطلب خطأ يمنع الحجز يضغط «إرجاع للتعديل» ويكتب السبب، فيرجع هنا في «للاعتماد» وعليه «راجع للتعديل» والسبب، لتعدّل القرار أو ترفضه.", "الرفض («يحتاج إلى مراجعة الطبيب» أو «لا يحتاج إلى موعد») يضيف رسالة للمريض بالسبب في «سجل الرسائل» بالخدمات الإلكترونية، ويرسلها المسؤول عن السجل. وتبويب «للحجز» هنا للاطلاع فقط.", "إذا لم يُعتمد خلال " + h + " ساعة عمل يُحال تلقائياً إلى " + (who("deputy") || "المستوى الثاني") + "، وبعد " + h + " ساعة أخرى إلى " + mgr + "، وتنتقل المهمة مع كل تحويل. وإذا لم يُعتمد خلال " + h + " ساعة بعدها يظهر تنبيه للمدير. ولا تُحتسب الجمعة والسبت.", "الموعد المحذوف بالخطأ يُعالج في الخدمات الإلكترونية مباشرة، لا هنا."].forEach((t) => o.append(node("li", t)));
+          ["يرفع المريض الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتُفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة أخرى، أو يحتاج إلى مراجعة الطبيب، أو لا يحتاج. وإذا كان الموعد موجوداً أو الطلب مكرراً تغلقه.", "بعد الاعتماد يُحال إلى صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، ليس تجديداً ولا تعديلاً. وتُغلق مهمة الاعتماد.", "يحجز الموظف المسؤول (حسب التوزيع) من هناك ويكتب تاريخ الموعد ويضغط «تم الحجز»، فينقفل الطلب ورسالة الموعد تصل للمريض من فيدا. وإذا كان في الطلب خطأ يمنع الحجز يضغط «إرجاع للتعديل» ويكتب السبب، فيرجع هنا في «للاعتماد» وعليه «راجع للتعديل» والسبب، لتعدّل القرار أو ترفضه.", "الرفض («يحتاج إلى مراجعة الطبيب» أو «لا يحتاج إلى موعد») يضيف رسالة للمريض بالسبب في «سجل الرسائل» بالخدمات الإلكترونية، ويرسلها المسؤول عن السجل. وتبويب «للحجز» هنا للاطلاع فقط.", "إذا لم يُعتمد خلال " + h + " ساعة عمل يُحال تلقائياً إلى " + (who("deputy") || "المستوى الثاني") + "، وبعد " + h + " ساعة أخرى إلى " + mgr + "، وتنتقل المهمة مع كل تحويل. وإذا لم يُعتمد خلال " + h + " ساعة بعدها يظهر تنبيه للمدير. ولا تُحتسب الجمعة والسبت.", "الرفض («يحتاج إلى مراجعة الطبيب» أو «لا يحتاج إلى موعد» بسبب من القائمة الجاهزة) يضيف رسالة للمريض في سجل الرسائل بصيغة «قوالب الرسائل». وقبل إرسالها يقدر من رفض والمدير يعدّلون نصها أو يلغون الرفض، ويقدر موظف الرسائل يرجعها للتعديل بسبب، فترجع لمن رفضها.", "الموعد المحذوف بالخطأ يُعالج في الخدمات الإلكترونية مباشرة، لا هنا."].forEach((t) => o.append(node("li", t)));
           return c;
         }
         /* [2026-12-23] الإحصائية (البند 8، OPD-PRO-003): ما قاله الطبيب وما انحجز، حسب الشهر والعيادة والطبيب. آخر 90 يوم، بدون المكرر والتجربة */
@@ -287,7 +320,10 @@
           $("view").replaceChildren(...v);
           if (focusId) { const el = document.getElementById("case-" + focusId); focusId = null; if (el) { el.classList.add("hl"); setTimeout(() => el.scrollIntoView({ block: "center" }), 50); } }
         }
+        /* [2026-12-31] أسباب «لا يحتاج إلى موعد» الجاهزة (تُعدّل من صفحة «قوالب الرسائل») */
+        let REASONS = [];
         async function refresh() { const { data, error } = await api.rpc("opd_fu_list"); if (error) return msg("تعذّر تحميل الحالات: " + error.message); D = data;
+          try { const t = (await api.rpc("opd_msg_tpl_list")).data; REASONS = ((t && t.rows) || []).filter((x) => x.grp === "fu_reason" && x.active); } catch (e) { REASONS = []; }
           const a = (await api.rpc("opd_fu_alerts")).data || {}, p = [["triage", "تنتظر الاعتماد"], ["book", "للحجز"], ["late", "متأخرة لديك"]].filter(([k]) => a[k]).map(([k, t]) => a[k] + " " + t);
           hide("alert", p.length > 0); $("alert").textContent = p.join(" · "); document.title = (a.n ? "(" + a.n + ") " : "") + TITLE;
           if (start) { start = false; tab = a.triage ? "triage" : a.book ? "book" : a.late ? "late" : tab;
