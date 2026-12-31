@@ -6,13 +6,28 @@
     <meta name="theme-color" content="#0f3a57" />
     <meta name="robots" content="noindex" />
     <title>طلب حجز موعد للممارسين | مستشفى الرس العام</title>
-    <link rel="icon" href="../assets/favicon.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="../assets/portal.css?v=7" />
     <style>
-      /* [2027-01-01] الرابط الموحد لطلبات الحجز من الممارسين، بشكل صفحة الخدمات الإلكترونية للمرضى */
+      /* [2027-01-01] الرابط الموحد لطلبات الحجز من الممارسين (سكربت قوقل)، بشكل صفحة الخدمات الإلكترونية للمرضى */
+      :root { --ink:#12324a; --ink-soft:#4f6b80; --action:#0f6fa3; --action-hover:#0b5a86; --header:#0f3a57; --header-soft:#b7d3e6; --line:#dbe4ea; --line-strong:#c3d1db; --font:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font-family: var(--font); color: var(--ink); font-size: 16px; line-height: 1.6; }
+      .wrap { max-width: 760px; margin: 0 auto; padding: 0 14px; }
+      .site-header { background: var(--header); color: #fff; border-bottom: 4px solid #5fa7d4; }
+      .site-header .wrap { display: flex; align-items: center; gap: 14px; padding: 14px; flex-wrap: wrap; }
+      .site-logo { width: 96px; height: auto; background: #fff; border-radius: 10px; padding: 4px; }
+      .site-titles { flex: 1 1 220px; }
+      .site-titles .crumb { font-size: 13px; color: var(--header-soft); }
+      .site-titles h1 { margin: 2px 0; font-size: 22px; }
+      .site-titles p { margin: 0; color: var(--header-soft); font-size: 14px; }
+      button { font: inherit; font-weight: 600; background: var(--action); color: #fff; border: 0; border-radius: 10px; padding: 8px 16px; min-height: 44px; cursor: pointer; }
+      button:hover { background: var(--action-hover); }
+      button.alt { background: #fff; color: var(--action); border: 1px solid var(--line-strong); }
+      .site-header button.alt { background: transparent; color: #fff; border-color: rgba(255,255,255,.55); }
+      input, select, textarea { border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 10px; background: #fff; color: var(--ink); }
+      input:focus, select:focus, textarea:focus, button:focus-visible { outline: 3px solid #9cc1e3; outline-offset: 1px; }
       body { background: #f4f7fa; }
       main.wrap { max-width: 760px; }
       .card { background: #fff; border: 1px solid #d6e4f0; border-radius: 14px; padding: 16px; margin: 14px 0; }
@@ -48,7 +63,7 @@
   <body>
     <header class="site-header">
       <div class="wrap">
-        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="" />
+        <img class="site-logo" src="https://krm3300.github.io/outpatient-clinics-portal/assets/logo.webp" width="220" height="144" alt="" />
         <div class="site-titles">
           <span class="crumb" data-t="crumb">مستشفى الرس العام · العيادات الخارجية</span>
           <h1 data-t="title">طلب حجز موعد للممارسين</h1>
@@ -136,17 +151,12 @@
     </main>
     <div class="foot">Prepared by Khalid Rumayh Alrumayh, Information Systems Specialist</div>
 
-    <script src="../assets/clinics.js?v=3"></script>
+    <script src="https://krm3300.github.io/outpatient-clinics-portal/assets/clinics.js?v=3"></script>
     <script>
       (() => {
-        const SB = "https://omugonzzrulsdpnycact.supabase.co", KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
         const $ = (id) => document.getElementById(id);
-        const rpc = async (fn, body) => {
-          const r = await fetch(SB + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
-          const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
-          if (!r.ok) throw new Error((j && (j.message || j.hint)) || "HTTP " + r.status);
-          return j;
-        };
+        const run = (fn, arg) => new Promise((ok, bad) => { google.script.run.withSuccessHandler(ok).withFailureHandler((e) => bad(new Error(String(e && e.message || e))))[fn](arg); });
+        let client = ""; try { client = localStorage.getItem("opd_dr_client") || ""; if (!client) { client = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem("opd_dr_client", client); } } catch (e) {}
         let lang = "ar"; try { lang = localStorage.getItem("opd_dr_lang") || "ar"; } catch (e) {}
         const T = {
           ar: {},
@@ -278,7 +288,9 @@
           if (body.reason.length < 2) return showErr(ERR.REASON[i]);
           $("send").disabled = true;
           try {
-            const r = await rpc("opd_dr_req_submit", { p: body });
+            body.client = client;
+            const r = await run("submitRequest", body);
+            if (!r || !r.ok) throw new Error((r && r.error) || "ERR");
             try { localStorage.setItem("opd_dr_me", JSON.stringify({ n: body.practitioner_name, m: body.practitioner_mobile })); } catch (e2) {}
             $("ref").textContent = r.ref;
             $("doneMsg").textContent = r.duplicate
@@ -292,7 +304,7 @@
         };
 
         (async () => {
-          try { routes = Object.assign(routes, await rpc("opd_dr_req_routes")); } catch (e) {}
+          try { routes = Object.assign(routes, await run("getRoutes")); } catch (e) {}
           applyLang();
         })();
       })();
