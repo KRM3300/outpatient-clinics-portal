@@ -127,8 +127,6 @@
           </div>
           <label for="pmob"><span data-t="pmob">جوال المريض</span> <span class="req">*</span></label>
           <input id="pmob" name="pmob" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX" maxlength="14" required />
-          <label for="reason"><span data-t="reason">سبب الموعد</span> <span class="req">*</span></label>
-          <input id="reason" name="reason" maxlength="300" required />
           <label for="note" data-t="note">ملاحظة (اختياري)</label>
           <textarea id="note" name="note" maxlength="1000"></textarea>
           <div class="err hidden" id="err" role="alert"></div>
@@ -256,13 +254,13 @@
           try { const s = JSON.parse(localStorage.getItem("opd_dr_me") || "{}"); if (s.n && !$("prname").value) $("prname").value = s.n; if (s.m && !$("prmob").value) $("prmob").value = s.m; } catch (e) {}
           $("code").focus();
         }
-        function home() { ["pname", "pid", "dob", "pmob", "reason", "note", "cdate"].forEach((id) => ($(id).value = "")); cur = null; $("formCard").classList.add("hidden"); $("done").classList.add("hidden"); $("pick").classList.remove("hidden"); window.scrollTo(0, 0); }
+        function home() { ["pname", "pid", "dob", "pmob", "note", "cdate"].forEach((id) => ($(id).value = "")); cur = null; $("formCard").classList.add("hidden"); $("done").classList.add("hidden"); $("pick").classList.remove("hidden"); window.scrollTo(0, 0); }
         const showErr = (m) => { const e = $("err"); e.textContent = m; e.classList.remove("hidden"); e.scrollIntoView({ block: "center", behavior: "smooth" }); };
         const mob = (v) => { let d = String(v || "").replace(/\D/g, ""); if (/^9665\d{8}$/.test(d)) d = "0" + d.slice(3); return d; };
 
         $("fac").onchange = () => $("facOther").classList.toggle("hidden", $("fac").value !== OTHER);
         $("backBtn").onclick = home; $("home").onclick = home;
-        $("again").onclick = () => { const k = cur; ["pname", "pid", "dob", "pmob", "reason", "note", "cdate"].forEach((id) => ($(id).value = "")); openKind(k); };
+        $("again").onclick = () => { const k = cur; ["pname", "pid", "dob", "pmob", "note", "cdate"].forEach((id) => ($(id).value = "")); openKind(k); };
         $("langBtn").onclick = () => { lang = lang === "en" ? "ar" : "en"; try { localStorage.setItem("opd_dr_lang", lang); } catch (e) {} applyLang(); };
         $("dob").max = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
         $("cdate").min = $("dob").max;
@@ -274,7 +272,7 @@
           const body = {
             kind: cur, code: $("code").value.trim(), practitioner_role: $("role").value, practitioner_name: $("prname").value.trim(), practitioner_mobile: mob($("prmob").value),
             facility: fac, clinic: $("clinic").value, patient_name: $("pname").value.trim().replace(/\s+/g, " "), patient_id: $("pid").value.trim(), patient_dob: $("dob").value,
-            patient_mobile: mob($("pmob").value), reason: $("reason").value.trim(), note: $("note").value.trim(), clinic_date: c.date ? $("cdate").value : "", period: c.date ? $("period").value : "",
+            patient_mobile: mob($("pmob").value), note: $("note").value.trim(), clinic_date: c.date ? $("cdate").value : "", period: c.date ? $("period").value : "",
           };
           if (!body.code) return showErr(ERR.CODE[i]);
           if (body.practitioner_name.length < 3) return showErr(ERR.PRNAME[i]);
@@ -285,7 +283,6 @@
           if (!/^[12]\d{9}$/.test(body.patient_id)) return showErr(ERR.PID[i]);
           if (!body.patient_dob || body.patient_dob > $("dob").max) return showErr(ERR.DOB[i]);
           if (!/^05\d{8}$/.test(body.patient_mobile)) return showErr(ERR.PMOB[i]);
-          if (body.reason.length < 2) return showErr(ERR.REASON[i]);
           $("send").disabled = true;
           try {
             body.client = client;
