@@ -127,7 +127,8 @@
       for (const t of d.new_tasks || []) items.push({ kind: "task", text: "جديدة: " + t.title, href: BASE + "tasks/#" + t.id });
       let unread = 0;
       for (const c of d.circulars || []) { if (c.unread) unread++; items.push({ kind: "circ", text: (c.unread ? "بانتظار اطلاعك: " : "") + c.title, href: BASE + "circulars/" }); }
-      items.push(...(await guideUpdates(!!d.admin, d.roles || [])));
+      /* [2027-01-01] قرار خالد: التحديثات والتنبيهات النصية لا تصل للموظفين إلا بعد اعتماده، فتحديثات الدليل للمدير فقط حالياً */
+      if (d.admin) items.push(...(await guideUpdates(true, d.roles || [])));
       const count = lateN + (d.new_tasks || []).length + unread + workN;
       if (!items.length) items.push({ kind: "upd", text: "لا توجد تنبيهات جديدة. يومك سعيد.", href: BASE + "guide/#updates" });
       const sig = JSON.stringify([items, count]);
