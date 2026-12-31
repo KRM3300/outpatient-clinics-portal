@@ -61,17 +61,22 @@ Deno.serve(async (req) => {
         items.push({ id: r.id, name: r.name || r.path.split("/").pop(), mime: f.data.type || "application/pdf",
           patient: r.patient, file_no: r.file_no, ref_date: r.ref_date, b64: b64(await f.data.arrayBuffer()) });
       }
+      const { data: left } = await db.rpc("opd_extref_archive_leftovers", { p_limit: 50 });
+      if (Array.isArray(left) && left.length) await db.storage.from(BUCKET).remove(left.map(String));
       return out({ items });
     }
     const done = Array.isArray(p.items) ? p.items as { id: number; drive_id: string }[] : [];
     let n = 0;
     for (const it of done.slice(0, 20)) {
       if (!it || !Number.isFinite(Number(it.id)) || !it.drive_id) continue;
-      const { data: row } = await db.from("opd_ext_referrals").select("rej_file_path").eq("id", it.id).single();
-      const { error } = await db.rpc("opd_extref_archive_mark", { p_id: Number(it.id), p_drive_id: String(it.drive_id) });
-      if (!error && row?.rej_file_path) { await db.storage.from(BUCKET).remove([row.rej_file_path]); n++; }
+      const { data: path, error } = await db.rpc("opd_extref_archive_mark", { p_id: Number(it.id), p_drive_id: String(it.drive_id) });
+      if (!error && path) { const rm = await db.storage.from(BUCKET).remove([String(path)]); if (!rm.error) n++; }
     }
-    return out({ archived: n });
+    // إكمال حذف أي خطاب مؤرشف بقي ملفه في المخزن
+    const { data: left } = await db.rpc("opd_extref_archive_leftovers", { p_limit: 50 });
+    let cleaned = 0;
+    if (Array.isArray(left) && left.length) { const rm = await db.storage.from(BUCKET).remove(left.map(String)); if (!rm.error) cleaned = left.length; }
+    return out({ archived: n, cleaned });
   }
   return out({ error: "ACTION" }, 400);
 });

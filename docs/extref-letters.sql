@@ -488,3 +488,5 @@ end $function$
 
 -- migration extref_code_min8 (31-12-2026): الرمز 8-20 خانة وفيه حرف ورقم
 -- opd_extref_code: p_code !~ '^[A-Za-z0-9]{8,20}$' or p_code !~ '[A-Za-z]' or p_code !~ '[0-9]' => CODE_FORMAT
+
+-- migration extref_archive_mark_returns_path (31-12-2026): opd_extref_archive_mark يرجع مسار الملف، و opd_extref_archive_leftovers(limit) لإكمال حذف ملفات مؤرشفة بقيت في المخزن (service_role فقط)
