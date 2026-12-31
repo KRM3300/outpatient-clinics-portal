@@ -496,3 +496,5 @@ end $function$
 -- migration extref_letter_optional (31-12-2026): opd_extref_update لا يشترط rej_file_path لـ rejected_hospital
 
 -- migration extref_old_page_closed (31-12-2026): revoke execute opd_extref_submit from anon, authenticated (للإرجاع: grant)
+
+-- migration coord_department (31-12-2026): med_coord_head، extref_head، extref_view في القيد، opd_extref_is_head، opd_extref_team_stats (مجاميع فقط)

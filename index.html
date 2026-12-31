@@ -528,7 +528,8 @@
                 <option value="ops">تنسيق العمليات</option>
                 <option value="supervisor">مشرف</option>
                 <option value="comprehensive">الخدمة الشاملة</option>
-                <option value="med_coord">التنسيق الطبي</option>
+                <option value="med_coord">موظف تنسيق طبي</option>
+                <option value="med_coord_head">مشرف التنسيق الطبي</option>
                 <option value="fitness">اللياقة الطبية</option>
                 <option value="diabetes">مركز السكر والغدد الصماء</option>
                 <option value="dental">مركز الأسنان</option>
@@ -580,7 +581,8 @@
                     <option value="ops">تنسيق العمليات</option>
                     <option value="supervisor">مشرف</option>
                     <option value="comprehensive">الخدمة الشاملة</option>
-                    <option value="med_coord">التنسيق الطبي</option>
+                    <option value="med_coord">موظف تنسيق طبي</option>
+                    <option value="med_coord_head">مشرف التنسيق الطبي</option>
                     <option value="fitness">اللياقة الطبية</option>
                     <option value="diabetes">مركز السكر والغدد الصماء</option>
                     <option value="dental">مركز الأسنان</option>
@@ -632,7 +634,8 @@
                 <option value="ops">تنسيق العمليات</option>
                 <option value="supervisor">مشرف</option>
                 <option value="comprehensive">الخدمة الشاملة</option>
-                <option value="med_coord">التنسيق الطبي</option>
+                <option value="med_coord">موظف تنسيق طبي</option>
+                <option value="med_coord_head">مشرف التنسيق الطبي</option>
                 <option value="fitness">اللياقة الطبية</option>
                 <option value="diabetes">مركز السكر والغدد الصماء</option>
                 <option value="dental">مركز الأسنان</option>
@@ -962,7 +965,7 @@
           <p class="desc">العلامات الحيوية والعيادات التي تعمل بالأرقام: عدد المنتظرين في كل قسم، والشبابيك والعيادات المفتوحة. ومنها شباك النداء، وإصدار الرقم المطبوع للاستقبال.</p>
           <a class="go" href="./vitals/board/">فتح الخدمة</a>
         </article>
-        <article class="tile" data-group="active" data-perm="extref_coord extref_view" data-search="سجل التحويل الخارجي تحويل خارجي إحالة التنسيق الطبي رفض المستشفى المحال إليه">
+        <article class="tile" data-group="active" data-coord="1" data-perm="extref_coord extref_view extref_head" data-search="سجل التحويل الخارجي تحويل خارجي إحالة التنسيق الطبي رفض المستشفى المحال إليه">
           <span class="tile-ico"
             ><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7" /><path d="M8 7h9v9" /><path d="M3 21h18" /></svg
           ></span>
@@ -1092,7 +1095,7 @@
           <p class="desc">جدول الأطباء والعيادات للأسبوع: بحث بالطبيب أو التخصص، والفترات والغرف والإجازات.</p>
           <a class="go" href="https://krm3300.github.io/opd-smart-guide/clinic-schedule/?from=portal">فتح الجدول</a>
         </article>
-        <article class="tile" data-group="active" data-physio="1" data-search="دليل استخدام المنصة شرح تعليم ذاتي طريقة العمل SLA مسار الخدمة">
+        <article class="tile" data-group="active" data-physio="1" data-coord="1" data-search="دليل استخدام المنصة شرح تعليم ذاتي طريقة العمل SLA مسار الخدمة">
           <span class="tile-ico"
             ><svg class="i" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z" />
@@ -1314,6 +1317,7 @@
           isAdmin = false,
           isTrainee = false,
           isPhysio = false,
+          isCoord = false,
           userPerms = new Set(),
           fuAccess = false,
           fuTimer = null,
@@ -1386,7 +1390,9 @@
               allowed = (isAdmin ? previewRole === "admin" || (!trial && previewRole !== "guest" && !t.dataset.perm) : (!trial || permOk) && (!approved || accountApproved) && permOk) &&
                 (!t.dataset.trainee || isAdmin || isTrainee) &&
                 /* [2026-12-27] حساب قسم العلاج الطبيعي يشوف بطاقة القسم والدليل فقط */
-                (!isPhysio || !!t.dataset.physio);
+                (!isPhysio || !!t.dataset.physio) &&
+                /* [2026-12-31] حساب قسم التنسيق الطبي يشوف سجل التحويل الخارجي والدليل فقط */
+                (!isCoord || !!t.dataset.coord);
             if (allowed) catHas[t.dataset.cat] = true;
             const ok =
               allowed &&
@@ -1435,7 +1441,8 @@
             ops: "تنسيق العمليات",
             supervisor: "مشرف",
             comprehensive: "الخدمة الشاملة",
-            med_coord: "التنسيق الطبي",
+            med_coord: "موظف تنسيق طبي",
+            med_coord_head: "مشرف التنسيق الطبي",
             fitness: "اللياقة الطبية",
             diabetes: "مركز السكر والغدد الصماء",
             dental: "مركز الأسنان",
@@ -1993,7 +2000,7 @@
         /* الملخص العلوي: أرقام الموظف نفسه من opd_my_summary، تُحمّل بعد ظهور الخدمات */
         async function loadHero() {
           const hero = byId("home-hero");
-          if (!accountApproved || isPhysio) { hero.classList.add("hidden"); return; }
+          if (!accountApproved || isPhysio || isCoord) { hero.classList.add("hidden"); return; }
           if (heroBusy) return;
           heroBusy = true; heroAt = Date.now();
           try {
@@ -2120,6 +2127,7 @@
           ["طلبات المواعيد", "appt_breast_request", "الكشف المبكر للثدي", "طلب جراحة عامة من قسم أشعة الماموجرام"],
           ["طلبات المواعيد", "appt_phc_triage_request", "حجز فرز من المراكز", "وقت تفعيل المسار البديل لتعطل موعد"],
           ["سجل التحويل الخارجي", "extref_coord", "التنسيق الطبي", "يطّلع على طلبات التمريض ويكمل إجراءها (الإحالة، النواقص، رد المستشفى) ويرفع خطاب الرفض. ويُحال المرفوض من المستشفى إلى صفحة «حجز موعد إضافي» بنوع «تحويل مرفوض» (فيها بيانات مرضى)", true],
+          ["سجل التحويل الخارجي", "extref_head", "مشرف التنسيق الطبي", "كل ما عند التنسيق الطبي، ومعه إحصائيات القسم والطلبات المتأخرة وإنتاجية الفريق كمجموع بدون أرقام أي موظف بعينه (فيها بيانات مرضى)", true],
           ["سجل التحويل الخارجي", "extref_view", "اطلاع ومتابعة", "يبحث عن أي تحويل ويتابع حالته ويفتح خطاب الرفض، بدون أي إجراء (لموظفي العيادات، فيها بيانات مرضى)", true],
           ["طلبات المواعيد", "appt_booking_handle", "معالجة طلبات الحجز", "معالجة الطلبات من جميع المسارات", true],
           ["طلبات المواعيد", "appt_booking_admin", "التحكم في مسارات الحجز", "تشغيل وإيقاف الطوارئ والفرز", true],
@@ -2183,6 +2191,8 @@
           lab: ["nc_submit"],
           physio: ["pt_staff"],
           physio_head: ["pt_head"],
+          med_coord: ["extref_coord"],
+          med_coord_head: ["extref_coord", "extref_head"],
           supervisor: ["nc_submit"],
         };
         /* يرسم قائمة الصلاحيات بعلامات صح. requestable: يخفي صلاحيات الاطلاع اللي يعطيها المدير فقط */
@@ -3027,6 +3037,7 @@
             isAdmin = data.role === "admin" && accountApproved;
             isTrainee = data.job_title === "trainee";
             isPhysio = !isAdmin && (data.job_title === "physio" || data.job_title === "physio_head");
+            isCoord = !isAdmin && (data.job_title === "med_coord" || data.job_title === "med_coord_head");
             /* المتدرب أول دخول بعد الاعتماد: يروح للمقدمة والأسئلة الشائعة */
             if (isTrainee && accountApproved) {
               api.rpc("opd_trainee_me").then((r) => { if (r.data && !r.data.ack) location.href = "./trainee/"; });

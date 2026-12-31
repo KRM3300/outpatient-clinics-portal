@@ -131,7 +131,7 @@
         const ST = { new: "جديد", missing: "نواقص", referred: "صدر رقم الإحالة", rejected_coord: "مرفوض من التنسيق", accepted: "مقبول من المستشفى", rejected_hospital: "مرفوض من المستشفى", closed: "مُقفل" };
         const TABS = [["open", "المفتوحة"], ["late", "متأخرة"], ["new", "جديد"], ["missing", "نواقص"], ["referred", "بانتظار رد المستشفى"], ["rejected_hospital", "مرفوض من المستشفى"], ["all", "الكل"], ["stats", "الإحصائيات"]];
         const dmy = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
-        let ROWS = [], tab = "open", per = 90, canEdit = false;
+        let ROWS = [], tab = "open", per = 90, canEdit = false, isHead = false;
         const BUCKET = "extref-letters";
         const isOpen = (x) => !["accepted", "closed", "rejected_coord"].includes(x.status) && !(x.status === "rejected_hospital" && x.booking_status === "booked");
         const ageCls = (h) => (h < 24 ? "g" : h <= 72 ? "o" : "r");
@@ -160,6 +160,7 @@
           if (ok.error) return msg(ok.error.message);
           if (!ok.data) return hide("noaccess", true);
           canEdit = (await api.rpc("opd_extref_can")).data === true;
+          isHead = (await api.rpc("opd_extref_is_head")).data === true;
           hide("roNote", !canEdit);
           $("identity").textContent = u.email;
           const adm = await api.rpc("opd_kpi_is_admin");
@@ -179,10 +180,12 @@
         function draw() {
           const tabs = $("tabs"); tabs.replaceChildren();
           for (const [k, label] of TABS) {
+            if (k === "stats" && !isHead) continue;
             const n = ROWS.filter((x) => match(x, k)).length;
             const b = el("button", k === "stats" ? label : label + " (" + n + ")", tab === k ? "" : "alt"); b.type = "button";
             b.onclick = () => { tab = k; draw(); }; tabs.append(b);
           }
+          if (tab === "stats" && !isHead) tab = "open";
           const isSt = tab === "stats";
           hide("q", !isSt); hide("count", !isSt); hide("list", !isSt); hide("stats", isSt);
           if (isSt) return drawStats();
@@ -247,6 +250,21 @@
           }
           c.append(ul); return c;
         }
+        /* إنتاجية القسم كمجموع (opd_extref_team_stats): بدون أي رقم لموظف بعينه */
+        function teamBox() {
+          const c = el("div", null, "card"); c.append(el("h2", "القسم الآن وإنتاجية الفريق"), el("p", "جاري التحميل…", "muted"));
+          api.rpc("opd_extref_team_stats", { p_days: per || 1000 }).then((r) => {
+            c.replaceChildren(el("h2", "القسم الآن وإنتاجية الفريق"));
+            if (r.error) return c.append(el("p", "تعذّر تحميل إحصائيات القسم.", "muted"));
+            const t = r.data || {}, k = el("div", null, "kpis");
+            for (const [v, l] of [[t.open, "طلبات مفتوحة"], [t.late, "متأخرة (أكثر من 3 أيام)"], [t.with_coord, "عند التنسيق"], [t.with_nurse, "عند التمريض (نواقص)"], [t.with_hospital, "بانتظار رد المستشفى"], [t.awaiting_booking, "مرفوضة بانتظار الحجز"],
+              [t.new_requests, "طلبات جديدة من التمريض"], [t.processed, "طلبات عالجها الفريق"], [t.actions, "إجراءات الفريق"], [t.avg_first_hours == null ? "—" : t.avg_first_hours + " ساعة", "متوسط الوقت لأول إجراء"]]) {
+              const d = el("div", null, "kpi"); d.append(el("b", String(v ?? 0)), el("span", l)); k.append(d);
+            }
+            c.append(k, el("p", "الإنتاجية للفريق كله في الفترة المختارة، من «سجل الطلب» (يبدأ 31 ديسمبر 2026). لا تظهر هنا أرقام أي موظف بعينه.", "muted"));
+          });
+          return c;
+        }
         function drawStats() {
           const box = $("stats"); box.replaceChildren();
           const head = el("div", null, "card"), pr = el("div", null, "per");
@@ -266,6 +284,7 @@
           }
           head.append(k, el("p", "الفترة حسب تاريخ الطلب. النسب من عدد الطلبات في نفس الفترة.", "muted"));
           box.append(head);
+          box.append(teamBox());
           const g = el("div", null, "stgrid");
           g.append(bars("أكثر التخصصات تحويلاً", tally(R, (x) => norm(x.clinic) || "غير محدد"), R.length));
           g.append(bars("أكثر الأطباء تحويلاً", tally(R, (x) => docKey(x.doctor), (x) => norm(x.doctor) || "غير محدد"), R.length));

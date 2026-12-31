@@ -342,7 +342,7 @@
             ops_handle: "ops", ops_supervisor: "ops", pe_submit: "pe_submit", pe_handle: "pe_handle", pe_supervisor: "pe_handle", nc_submit: "nc_submit", nc_view: "nc_view", kpi_view: "kpi",
             vida_sync: "vida_sync", cl_staff: "carelink", cl_supervisor: "carelink", doctor_leaves_view: "doctor-leaves", vq_nurse: "vitals", vq_issue: "vitals", perf_report: "perf_report",
             overdue_book: "overdue", overdue_supervise: "overdue", clinic_book: "extra_booking", pe_book: "extra_booking", rr_book: "extra_booking", reports_audio: "med_reports", reports_optic: "med_reports",
-            extref_coord: "ext_referrals", extref_view: "ext_referrals", directory_view: "directory", doctor_contacts: "doctor_contacts", prod_view: "productivity", schedule_view: "schedule",
+            extref_coord: "ext_referrals", extref_view: "ext_referrals", extref_head: "ext_referrals", directory_view: "directory", doctor_contacts: "doctor_contacts", prod_view: "productivity", schedule_view: "schedule",
           };
           const ids = new Set();
           for (const p of perms) if (P[p]) ids.add(P[p]);
