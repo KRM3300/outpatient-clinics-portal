@@ -5,7 +5,7 @@
 (function () {
   if (window.OPDTicker) return;
   const BASE = "/outpatient-clinics-portal/";
-  const GKEY = "opd_ticker_guide_v1";
+  const GKEY = "opd_ticker_guide_v2";
   let client = null, bar = null, panel = null, busy = false, lastSig = "";
   const css = `
 #opd-ticker{direction:rtl;display:flex;align-items:center;gap:8px;padding:3px 10px;background:#f3f8fc;border-bottom:1px solid #d6e4f0;font:14px/1.6 Tajawal,system-ui,sans-serif;color:#0f3a57;position:relative}
@@ -32,29 +32,34 @@
     late: ["متأخرة", "#fcebeb", "#791f1f"],
     circ: ["تعميم", "#eeedfe", "#3c3489"],
     upd: ["تحديث", "#e1f5ee", "#085041"],
+    work: ["شغلك", "#faeeda", "#633806"],
+    team: ["فريقك", "#faeeda", "#633806"],
+    admin: ["المدير", "#fcebeb", "#791f1f"],
   };
   const reduce = () => document.documentElement.hasAttribute("data-reduce-motion") || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
   function node(tag, text, cls) { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
 
-  async function guideUpdates(isAdmin) {
+  async function guideUpdates(isAdmin, roles) {
     let g = null;
     try { g = JSON.parse(sessionStorage.getItem(GKEY) || "null"); } catch (e) {}
     if (!g || Date.now() - g.at > 30 * 60 * 1000) {
       try {
         const html = await (await fetch(BASE + "guide/index.html", { cache: "no-cache" })).text();
-        const ups = [], titles = {}, adminOnly = {};
+        const ups = [], titles = {}, who = {};
         const ui = html.indexOf("const UPDATES = ["), ue = html.indexOf("\n        ];", ui);
         const block = ui > 0 && ue > ui ? html.slice(ui, ue) : "";
         const re = /\["(\d{4}-\d{2}-\d{2})", "([A-Za-z0-9_]+)", "((?:[^"\\]|\\.)*)"\]/g;
         let m; while ((m = re.exec(block)) && ups.length < 40) ups.push([m[1], m[2], m[3].replace(/\\"/g, '"')]);
         const rt = /id: "([A-Za-z0-9_]+)",\s*title: "((?:[^"\\]|\\.)*)",\s*who: (ALL|\[[^\]]*\])/g;
-        while ((m = rt.exec(html))) { titles[m[1]] = m[2]; adminOnly[m[1]] = m[3].replace(/\s/g, "") === '["admin"]'; }
-        g = { at: Date.now(), ups, titles, adminOnly };
+        while ((m = rt.exec(html))) { titles[m[1]] = m[2]; who[m[1]] = m[3] === "ALL" ? "ALL" : (m[3].match(/"([a-z_]+)"/g) || []).map((x) => x.replace(/"/g, "")); }
+        g = { at: Date.now(), ups, titles, who };
         try { sessionStorage.setItem(GKEY, JSON.stringify(g)); } catch (e) {}
       } catch (e) { return []; }
     }
     const since = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
-    return g.ups.filter((u) => u[0] >= since && (isAdmin || !g.adminOnly[u[1]])).slice(0, 6).map((u) => {
+    /* كل فئة ترى تحديثات خدماتها فقط (أدوار الدليل)، ولا تظهر تحديثات أقسام المدير لغيره */
+    const mine = (id) => { const w = g.who[id]; if (isAdmin) return true; if (!w) return false; if (w === "ALL") return true; return w.some((r) => r !== "admin" && (roles || []).includes(r)); };
+    return g.ups.filter((u) => u[0] >= since && mine(u[1]) && (isAdmin || !/(^|[\s«(])للمدير([\s:،)»]|$)/.test(u[2]))).slice(0, 6).map((u) => {
       const t = g.titles[u[1]] || "المنصة", txt = u[2].length > 90 ? u[2].slice(0, 88) + "…" : u[2];
       return { kind: "upd", text: t + ": " + txt, full: t + ": " + u[2], href: BASE + "guide/#" + u[1] };
     });
@@ -117,11 +122,13 @@
       const items = [];
       const lateN = Number(d.late_n) || 0;
       if (lateN) items.push({ kind: "late", text: lateN === 1 && d.late_top[0] ? "متأخرة: " + d.late_top[0].title : "عندك " + lateN + (lateN <= 10 ? " مهام متأخرة" : " مهمة متأخرة"), href: BASE + "tasks/" + (lateN === 1 && d.late_top[0] ? "#" + d.late_top[0].id : "") });
+      let workN = 0;
+      for (const x of d.work || []) { workN += Number(x.n) || 0; items.push({ kind: TAG[x.k] ? x.k : "work", text: x.t, href: BASE + x.h }); }
       for (const t of d.new_tasks || []) items.push({ kind: "task", text: "جديدة: " + t.title, href: BASE + "tasks/#" + t.id });
       let unread = 0;
       for (const c of d.circulars || []) { if (c.unread) unread++; items.push({ kind: "circ", text: (c.unread ? "بانتظار اطلاعك: " : "") + c.title, href: BASE + "circulars/" }); }
-      items.push(...(await guideUpdates(!!d.admin)));
-      const count = lateN + (d.new_tasks || []).length + unread;
+      items.push(...(await guideUpdates(!!d.admin, d.roles || [])));
+      const count = lateN + (d.new_tasks || []).length + unread + workN;
       if (!items.length) items.push({ kind: "upd", text: "لا توجد تنبيهات جديدة. يومك سعيد.", href: BASE + "guide/#updates" });
       const sig = JSON.stringify([items, count]);
       if (sig !== lastSig || !bar || !bar.isConnected) { lastSig = sig; build(items, count); }

@@ -469,7 +469,7 @@
     if (window.__opdTk || !hasSession() || typeof client.rpc !== "function") return;
     window.__opdTk = 1;
     const sc = document.createElement("script");
-    sc.src = "/outpatient-clinics-portal/assets/ticker.js?v=1";
+    sc.src = "/outpatient-clinics-portal/assets/ticker.js?v=2";
     sc.onload = () => { try { window.OPDTicker.start(client); } catch (e) {} };
     sc.onerror = () => { window.__opdTk = 0; };
     document.head.appendChild(sc);
