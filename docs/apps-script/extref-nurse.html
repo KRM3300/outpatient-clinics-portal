@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#12324a;--soft:#4f6b80;--brand:#1691cf;--act:#0f6fa3;--paper:#f3f6f8;--line:#dbe4ea;--hdr:#0f3a57;--okb:#e4f4ec;--oki:#17663f;--wb:#fff4d9;--wi:#7a5100;--rb:#fdecea;--ri:#8a1c13;--info:#eaf4fb;--gray:#edf1f5;--grayi:#4b6275}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;font-family:"IBM Plex Sans Arabic","Segoe UI",Tahoma,sans-serif;background:var(--paper);color:var(--ink);font-size:16px;line-height:1.6}
+header{background:var(--hdr);color:#fff;border-bottom:4px solid var(--brand);padding:14px 16px}
+header .w{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.logo{width:52px;height:52px;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;flex:none;overflow:hidden}
+.logo img{width:46px;height:auto}
+header small{display:block;color:#b7d3e6;font-size:13px}
+header h1{margin:0;font-size:19px;line-height:1.3}
+.lang{margin-inline-start:auto;background:transparent;color:#fff;border:1px solid #6f93ad;border-radius:9px;padding:6px 10px;font:inherit;font-size:14px;cursor:pointer;min-height:40px}
+main{max-width:720px;margin:0 auto;padding:14px 14px 110px}
+h2{font-size:18px;margin:4px 0 10px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.note{background:var(--info);border:1px solid #cfe3f1;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:10px}
+.note.warn{background:var(--wb);border-color:#f0d9a0;color:var(--wi)}
+label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #cdd6de;border-radius:12px;background:#fff;color:var(--ink);min-height:46px}
+input:focus,select:focus,button:focus-visible{outline:3px solid #b9dcf2;outline-offset:1px}
+.req{color:var(--ri)}
+button.b{display:block;width:100%;background:var(--act);color:#fff;border:0;border-radius:12px;padding:12px;font:inherit;font-weight:600;font-size:16px;margin-top:14px;cursor:pointer;min-height:48px}
+button.b.sec{background:#fff;color:var(--act);border:1px solid var(--act)}
+button.b.ok{background:var(--oki)}
+button.b:disabled{opacity:.6}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.item{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px;cursor:pointer;display:block;width:100%;text-align:start;font:inherit;color:inherit}
+.item:hover{border-color:var(--act)}
+.item b{display:block;font-size:16px}
+.mut{color:var(--soft);font-size:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.chip{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;font-weight:600;white-space:nowrap}
+.c-ok{background:var(--okb);color:var(--oki)}.c-w{background:var(--wb);color:var(--wi)}.c-r{background:var(--rb);color:var(--ri)}.c-n{background:var(--gray);color:var(--grayi)}
+.fab{position:fixed;inset-inline-start:18px;bottom:22px;width:62px;height:62px;border-radius:50%;background:var(--act);color:#fff;border:0;font-size:34px;line-height:1;box-shadow:0 6px 16px rgba(0,0,0,.25);cursor:pointer}
+.bar{display:flex;gap:8px;margin-bottom:10px}
+.bar input{flex:1}
+.bar button{margin:0;width:auto;padding:0 16px}
+.hidden{display:none!important}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:15px}
+.kv span{color:var(--soft)}
+.back{background:none;border:0;color:var(--act);font:inherit;font-weight:600;padding:6px 0;cursor:pointer;min-height:40px}
+#msg{position:fixed;left:12px;right:12px;bottom:96px;max-width:680px;margin:0 auto;background:var(--hdr);color:#fff;border-radius:12px;padding:12px 14px;font-size:15px;z-index:9;box-shadow:0 6px 16px rgba(0,0,0,.25)}
+.dlg{position:fixed;inset:0;background:rgba(10,30,45,.45);display:flex;align-items:flex-end;justify-content:center;z-index:8;padding:12px}
+.dlg .card{width:100%;max-width:560px;margin:0}
+footer{text-align:center;color:var(--soft);font-size:12px;padding:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <div class="logo"><img src="https://krm3300.github.io/outpatient-clinics-portal/assets/logo.webp" alt=""></div>
+  <div><small id="tHosp"></small><h1 id="tTitle"></h1><small id="tSub"></small></div>
+  <button class="lang" id="bLang" type="button">English</button>
+</div></header>
+
+<main>
+  <!-- الإعداد أول مرة -->
+  <section id="vSetup" class="hidden">
+    <div class="card">
+      <h2 id="tSetupH"></h2>
+      <p class="mut" id="tSetupP"></p>
+      <label for="sNurse"><span id="tNurse"></span> <span class="req">*</span></label>
+      <input id="sNurse" maxlength="80" autocomplete="name">
+      <label for="sCode"><span id="tCode"></span> <span class="req">*</span></label>
+      <input id="sCode" maxlength="20" autocomplete="off" dir="ltr">
+      <button class="b" id="bSetup" type="button"></button>
+    </div>
+  </section>
+
+  <!-- طلباتي -->
+  <section id="vHome" class="hidden">
+    <div class="bar"><input id="qFile" inputmode="numeric" maxlength="12" dir="ltr"><button class="b sec" id="bFind" type="button"></button></div>
+    <h2 id="tMine"></h2>
+    <div id="list"></div>
+    <p class="mut" id="tOther" style="text-align:center"></p>
+    <p style="text-align:center"><button class="back" id="bSettings" type="button"></button></p>
+  </section>
+
+  <!-- طلب جديد -->
+  <section id="vNew" class="hidden">
+    <button class="back" data-back type="button"></button>
+    <div class="card">
+      <h2 id="tNewH"></h2>
+      <label for="fFile"><span id="tFile"></span> <span class="req">*</span></label>
+      <input id="fFile" inputmode="numeric" maxlength="12" dir="ltr" autocomplete="off">
+      <label for="fName"><span id="tPName"></span> <span class="req">*</span></label>
+      <input id="fName" maxlength="120" autocomplete="off">
+      <label for="fMobile"><span id="tMobile"></span> <span class="req">*</span></label>
+      <input id="fMobile" inputmode="tel" maxlength="14" placeholder="05xxxxxxxx" dir="ltr" autocomplete="off">
+      <label for="fClinic"><span id="tClinic"></span> <span class="req">*</span></label>
+      <select id="fClinic"></select>
+      <label for="fDoctor"><span id="tDoctor"></span> <span class="req">*</span></label>
+      <input id="fDoctor" list="docs" maxlength="120" autocomplete="off"><datalist id="docs"></datalist>
+      <p class="mut" id="tDocHint" style="margin:4px 0 0"></p>
+      <label for="fNurse"><span id="tNurse2"></span> <span class="req">*</span></label>
+      <input id="fNurse" maxlength="80">
+      <button class="b" id="bSend" type="button"></button>
+    </div>
+  </section>
+
+  <!-- تفاصيل الطلب -->
+  <section id="vView" class="hidden">
+    <button class="back" data-back type="button"></button>
+    <div id="view"></div>
+  </section>
+</main>
+
+<button class="fab hidden" id="fab" type="button" aria-label="طلب جديد">＋</button>
+<div id="msg" class="hidden" role="status" aria-live="polite"></div>
+<div id="dlg" class="dlg hidden"><div class="card" id="dlgBox"></div></div>
+<footer dir="ltr">Prepared by <b>Khalid Rumayh Alrumayh</b>, Information Systems Specialist</footer>
+
+<script src="https://krm3300.github.io/outpatient-clinics-portal/assets/clinics.js?v=3"></script>
+<script src="https://krm3300.github.io/outpatient-clinics-portal/assets/vida-doctors.js?v=3"></script>
+<script>
+{
+const API = "https://omugonzzrulsdpnycact.supabase.co", KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
+const $ = (i) => document.getElementById(i);
+const T = {
+  ar: { hosp: "مستشفى الرس العام · العيادات الخارجية", title: "طلبات التحويل الخارجي", sub: "التمريض", lang: "English",
+    setupH: "قبل أول استخدام", setupP: "اكتب اسمك ورمز التمريض مرة وحدة، ويتذكرها هذا الجوال.", nurse: "اسم الممرض / الممرضة", code: "رمز التمريض", start: "ابدأ",
+    find: "متابعة", findPh: "متابعة طلب برقم الملف", mine: "طلباتي من هذا الجوال", none: "ما رفعت أي طلب من هذا الجوال بعد. اضغط ＋ لطلب جديد.",
+    other: "طلب رفعته من جوال ثاني؟ اكتب رقم الملف في خانة المتابعة.", settings: "تغيير الاسم أو الرمز", back: "← رجوع",
+    newH: "طلب تحويل خارجي جديد", file: "رقم ملف المريض", pname: "اسم المريض (ثلاثي)", mobile: "جوال المريض", clinic: "العيادة", pick: "اختر العيادة",
+    doctor: "اسم الطبيب", docHint: "يظهر أطباء العيادة. الطبيب مو موجود؟ اكتب اسمه.", nurse2: "اسم الممرض / الممرضة", send: "إرسال الطلب", sending: "جاري الإرسال…",
+    sent: "وصل الطلب للتنسيق الطبي.", loading: "جاري التحميل…", results: "نتائج رقم الملف",
+    st: { new: "عند التنسيق", missing: "رجع لك بنواقص", referred: "صدرت الإحالة، بانتظار رد المستشفى", rejected_coord: "رفضه التنسيق", accepted: "قبله المستشفى", rejected_hospital: "رفضه المستشفى المحال إليه", closed: "مُقفل" },
+    age0: "أقل من يوم", age: (d) => d === 1 ? "يوم واحد" : d === 2 ? "يومان" : d + " أيام", withYou: "عليك",
+    kv: { date: "تاريخ الطلب", file: "رقم الملف", clinic: "العيادة", doctor: "الطبيب", nurse: "الممرض", refno: "رقم الإحالة" },
+    miss: "النواقص المطلوبة", crej: "سبب رفض التنسيق", hrej: "سبب رفض المستشفى", recv: "تاريخ استلام الرفض", appt: "موعد المريض عند الطبيب", noappt: "بانتظار حجز موعد للمريض من العيادات الخارجية.",
+    letter: "عرض خطاب الرفض", archived: "انتهت مدة عرض الملف، تواصل مع مدير العيادات الخارجية لتوفير نسخة.", noletter: "لم يُرفع خطاب الرفض بعد.",
+    done: "تم الاستكمال", seen: "تم الاطلاع على الرفض", acked: "سجّلت: ", doneMsg: "رجع الطلب للتنسيق الطبي.", seenMsg: "سُجّل الاطلاع.",
+    dupH: "فيه طلب مفتوح لهذا المريض في نفس العيادة", dupP: "تبي تتابعه بدل ما ترفع طلب جديد؟", dupFollow: "متابعة الطلب الموجود", dupNew: "إرسال طلب جديد",
+    e: { CODE: "رمز التمريض غير صحيح.", LOCKED: "محاولات كثيرة برمز غلط. انتظر 15 دقيقة وحاول مرة ثانية.", RATE: "وصلت طلبات كثيرة خلال الساعة. حاول بعد قليل.",
+      MOBILE: "جوال المريض لازم يبدأ بـ 05 وبعده 8 أرقام.", NAME: "اكتب اسم المريض ثلاثي على الأقل، بدون أرقام.", FILE: "رقم الملف أرقام فقط.",
+      FIELDS: "أكمل العيادة والطبيب واسم الممرض.", NOT_PENDING: "حالة الطلب تغيّرت، حدّث الصفحة.", NO_FILE: "لم يُرفع خطاب الرفض بعد.", ARCHIVED: "انتهت مدة عرض الملف، تواصل مع مدير العيادات الخارجية لتوفير نسخة.",
+      NET: "تعذّر الاتصال. تأكد من الإنترنت وحاول مرة ثانية.", SERVER: "تعذّر تنفيذ الطلب، حاول مرة ثانية.", NOT_FOUND: "الطلب غير موجود." } },
+  en: { hosp: "Al-Rass General Hospital · Outpatient Clinics", title: "External Referral Requests", sub: "Nursing", lang: "عربي",
+    setupH: "Before first use", setupP: "Enter your name and the nursing code once; this phone remembers them.", nurse: "Nurse name", code: "Nursing code", start: "Start",
+    find: "Follow up", findPh: "Follow up by file number", mine: "My requests from this phone", none: "No requests from this phone yet. Tap ＋ for a new request.",
+    other: "Sent from another phone? Type the file number in the follow-up box.", settings: "Change name or code", back: "← Back",
+    newH: "New external referral request", file: "Patient file number", pname: "Patient name (three parts)", mobile: "Patient mobile", clinic: "Clinic", pick: "Choose the clinic",
+    doctor: "Doctor name", docHint: "The clinic's doctors appear. Not listed? Type the name.", nurse2: "Nurse name", send: "Send request", sending: "Sending…",
+    sent: "The request reached medical coordination.", loading: "Loading…", results: "Results for file number",
+    st: { new: "With coordination", missing: "Returned to you: missing items", referred: "Referral issued, awaiting hospital reply", rejected_coord: "Rejected by coordination", accepted: "Accepted by the hospital", rejected_hospital: "Rejected by the receiving hospital", closed: "Closed" },
+    age0: "Under a day", age: (d) => d === 1 ? "1 day" : d + " days", withYou: "On you",
+    kv: { date: "Request date", file: "File number", clinic: "Clinic", doctor: "Doctor", nurse: "Nurse", refno: "Referral number" },
+    miss: "Missing items", crej: "Coordination rejection reason", hrej: "Hospital rejection reason", recv: "Rejection received", appt: "Patient appointment with the doctor", noappt: "Waiting for the outpatient clinics to book the patient.",
+    letter: "Open the rejection letter", archived: "The file is no longer shown here. Contact the Director of Outpatient Clinics for a copy.", noletter: "The rejection letter is not uploaded yet.",
+    done: "Missing items completed", seen: "Rejection seen", acked: "Recorded: ", doneMsg: "The request went back to coordination.", seenMsg: "Recorded.",
+    dupH: "This patient has an open request for the same clinic", dupP: "Follow it up instead of sending a new one?", dupFollow: "Follow the existing request", dupNew: "Send a new request",
+    e: { CODE: "Wrong nursing code.", LOCKED: "Too many wrong codes. Wait 15 minutes and try again.", RATE: "Too many requests this hour. Try again shortly.",
+      MOBILE: "Patient mobile must be 05 followed by 8 digits.", NAME: "Enter the patient's name in at least three parts, no digits.", FILE: "File number must be digits only.",
+      FIELDS: "Complete the clinic, doctor and nurse name.", NOT_PENDING: "The request changed; refresh.", NO_FILE: "The rejection letter is not uploaded yet.", ARCHIVED: "The file is no longer shown here. Contact the Director of Outpatient Clinics for a copy.",
+      NET: "Connection failed. Check the internet and try again.", SERVER: "Could not complete the request; try again.", NOT_FOUND: "Request not found." } }
+};
+const ls = { get: (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+let L = ls.get("xr_lang", "ar"), cur = null, lastList = [], view = "home";
+if (!ls.get("xr_dev", "")) ls.set("xr_dev", "d" + Math.random().toString(36).slice(2) + Date.now().toString(36));
+const DEV = ls.get("xr_dev", "");
+const ids = () => { try { return JSON.parse(ls.get("xr_ids", "[]")).filter(Number.isFinite); } catch (e) { return []; } };
+const addId = (id) => { const a = ids().filter((x) => x !== id); a.unshift(id); ls.set("xr_ids", JSON.stringify(a.slice(0, 50))); };
+const t = (k) => T[L][k];
+const digits = (s) => String(s || "").replace(/[٠-٩]/g, (c) => "٠١٢٣٤٥٦٧٨٩".indexOf(c)).replace(/\D/g, "");
+const dmy = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let msgT;
+function say(m) { $("msg").textContent = m; $("msg").classList.remove("hidden"); clearTimeout(msgT); msgT = setTimeout(() => $("msg").classList.add("hidden"), 4500); }
+function err(code) { say(T[L].e[code] || T[L].e.SERVER); }
+
+async function rpc(fn, body) {
+  try {
+    const r = await fetch(API + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (!r.ok) return { error: (j && j.message) || "SERVER" };
+    if (j && j.error) return { error: j.error, data: j };
+    return { data: j };
+  } catch (e) { return { error: "NET" }; }
+}
+
+function applyLang() {
+  document.documentElement.lang = L; document.documentElement.dir = L === "ar" ? "rtl" : "ltr";
+  const m = { tHosp: "hosp", tTitle: "title", tSub: "sub", bLang: "lang", tSetupH: "setupH", tSetupP: "setupP", tNurse: "nurse", tCode: "code", bSetup: "start", bFind: "find", tMine: "mine", tOther: "other", bSettings: "settings",
+    tNewH: "newH", tFile: "file", tPName: "pname", tMobile: "mobile", tClinic: "clinic", tDoctor: "doctor", tDocHint: "docHint", tNurse2: "nurse2", bSend: "send" };
+  for (const id in m) $(id).textContent = t(m[id]);
+  $("qFile").placeholder = t("findPh");
+  document.querySelectorAll("[data-back]").forEach((b) => (b.textContent = t("back")));
+  fillClinics();
+}
+function fillClinics() {
+  const sel = $("fClinic"), v = sel.value; sel.replaceChildren(new Option(t("pick"), ""));
+  const AR = window.OPD_CLINIC_AR || {};
+  for (const c of window.OPD_UNIFIED_CLINICS || []) sel.add(new Option(L === "ar" ? (AR[c] || c) : c, c));
+  sel.value = v;
+}
+$("fClinic").onchange = () => {
+  const list = (window.OPD_VIDA_DOCTORS || {})[$("fClinic").value] || [];
+  $("docs").replaceChildren(...list.map((n) => { const o = document.createElement("option"); o.value = n; return o; }));
+};
+$("bLang").onclick = () => { L = L === "ar" ? "en" : "ar"; ls.set("xr_lang", L); applyLang(); if (view === "home") drawList(); if (view === "view" && cur) drawView(cur); };
+
+function show(v) {
+  view = v;
+  ["vSetup", "vHome", "vNew", "vView"].forEach((s) => $(s).classList.toggle("hidden", s !== "v" + v[0].toUpperCase() + v.slice(1)));
+  $("fab").classList.toggle("hidden", v !== "home");
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("[data-back]").forEach((b) => (b.onclick = () => { show("home"); loadMine(); }));
+
+const code = () => ls.get("xr_code", ""), nurse = () => ls.get("xr_nurse", "");
+$("bSetup").onclick = async () => {
+  const n = $("sNurse").value.trim(), c = $("sCode").value.trim();
+  if (n.length < 2 || !c) return err("FIELDS");
+  $("bSetup").disabled = true;
+  const r = await rpc("opd_extref_nurse_list", { p_code: c, p_device: DEV, p_ids: [], p_file: null });
+  $("bSetup").disabled = false;
+  if (r.error) return err(r.error);
+  ls.set("xr_nurse", n); ls.set("xr_code", c); show("home"); loadMine();
+};
+$("bSettings").onclick = () => { $("sNurse").value = nurse(); $("sCode").value = ""; show("setup"); };
+
+function nursePending(x) { return x.status === "missing" || ((x.status === "rejected_coord" || x.status === "rejected_hospital") && !x.nurse_ack); }
+function chipCls(x) { return x.status === "accepted" ? "c-ok" : /rejected/.test(x.status) ? "c-r" : x.status === "missing" ? "c-w" : x.status === "closed" ? "c-ok" : "c-n"; }
+function ageChip(x) {
+  if (!nursePending(x)) return "";
+  const h = x.hours || 0, d = x.days || 0, cls = h < 24 ? "c-ok" : h <= 72 ? "c-w" : "c-r";
+  return '<span class="chip ' + cls + '">' + esc(t("withYou") + " · " + (h < 24 ? t("age0") : T[L].age(d))) + "</span>";
+}
+function itemHtml(x) {
+  return '<button class="item" type="button" data-id="' + x.id + '"><div class="row"><b>' + esc(x.patient_name) + '</b><span class="chips"><span class="chip ' + chipCls(x) + '">' + esc(T[L].st[x.status] || x.status) + "</span>" + ageChip(x) + '</span></div><div class="mut">' + esc([x.clinic, x.doctor, dmy(x.ref_date), "#" + x.id].filter(Boolean).join(" · ")) + "</div></button>";
+}
+function bindItems(box) { box.querySelectorAll(".item").forEach((b) => (b.onclick = () => { const x = lastList.find((r) => String(r.id) === b.dataset.id); if (x) { cur = x; drawView(x); show("view"); } })); }
+function drawList() {
+  const box = $("list");
+  if (!lastList.length) { box.innerHTML = '<p class="mut">' + esc(t("none")) + "</p>"; return; }
+  box.innerHTML = lastList.map(itemHtml).join(""); bindItems(box);
+}
+async function loadMine() {
+  $("tMine").textContent = t("mine"); $("qFile").value = "";
+  const a = ids(); if (!a.length) { lastList = []; return drawList(); }
+  $("list").innerHTML = '<p class="mut">' + esc(t("loading")) + "</p>";
+  const r = await rpc("opd_extref_nurse_list", { p_code: code(), p_device: DEV, p_ids: a, p_file: null });
+  if (r.error) { if (r.error === "CODE") { show("setup"); } return err(r.error); }
+  lastList = r.data.rows || []; drawList();
+}
+$("bFind").onclick = async () => {
+  const f = digits($("qFile").value); if (!f) return err("FILE");
+  $("list").innerHTML = '<p class="mut">' + esc(t("loading")) + "</p>";
+  const r = await rpc("opd_extref_nurse_list", { p_code: code(), p_device: DEV, p_ids: null, p_file: f });
+  if (r.error) return err(r.error);
+  lastList = r.data.rows || [];
+  $("tMine").textContent = t("results") + " " + f;
+  if (!lastList.length) $("list").innerHTML = '<p class="mut">—</p>'; else { $("list").innerHTML = lastList.map(itemHtml).join(""); bindItems($("list")); }
+};
+
+function drawView(x) {
+  const kv = [[t("kv").date, dmy(x.ref_date)], [t("kv").file, x.file_no], [t("kv").clinic, x.clinic], [t("kv").doctor, x.doctor], [t("kv").nurse, x.nurse_name]];
+  if (x.referral_no) kv.push([t("kv").refno, x.referral_no]);
+  let h = '<div class="card"><div class="row"><b style="font-size:17px">' + esc(x.patient_name) + '</b><span class="chips"><span class="chip ' + chipCls(x) + '">' + esc(T[L].st[x.status] || x.status) + "</span>" + ageChip(x) + '</span></div><div class="kv" style="margin-top:8px">' + kv.map((p) => "<span>" + esc(p[0]) + "</span><div>" + esc(p[1]) + "</div>").join("") + "</div></div>";
+  if (x.status === "missing" && x.missing_reason) h += '<div class="card"><b>' + esc(t("miss")) + '</b><p style="margin:4px 0 0">' + esc(x.missing_reason) + "</p></div>";
+  if (x.status === "rejected_coord" && x.missing_reason) h += '<div class="card"><b>' + esc(t("crej")) + '</b><p style="margin:4px 0 0">' + esc(x.missing_reason) + "</p></div>";
+  if (x.status === "rejected_hospital" || (x.status === "closed" && x.reject_reason)) {
+    h += '<div class="card"><b>' + esc(t("hrej")) + '</b><p style="margin:4px 0">' + esc(x.reject_reason || "—") + "</p>" + (x.reject_recv_date ? '<div class="mut">' + esc(t("recv") + ": " + dmy(x.reject_recv_date)) + "</div>" : "") + "</div>";
+    if (x.file_archived) h += '<div class="note warn">' + esc(t("archived")) + "</div>";
+    else if (x.has_file) h += '<button class="b sec" id="bLetter" type="button">' + esc(t("letter")) + "</button>";
+    else h += '<div class="note">' + esc(t("noletter")) + "</div>";
+    h += '<div class="card" style="margin-top:10px"><b>' + esc(t("appt")) + '</b><p style="margin:4px 0 0">' + (x.booked_date ? esc(dmy(x.booked_date) + (x.booked_time ? " · " + x.booked_time : "")) : esc(t("noappt"))) + "</p></div>";
+  }
+  if (x.nurse_ack) h += '<p class="mut">' + esc(t("acked") + x.nurse_ack + (x.nurse_ack_at ? " · " + dmy(x.nurse_ack_at) : "")) + "</p>";
+  if (x.status === "missing") h += '<button class="b ok" id="bAct" data-a="completed" type="button">' + esc(t("done")) + "</button>";
+  if ((x.status === "rejected_coord" || x.status === "rejected_hospital") && !x.nurse_ack) h += '<button class="b ok" id="bAct" data-a="seen" type="button">' + esc(t("seen")) + "</button>";
+  $("view").innerHTML = h;
+  if ($("bLetter")) $("bLetter").onclick = openLetter;
+  if ($("bAct")) $("bAct").onclick = act;
+}
+async function openLetter() {
+  const w = window.open("about:blank", "_blank");
+  try {
+    const r = await fetch(API + "/functions/v1/extref-nurse", { method: "POST", headers: { apikey: KEY, "Content-Type": "application/json" }, body: JSON.stringify({ action: "file", code: code(), device: DEV, id: cur.id }) });
+    const j = await r.json();
+    if (j.url) { if (w) w.location.href = j.url; else window.top.location.href = j.url; return; }
+    if (w) w.close(); err(j.error || "SERVER");
+  } catch (e) { if (w) w.close(); err("NET"); }
+}
+async function act() {
+  const a = $("bAct").dataset.a; $("bAct").disabled = true;
+  const r = await rpc("opd_extref_nurse_act", { p_code: code(), p_device: DEV, p_id: cur.id, p_action: a, p_nurse: nurse() });
+  if (r.error) { $("bAct").disabled = false; return err(r.error); }
+  cur = r.data.row; const i = lastList.findIndex((y) => y.id === cur.id); if (i >= 0) lastList[i] = cur;
+  say(a === "completed" ? t("doneMsg") : t("seenMsg")); drawView(cur);
+}
+
+$("fab").onclick = () => { ["fFile", "fName", "fMobile", "fDoctor"].forEach((i) => ($(i).value = "")); $("fClinic").value = ""; $("fNurse").value = nurse(); show("new"); $("fFile").focus(); };
+async function send(force) {
+  const p = { code: code(), device: DEV, file_no: digits($("fFile").value), patient_name: $("fName").value.trim(), mobile: digits($("fMobile").value),
+    clinic: $("fClinic").value, doctor: $("fDoctor").value.trim(), nurse_name: $("fNurse").value.trim(), force: !!force };
+  if (!p.file_no) return err("FILE");
+  if (p.patient_name.split(/\s+/).filter(Boolean).length < 3 || /\d/.test(p.patient_name)) return err("NAME");
+  if (/^5\d{8}$/.test(p.mobile)) p.mobile = "0" + p.mobile;
+  if (!/^05\d{8}$/.test(p.mobile)) return err("MOBILE");
+  if (!p.clinic || p.doctor.length < 2 || p.nurse_name.length < 2) return err("FIELDS");
+  $("bSend").disabled = true; $("bSend").textContent = t("sending");
+  const r = await rpc("opd_extref_nurse_submit", { p });
+  $("bSend").disabled = false; $("bSend").textContent = t("send");
+  if (r.error === "DUP" && r.data && r.data.dup) return askDup(r.data.dup);
+  if (r.error) return err(r.error);
+  ls.set("xr_nurse", p.nurse_name); addId(r.data.id); say(t("sent"));
+  show("home"); loadMine();
+}
+$("bSend").onclick = () => send(false);
+function askDup(d) {
+  $("dlgBox").innerHTML = "<h2>" + esc(t("dupH")) + '</h2><p class="mut">' + esc(t("dupP")) + "</p>" + itemHtml(d).replace("<button", '<div').replace("</button>", "</div>") +
+    '<button class="b" id="dF" type="button">' + esc(t("dupFollow")) + '</button><button class="b sec" id="dN" type="button">' + esc(t("dupNew")) + "</button>";
+  $("dlg").classList.remove("hidden");
+  $("dF").onclick = () => { $("dlg").classList.add("hidden"); addId(d.id); cur = d; lastList = [d]; drawView(d); show("view"); };
+  $("dN").onclick = () => { $("dlg").classList.add("hidden"); send(true); };
+}
+$("dlg").onclick = (e) => { if (e.target === $("dlg")) $("dlg").classList.add("hidden"); };
+
+applyLang();
+if (!code() || !nurse()) { $("sNurse").value = nurse(); show("setup"); } else { show("home"); loadMine(); }
+}
+</script>
+</body>
+</html>

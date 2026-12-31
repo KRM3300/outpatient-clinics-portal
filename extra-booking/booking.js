@@ -274,7 +274,16 @@
       info.append(node("strong", x.patient_name + " · ملف " + x.patient_identifier), node("p", (x.clinic_name || "") + (x.doctor_name ? " · " + x.doctor_name : "") + " · سبب الرفض: " + (x.reason || "—") + (x.patient_mobile ? "" : " · الجوال غير مسجل"), "hint"));
       const b = node("button", rrSel && rrSel.id === x.id ? "مختارة" : "اختيار", rrSel && rrSel.id === x.id ? "" : "alt"); b.type = "button";
       b.onclick = () => pickRR(x);
-      it.append(info, b); box.append(it);
+      const lt = node("button", "خطاب الرفض", "alt"); lt.type = "button";
+      lt.onclick = async () => {
+        const p = await api.rpc("opd_rr_letter", { p_req: x.id });
+        if (p.error || !p.data) return msg("لا يوجد خطاب رفض مرفوع لهذه الحالة.");
+        const u = await api.storage.from("extref-letters").createSignedUrl(p.data, 120);
+        if (u.error || !u.data) return msg("تعذّر فتح الخطاب.");
+        window.open(u.data.signedUrl, "_blank", "noopener");
+      };
+      const acts = node("div"); acts.style.display = "flex"; acts.style.gap = "6px"; acts.append(lt, b);
+      it.append(info, acts); box.append(it);
     }
   }
   function pickRR(x) {
@@ -408,6 +417,8 @@
     onReady: async () => {
       const checks = await Promise.all(Object.entries(KINDS).map(async ([k, v]) => [k, (await api.rpc("opd_has_perm", { p: v[1] })).data === true]));
       ALLOWED = checks.filter((c) => c[1]).map((c) => c[0]);
+      /* التحويل المرفوض يحجزه أيضاً صاحب الحجز الإضافي للعيادات (قرار 31-12-2026) */
+      if (!ALLOWED.includes("rr") && ALLOWED.includes("clinic")) ALLOWED.unshift("rr");
       if (ALLOWED.includes("pe")) { try { me = await call({ action: "pbMe" }); } catch (e) { ALLOWED = ALLOWED.filter((k) => k !== "pe"); } }
       if (!ALLOWED.length) { OPDKit.hide("app", false); OPDKit.hide("noaccess", true); return; }
       for (const k of ALLOWED) { const b = node("button", KINDS[k][0], "alt"); b.type = "button"; b.dataset.k = k; b.onclick = () => { remember(k); setKind(k); }; $("kinds").append(b); }

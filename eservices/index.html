@@ -82,6 +82,7 @@
 
     <main class="page wrap">
       <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <a id="rrBanner" class="card hidden" href="../extra-booking/" style="display:block;text-decoration:none;border-color:#f0c8c4;background:#fdf3f2;color:#8a1c13;font-weight:600"></a>
 
       <section id="login" class="card hidden">
         <h2>تسجيل الدخول</h2>
@@ -290,6 +291,14 @@
           try { await refreshManagedClinics(); } catch (_error) { managedClinics = []; }
           hide("app", true);
           $("identity").textContent = u.email;
+          /* [2026-12-31] تحويلات مرفوضة تنتظر حجز موعد إضافي (لصاحب الحجز الإضافي) */
+          (async () => {
+            const ok = (await api.rpc("opd_has_perm", { p: "clinic_book" })).data === true || (await api.rpc("opd_has_perm", { p: "rr_book" })).data === true;
+            if (!ok) return;
+            const r = await api.rpc("opd_rr_pending");
+            const n = (r.data || []).length;
+            if (n) { $("rrBanner").textContent = "تحويلات مرفوضة تنتظر حجز موعد إضافي: " + n + " ← افتح «حجز موعد إضافي» ثم «تحويل مرفوض»"; hide("rrBanner", true); }
+          })();
           drawTabs();
           await refresh(true);
           clearInterval(timer);
