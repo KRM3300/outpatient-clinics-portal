@@ -634,7 +634,7 @@
         }
         const fuCases = () => ((fu && fu.cases) || []).filter((c) => !c.sample);
         const fuBook = () => fuCases().filter((c) => c.state === "book");
-        const FU_KIND = { followup: "متابعة طلبها الطبيب ولم تُحجز", referral: "تحويل طلبه الطبيب ولم يُحجز", later: "الطبيب قال احجز بعد مدة", virtual: "موعد افتراضي قال الطبيب إنه سيحجزه ولم يُحجز" };
+        const FU_KIND = { followup: "متابعة طلبها الطبيب ولم تُحجز", referral: "تحويل طلبه الطبيب ولم يُحجز", later: "الطبيب قال احجز بعد مدة", virtual: "موعد حضوري طلبه الطبيب في العيادة الافتراضية ولم يُحجز" };
         async function fuAct(args, ok) {
           if (busy) return;
           busy = true;
@@ -665,7 +665,7 @@
               fuBtn("إرجاع للتعديل", () => {
                 it.querySelector(".fu-back")?.remove();
                 const box = node("div", null, "fu-back"), lab = node("label", "سبب الإرجاع للتعديل (إجباري)"), inp = node("input");
-                inp.maxLength = 300; inp.placeholder = "مثال: موعد افتراضي، ليس من خدمات العيادات الخارجية"; lab.append(inp);
+                inp.maxLength = 300; inp.placeholder = "مثال: رقم الملف غير صحيح"; lab.append(inp);
                 const rr = node("div", null, "bar");
                 rr.append(fuBtn("تأكيد: إرجاع للتعديل", () => { const v = inp.value.trim(); if (!v) { inp.focus(); return msg("اكتب سبب الإرجاع للتعديل أولاً."); } return fuAct({ p_id: c.id, p_action: "back", p_note: v }, "أُرجع الطلب " + c.id + " للتعديل مع السبب."); }), fuBtn("إلغاء", () => box.remove(), "alt"));
                 box.append(lab, rr); r.after(box); inp.focus();
