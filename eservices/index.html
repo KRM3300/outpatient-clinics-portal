@@ -47,6 +47,16 @@
       .k div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
       .k b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
       .k span { color: var(--ink-soft); font-size: 13px; }
+      .hist-box { margin: 6px 0; display: grid; gap: 6px; }
+      .hist-dup { background: var(--warn-bg); color: var(--warn-ink); border-radius: 8px; padding: 6px 9px; font-size: 13px; }
+      .item button.hist-line, .hist-line { display: flex; justify-content: space-between; gap: 8px; align-items: center; width: 100%; text-align: start; background: #E6F1FB !important; color: #0C447C !important; border: 0; border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 13px; cursor: pointer; min-height: 36px; }
+      .hist-more { white-space: nowrap; font-weight: 600; }
+      .hist-det { border: 1px solid var(--line); border-radius: 8px; padding: 6px 9px; font-size: 13px; }
+      .hist-title { font-weight: 700; margin-bottom: 4px; }
+      .hist-row { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+      .hist-row:last-child { border-bottom: 0; }
+      .hist-st { border-radius: 6px; padding: 0 6px; font-size: 12px; text-align: end; }
+      .hist-st.ok { background: #E1F5EE; color: #085041; } .hist-st.no { background: #FCEBEB; color: #791F1F; } .hist-st.op { background: #E6F1FB; color: #0C447C; }
       .called-btn { margin-top: 8px; width: 100%; min-height: 44px; }
       .fu-back { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 8px; } .fu-back label { display: grid; gap: 6px; font-weight: 600; } .fu-back input { min-height: 40px; }
       .need { background: var(--ok-bg); color: var(--ok-ink); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; font-weight: 700; }
@@ -355,6 +365,7 @@
           if (loud) msg("جاري التحميل…");
           try {
             data = splitVirtual(await call({ action: "list" }));
+            for (const k in HIST) delete HIST[k];
             await loadFu();
             await loadDist();
             $("me").textContent = data.me ? "تُسجَّل الإجراءات باسم: " + data.me : "";
@@ -711,6 +722,7 @@
               && canClinic(r.clinic) && (isAdv(r) || !distMineOnly() || r.status !== "" || distMine(esRef(sheet, r))));
             if (!shown.length) return list.append(node("p", onlyPending ? "لا توجد طلبات معلقة." : "لا توجد طلبات ظاهرة.", "empty"));
             shown.forEach((r) => list.append(serviceItem(sheet, r)));
+            fillHist(list);
           };
           q.oninput = () => { store.set("es_q", q.value); paint(); };
           paint();
@@ -912,6 +924,56 @@
           return b;
         }
 
+        /* [2026-12-31] قرار خالد: سجل المريض (آخر 12 شهراً) وتنبيه الطلب المكرر (نفس الخدمة والعيادة خلال 14 يوماً).
+           طلب واحد للبطاقات الظاهرة (opd_es_hist_sum)، والتفاصيل عند الضغط فقط (opd_es_hist). للقراءة فقط. */
+        const HIST = {};
+        async function fillHist(list) {
+          const items = [...list.querySelectorAll(".item[data-row]")].filter((x) => /^[A-Za-z0-9_-]{1,40}$/.test(x.dataset.row));
+          const need = items.map((x) => x.dataset.row).filter((k) => !(k in HIST));
+          if (need.length) {
+            try { const { data, error } = await api.rpc("opd_es_hist_sum", { p_refs: need.slice(0, 300) }); if (error) return; need.forEach((k) => (HIST[k] = (data || {})[k] || null)); } catch (e) { return; }
+          }
+          items.forEach((it) => { if (it.isConnected && !it.querySelector(".hist-box")) histBox(it, HIST[it.dataset.row]); });
+        }
+        function histBox(it, h) {
+          if (!h || (!h.same && !h.other && !h.dup)) return;
+          const box = node("div", null, "hist-box");
+          if (h.dup) {
+            const st = h.dup.status ? (h.dup.status + (h.dup.note ? ": " + h.dup.note : "")) : "مفتوح";
+            box.append(node("div", "⚠ طلب مكرر: نفس الطلب في " + (h.clinic || "العيادة") + " رُفع " + fmt(h.dup.at) + " (رقم " + h.dup.ref + ") وحالته «" + st + "»", "hist-dup"));
+          }
+          if (h.same || h.other) {
+            const parts = [];
+            if (h.renew) parts.push(h.renew + " تجديد");
+            if (h.modify) parts.push(h.modify + " تعديل");
+            const otherSame = h.same - h.renew - h.modify; if (otherSame > 0) parts.push(otherSame + " طلب آخر");
+            let t = h.same ? "سبق له في " + (h.clinic || "العيادة") + ": " + parts.join("، ") + (h.nodone ? " · منها " + h.nodone + " لم يتم" : "") : "";
+            if (h.other) t += (t ? " · " : "") + h.other + " طلب في عيادات أخرى";
+            const line = node("button", null, "hist-line"); line.type = "button";
+            line.append(node("span", t), node("span", "عرض ▾", "hist-more"));
+            const det = node("div", null, "hist-det hidden");
+            line.onclick = async () => {
+              const open = det.classList.toggle("hidden") === false;
+              line.lastChild.textContent = open ? "إخفاء ▴" : "عرض ▾";
+              if (!open || det.dataset.loaded) return;
+              det.textContent = "جاري التحميل…";
+              const { data, error } = await api.rpc("opd_es_hist", { p_ref: it.dataset.row });
+              if (error) { det.textContent = "تعذر تحميل السجل."; return; }
+              det.dataset.loaded = "1"; det.replaceChildren();
+              det.append(node("div", "سجل المريض (آخر 12 شهراً)", "hist-title"));
+              (data || []).forEach((x) => {
+                const row = node("div", null, "hist-row");
+                const ok = x.status === "تم", no = x.status === "لم يتم";
+                row.append(node("span", fmtDate(String(x.at).slice(0, 10)) + " · " + x.service + (x.same ? "" : " · " + (x.clinic || ""))), node("span", ok ? "تم" : no ? "لم يتم" + (x.note ? ": " + x.note : "") : "مفتوح", "hist-st " + (ok ? "ok" : no ? "no" : "op")));
+                det.append(row);
+              });
+              if (!(data || []).length) det.append(node("p", "لا يوجد سجل.", "muted"));
+            };
+            box.append(line, det);
+          }
+          const at = it.querySelector(".rec-meta");
+          if (at) at.after(box); else it.querySelector(".rec-head").after(box);
+        }
         function serviceItem(sheet, r) {
           const vtab = VIRTUAL[sheet] ? sheet : "";
           sheet = realSheet(sheet);
