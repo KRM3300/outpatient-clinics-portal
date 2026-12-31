@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>طلب حجز موعد للممارسين | مستشفى الرس العام</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      /* [2027-01-01] الرابط الموحد لطلبات الحجز من الممارسين، بشكل صفحة الخدمات الإلكترونية للمرضى */
+      body { background: #f4f7fa; }
+      main.wrap { max-width: 760px; }
+      .card { background: #fff; border: 1px solid #d6e4f0; border-radius: 14px; padding: 16px; margin: 14px 0; }
+      .card h2 { margin: 0 0 10px; font-size: 18px; color: var(--header); }
+      .info { background: #eef5fb; border: 1px solid #cfe1f1; border-radius: 10px; padding: 8px 12px; font-size: 14px; color: #0c447c; margin-bottom: 12px; line-height: 1.8; }
+      .info p { margin: 0; }
+      .kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+      .kind { text-align: start; margin: 0; background: #fff; color: inherit; border: 1px solid #d6e4f0; border-radius: 12px; padding: 12px; min-height: 84px; box-shadow: none; font-weight: 400; cursor: pointer; }
+      .kind b { display: block; color: #185fa5; font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+      .kind span { font-size: 13.5px; color: #5c6b78; line-height: 1.6; }
+      .kind:hover, .kind:focus-visible { border-color: #185fa5; background: #f3f8fc; }
+      .sec { font-size: 15px; color: var(--header); font-weight: 600; margin: 16px 0 4px; padding-top: 12px; border-top: 1px solid #e3ecf4; }
+      .sec:first-of-type { border-top: 0; padding-top: 0; margin-top: 4px; }
+      label { display: block; font-size: 14px; color: #33475b; margin: 10px 0 4px; font-weight: 500; }
+      label .req { color: #c0392b; }
+      .hint { font-size: 12.5px; color: #6b7b88; margin: 3px 0 0; }
+      input, select, textarea { width: 100%; box-sizing: border-box; min-height: 44px; font: inherit; font-size: 16px; }
+      textarea { min-height: 80px; }
+      .row { display: grid; grid-template-columns: 1fr; gap: 0 12px; }
+      @media (min-width: 620px) { .row { grid-template-columns: 1fr 1fr; } }
+      .head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+      .head button { margin: 0; }
+      .err { color: #a32d2d; background: #fcebeb; border: 1px solid #f0c4c4; border-radius: 10px; padding: 8px 12px; margin-top: 12px; font-size: 14.5px; }
+      .ok { text-align: center; padding: 10px 4px; }
+      .ok .ref { font-size: 26px; font-weight: 700; letter-spacing: 2px; color: var(--header); direction: ltr; display: inline-block; margin: 6px 0; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+      .actions button { margin: 0; min-height: 46px; flex: 1 1 160px; }
+      .hidden { display: none !important; }
+      .foot { text-align: center; font-size: 12.5px; color: #6b7b88; padding: 14px 8px 24px; }
+      [dir="ltr"] .kind, [dir="ltr"] label { text-align: left; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="" />
+        <div class="site-titles">
+          <span class="crumb" data-t="crumb">مستشفى الرس العام · العيادات الخارجية</span>
+          <h1 data-t="title">طلب حجز موعد للممارسين</h1>
+          <p data-t="sub">للأطباء والتمريض: ارفع طلب حجز موعد لمريض في العيادات الخارجية.</p>
+        </div>
+        <div class="site-actions">
+          <button id="langBtn" type="button" class="alt">English</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <section class="card" id="pick">
+        <h2 data-t="pickTitle">نوع الطلب</h2>
+        <div class="info">
+          <p data-t="info1">• عبّئ كل الخانات المطلوبة، والطلب الناقص يتأخر حجزه.</p>
+          <p data-t="info2">• جوال الممارس إلزامي، ونتواصل معك عليه إذا نقصت بيانات المريض.</p>
+          <p data-t="info3">• رمز الدخول يصلك من مسؤول الخدمة، ويتغير كل 3 أشهر.</p>
+        </div>
+        <div class="kinds" id="kinds"></div>
+      </section>
+
+      <section class="card hidden" id="formCard">
+        <div class="head">
+          <h2 id="kindTitle"></h2>
+          <button type="button" class="alt" id="backBtn" data-t="change">تغيير النوع</button>
+        </div>
+        <form id="f" novalidate>
+          <div class="sec" data-t="secPr">بيانات الممارس</div>
+          <label for="code"><span data-t="code">رمز الدخول</span> <span class="req">*</span></label>
+          <input id="code" name="code" inputmode="numeric" autocomplete="off" maxlength="12" required />
+          <div id="roleWrap" class="hidden">
+            <label for="role"><span data-t="role">صفة مقدم الطلب</span> <span class="req">*</span></label>
+            <select id="role" name="role"><option value="doctor" data-t="doctor">طبيب</option><option value="nurse" data-t="nurse">تمريض</option></select>
+          </div>
+          <div class="row">
+            <div><label for="prname"><span data-t="prname">اسم الممارس</span> <span class="req">*</span></label><input id="prname" name="prname" autocomplete="name" maxlength="80" required /></div>
+            <div><label for="prmob"><span data-t="prmob">جوال الممارس</span> <span class="req">*</span></label><input id="prmob" name="prmob" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX" maxlength="14" required /></div>
+          </div>
+          <div id="facWrap">
+            <label for="fac"><span data-t="fac">الجهة</span> <span class="req">*</span></label>
+            <select id="fac" name="fac" required></select>
+            <input id="facOther" class="hidden" maxlength="120" style="margin-top:6px" />
+          </div>
+          <div id="clinicWrap">
+            <label for="clinic"><span data-t="clinic">التخصص</span> <span class="req">*</span></label>
+            <select id="clinic" name="clinic" required></select>
+          </div>
+          <div class="row hidden" id="dateWrap">
+            <div><label for="cdate" data-t="cdate">التاريخ المتوقع للموعد</label><input id="cdate" name="cdate" type="date" /></div>
+            <div><label for="period" data-t="period">الفترة</label><select id="period" name="period"><option value="" data-t="any">أي فترة</option><option value="morning" data-t="morning">صباحية</option><option value="noon" data-t="noon">الظهر</option><option value="evening" data-t="evening">مسائية</option></select></div>
+          </div>
+
+          <div class="sec" data-t="secPt">بيانات المريض</div>
+          <label for="pname"><span data-t="pname">اسم المريض الرباعي</span> <span class="req">*</span></label>
+          <input id="pname" name="pname" maxlength="120" required />
+          <p class="hint" data-t="pnameHint">الاسم الأول، الأب، الجد، العائلة.</p>
+          <div class="row">
+            <div><label for="pid"><span data-t="pid">السجل المدني أو الإقامة</span> <span class="req">*</span></label><input id="pid" name="pid" inputmode="numeric" dir="ltr" maxlength="10" required /></div>
+            <div><label for="dob"><span data-t="dob">تاريخ الميلاد</span> <span class="req">*</span></label><input id="dob" name="dob" type="date" required /></div>
+          </div>
+          <label for="pmob"><span data-t="pmob">جوال المريض</span> <span class="req">*</span></label>
+          <input id="pmob" name="pmob" inputmode="tel" dir="ltr" placeholder="05XXXXXXXX" maxlength="14" required />
+          <label for="reason"><span data-t="reason">سبب الموعد</span> <span class="req">*</span></label>
+          <input id="reason" name="reason" maxlength="300" required />
+          <label for="note" data-t="note">ملاحظة (اختياري)</label>
+          <textarea id="note" name="note" maxlength="1000"></textarea>
+          <div class="err hidden" id="err" role="alert"></div>
+          <div class="actions"><button type="submit" id="send" data-t="send">إرسال الطلب</button></div>
+        </form>
+      </section>
+
+      <section class="card hidden" id="done">
+        <div class="ok" aria-live="polite">
+          <h2 data-t="doneTitle">وصل الطلب</h2>
+          <div data-t="refLbl">رقم الطلب</div>
+          <div class="ref" id="ref"></div>
+          <p id="doneMsg"></p>
+        </div>
+        <div class="actions">
+          <button type="button" id="again" data-t="again">طلب جديد لنفس النوع</button>
+          <button type="button" class="alt" id="home" data-t="home">نوع آخر</button>
+        </div>
+      </section>
+    </main>
+    <div class="foot">Prepared by Khalid Rumayh Alrumayh, Information Systems Specialist</div>
+
+    <script src="../assets/clinics.js?v=3"></script>
+    <script>
+      (() => {
+        const SB = "https://omugonzzrulsdpnycact.supabase.co", KEY = "sb_publishable_f3IjPvIbMruO9jGb4SmT7Q_NOqgEbXs";
+        const $ = (id) => document.getElementById(id);
+        const rpc = async (fn, body) => {
+          const r = await fetch(SB + "/rest/v1/rpc/" + fn, { method: "POST", headers: { apikey: KEY, Authorization: "Bearer " + KEY, "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
+          const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {}
+          if (!r.ok) throw new Error((j && (j.message || j.hint)) || "HTTP " + r.status);
+          return j;
+        };
+        let lang = "ar"; try { lang = localStorage.getItem("opd_dr_lang") || "ar"; } catch (e) {}
+        const T = {
+          ar: {},
+          en: {
+            crumb: "Al Rass General Hospital · Outpatient Clinics", title: "Appointment request for practitioners", sub: "For doctors and nurses: request an outpatient appointment for a patient.",
+            pickTitle: "Request type", info1: "• Fill in all required fields; incomplete requests are delayed.", info2: "• The practitioner's mobile is required; we contact you on it if patient data is missing.", info3: "• The access code is given by the service lead and changes every 3 months.",
+            change: "Change type", secPr: "Practitioner details", code: "Access code", role: "Submitted by", doctor: "Doctor", nurse: "Nurse", prname: "Practitioner name", prmob: "Practitioner mobile",
+            fac: "Facility", clinic: "Specialty", cdate: "Expected appointment date", period: "Period", any: "Any period", morning: "Morning", noon: "Noon", evening: "Evening",
+            secPt: "Patient details", pname: "Patient full name (four parts)", pnameHint: "First, father, grandfather, family name.", pid: "National ID / Iqama", dob: "Date of birth", pmob: "Patient mobile", reason: "Reason for appointment", note: "Note (optional)",
+            send: "Submit request", doneTitle: "Request received", refLbl: "Request number", again: "New request, same type", home: "Another type",
+          },
+        };
+        const KINDS = [
+          { k: "affiliate", ar: ["المستشفيات التابعة", "طبيب في الفريق الطبي المتنقل قرر رجوع المريض للمتابعة."], en: ["Affiliated hospitals", "Mobile medical team doctor decided the patient should return for follow-up."] },
+          { k: "phc_triage", gated: true, ar: ["فرز المراكز الصحية", "عند تعطل نظام موعد فقط."], en: ["PHC triage", "Only when the Mawid system is down."] },
+          { k: "low_back", ar: ["عيادة أسفل الظهر", "جراحة المخ والأعصاب: إدخال المريض في النظام قبل الزيارة أو بعدها."], en: ["Low back clinic", "Neurosurgery: enter the patient in the system before or after the visit."] },
+          { k: "breast_screening", ar: ["الكشف المبكر للثدي", "إحالة إلى الجراحة العامة."], en: ["Breast screening", "Referral to general surgery."] },
+          { k: "followup", ar: ["متابعة العيادات", "الطبيب أو التمريض، إذا تعثر حجز المتابعة من العيادة."], en: ["Clinic follow-up", "Doctor or nurse, when the follow-up could not be booked at the clinic."] },
+          { k: "emergency", gated: true, ar: ["الطوارئ", "مسار الطوارئ المؤقت."], en: ["Emergency", "Temporary emergency route."] },
+        ];
+        const OTHER = "__other__";
+        const affiliates = ["مستشفى النبهانية", "مستشفى عقلة الصقور", "مستشفى ضرية", "مركز ضلع رشيد", "مركز دخنة"];
+        const phcs = ["مركز صحي الحوطة", "مركز صحي الملك خالد", "مركز صحي الروضة", "مركز صحي الجريف", "مركز صحي الملك عبد العزيز", "مركز صحي الغربي", "مركز صحي دخنة", "مركز صحي الجندل", "مركز صحي قصر بن عقيل", "مركز صحي الخشيبي", "مركز صحي الصليبي", "مركز صحي الشبيكية", "مركز صحي الجرذاوية", "مركز صحي ضليع رشيد", "مركز صحي الغضياء والسلمات", "مركز صحي رفايع اللهيب", "مركز صحي الهمجه", "مركز صحي الدحلة", "مركز صحي المطار", "مركز صحي الركنة", "مركز صحي القاعية"];
+        const affiliateClinics = [["Ophthalmology", "العيون"], ["Surgery", "الجراحة العامة"], ["Medical", "الباطنة"], ["Dermatology", "الجلدية"], ["ENT", "الأنف والأذن والحنجرة"], ["Optometry", "البصريات"], ["Gastroenterology", "الجهاز الهضمي"], ["Urology", "المسالك البولية"], ["Endocrinology", "غدد كبار"], ["Orthopedic", "جراحة العظام"], ["Pediatric Surgery", "جراحة الأطفال"], ["Pediatric", "الأطفال"], ["Plastic Surgery", "جراحة التجميل"], ["Rheumatology", "الروماتزم"], ["Neurosurgery", "جراحة المخ والأعصاب"], ["Psychiatric", "الطب النفسي"]];
+        const phcClinics = [["Orthopedic Screening", "فرز العظام"], ["Medical Screening", "فرز الباطنة"], ["Dermatology Screening", "فرز الجلدية"], ["Ophthalmology Screening", "فرز العيون"], ["ENT Screening", "فرز الأنف والأذن والحنجرة"], ["OB/Gyn Screening", "فرز النساء والولادة"], ["Surgery Screening", "فرز الجراحة"], ["Pediatric Screening", "فرز الأطفال"], ["Diabetic Screening", "فرز السكري"], ["Urology Screening", "فرز المسالك البولية"], ["Psychiatric Screening", "فرز الطب النفسي"], ["Gastroenterology", "الجهاز الهضمي"], ["Endocrinology Screening", "فرز الغدد الصماء"], ["Pediatric Endocrinology Screening", "فرز غدد الأطفال"], ["Pediatric Surgery", "جراحة الأطفال"], ["Pediatric Diabetes Screening", "فرز سكري الأطفال"]];
+        const opdClinics = (window.OPD_UNIFIED_CLINICS || []).map((s) => [s, s]);
+        const CONF = {
+          affiliate: { fac: [...affiliates, OTHER], clinics: affiliateClinics },
+          phc_triage: { fac: [...phcs, OTHER], clinics: phcClinics },
+          low_back: { fac: [...phcs, OTHER], clinics: [["جراحة المخ والأعصاب", "جراحة المخ والأعصاب"]] },
+          breast_screening: { fac: ["قسم الأشعة", ...phcs, OTHER], clinics: [["الجراحة العامة", "الجراحة العامة"]] },
+          followup: { fac: ["مستشفى الرس العام"], clinics: opdClinics, date: true, role: true },
+          emergency: { fac: ["الطوارئ"], clinics: opdClinics, date: true },
+        };
+        const ERR = {
+          CODE: ["رمز الدخول غير صحيح لهذا النوع. اطلبه من مسؤول الخدمة.", "Incorrect access code for this type. Ask the service lead."],
+          LOCKED: ["محاولات كثيرة غير صحيحة. حاول بعد 30 دقيقة.", "Too many wrong attempts. Try again in 30 minutes."],
+          ROUTE_OFF: ["هذا النوع غير مفعّل حالياً.", "This type is not active right now."],
+          PNAME: ["اكتب اسم المريض الرباعي.", "Enter the patient's full four-part name."],
+          PID: ["السجل المدني أو الإقامة 10 أرقام يبدأ بـ 1 أو 2.", "National ID / Iqama is 10 digits starting with 1 or 2."],
+          DOB: ["تاريخ الميلاد غير صحيح.", "Invalid date of birth."],
+          PMOB: ["جوال المريض يبدأ بـ 05 ومكوّن من 10 أرقام.", "Patient mobile must start with 05 and be 10 digits."],
+          PRNAME: ["اكتب اسم الممارس.", "Enter the practitioner's name."],
+          PRMOB: ["جوال الممارس إلزامي، يبدأ بـ 05 ومكوّن من 10 أرقام.", "Practitioner mobile is required: 10 digits starting with 05."],
+          FAC: ["اختر الجهة أو اكتبها.", "Choose or type the facility."],
+          CLINIC: ["اختر التخصص.", "Choose the specialty."],
+          REASON: ["اكتب سبب الموعد.", "Enter the reason for the appointment."],
+          CDATE: ["التاريخ المتوقع لا يكون في الماضي.", "The expected date can't be in the past."],
+        };
+        const L = (i) => (lang === "en" ? 1 : 0);
+        let routes = { emergency: false, phc_triage: false }, cur = null;
+
+        function applyLang() {
+          document.documentElement.lang = lang; document.documentElement.dir = lang === "en" ? "ltr" : "rtl";
+          $("langBtn").textContent = lang === "en" ? "العربية" : "English";
+          document.querySelectorAll("[data-t]").forEach((e) => { if (!e.dataset.ar) e.dataset.ar = e.textContent; const v = lang === "en" ? T.en[e.dataset.t] : e.dataset.ar; if (v) e.textContent = v; });
+          document.title = lang === "en" ? "Appointment request for practitioners | Al Rass General Hospital" : "طلب حجز موعد للممارسين | مستشفى الرس العام";
+          drawKinds(); if (cur) fillForm(cur, true);
+        }
+        function drawKinds() {
+          const box = $("kinds"); box.replaceChildren();
+          for (const x of KINDS) {
+            if (x.gated && !routes[x.k]) continue;
+            const b = document.createElement("button"); b.type = "button"; b.className = "kind";
+            const t = document.createElement("b"); t.textContent = x[lang][0]; const s = document.createElement("span"); s.textContent = x[lang][1];
+            b.append(t, s); b.onclick = () => openKind(x.k); box.append(b);
+          }
+        }
+        function opts(sel, list, placeholder) {
+          const keep = sel.value; sel.replaceChildren();
+          if (placeholder) { const o = new Option(placeholder, ""); sel.append(o); }
+          for (const it of list) {
+            if (it === OTHER) { sel.append(new Option(lang === "en" ? "Not in the list, type it" : "غير موجود في القائمة، اكتبه", OTHER)); continue; }
+            const [v, ar] = Array.isArray(it) ? it : [it, it];
+            sel.append(new Option(lang === "en" && Array.isArray(it) && /[a-z]/i.test(v) ? v + " (" + ar + ")" : ar, v));
+          }
+          if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
+        }
+        function fillForm(k, keepValues) {
+          const c = CONF[k], meta = KINDS.find((x) => x.k === k);
+          $("kindTitle").textContent = meta[lang][0];
+          opts($("fac"), c.fac, c.fac.length > 1 ? (lang === "en" ? "Choose…" : "اختر…") : null);
+          if (c.fac.length === 1) $("fac").value = c.fac[0];
+          $("facWrap").classList.toggle("hidden", c.fac.length === 1);
+          opts($("clinic"), c.clinics, c.clinics.length > 1 ? (lang === "en" ? "Choose…" : "اختر…") : null);
+          if (c.clinics.length === 1) $("clinic").value = c.clinics[0][0];
+          $("clinicWrap").classList.toggle("hidden", c.clinics.length === 1);
+          $("dateWrap").classList.toggle("hidden", !c.date);
+          $("roleWrap").classList.toggle("hidden", !c.role);
+          if (!c.role) $("role").value = "doctor";
+          $("facOther").classList.toggle("hidden", $("fac").value !== OTHER);
+          if (!keepValues) $("err").classList.add("hidden");
+        }
+        function openKind(k) {
+          cur = k; fillForm(k);
+          $("pick").classList.add("hidden"); $("done").classList.add("hidden"); $("formCard").classList.remove("hidden");
+          try { const s = JSON.parse(localStorage.getItem("opd_dr_me") || "{}"); if (s.n && !$("prname").value) $("prname").value = s.n; if (s.m && !$("prmob").value) $("prmob").value = s.m; } catch (e) {}
+          $("code").focus();
+        }
+        function home() { ["pname", "pid", "dob", "pmob", "reason", "note", "cdate"].forEach((id) => ($(id).value = "")); cur = null; $("formCard").classList.add("hidden"); $("done").classList.add("hidden"); $("pick").classList.remove("hidden"); window.scrollTo(0, 0); }
+        const showErr = (m) => { const e = $("err"); e.textContent = m; e.classList.remove("hidden"); e.scrollIntoView({ block: "center", behavior: "smooth" }); };
+        const mob = (v) => { let d = String(v || "").replace(/\D/g, ""); if (/^9665\d{8}$/.test(d)) d = "0" + d.slice(3); return d; };
+
+        $("fac").onchange = () => $("facOther").classList.toggle("hidden", $("fac").value !== OTHER);
+        $("backBtn").onclick = home; $("home").onclick = home;
+        $("again").onclick = () => { const k = cur; ["pname", "pid", "dob", "pmob", "reason", "note", "cdate"].forEach((id) => ($(id).value = "")); openKind(k); };
+        $("langBtn").onclick = () => { lang = lang === "en" ? "ar" : "en"; try { localStorage.setItem("opd_dr_lang", lang); } catch (e) {} applyLang(); };
+        $("dob").max = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Riyadh" });
+        $("cdate").min = $("dob").max;
+
+        $("f").onsubmit = async (e) => {
+          e.preventDefault(); $("err").classList.add("hidden");
+          const c = CONF[cur]; const i = L();
+          const fac = $("fac").value === OTHER ? $("facOther").value.trim() : $("fac").value;
+          const body = {
+            kind: cur, code: $("code").value.trim(), practitioner_role: $("role").value, practitioner_name: $("prname").value.trim(), practitioner_mobile: mob($("prmob").value),
+            facility: fac, clinic: $("clinic").value, patient_name: $("pname").value.trim().replace(/\s+/g, " "), patient_id: $("pid").value.trim(), patient_dob: $("dob").value,
+            patient_mobile: mob($("pmob").value), reason: $("reason").value.trim(), note: $("note").value.trim(), clinic_date: c.date ? $("cdate").value : "", period: c.date ? $("period").value : "",
+          };
+          if (!body.code) return showErr(ERR.CODE[i]);
+          if (body.practitioner_name.length < 3) return showErr(ERR.PRNAME[i]);
+          if (!/^05\d{8}$/.test(body.practitioner_mobile)) return showErr(ERR.PRMOB[i]);
+          if (!body.facility) return showErr(ERR.FAC[i]);
+          if (!body.clinic) return showErr(ERR.CLINIC[i]);
+          if (body.patient_name.split(" ").length < 4) return showErr(ERR.PNAME[i]);
+          if (!/^[12]\d{9}$/.test(body.patient_id)) return showErr(ERR.PID[i]);
+          if (!body.patient_dob || body.patient_dob > $("dob").max) return showErr(ERR.DOB[i]);
+          if (!/^05\d{8}$/.test(body.patient_mobile)) return showErr(ERR.PMOB[i]);
+          if (body.reason.length < 2) return showErr(ERR.REASON[i]);
+          $("send").disabled = true;
+          try {
+            const r = await rpc("opd_dr_req_submit", { p: body });
+            try { localStorage.setItem("opd_dr_me", JSON.stringify({ n: body.practitioner_name, m: body.practitioner_mobile })); } catch (e2) {}
+            $("ref").textContent = r.ref;
+            $("doneMsg").textContent = r.duplicate
+              ? (i ? "This patient already has an open request of the same type and specialty from the last 24 hours, so no new request was created." : "للمريض طلب مفتوح بنفس النوع والتخصص خلال آخر 24 ساعة، فما انضاف طلب جديد.")
+              : (i ? "The request reached the outpatient booking team. If patient data is missing, we will contact you on your mobile." : "وصل الطلب لفريق الحجز في العيادات الخارجية. وإذا نقصت بيانات المريض نتواصل معك على جوالك.");
+            $("formCard").classList.add("hidden"); $("done").classList.remove("hidden"); window.scrollTo(0, 0);
+          } catch (er) {
+            const key = Object.keys(ERR).find((x) => String(er.message).includes(x));
+            showErr(key ? ERR[key][i] : (i ? "The request was not sent. Check your connection and try again." : "ما انرسل الطلب. تأكد من الاتصال وحاول مرة ثانية."));
+          } finally { $("send").disabled = false; }
+        };
+
+        (async () => {
+          try { routes = Object.assign(routes, await rpc("opd_dr_req_routes")); } catch (e) {}
+          applyLang();
+        })();
+      })();
+    </script>
+  </body>
+</html>

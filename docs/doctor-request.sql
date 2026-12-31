@@ -1,0 +1,11 @@
+-- [2027-01-01] الرابط الموحد لطلبات الحجز من الممارسين: /doctor-request/
+-- migrations: doctor_request_link + doctor_request_link_fix_who
+-- (جوال مسؤول النوع محفوظ في القاعدة فقط، لا يُكتب هنا لأن المستودع عام)
+-- opd_appt_requests: requester_mobile (^05\d{8}$), requester_role (doctor/nurse)، وصار اسم الأم غير إلزامي للمستشفيات التابعة.
+-- opd_dr_codes (kind PK, code, prev_code, prev_until, rotated_at, next_rotate +91 يوم, owner_name, owner_mobile): مقفل بلا سياسات.
+-- opd_dr_attempts (who = md5(IP+UA), kind, ok): قفل بعد 8 محاولات خاطئة خلال 30 دقيقة.
+-- opd_dr_req_submit(p jsonb) security definer لـ anon: يتحقق من الرمز (الحالي أو السابق خلال مهلته)، والنوع المفعّل
+--   (emergency و phc_triage حسب opd_booking_route_settings)، والاسم الرباعي، والهوية ^[12]\d{9}$، والميلاد، والجوالين،
+--   ويمنع التكرار (نفس النوع والهوية والعيادة خلال 24 ساعة ومفتوح) ويرجع رقم الطلب (أول 8 من المعرّف).
+--   الإدخال: external_source = 'doctor_link', referring_doctor = اسم الممارس, doctor_name للمستشفيات التابعة وأسفل الظهر.
+-- opd_dr_req_routes(): هل الطوارئ وفرز المراكز مفعّلة (بدون أي رموز).
