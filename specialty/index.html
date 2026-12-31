@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>ملف التخصص | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .specbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+      .specbar select { margin: 0; }
+      .alert { border-radius: var(--radius); padding: 9px 12px; margin-bottom: 8px; font-size: 14.5px; line-height: 1.6; }
+      .alert.dg { background: #fdecea; color: var(--danger); border: 1px solid #f3b4ae; }
+      .alert.w { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid #f0c27a; }
+      .alert.ok { background: var(--ok-bg); color: var(--ok-ink); border: 1px solid #b6dfc5; }
+      .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 4px 0 10px; }
+      .chips button { margin: 0; min-height: 40px; padding: 4px 14px; border-radius: 999px; background: var(--surface); color: var(--ink); border: 1px solid var(--line-strong); box-shadow: none; font-weight: 600; }
+      .chips button[aria-pressed="true"] { background: var(--action); color: #fff; border-color: var(--action); }
+      .feed { list-style: none; padding: 0; margin: 0; }
+      .feed li { border-inline-start: 4px solid var(--brand); background: var(--surface-alt); border-radius: var(--radius-sm); padding: 8px 12px; margin-bottom: 8px; }
+      .feed li.planned { border-inline-start-color: #e0a100; background: #fffaf0; }
+      .feed li.cancelled { opacity: 0.6; text-decoration: line-through; }
+      .feed .hd { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-size: 13px; color: var(--ink-soft); }
+      .feed .ttl { font-weight: 600; margin-top: 2px; }
+      .feed .acts { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+      .feed .acts button { margin: 0; min-height: 38px; padding: 4px 12px; font-size: 14px; }
+      .pill { display: inline-block; font-size: 12.5px; padding: 1px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-weight: 600; white-space: nowrap; }
+      .p-open { background: var(--ok-bg); color: var(--ok-ink); border-color: #b6dfc5; }
+      .p-close { background: #fdecea; color: var(--danger); border-color: #f3b4ae; }
+      .p-move { background: #e4f1fb; color: #1b5580; border-color: #9fc5e8; }
+      .p-plan { background: var(--warn-bg); color: var(--warn-ink); border-color: #f0c27a; }
+      .p-tri { background: #fff1dc; color: #7a4100; border-color: #ffb547; }
+      details.acc { border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--surface); margin-bottom: 10px; }
+      details.acc > summary { min-height: 48px; padding: 10px 14px; font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+      details.acc > .bd { padding: 0 14px 14px; }
+      .tw { overflow-x: auto; }
+      table.t { width: 100%; border-collapse: collapse; font-size: 14px; }
+      table.t th, table.t td { border-bottom: 1px solid var(--line); padding: 7px 6px; text-align: start; vertical-align: top; }
+      table.t th { color: var(--ink-soft); font-weight: 600; font-size: 13px; }
+      .wk { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 13px; }
+      .wk th, .wk td { border: 1px solid var(--line); padding: 5px; vertical-align: top; text-align: start; overflow-wrap: anywhere; }
+      .wk thead th { background: var(--surface-alt); }
+      .wk .d { display: block; border-radius: 6px; padding: 3px 6px; margin-bottom: 3px; background: #f1f8fd; border-inline-start: 4px solid #6fa8d6; }
+      .wk .d.tri { background: #fff8ee; border-inline-start-color: #ff9900; }
+      .wk .d.lv { background: #2b2b2b; color: #fff; border-inline-start-color: #2b2b2b; }
+      .wk .d.ns { background: var(--surface-alt); border-inline-start-color: #9aa9b5; }
+      form.add { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; margin-top: 10px; }
+      form.add .full { grid-column: 1 / -1; }
+      form.add label { font-size: 13px; color: var(--ink-soft); display: block; }
+      form.add input, form.add select, form.add textarea { margin: 2px 0 0; width: 100%; }
+      form.add textarea { min-height: 70px; }
+      .rowbtn { margin: 0; min-height: 36px; padding: 3px 10px; font-size: 13.5px; }
+      @media (max-width: 640px) {
+        .specbar { grid-template-columns: 1fr; }
+        .stack thead { display: none; }
+        .stack tr { display: grid; padding: 8px 0; border-bottom: 1px solid var(--line); }
+        .stack td { border: 0 !important; padding: 2px 0 !important; padding-inline-start: 7.5em !important; }
+        .stack td::before { content: attr(data-l); float: inline-start; width: 7em; margin-inline-start: -7.5em; color: var(--ink-soft); font-size: 13px; }
+        .wk thead { display: none; }
+        .wk, .wk tbody, .wk tr, .wk td { display: block; width: 100%; }
+        .wk td { border: 0; border-bottom: 1px solid var(--line); }
+        .wk td::before { content: attr(data-l); display: block; font-weight: 700; margin-bottom: 4px; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>ملف التخصص</h1>
+          <p>كل تعديل على جداول التخصص يُسجَّل هنا قبل تنفيذه في Vida، ومعه الأطباء والعيادات والبدلاء والصلاحيات</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الخدمة للمدير ولمن لديه صلاحية «ملف التخصص».</p></section>
+      <div id="app" class="hidden">
+        <section class="card">
+          <div class="specbar">
+            <label>التخصص<select id="spec"></select></label>
+            <button id="reload" type="button" class="alt">تحديث</button>
+          </div>
+          <p class="muted" id="identity" style="margin:6px 0 0"></p>
+        </section>
+
+        <section class="card" id="alertsCard">
+          <h2>يحتاج انتباه</h2>
+          <div id="alerts"><p class="muted">جاري التحميل…</p></div>
+          <p class="muted" id="leaveNote"></p>
+        </section>
+
+        <section class="card">
+          <h2>سجل التعديلات</h2>
+          <div class="chips" id="fAct"></div>
+          <ul class="feed" id="log"></ul>
+          <details>
+            <summary>تسجيل تعديل جديد</summary>
+            <form class="add" id="logForm">
+              <label>النوع<select name="action" required><option value="open">فتح</option><option value="close">إغلاق</option><option value="move">نقل</option><option value="edit">تعديل</option></select></label>
+              <label>الحالة<select name="status"><option value="planned">مخطط (قبل التنفيذ)</option><option value="done">تم في Vida</option></select></label>
+              <label>الطبيب<input name="doctor" maxlength="200" /></label>
+              <label>العيادة<input name="clinic" maxlength="200" /></label>
+              <label class="full">الأيام<input name="dates" maxlength="300" placeholder="مثال: الثلاثاء 23 مارس إلى 11 مايو" /></label>
+              <label class="full">وش بيتغير والسبب<textarea name="body" required maxlength="2000"></textarea></label>
+              <div class="full"><button type="submit">حفظ في السجل</button></div>
+            </form>
+          </details>
+        </section>
+
+        <details class="acc" id="accSubs" open>
+          <summary>البدلاء <span class="pill" id="nSubs">0</span></summary>
+          <div class="bd">
+            <div id="subs"></div>
+            <details>
+              <summary>إضافة بديل</summary>
+              <form class="add" id="subForm">
+                <label>العيادة<input name="clinic" required maxlength="200" list="clinicList" /></label>
+                <label>البديل<select name="sub" required></select></label>
+                <label>عن الطبيب<select name="for" required></select></label>
+                <label>اليوم<select name="weekday"><option value="0">الأحد</option><option value="1">الاثنين</option><option value="2">الثلاثاء</option><option value="3">الأربعاء</option><option value="4">الخميس</option></select></label>
+                <label>الفترة<select name="period"><option value="0">الأولى (الصباح)</option><option value="1">الثانية (الظهر)</option><option value="2">الثالثة (المساء)</option></select></label>
+                <label>من<input type="date" name="from" required /></label>
+                <label>إلى<input type="date" name="to" required /></label>
+                <label>إجازة الأصلي من<input type="date" name="lf" /></label>
+                <label>إجازة الأصلي إلى<input type="date" name="lt" /></label>
+                <label class="full">ملاحظة<input name="note" maxlength="500" /></label>
+                <div class="full"><button type="submit">حفظ البديل</button></div>
+              </form>
+            </details>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary>الجدول الأسبوعي</summary>
+          <div class="bd"><div id="week"></div><p class="muted" id="weekNote"></p></div>
+        </details>
+
+        <details class="acc">
+          <summary>العيادات <span class="pill" id="nClin">0</span></summary>
+          <div class="bd">
+            <div id="clinics"></div>
+            <details>
+              <summary>إضافة عيادة</summary>
+              <form class="add" id="clinForm">
+                <label>الاسم<input name="name" required maxlength="200" /></label>
+                <label>رقمها في Vida<input name="vida" maxlength="40" /></label>
+                <label>النوع<select name="kind"><option value="specialty">تخصصية</option><option value="triage">فرز</option><option value="continuous">مستمرة</option><option value="exempt">مستثناة من التعارض</option></select></label>
+                <label>المواعيد<input name="counts" maxlength="300" /></label>
+                <label>القوالب<input name="tpl" maxlength="200" /></label>
+                <label class="full">ملاحظة<input name="note" maxlength="500" /></label>
+                <div class="full"><button type="submit">حفظ العيادة</button></div>
+              </form>
+            </details>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary>الأطباء <span class="pill" id="nDocs">0</span></summary>
+          <div class="bd"><div id="docs"></div></div>
+        </details>
+
+        <details class="acc">
+          <summary>الصلاحيات <span class="pill" id="nPerms">0</span></summary>
+          <div class="bd">
+            <div id="perms"></div>
+            <details>
+              <summary>إضافة صلاحية عيادة</summary>
+              <form class="add" id="permForm">
+                <label>العيادة<input name="clinic" required maxlength="200" list="clinicList" /></label>
+                <label>الحجز<input name="booking" maxlength="300" /></label>
+                <label>كير لينك<input name="carelink" maxlength="300" /></label>
+                <label>العاجل<input name="urgent" maxlength="300" /></label>
+                <label class="full">ملاحظة<input name="note" maxlength="500" /></label>
+                <div class="full"><button type="submit">حفظ الصلاحية</button></div>
+              </form>
+            </details>
+          </div>
+        </details>
+        <datalist id="clinicList"></datalist>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=17"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, msg, today } = window.OPDKit;
+        const DAY = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس"];
+        const PER = ["الأولى", "الثانية", "الثالثة"];
+        const ACT = { open: "فتح", close: "إغلاق", move: "نقل", edit: "تعديل" };
+        const ACTC = { open: "p-open", close: "p-close", move: "p-move", edit: "" };
+        const KIND = { triage: "فرز", specialty: "تخصصية", continuous: "مستمرة", exempt: "مستثناة من التعارض" };
+        const DEAD = ["CHANGED", "REPLACED", "WITHDRAWN"]; // إجازات ما عادت قائمة؛ أي حالة غيرها تُحسب
+        const EXEMPT = /nose ear|virtual|عن ?بعد/i;
+        const CONT = /screening|ddh|one ?stop|minor/i;
+        const END = "2028-06-30";
+        const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+        const slug = (k) => k.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        const iso = (s) => { const m = String(s || "").match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/); return m ? m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0") : ""; };
+        const dmy = (d) => (d ? d.slice(8, 10) + "/" + d.slice(5, 7) + "/" + d.slice(0, 4) : "");
+        const dm = (d) => d.slice(8, 10) + "/" + d.slice(5, 7);
+        const stamp = (t) => new Date(t).toLocaleString("ar-SA-u-nu-latn", { timeZone: "Asia/Riyadh", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+        // كل تاريخ بين a وb يقع في اليوم wd (الأحد = 0)
+        const datesOf = (a, b, wd) => { const out = []; const d = new Date(a + "T12:00:00"); const e = new Date(b + "T12:00:00"); while (d.getDay() !== wd && d <= e) d.setDate(d.getDate() + 1); for (; d <= e; d.setDate(d.getDate() + 7)) out.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0")); return out; };
+        const list = (arr, n = 6) => arr.slice(0, n).map(dm).join("، ") + (arr.length > n ? " و" + (arr.length - n) + " غيرها" : "");
+
+        let SPECS = [], CUR = null, ALLDOCS = [], SCH = [], LEAVES = {}, leavesOk = false, filt = "";
+        let C = { clinics: [], docs: [], log: [], subs: [], perms: [] };
+
+        async function boot() {
+          const [s, d, sch, lv] = await Promise.all([
+            api.from("opd_spec").select("*").order("sort"),
+            api.from("opd_spec_doctors").select("spec,name,full_name,emp").eq("active", true),
+            api.rpc("opd_clinic_schedule_get"),
+            api.functions.invoke("doctorleave", { body: { action: "list" } }).catch((e) => ({ error: e })),
+          ]);
+          if (s.error) { msg("تعذّر التحميل، حاول مرة أخرى."); return; }
+          SPECS = s.data || []; ALLDOCS = d.data || [];
+          const byName = {}; ALLDOCS.forEach((x) => { if (x.full_name && x.emp) byName[x.full_name.trim().toUpperCase()] = x.emp; });
+          SCH = ((sch.data && sch.data.SCH_DATA) || []).map((x) => ({ ...x, emp: byName[String(x.fullName || "").trim().toUpperCase()] || "" }));
+          LEAVES = {}; leavesOk = !lv.error && lv.data && lv.data.ok;
+          if (leavesOk) (lv.data.items || []).filter((x) => !DEAD.includes(x.status)).forEach((x) => { const a = iso(x.from), b = iso(x.to); if (a && b) (LEAVES[String(x.emp)] = LEAVES[String(x.emp)] || []).push({ a, b, st: x.status }); });
+          $("leaveNote").textContent = leavesOk ? "الإجازات من شيت الإجازات بأي حالة (مقفلة أو قيد المعالجة أو لم تُقفل)، عدا المسحوبة والمستبدلة." : "تعذّر قراءة الإجازات الآن، فالتنبيهات المبنية عليها ناقصة.";
+          $("spec").innerHTML = SPECS.map((x) => `<option value="${E(x.key)}">${E(x.name_ar)}</option>`).join("");
+          const h = location.hash.slice(1); const hit = SPECS.find((x) => slug(x.key) === h);
+          await pick(hit ? hit.key : SPECS[0].key);
+        }
+
+        async function pick(key) {
+          CUR = SPECS.find((x) => x.key === key); if (!CUR) return;
+          $("spec").value = key;
+          if (location.hash.slice(1) !== slug(key)) history.replaceState(null, "", "#" + slug(key));
+          const q = (t, o) => api.from(t).select("*").eq("spec", key).order(o[0], { ascending: o[1] });
+          const [c, d, l, s, p] = await Promise.all([q("opd_spec_clinics", ["sort", true]), q("opd_spec_doctors", ["name", true]), q("opd_spec_log", ["created_at", false]), q("opd_spec_subs", ["from_date", true]), q("opd_spec_perms", ["clinic", true])]);
+          const err = [c, d, l, s, p].find((r) => r.error); if (err) { msg("تعذّر تحميل التخصص: " + err.error.message); return; }
+          C = { clinics: c.data, docs: d.data, log: l.data, subs: s.data, perms: p.data };
+          render();
+        }
+
+        function render() {
+          renderLog(); renderSubs(); renderWeek(); renderClinics(); renderDocs(); renderPerms(); renderAlerts();
+          const opts = C.docs.filter((x) => x.active).map((x) => `<option value="${E(x.emp || "")}|${E(x.name)}">${E(x.name)}</option>`).join("");
+          // البديل ممكن من تخصص ثاني؟ نكتفي بأطباء التخصص
+          $("subForm").sub.innerHTML = opts; $("subForm").for.innerHTML = opts;
+          $("clinicList").innerHTML = C.clinics.map((x) => `<option value="${E(x.name)}"></option>`).join("");
+        }
+
+        function renderLog() {
+          $("fAct").innerHTML = [["", "الكل"], ["open", "فتح"], ["close", "إغلاق"], ["move", "نقل"], ["edit", "تعديل"], ["planned", "مخطط"]].map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${filt === k}">${t}</button>`).join("");
+          const rows = C.log.filter((x) => !filt || x.action === filt || (filt === "planned" && x.status === "planned"));
+          $("log").innerHTML = rows.length ? rows.map((x) => `<li class="${x.status}">
+            <div class="hd"><span class="pill ${ACTC[x.action]}">${ACT[x.action]}</span>${x.status === "planned" ? '<span class="pill p-plan">مخطط، لم يُنفّذ</span>' : x.status === "cancelled" ? '<span class="pill">ملغى</span>' : '<span class="pill p-open">تم في Vida</span>'}<span>${E(stamp(x.created_at))} · ${E(x.actor_name || "")}</span></div>
+            <div class="ttl">${E([x.doctor, x.clinic, x.dates].filter(Boolean).join(" · "))}</div>
+            <div>${E(x.body)}</div>
+            ${x.status === "planned" ? `<div class="acts"><button type="button" data-done="${x.id}">تم في Vida</button><button type="button" class="alt" data-cancel="${x.id}">إلغاء</button></div>` : ""}
+          </li>`).join("") : '<li class="muted" style="border:0;background:none">لا توجد تعديلات مسجلة.</li>';
+        }
+
+        function renderSubs() {
+          $("nSubs").textContent = C.subs.filter((x) => x.status === "active").length;
+          $("subs").innerHTML = C.subs.length ? `<div class="tw"><table class="t stack"><thead><tr><th>البديل</th><th>عن</th><th>العيادة</th><th>اليوم والفترة</th><th>المدة</th><th>إجازة الأصلي</th><th></th></tr></thead><tbody>${C.subs.map((x) => `<tr style="${x.status === "ended" ? "opacity:.55" : ""}">
+            <td data-l="البديل"><b>${E(x.sub_name)}</b></td><td data-l="عن">${E(x.for_name)}</td><td data-l="العيادة">${E(x.clinic)}</td>
+            <td data-l="اليوم والفترة">${DAY[x.weekday]} · ${PER[x.period]}</td><td data-l="المدة">${dmy(x.from_date)} إلى ${dmy(x.to_date)}</td>
+            <td data-l="إجازة الأصلي">${x.leave_from ? dmy(x.leave_from) + " إلى " + dmy(x.leave_to) : "—"}${x.note ? `<div class="muted">${E(x.note)}</div>` : ""}</td>
+            <td>${x.status === "active" ? `<button type="button" class="alt rowbtn" data-end="${x.id}">إنهاء</button>` : '<span class="pill">منتهية</span>'}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">لا يوجد بدلاء مسجلون.</p>';
+        }
+
+        function specRows() { return SCH.filter((x) => CUR.sheet_clinics.includes(x.clinic)); }
+        function renderWeek() {
+          const rows = specRows();
+          if (!rows.length) { $("week").innerHTML = '<p class="muted">لا توجد فترات لهذا التخصص في الجدول الأسبوعي.</p>'; return; }
+          $("week").innerHTML = `<table class="wk"><thead><tr>${DAY.map((d) => `<th>${d}</th>`).join("")}</tr></thead><tbody><tr>${DAY.map((d, i) => `<td data-l="${d}">${rows.filter((x) => x.day === i).sort((a, b) => a.period - b.period).map((x) => `<span class="d ${x.leave ? "lv" : x.triage ? "tri" : EXEMPT.test(x.clinic) ? "ns" : ""}">${PER[x.period]}: ${E(x.name)}${x.triage ? " · فرز" : ""}${CUR.sheet_clinics.length > 1 ? " · " + E(x.clinic) : ""}${x.leave ? " · إجازة" : ""}</span>`).join("") || "—"}</td>`).join("")}</tr></tbody></table>`;
+          $("weekNote").textContent = "من الجدول الأسبوعي في المنصة، أسبوع " + dmy(rows[0].date) + ". البرتقالي فرز، والأسود إجازة.";
+        }
+
+        function renderClinics() {
+          $("nClin").textContent = C.clinics.length;
+          $("clinics").innerHTML = C.clinics.length ? `<div class="tw"><table class="t stack"><thead><tr><th>العيادة</th><th>Vida</th><th>النوع</th><th>المواعيد</th><th>القوالب</th><th>ملاحظة</th></tr></thead><tbody>${C.clinics.map((x) => `<tr><td data-l="العيادة"><b>${E(x.name)}</b></td><td data-l="Vida">${E(x.vida_id || "—")}</td><td data-l="النوع"><span class="pill ${x.kind === "triage" ? "p-tri" : ""}">${KIND[x.kind]}</span></td><td data-l="المواعيد">${E(x.counts || "")}</td><td data-l="القوالب">${E(x.templates || "")}</td><td data-l="ملاحظة">${E(x.note || "")}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">لم تُسجَّل عيادات لهذا التخصص بعد.</p>';
+        }
+
+        function renderDocs() {
+          $("nDocs").textContent = C.docs.length;
+          $("docs").innerHTML = `<div class="tw"><table class="t stack"><thead><tr><th>الطبيب</th><th>الرقم الوظيفي</th><th>رقمه في Vida</th><th>إجازات قائمة</th><th>ملاحظة</th><th></th></tr></thead><tbody>${C.docs.map((x) => { const lv = (LEAVES[x.emp] || []).filter((l) => l.b >= today()); return `<tr><td data-l="الطبيب"><b>${E(x.name)}</b><div class="muted">${E(x.full_name || "")}</div></td><td data-l="الرقم الوظيفي">${E(x.emp || "—")}</td><td data-l="رقمه في Vida">${E(x.vida_id || "—")}</td><td data-l="إجازات قائمة">${lv.map((l) => `<span class="pill p-plan">${dmy(l.a)} إلى ${dmy(l.b)}</span>`).join(" ") || "—"}</td><td data-l="ملاحظة">${E(x.note || "")}</td><td><button type="button" class="alt rowbtn" data-doc="${x.id}">تعديل</button></td></tr>`; }).join("")}</tbody></table></div>`;
+        }
+
+        function renderPerms() {
+          $("nPerms").textContent = C.perms.length;
+          $("perms").innerHTML = C.perms.length ? `<div class="tw"><table class="t stack"><thead><tr><th>العيادة</th><th>الحجز</th><th>كير لينك</th><th>العاجل</th><th>ملاحظة</th></tr></thead><tbody>${C.perms.map((x) => `<tr><td data-l="العيادة"><b>${E(x.clinic)}</b></td><td data-l="الحجز">${E(x.booking || "")}</td><td data-l="كير لينك">${E(x.carelink || "")}</td><td data-l="العاجل">${E(x.urgent || "")}</td><td data-l="ملاحظة">${E(x.note || "")}</td></tr>`).join("")}</tbody></table></div>` : '<p class="muted">لم تُسجَّل صلاحيات لهذا التخصص بعد.</p>';
+        }
+
+        /* ===== التنبيهات: تُحسب في الصفحة من البدلاء والإجازات والجدول، بدون Vida ===== */
+        function covers(sub, d) { return sub.status === "active" && d >= sub.from_date && d <= sub.to_date; }
+        function inLeave(emp, d) { return (LEAVES[emp] || []).find((l) => d >= l.a && d <= l.b); }
+        function renderAlerts() {
+          const A = [], t = today(), active = C.subs.filter((x) => x.status === "active" && x.to_date >= t);
+          active.forEach((s) => {
+            const days = datesOf(s.from_date > t ? s.from_date : t, s.to_date, s.weekday);
+            if (s.for_emp && leavesOk) {
+              const out = days.filter((d) => !inLeave(s.for_emp, d));
+              if (out.length) A.push(["dg", `تغطية ${s.sub_name} عن ${s.for_name} (${DAY[s.weekday]}، ${PER[s.period]}): ${out.length} يوم برا إجازة ${s.for_name} الحالية: ${list(out)}. احتمال فرزين بنفس الوقت؛ راجع جلسات ${s.for_name} الأصلية.`]);
+            }
+            if (s.sub_emp && leavesOk) {
+              const hit = days.map((d) => [d, inLeave(s.sub_emp, d)]).filter((x) => x[1]);
+              if (hit.length) A.push(["dg", `البديل ${s.sub_name} عنده إجازة (${hit[0][1].st === "DONE" ? "مقفلة" : "حالتها " + hit[0][1].st}) في ${hit.length} يوم من أيام التغطية: ${list(hit.map((x) => x[0]))}.`]);
+            }
+            if (s.sub_emp) {
+              const other = SCH.filter((x) => x.emp === s.sub_emp && x.day === s.weekday && x.period === s.period && !EXEMPT.test(x.clinic));
+              if (other.length) A.push(["w", `البديل ${s.sub_name} عنده في الجدول ${other.map((x) => x.clinic + (x.triage ? " (فرز)" : "")).join("، ")} بنفس اليوم والفترة. إذا ما كانت مستثناة فهذا تعارض.`]);
+            }
+          });
+          // عيادات الفرز والمستمرة اللي طبيبها في إجازة وما لها بديل
+          if (leavesOk) {
+            const seen = new Set();
+            specRows().filter((x) => (x.triage || CONT.test(x.clinic)) && x.emp).forEach((r) => {
+              const k = r.emp + "|" + r.day + "|" + r.period; if (seen.has(k)) return; seen.add(k);
+              const gaps = [];
+              (LEAVES[r.emp] || []).filter((l) => l.b >= t).forEach((l) => datesOf(l.a > t ? l.a : t, l.b < END ? l.b : END, r.day).forEach((d) => { if (!C.subs.some((s) => s.for_emp === r.emp && s.weekday === r.day && s.period === r.period && covers(s, d))) gaps.push(d); }));
+              if (gaps.length) A.push(["w", `${r.name} (${r.triage ? "فرز" : r.clinic}، ${DAY[r.day]}، ${PER[r.period]}) في إجازة بدون بديل مسجل: ${list(gaps)}. القرار لك في البديل.`]);
+            });
+          }
+          const planned = C.log.filter((x) => x.status === "planned").length;
+          if (planned) A.push(["w", `${planned} تعديل مخطط لم يُعلَّم «تم في Vida» بعد.`]);
+          $("alerts").innerHTML = A.length ? A.map(([k, m]) => `<div class="alert ${k}">${E(m)}</div>`).join("") : '<div class="alert ok">لا يوجد شيء يحتاج انتباه في هذا التخصص.</div>';
+        }
+
+        /* ===== الأحداث ===== */
+        $("spec").onchange = (e) => pick(e.target.value);
+        $("reload").onclick = () => boot();
+        window.addEventListener("hashchange", () => { const h = location.hash.slice(1); const hit = SPECS.find((x) => slug(x.key) === h); if (hit && hit.key !== CUR.key) pick(hit.key); });
+        $("fAct").onclick = (e) => { const b = e.target.closest("button"); if (!b) return; filt = b.dataset.k; renderLog(); };
+        $("log").onclick = async (e) => {
+          const id = e.target.dataset.done || e.target.dataset.cancel; if (!id) return;
+          e.target.disabled = true;
+          const { error } = await api.from("opd_spec_log").update({ status: e.target.dataset.done ? "done" : "cancelled" }).eq("id", id);
+          if (error) { msg("تعذّر الحفظ: " + error.message); e.target.disabled = false; return; }
+          await pick(CUR.key);
+        };
+        $("subs").onclick = async (e) => {
+          const id = e.target.dataset.end; if (!id) return;
+          e.target.disabled = true;
+          const { error } = await api.from("opd_spec_subs").update({ status: "ended" }).eq("id", id);
+          if (error) { msg("تعذّر الحفظ: " + error.message); e.target.disabled = false; return; }
+          await pick(CUR.key);
+        };
+        $("docs").onclick = (e) => {
+          const id = e.target.dataset.doc; if (!id) return;
+          const x = C.docs.find((d) => String(d.id) === id), tr = e.target.closest("tr");
+          tr.innerHTML = `<td colspan="6"><form class="add" data-docform="${id}"><label>الرقم الوظيفي<input name="emp" value="${E(x.emp || "")}" maxlength="20" /></label><label>رقمه في Vida<input name="vida" value="${E(x.vida_id || "")}" maxlength="20" /></label><label class="full">ملاحظة<input name="note" value="${E(x.note || "")}" maxlength="500" /></label><div class="full"><button type="submit">حفظ</button> <button type="button" class="alt" data-cancel-doc="1">رجوع</button></div></form></td>`;
+        };
+        $("docs").addEventListener("submit", async (e) => {
+          e.preventDefault(); const f = e.target, id = f.dataset.docform;
+          const { error } = await api.from("opd_spec_doctors").update({ emp: f.emp.value.trim() || null, vida_id: f.vida.value.trim() || null, note: f.note.value.trim() || null, updated_at: new Date().toISOString() }).eq("id", id);
+          if (error) { msg("تعذّر الحفظ: " + error.message); return; }
+          await pick(CUR.key);
+        });
+        $("docs").addEventListener("click", (e) => { if (e.target.dataset.cancelDoc) renderDocs(); });
+        const save = (formId, table, build) => $(formId).addEventListener("submit", async (e) => {
+          e.preventDefault(); const f = e.target, b = f.querySelector("button[type=submit]"); b.disabled = true;
+          const row = build(f); if (!row) { b.disabled = false; return; }
+          const { error } = await api.from(table).insert({ spec: CUR.key, ...row });
+          b.disabled = false;
+          if (error) { msg("تعذّر الحفظ: " + error.message); return; }
+          f.reset(); msg("تم الحفظ."); await pick(CUR.key);
+        });
+        const v = (x) => (x.value || "").trim() || null;
+        save("logForm", "opd_spec_log", (f) => ({ action: f.action.value, status: f.status.value, doctor: v(f.doctor), clinic: v(f.clinic), dates: v(f.dates), body: f.body.value.trim() }));
+        save("subForm", "opd_spec_subs", (f) => {
+          const [se, sn] = f.sub.value.split("|"), [fe, fn] = f.for.value.split("|");
+          if (f.sub.value === f.for.value) { msg("البديل لازم يكون غير الطبيب الأصلي."); return null; }
+          if (f.to.value < f.from.value) { msg("تاريخ النهاية قبل البداية."); return null; }
+          return { clinic: f.clinic.value.trim(), sub_name: sn, sub_emp: se || null, for_name: fn, for_emp: fe || null, weekday: +f.weekday.value, period: +f.period.value, from_date: f.from.value, to_date: f.to.value, leave_from: f.lf.value || null, leave_to: f.lt.value || null, note: v(f.note) };
+        });
+        save("clinForm", "opd_spec_clinics", (f) => ({ name: f.name.value.trim(), vida_id: v(f.vida), kind: f.kind.value, counts: v(f.counts), templates: v(f.tpl), note: v(f.note) }));
+        save("permForm", "opd_spec_perms", (f) => ({ clinic: f.clinic.value.trim(), booking: v(f.booking), carelink: v(f.carelink), urgent: v(f.urgent), note: v(f.note) }));
+
+        window.OPDKit.start({ perm: "spec_file", onReady: boot });
+      })();
+    </script>
+  </body>
+</html>
