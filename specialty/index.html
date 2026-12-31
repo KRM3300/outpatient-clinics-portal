@@ -219,6 +219,8 @@
         const EXEMPT = /nose ear|virtual|عن ?بعد/i;
         const CONT = /screening|ddh|one ?stop|minor/i;
         const END = "2028-06-30";
+        // الإجازات الرسمية حسب نظام العمل (ما تُحسب أيام بدون بديل)
+        const HOLI = new Set(["2027-02-22", "2027-03-09", "2027-03-10", "2027-03-11", "2027-05-16", "2027-05-17", "2027-05-18", "2027-09-23", "2028-02-22", "2028-02-27", "2028-02-28", "2028-02-29", "2028-05-04", "2028-05-07"]);
         const E = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
         const slug = (k) => k.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
         const iso = (s) => { const m = String(s || "").match(/(\d{4})[/-](\d{1,2})[/-](\d{1,2})/); return m ? m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0") : ""; };
@@ -339,7 +341,7 @@
             specRows().filter((x) => (x.triage || CONT.test(x.clinic)) && x.emp).forEach((r) => {
               const k = r.emp + "|" + r.day + "|" + r.period; if (seen.has(k)) return; seen.add(k);
               const gaps = [];
-              (LEAVES[r.emp] || []).filter((l) => l.b >= t).forEach((l) => datesOf(l.a > t ? l.a : t, l.b < END ? l.b : END, r.day).forEach((d) => { if (!C.subs.some((s) => s.for_emp === r.emp && s.weekday === r.day && s.period === r.period && covers(s, d))) gaps.push(d); }));
+              (LEAVES[r.emp] || []).filter((l) => l.b >= t).forEach((l) => datesOf(l.a > t ? l.a : t, l.b < END ? l.b : END, r.day).forEach((d) => { if (!HOLI.has(d) && !C.subs.some((s) => s.for_emp === r.emp && s.weekday === r.day && s.period === r.period && covers(s, d))) gaps.push(d); }));
               if (gaps.length) A.push(["w", `${r.name} (${r.triage ? "فرز" : r.clinic}، ${DAY[r.day]}، ${PER[r.period]}) في إجازة بدون بديل مسجل: ${list(gaps)}. القرار لك في البديل.`]);
             });
           }
