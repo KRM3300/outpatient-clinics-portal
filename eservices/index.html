@@ -1086,7 +1086,7 @@
 
         function drawMessages(v) {
           v.append(node("h2", "سجل الرسائل"));
-          v.append(node("p", "اضغط «إرسال 📲» يفتح واتساب والرسالة جاهزة (رد الاستعلام بموعد ورسائل «حجز موعد إضافي» يُضاف لها رابط بطاقة الموعد، وتنفتح محادثة المراجع على رقمه مباشرة)، وبعد الإرسال اختر حالة الرسالة واحفظ. يُحسب SLA من وقت دخول الطلب للسجل.", "muted"));
+          v.append(node("p", "اضغط «إرسال 📲» يفتح واتساب والرسالة جاهزة (رد الاستعلام بموعد ورسائل «حجز موعد إضافي» يُضاف لها رابط بطاقة الموعد، وتنفتح محادثة المراجع على رقمه مباشرة)، وتتغير الحالة إلى «تم». بعد ما ترسل اضغط «حفظ»، وإذا لم تصل الرسالة غيّر الحالة قبل الحفظ. ولا تُحفظ «تم» قبل الضغط على «إرسال». يُحسب SLA من وقت دخول الطلب للسجل.", "muted"));
           /* «غير المرسلة فقط» مفعّلة تلقائياً: الرسالة تختفي من القائمة لحظة حفظها «تم» (الشيت نفسه يخفيها بعد 24 ساعة) */
           const onlyOpen = store.get("es_msg_open") !== "0";
           const bar = node("div", null, "bar");
@@ -1125,15 +1125,24 @@
             if (m.phone && m.note && cardable && (send = cardSend(m, msgText))) {}
             else if (m.phone && m.note) { send = node("a", "إرسال 📲", "wa"); send.href = "https://wa.me/" + m.phone + "?text=" + encodeURIComponent(waText(displayService, m.clinic, m.note)); send.target = "_blank"; send.rel = "noopener"; }
             else send = node("span", m.badPhone ? "رقم الجوال غير صحيح" : "لا توجد ملاحظة", "badge danger");
+            /* [2026-12-31] قرار خالد: «إرسال» يجهز الحالة «تم» بدون حفظ، ولا يُحفظ «تم» قبل الضغط على «إرسال» */
+            const canSend = send.tagName === "A" || send.tagName === "BUTTON";
+            const sentKey = "es_sent_" + (m.key || m.row);
+            const sentOk = () => { try { return sessionStorage.getItem(sentKey) === "1"; } catch (e) { return !!send._sent; } };
             const st = node("select");
             st.append(new Option("حالة الرسالة", ""), ...data.msgStatuses.map((s) => new Option(s, s)));
             st.value = m.status;
             st.oninput = () => { dirty = true; st.dataset.d = "1"; };
             const sv = node("button", "حفظ"); sv.type = "button";
             /* [2026-12-31] قرار خالد: الرسالة تختفي لحظة «حفظ» والحفظ يكمل في الخلفية؛ إذا فشل ترجع مكانها مع تنبيه */
+            if (canSend) send.addEventListener("click", () => {
+              send._sent = true; try { sessionStorage.setItem(sentKey, "1"); } catch (e) {}
+              if (!st.value) { st.value = "تم"; dirty = true; st.dataset.d = "1"; }
+            });
             sv.onclick = async () => {
               const val = st.value, prev = m.status;
               if (!val) return msg("اختر حالة الرسالة أولاً.");
+              if (val === "تم" && canSend && !prev && !sentOk()) { msg("أرسل الرسالة أولاً بزر «إرسال 📲»، ثم احفظ «تم»."); send.focus(); return; }
               sv.disabled = true; st.disabled = true;
               const hideNow = val === "تم" && store.get("es_msg_open") !== "0";
               const parent = it.parentNode, next = it.nextSibling;
