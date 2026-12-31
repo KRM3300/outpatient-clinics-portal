@@ -170,7 +170,7 @@
         }
         $("codeSave").onclick = async () => {
           const r = await api.rpc("opd_extref_code", { p_code: $("codeIn").value.trim() });
-          msg(r.error ? (r.error.message.includes("CODE_FORMAT") ? "الرمز من 4 إلى 20 حرفاً إنجليزياً أو رقماً، بدون مسافات." : r.error.message) : "تغيّر رمز التمريض. بلّغ التمريض بالرمز الجديد.");
+          msg(r.error ? (r.error.message.includes("CODE_FORMAT") ? "الرمز من 8 إلى 20 خانة، فيه حروف إنجليزية وأرقام معاً، بدون مسافات." : r.error.message) : "تغيّر رمز التمريض. بلّغ التمريض بالرمز الجديد.");
         };
         function draw() {
           const tabs = $("tabs"); tabs.replaceChildren();
