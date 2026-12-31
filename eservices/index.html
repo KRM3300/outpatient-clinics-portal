@@ -1128,15 +1128,29 @@
             const st = node("select");
             st.append(new Option("حالة الرسالة", ""), ...data.msgStatuses.map((s) => new Option(s, s)));
             st.value = m.status;
-            st.oninput = () => (dirty = true);
+            st.oninput = () => { dirty = true; st.dataset.d = "1"; };
             const sv = node("button", "حفظ"); sv.type = "button";
+            /* [2026-12-31] قرار خالد: الرسالة تختفي لحظة «حفظ» والحفظ يكمل في الخلفية؛ إذا فشل ترجع مكانها مع تنبيه */
             sv.onclick = async () => {
-              sv.disabled = true; msg("جاري الحفظ…");
+              const val = st.value, prev = m.status;
+              if (!val) return msg("اختر حالة الرسالة أولاً.");
+              sv.disabled = true; st.disabled = true;
+              const hideNow = val === "تم" && store.get("es_msg_open") !== "0";
+              const parent = it.parentNode, next = it.nextSibling;
+              if (hideNow) it.remove(); else msg("جاري الحفظ…");
               try {
-                await call({ action: "msg", row: m.row, key: m.key, prev: m.status, ver: m.v, status: st.value });
-                dirty = false; msg("تم الحفظ.");
-                await refresh(false); draw();
-              } catch (e) { msg(e.message); sv.disabled = false; }
+                await call({ action: "msg", row: m.row, key: m.key, prev: prev, ver: m.v, status: val });
+                m.status = val; delete st.dataset.d; msg("تم الحفظ.");
+                /* ما نعيد رسم الصفحة إذا الموظف بدأ يغيّر رسالة ثانية */
+                dirty = !!document.querySelector('#view select[data-d="1"]');
+                drawTabs();
+                if (!dirty) refresh(false);
+              } catch (e) {
+                if (hideNow && parent) parent.insertBefore(it, next && next.parentNode === parent ? next : null);
+                sv.disabled = false; st.disabled = false;
+                msg("لم تُحفظ حالة رسالة " + (m.name || "") + ": " + e.message);
+                it.scrollIntoView({ block: "center" });
+              }
             };
             act.append(send, st, sv);
             it.append(act);
