@@ -47,6 +47,7 @@
       .k div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
       .k b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
       .k span { color: var(--ink-soft); font-size: 13px; }
+      .fu-back { margin-top: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; display: grid; gap: 8px; } .fu-back label { display: grid; gap: 6px; font-weight: 600; } .fu-back input { min-height: 40px; }
       .need { background: var(--ok-bg); color: var(--ok-ink); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0; font-weight: 700; }
       h3 { margin: 18px 0 6px; font-size: 16px; }
       .empty { color: var(--ink-soft); padding: 10px 0; }
@@ -412,8 +413,8 @@
               if (pend) b.append(node("span", String(pend), "n" + ((data.services[k] || []).some((r) => isPending(k, r.status, r.staffNote) && hoursSince(r.ts) > RED_H) ? " red" : "")));
             }
             if (k === FU_TAB && fu) {
-              const nb = fuBook().length, nt = fuTell().length;
-              if (nb + nt) b.append(node("span", String(nb + nt), "n" + (fuBook().some((c) => c.hours > RED_H) ? " red" : "")));
+              const nb = fuBook().length;
+              if (nb) b.append(node("span", String(nb), "n" + (fuBook().some((c) => c.hours > RED_H) ? " red" : "")));
             }
             if (data && k === "messages") {
               const pend = data.messages.filter((m) => m.status !== "تم").length;
@@ -619,7 +620,6 @@
         }
         const fuCases = () => ((fu && fu.cases) || []).filter((c) => !c.sample);
         const fuBook = () => fuCases().filter((c) => c.state === "book");
-        const fuTell = () => fuCases().filter((c) => c.state === "done" && !c.notified_at && c.mobile && Date.now() - Date.parse(c.closed_at) < 7 * 864e5);
         const FU_KIND = { followup: "متابعة طلبها الطبيب ولم تُحجز", referral: "تحويل طلبه الطبيب ولم يُحجز", later: "الطبيب قال احجز بعد مدة", virtual: "موعد افتراضي قال الطبيب إنه سيحجزه ولم يُحجز" };
         async function fuAct(args, ok) {
           if (busy) return;
@@ -643,37 +643,31 @@
           it.append(meta([["الهوية", c.nid], ["الجوال", mob(c.mobile)], ["العيادة التي راجعها", c.clinic], ["الطبيب", c.doctor], ["تاريخ الزيارة", fmtDate(c.visit_date)], ["النوع", FU_KIND[c.kind] || c.kind]]));
           it.append(meta([["ملاحظة الاعتماد", c.decision_note], ["كلام المريض", c.patient_note], booking ? ["مفتوحة من", c.hours + " ساعة عمل"] : ["النتيجة", c.result_note]]));
           const r = node("div", null, "bar");
+          /* [2026-12-31] قرار خالد: بدون «استلمها» (التوزيع يحدد المسؤول)، «تم الحجز» يقفل الطلب ورسالة الموعد من فيدا، و«إرجاع للتعديل» بسبب إجباري */
           if (booking) {
-            const held = c.claimer && !c.mine && Date.now() - Date.parse(c.claimed_at) < 18e5;
-            if (!c.mine) {
-              if (!held) r.append(fuBtn("استلمها", () => fuAct({ p_id: c.id, p_action: "claim" }, "استلمت الطلب " + c.id + ".")));
-            } else {
-              const n = node("input"); n.placeholder = "تاريخ الموعد ووقته، أو سبب الإرجاع"; n.maxLength = 300; n.setAttribute("aria-label", "تاريخ الموعد ووقته");
-              r.append(n,
-                fuBtn("تم الحجز", () => fuAct({ p_id: c.id, p_action: "booked", p_note: n.value.trim() || null }, "تم تسجيل حجز الطلب " + c.id + ". أرسل النتيجة للمريض من نفس التبويب.")),
-                fuBtn("إرجاع للاعتماد", () => fuAct({ p_id: c.id, p_action: "back", p_note: n.value.trim() || null }, "أُعيد الطلب " + c.id + " للاعتماد."), "alt"),
-                fuBtn("اتركها لغيري", () => fuAct({ p_id: c.id, p_action: "release" }, "تركت الطلب " + c.id + "."), "alt"));
-            }
-          } else {
-            const end = { book: "تم حجز موعدكم: " + c.result_note, refer: "تم حجز موعدكم: " + c.result_note, visit: "نحتاج مراجعتكم للعيادة قبل حجز الموعد.", none: "راجعنا طلبكم، ولا يلزم حجز موعد حالياً." }[c.decision] || "موعدكم محجوز مسبقاً: " + c.result_note;
-            const t = "السلام عليكم، بخصوص طلبكم رقم " + c.id + " في العيادات الخارجية بمستشفى الرس العام:\n" + end + "\nنتمنى لكم دوام الصحة والعافية.";
-            const w = node("a", "إرسال النتيجة 📲", "wa"); w.href = "https://wa.me/966" + mob(c.mobile).slice(1) + "?text=" + encodeURIComponent(t); w.target = "_blank"; w.rel = "noopener";
-            r.append(w, fuBtn("تم إبلاغ المريض", () => fuAct({ p_id: c.id, p_action: "notified" }, "تم تسجيل إبلاغ المريض للطلب " + c.id + "."), "alt"));
+            const n = node("input"); n.placeholder = "تاريخ الموعد ووقته"; n.maxLength = 300; n.setAttribute("aria-label", "تاريخ الموعد ووقته");
+            r.append(n,
+              fuBtn("تم الحجز", () => { if (!n.value.trim()) { n.focus(); return msg("اكتب تاريخ الموعد ووقته قبل «تم الحجز»."); } return fuAct({ p_id: c.id, p_action: "booked", p_note: n.value.trim() }, "تم حجز الطلب " + c.id + " وأُقفل. رسالة الموعد تصل للمريض من فيدا."); }),
+              fuBtn("إرجاع للتعديل", () => {
+                it.querySelector(".fu-back")?.remove();
+                const box = node("div", null, "fu-back"), lab = node("label", "سبب الإرجاع للتعديل (إجباري)"), inp = node("input");
+                inp.maxLength = 300; inp.placeholder = "مثال: موعد افتراضي، ليس من خدمات العيادات الخارجية"; lab.append(inp);
+                const rr = node("div", null, "bar");
+                rr.append(fuBtn("تأكيد: إرجاع للتعديل", () => { const v = inp.value.trim(); if (!v) { inp.focus(); return msg("اكتب سبب الإرجاع للتعديل أولاً."); } return fuAct({ p_id: c.id, p_action: "back", p_note: v }, "أُرجع الطلب " + c.id + " للتعديل مع السبب."); }), fuBtn("إلغاء", () => box.remove(), "alt"));
+                box.append(lab, rr); r.after(box); inp.focus();
+              }, "alt"));
           }
           it.append(r);
           return it;
         }
         function drawFu(v) {
           v.append(node("h2", FU_TAB));
-          v.append(node("p", "هذه الطلبات تُحجز مباشرة: أبلغ الطبيب المريض بأنه سيحجز له أو سيحوّله ولم يُحجز، واعتمدت كير لينك الطلب. لذلك لا تنطبق عليها شروط التجديد والتعديل، ولا يُرد عليها بـ«لم يتم». احجز موعداً جديداً، واكتب التاريخ والوقت واضغط «تم الحجز»، ثم أرسل النتيجة للمريض. وإذا وُجدت مشكلة تمنع الحجز فاضغط «إرجاع للاعتماد» واكتب السبب.", "need"));
+          v.append(node("p", "هذه الطلبات تُحجز مباشرة: أبلغ الطبيب المريض بأنه سيحجز له أو سيحوّله ولم يُحجز، واعتمدت كير لينك الطلب. لذلك لا تنطبق عليها شروط التجديد والتعديل. احجز موعداً جديداً، واكتب التاريخ والوقت واضغط «تم الحجز»، فينقفل الطلب ورسالة الموعد تصل للمريض من فيدا. وإذا كان في الطلب خطأ يمنع الحجز (مثل موعد ليس من خدماتنا) فاضغط «إرجاع للتعديل» واكتب السبب، فيرجع لمن اعتمده.", "need"));
           if (!fu) return v.append(node("p", "تعذر تحميل الطلبات. اضغط «تحديث».", "empty"));
-          const b = fuBook(), t = fuTell();
+          const b = fuBook();
           v.append(node("h3", "بانتظار الحجز (" + b.length + ")"));
           if (!b.length) v.append(node("p", "لا توجد طلبات تنتظر الحجز.", "empty"));
           b.forEach((c) => v.append(fuItem(c, true)));
-          v.append(node("h3", "بانتظار إبلاغ المريض (" + t.length + ")"));
-          if (!t.length) v.append(node("p", "لا توجد نتائج تنتظر الإرسال.", "empty"));
-          t.forEach((c) => v.append(fuItem(c, false)));
         }
 
         function drawService(v, sheet) {

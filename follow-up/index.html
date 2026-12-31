@@ -24,6 +24,7 @@
       .st-g { margin-top: 14px; } .st-g h3 { font-size: 15px; margin: 0 0 6px; }
       .st-r { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; margin: 6px 0; font-size: 14px; }
       .st-r span { overflow-wrap: anywhere; } .st-r i { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: var(--brand); display: block; }
+      .need.ret { background: var(--warn-bg); color: var(--warn-ink); white-space: pre-line; }
       .need { background: var(--ok-bg); color: var(--ok-ink); border-radius: var(--radius); padding: 8px 10px; margin: 8px 0 0; font-weight: 700; }
       .case h3 { margin: 6px 0 2px; font-size: 17px; overflow-wrap: anywhere; }
       .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .top .ref { margin-inline-start: auto; color: var(--ink-soft); font-size: 14px; }
@@ -98,6 +99,9 @@
         const TITLE = document.title;
         const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
         const ended = (c) => c.state === "done" || c.state === "closed";
+        /* [2026-12-31] الطلب اللي أرجعه موظف الحجز للتعديل: آخر حدث «أُرجعت للتعديل/للاعتماد» والحالة رجعت للاعتماد */
+        const lastEv = (c) => (c.events || []).reduce((m, e) => (!m || Date.parse(e.at) >= Date.parse(m.at) ? e : m), null);
+        const returned = (c) => { if (c.state !== "triage" && c.state !== "decide") return null; const e = lastEv(c); return e && /^أُرجعت لل(تعديل|اعتماد)/.test(e.action) ? e : null; };
         let focusId = null;
         const pick = { triage: (c) => (c.state === "triage" || c.state === "decide") && !c.waiting, book: (c) => c.state === "book", late: (c) => c.level > 0, wait: (c) => c.waiting && !ended(c), done: ended };
         const who = (r) => ((D.contacts.find((x) => x.role === r) || {}).users || []).map((u) => u.name).join("، ");
@@ -129,21 +133,24 @@
           if (c.decision) row("القرار", DEC[c.decision] + (c.decision_note ? ": " + c.decision_note : ""));
           if (c.result_note) row("النتيجة", c.result_note);
           if (!ended(c) && !c.waiting) row("مفتوحة من", c.hours + " ساعة عمل");
+          const ret = returned(c);
+          if (ret) top.prepend(node("span", "راجع للتعديل", "badge warn"));
           a.append(top, node("h3", c.patient_name));
+          if (ret) a.append(node("p", "أرجعه للتعديل: " + (ret.by || "موظف الحجز") + " · " + fmt(ret.at) + (ret.note ? "\nالسبب: " + ret.note : ""), "need ret"));
           if (c.state === "book") a.append(node("p", "احجز مباشرة: موعد جديد في " + ((c.decision === "refer" && c.decision_note) || c.to_clinic || c.clinic) + ". ليس تجديداً ولا تعديلاً، ولا يلزم التحقق من شروطهما.", "need"));
           a.append(dl);
           /* [2026-12-27] قرار خالد: الحالة المؤجلة (ما جا يوم فرزها) تنستلم ويُقرَّر فيها الحين */
           if (!ended(c) && c.waiting && D.me.triage) a.append(node("p", "تظهر للفرز يوم " + fmtDate(c.show_on) + "، ويمكنك استلامها والبت فيها الآن.", "muted"));
           if (!ended(c)) acts(c, a);
           if (!ended(c) && D.me.admin && staff.length) assignBox(c, a);
-          if (c.state === "book" || (c.state === "done" && !c.notified_at)) toEs(a, c.state === "book" ? "الحجز وإبلاغ المريض من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»." : "إبلاغ المريض من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد».");
-          if (c.notified_at) a.append(node("span", "أُرسلت النتيجة " + fmt(c.notified_at), "badge ok"));
+          if (c.state === "book") toEs(a, "الحجز من صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد». رسالة الموعد تصل للمريض من فيدا.");
+          if (c.state === "done" && (c.decision === "visit" || c.decision === "none") && c.notified_at) a.append(node("span", "رسالة المريض أُضيفت لسجل الرسائل " + fmt(c.notified_at), "badge ok"));
           const d = node("details"), s = node("summary", "السجل (" + c.events.length + ")"); d.append(s);
           c.events.forEach((e) => d.append(node("div", e.action + (e.note ? ": " + e.note : "") + " · " + (e.by || "") + " · " + fmt(e.at), "ev")));
           a.append(d);
           return a;
         }
-        /* [2026-12-23] الحجز وإبلاغ المريض انتقلا لصفحة الخدمات الإلكترونية (تبويب «حجز موعد جديد») */
+        /* [2026-12-23] الحجز انتقل لصفحة الخدمات الإلكترونية (تبويب «حجز موعد جديد»)، و[2026-12-31] ما فيه إبلاغ يدوي */
         function toEs(a, t) { const p = node("p", t + " ", "muted"), l = node("a", "افتحها"); l.href = "../eservices/"; p.append(l); a.append(p); }
         /* إسناد الحالة لموظف (المدير): تنتقل مهمتها في صفحة المهام للموظف الجديد */
         function assignBox(c, a) {
@@ -181,7 +188,7 @@
             Object.keys(DEC).forEach((k, i) => r.append(btn(DEC[k], () => NEED[k] ? ask(DEC[k], NEED[k], (v) => go("decide", v, k)) : go("decide", n.value, k), i ? "alt" : "")));
             r.append(btn("الموعد موجود", () => ask("الموعد موجود", "تاريخ الموعد الموجود ووقته", (v) => go("found", v)), "alt"), btn("مكررة", () => go("duplicate", n.value), "alt"));
           }
-          if (c.state === "book") r.append(btn("تم الحجز", () => go("booked", n.value)), btn("إرجاع للاعتماد", () => go("back", n.value), "alt"));
+          if (c.state === "book") r.append(btn("تم الحجز", () => go("booked", n.value)), btn("إرجاع للتعديل", () => ask("إرجاع للتعديل", "سبب الإرجاع للتعديل", (v) => go("back", v)), "alt"));
           r.append(btn("اتركها لغيري", () => go("release"), "alt"));
           a.append(n, r);
         }
@@ -234,7 +241,7 @@
         function how() {
           const c = node("section", null, "card"), o = node("ol"); c.append(node("h2", "سير الحالة"), o);
           const sup = who("cl_supervisor") || "مشرف/ة كير لينك", mgr = who("manager") || "مدير كير لينك", h = D.settings.step_hours;
-          ["يرفع المريض الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتُفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة أخرى، أو يحتاج إلى مراجعة الطبيب، أو لا يحتاج. وإذا كان الموعد موجوداً أو الطلب مكرراً تغلقه.", "بعد الاعتماد يُحال إلى صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، ليس تجديداً ولا تعديلاً. وتُغلق مهمة الاعتماد.", "يحجز موظف الخدمات الإلكترونية من هناك ويكتب تاريخ الموعد، ثم يرسل النتيجة للمريض بالواتساب ويضغط «تم إبلاغ المريض». وتبويب «للحجز» هنا للاطلاع فقط.", "إذا لم يُعتمد خلال " + h + " ساعة عمل يُحال تلقائياً إلى " + mgr + " وتنتقل إليه المهمة، وإذا لم يُعتمد خلال " + h + " ساعة أخرى يظهر تنبيه للمدير. ولا تُحتسب الجمعة والسبت.", "الموعد المحذوف بالخطأ يُعالج في الخدمات الإلكترونية مباشرة، لا هنا."].forEach((t) => o.append(node("li", t)));
+          ["يرفع المريض الطلب من الخدمات الإلكترونية أو عن طريق المساعد، وتُفتح مهمة باسم " + sup + ".", sup + " تراجع الطلب وتعتمده: حجز موعد جديد، أو حجز في عيادة أخرى، أو يحتاج إلى مراجعة الطبيب، أو لا يحتاج. وإذا كان الموعد موجوداً أو الطلب مكرراً تغلقه.", "بعد الاعتماد يُحال إلى صفحة الخدمات الإلكترونية، تبويب «حجز موعد جديد»، ومكتوب عليه: حجز موعد جديد، ليس تجديداً ولا تعديلاً. وتُغلق مهمة الاعتماد.", "يحجز الموظف المسؤول (حسب التوزيع) من هناك ويكتب تاريخ الموعد ويضغط «تم الحجز»، فينقفل الطلب ورسالة الموعد تصل للمريض من فيدا. وإذا كان في الطلب خطأ يمنع الحجز يضغط «إرجاع للتعديل» ويكتب السبب، فيرجع هنا في «للاعتماد» وعليه «راجع للتعديل» والسبب، لتعدّل القرار أو ترفضه.", "الرفض («يحتاج إلى مراجعة الطبيب» أو «لا يحتاج إلى موعد») يضيف رسالة للمريض بالسبب في «سجل الرسائل» بالخدمات الإلكترونية، ويرسلها المسؤول عن السجل. وتبويب «للحجز» هنا للاطلاع فقط.", "إذا لم يُعتمد خلال " + h + " ساعة عمل يُحال تلقائياً إلى " + mgr + " وتنتقل إليه المهمة، وإذا لم يُعتمد خلال " + h + " ساعة أخرى يظهر تنبيه للمدير. ولا تُحتسب الجمعة والسبت.", "الموعد المحذوف بالخطأ يُعالج في الخدمات الإلكترونية مباشرة، لا هنا."].forEach((t) => o.append(node("li", t)));
           return c;
         }
         /* [2026-12-23] الإحصائية (البند 8، OPD-PRO-003): ما قاله الطبيب وما انحجز، حسب الشهر والعيادة والطبيب. آخر 90 يوم، بدون المكرر والتجربة */
@@ -274,7 +281,7 @@
           if (tab === "settings") return $("view").replaceChildren(settings());
           if (tab === "how") return $("view").replaceChildren(how());
           if (tab === "stats") return $("view").replaceChildren(stats());
-          const L = D.cases.filter(pick[tab]), v = [];
+          const L = D.cases.filter(pick[tab]).sort((x, y) => !!returned(y) - !!returned(x)), v = [];
           v.push(...(L.length ? L.map(card) : [node("p", "لا توجد حالات هنا.", "muted")]));
           $("view").replaceChildren(...v);
           if (focusId) { const el = document.getElementById("case-" + focusId); focusId = null; if (el) { el.classList.add("hl"); setTimeout(() => el.scrollIntoView({ block: "center" }), 50); } }
