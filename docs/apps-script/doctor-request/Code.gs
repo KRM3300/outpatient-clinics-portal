@@ -3,6 +3,8 @@
  * الصفحة Index.html بنفس شكل صفحة الخدمات الإلكترونية للمرضى، وكل طلب يذهب مباشرة لمنصة العيادات الخارجية
  * (الحجوزات الموحدة) عبر الدالة opd_dr_req_submit. لا يُكتب أي شيء في شيت، ولا يحتوي السكربت أي رمز دخول:
  * التحقق من رمز كل نوع والبيانات يتم في المنصة.
+ * المشروع: «طلب حجز موعد للممارسين (الرابط الموحد)» في حساب alrass.opd1، الرابط:
+ *   https://script.google.com/macros/s/AKfycbz6_LITw4BoCQZApBNaFAStItAKA3_7mCdRy6L2uTD89iz6WQvQM0Q5rFapfQ0LhwNOFw/exec
  * النشر: Deploy ← New deployment ← Web app ← Execute as: Me ← Who has access: Anyone.
  */
 const DR = Object.freeze({
