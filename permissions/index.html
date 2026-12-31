@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://omugonzzrulsdpnycact.supabase.co; connect-src 'self' https://omugonzzrulsdpnycact.supabase.co wss://omugonzzrulsdpnycact.supabase.co; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#0f3a57" />
+    <meta name="robots" content="noindex" />
+    <title>إدارة الصلاحيات | العيادات الخارجية</title>
+    <link rel="icon" href="../assets/favicon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../assets/portal.css?v=7" />
+    <style>
+      .muted { color: var(--ink-soft); font-size: 14px; }
+      .sec { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+      .sec h2 { font-size: 18px; margin: 0 0 4px; } .sec h3 { font-size: 15px; margin: 14px 0 4px; color: var(--ink-soft); }
+      .tabs2 { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; } .tabs2 button { min-height: 44px; }
+      .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+      .chip { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 4px 6px 4px 12px; font-size: 13px; background: #e6f1fb; color: #0c447c; }
+      .chip.t { background: #faeeda; color: #633806; } .chip.s { box-shadow: inset 0 0 0 1px #f09595; }
+      .chip button { min-height: 30px; min-width: 30px; padding: 0; border-radius: 999px; font-size: 16px; line-height: 1; background: transparent; color: inherit; border: 0; }
+      .list { display: grid; gap: 0; }
+      .it { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); min-height: 44px; }
+      .it:first-child { border-top: 0; }
+      .it .n { flex: 1; min-width: 0; } .it small { display: block; color: var(--ink-soft); font-size: 12px; }
+      .it input[type=checkbox] { width: 20px; height: 20px; flex: none; }
+      .pick { width: 100%; text-align: right; background: transparent; color: inherit; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 10px 0; min-height: 48px; display: flex; justify-content: space-between; gap: 8px; font: inherit; }
+      .pick small { color: var(--ink-soft); }
+      input[type=search], input[type=date], select, textarea { width: 100%; min-height: 44px; font: inherit; }
+      .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; } .acts button { min-height: 44px; }
+      .warn { background: #fcebeb; color: #791f1f; border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-top: 8px; }
+      .note { background: #f4f7fa; border-radius: 10px; padding: 10px 12px; font-size: 13px; color: var(--ink-soft); margin-top: 8px; }
+      .tag { font-size: 11px; border-radius: 999px; padding: 2px 8px; background: #f1f1f1; color: #5e5e5e; white-space: nowrap; }
+      .tag.s { background: #fcebeb; color: #791f1f; } .tag.t { background: #faeeda; color: #633806; }
+      .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } @media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
+      .ok { color: #27500a; } .bad { color: #a32d2d; }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="wrap">
+        <img class="site-logo" src="../assets/logo.webp" width="220" height="144" alt="شعار مستشفى الرس العام" />
+        <div class="site-titles">
+          <span class="crumb">منصة العيادات الخارجية</span>
+          <h1>إدارة الصلاحيات</h1>
+          <p>من الموظف، ومن الصلاحية، والأدوار، والمراجعة الدورية</p>
+        </div>
+        <div class="site-actions">
+          <a class="back" href="../"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg><span>العودة للمنصة</span></a>
+        </div>
+      </div>
+    </header>
+
+    <main class="page wrap">
+      <div id="message" class="status-msg" role="status" aria-live="polite"></div>
+      <section id="login" class="card hidden"></section>
+      <section id="noaccess" class="card hidden"><h2>لا توجد صلاحية</h2><p>هذه الصفحة لمدير العيادات الخارجية فقط.</p></section>
+      <div id="app" class="hidden">
+        <nav class="tabs2" id="tabs" aria-label="أقسام إدارة الصلاحيات"></nav>
+        <div id="view"></div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="credit" dir="ltr">
+        <span>Prepared by</span>
+        <strong>Khalid Rumayh Alrumayh</strong>
+        <span>Information Systems Specialist</span>
+      </div>
+    </footer>
+
+    <script src="../assets/supabase-2.57.0.js"></script>
+    <script src="../assets/auth-otp.js?v=17"></script>
+    <script src="../assets/page-kit.js?v=1"></script>
+    <script src="../assets/perms.js?v=1"></script>
+    <script>
+      (() => {
+        const { api, $, node, msg, hide, fmt, fmtDate } = window.OPDKit;
+        const PERMS = window.OPD_PERMS || [], META = window.OPD_PERM_META;
+        const P = Object.fromEntries(PERMS.map((p) => [p[1], { group: p[0], key: p[1], label: p[2], desc: p[3], section: META.sectionOf(p[0]) }]));
+        const pname = (k) => (P[k] ? P[k].group + ": " + P[k].label : k);
+        const TABS = { people: "الموظفون", perms: "الصلاحيات", roles: "الأدوار", review: "المراجعة", log: "السجل" };
+        const JOB = { reception: "موظف استقبال", carelink: "كير لينك", pe_agent: "تجربة المريض", ops: "تنسيق العمليات", nurse: "تمريض", supervisor: "مشرف", scheduler: "إعداد الجداول", doctor: "طبيب", phc_doctor: "طبيب مركز صحي", physio: "علاج طبيعي", physio_head: "رئيس العلاج الطبيعي", med_coord: "موظف تنسيق طبي", med_coord_head: "مشرف التنسيق الطبي", opd_director: "مدير العيادات", trainee: "متدرب", lab: "مختبر", radiology: "أشعة", pharmacy: "صيدلية", tech_supervisor: "مشرف فني" };
+        let D = null, tab = "people", busy = false, selUser = null, selPerm = null, selRole = null;
+        const state = { q: "", pq: "", addQ: "" };
+        const btn = (t, f, c) => { const b = node("button", t, c); b.type = "button"; b.onclick = f; return b; };
+        const today = () => new Date().toLocaleString("sv-SE", { timeZone: "Asia/Riyadh" }).slice(0, 10);
+        const grantsOf = (u) => D.grants.filter((g) => g.user_id === u);
+        const holders = (k) => D.grants.filter((g) => g.perm === k);
+        const member = (u) => D.members.find((m) => m.user_id === u) || { name: "—" };
+        const daysLeft = (e) => Math.ceil((Date.parse(e) - Date.now()) / 864e5);
+        const exLabel = (e) => (e ? "لين " + fmtDate(new Date(Date.parse(e) - 1).toLocaleString("sv-SE", { timeZone: "Asia/Riyadh" }).slice(0, 10)) : "دائمة");
+        const norm = (t) => String(t || "").toLocaleLowerCase("ar").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي");
+        async function load() { const { data, error } = await api.rpc("opd_perm_matrix"); if (error) { msg("تعذّر التحميل: " + error.message); return false; } D = data; return true; }
+        async function rpc(fn, args, ok) {
+          if (busy) return null;
+          busy = true;
+          const { data, error } = await api.rpc(fn, args);
+          busy = false;
+          if (error) { msg(error.message); return null; }
+          await load(); draw(); if (ok) msg(ok);
+          return data == null ? true : data;
+        }
+        /* تنبيه الأثر قبل حفظ صلاحية حساسة */
+        function confirmBox(parent, text, run) {
+          parent.querySelector(".confirm")?.remove();
+          const box = node("div", null, "warn confirm"); box.append(node("div", text));
+          const a = node("div", null, "acts"); a.append(btn("تأكيد", run), btn("تراجع", () => box.remove(), "alt")); box.append(a);
+          parent.append(box); box.scrollIntoView({ block: "nearest" });
+        }
+        function tabs() {
+          const t = $("tabs"); t.replaceChildren();
+          for (const k in TABS) { const b = btn(TABS[k], () => { tab = k; msg(""); draw(); }, tab === k ? "" : "alt"); b.setAttribute("aria-pressed", String(tab === k)); t.append(b); }
+        }
+        const permTag = (k, e) => { const f = node("span", null, "tags"); if (META.SENSITIVE.has(k)) f.append(node("span", "حساسة", "tag s")); if (e) f.append(node("span", exLabel(e), "tag t")); return f; };
+        /* 1) الموظفون */
+        function drawPeople(v) {
+          const sec = node("section", null, "sec");
+          if (!selUser) {
+            sec.append(node("h2", "الموظفون"), node("p", "اختر الموظف لتشوف صلاحياته وتضيف أو تشيل.", "muted"));
+            const s = node("input"); s.type = "search"; s.placeholder = "ابحث بالاسم"; s.value = state.q; s.setAttribute("aria-label", "بحث الموظفين");
+            const list = node("div", null, "list");
+            const paint = () => {
+              list.replaceChildren();
+              D.members.filter((m) => !state.q || norm(m.name).includes(norm(state.q))).forEach((m) => {
+                const g = grantsOf(m.user_id), b = btn("", () => { selUser = m.user_id; state.addQ = ""; draw(); }, "pick");
+                b.append(node("span", m.name || "—"), node("small", (JOB[m.job] || m.job || "") + " · " + g.length + " صلاحية" + (g.some((x) => x.expires_at) ? " · فيها مؤقتة" : "") + (m.status === "pending" ? " · بانتظار الاعتماد" : "")));
+                list.append(b);
+              });
+            };
+            s.oninput = () => { state.q = s.value; paint(); };
+            paint(); sec.append(s, list); v.append(sec); return;
+          }
+          const m = member(selUser), g = grantsOf(selUser).sort((a, b) => pname(a.perm).localeCompare(pname(b.perm), "ar"));
+          const roles = D.roles.filter((r) => r.members.includes(selUser));
+          sec.append(btn("← كل الموظفين", () => { selUser = null; draw(); }, "alt"));
+          sec.append(node("h2", m.name || "—"), node("p", (JOB[m.job] || m.job || "") + (roles.length ? " · الأدوار: " + roles.map((r) => r.name).join("، ") : ""), "muted"));
+          sec.append(node("h3", "صلاحياته الحالية (" + g.length + ")"));
+          const chips = node("div", null, "chips");
+          if (!g.length) chips.append(node("span", "ما عنده صلاحيات.", "muted"));
+          g.forEach((x) => {
+            const c = node("span", null, "chip" + (x.expires_at ? " t" : "") + (META.SENSITIVE.has(x.perm) ? " s" : ""));
+            c.append(node("span", pname(x.perm) + (x.expires_at ? " · " + exLabel(x.expires_at) : "")));
+            const rm = btn("×", () => confirmBox(sec, "تشيل «" + pname(x.perm) + "» من " + m.name + "؟", () => rpc("opd_perm_revoke", { p_users: [selUser], p_perm: x.perm }, "انشالت الصلاحية.")));
+            rm.setAttribute("aria-label", "شيل " + pname(x.perm)); c.append(rm); chips.append(c);
+          });
+          sec.append(chips);
+          sec.append(node("h3", "إضافة صلاحية"));
+          const s = node("input"); s.type = "search"; s.placeholder = "اكتب كلمة… مثال: رسائل، كير لينك، تقرير"; s.value = state.addQ; s.setAttribute("aria-label", "بحث الصلاحيات");
+          const until = node("input"); until.type = "date"; until.min = today(); until.setAttribute("aria-label", "تنتهي في (اختياري)");
+          const ul = node("label", "تنتهي في (اختياري، فاضي = دائمة)"); ul.append(until);
+          const res = node("div", null, "list");
+          const have = new Set(g.map((x) => x.perm));
+          const paint = () => {
+            res.replaceChildren();
+            const q = norm(state.addQ); if (!q) return;
+            const pool = PERMS.filter((p) => !have.has(p[1]));
+            let hits = pool.filter((p) => norm(p[0] + " " + p[2]).includes(q));
+            if (!hits.length) hits = pool.filter((p) => norm(p[3]).includes(q));
+            hits.slice(0, 12).forEach((p) => {
+              const it = node("div", null, "it"), n = node("div", null, "n");
+              n.append(node("span", p[0] + ": " + p[2]), node("small", p[3])); it.append(n, permTag(p[1]));
+              it.append(btn("+ إضافة", () => {
+                const go = () => rpc("opd_perm_grant", { p_users: [selUser], p_perm: p[1], p_until: until.value || null }, "أُضيفت «" + p[0] + ": " + p[2] + "» لـ" + m.name + ".");
+                if (META.SENSITIVE.has(p[1])) confirmBox(it, "«" + p[0] + ": " + p[2] + "» فيها بيانات مرضى أو أرقام موظفين. تعطيها لـ" + m.name + "؟", go); else go();
+              }, "alt"));
+              res.append(it);
+            });
+            if (!res.children.length) res.append(node("p", "ما فيه صلاحية بهذي الكلمة، أو عنده كل اللي تطابقها.", "muted"));
+          };
+          s.oninput = () => { state.addQ = s.value; paint(); };
+          paint(); sec.append(s, ul, res);
+          const jr = D.roles.find((r) => r.job === m.job);
+          if (jr) {
+            const miss = jr.perms.filter((k) => !have.has(k));
+            sec.append(node("h3", "صلاحيات وظيفته"));
+            const inRole = jr.members.includes(selUser);
+            sec.append(node("p", (inRole ? "عضو في دور «" + jr.name + "». " : "") + (miss.length ? (inRole ? "ناقصه من الدور: " : "دور «" + jr.name + "» يضيف له: ") + miss.map(pname).join("، ") : "عنده كل صلاحيات دور «" + jr.name + "»."), "muted"));
+            if (!inRole || miss.length) sec.append(btn(inRole ? "إضافة الناقص من الدور" : "تطبيق صلاحيات وظيفته (" + jr.name + ")", () => rpc("opd_role_assign", { p_role: jr.id, p_users: [selUser] }, inRole ? "انضافت الصلاحيات الناقصة من الدور." : "أُضيف لدور «" + jr.name + "»" + (miss.length ? " وصلاحياته." : "."))));
+          }
+          v.append(sec);
+        }
+        /* 2) الصلاحيات */
+        function drawPerms(v) {
+          const sec = node("section", null, "sec");
+          if (!selPerm) {
+            sec.append(node("h2", "الصلاحيات"), node("p", "مرتبة حسب أقسام المنصة. اختر الصلاحية لتشوف مين عنده إياها وتضيف أكثر من موظف مرة وحدة.", "muted"));
+            const s = node("input"); s.type = "search"; s.placeholder = "ابحث عن صلاحية"; s.value = state.pq; s.setAttribute("aria-label", "بحث الصلاحيات");
+            const box = node("div");
+            const paint = () => {
+              box.replaceChildren();
+              const q = norm(state.pq);
+              for (const sc of META.SECTIONS) {
+                const items = PERMS.filter((p) => META.sectionOf(p[0]) === sc && (!q || norm(p[0] + " " + p[2] + " " + p[3]).includes(q)));
+                if (!items.length) continue;
+                box.append(node("h3", sc));
+                items.forEach((p) => { const b = btn("", () => { selPerm = p[1]; draw(); }, "pick"); b.append(node("span", p[0] + ": " + p[2]), node("small", holders(p[1]).length + " موظف" + (META.SENSITIVE.has(p[1]) ? " · حساسة" : ""))); box.append(b); });
+              }
+            };
+            s.oninput = () => { state.pq = s.value; paint(); };
+            paint(); sec.append(s, box); v.append(sec); return;
+          }
+          const p = P[selPerm] || { group: "", label: selPerm, desc: "" }, h = holders(selPerm), hs = new Set(h.map((x) => x.user_id));
+          sec.append(btn("← كل الصلاحيات", () => { selPerm = null; draw(); }, "alt"));
+          sec.append(node("h2", p.group + ": " + p.label), node("p", p.desc + " · قسم " + p.section, "muted"));
+          if (META.SENSITIVE.has(selPerm)) sec.append(node("div", "صلاحية حساسة: فيها بيانات مرضى أو تقارير وأرقام موظفين.", "warn"));
+          sec.append(node("h3", "عندهم الصلاحية (" + h.length + ")"));
+          const cur = node("div", null, "list");
+          const rmSel = new Set();
+          h.forEach((x) => { const it = node("label", null, "it"), cb = node("input"); cb.type = "checkbox"; cb.onchange = () => (cb.checked ? rmSel.add(x.user_id) : rmSel.delete(x.user_id)); const n = node("div", null, "n"); n.append(node("span", member(x.user_id).name), node("small", exLabel(x.expires_at) + (x.by ? " · أعطاه: " + x.by : ""))); it.append(cb, n); cur.append(it); });
+          if (!h.length) cur.append(node("p", "ما أحد عنده هذي الصلاحية.", "muted"));
+          sec.append(cur);
+          if (h.length) sec.append(btn("شيل المحددين", () => { if (!rmSel.size) return msg("حدد الموظفين اللي تبي تشيل منهم."); confirmBox(sec, "تشيل الصلاحية من " + rmSel.size + " موظف؟", () => rpc("opd_perm_revoke", { p_users: [...rmSel], p_perm: selPerm }, "انشالت من " + rmSel.size + " موظف.")); }, "alt"));
+          sec.append(node("h3", "أضف موظفين"));
+          const s = node("input"); s.type = "search"; s.placeholder = "ابحث بالاسم"; s.setAttribute("aria-label", "بحث الموظفين");
+          const list = node("div", null, "list"), addSel = new Set();
+          const paint = () => {
+            list.replaceChildren();
+            D.members.filter((m) => !hs.has(m.user_id) && m.status === "approved" && (!s.value || norm(m.name).includes(norm(s.value)))).forEach((m) => {
+              const it = node("label", null, "it"), cb = node("input"); cb.type = "checkbox"; cb.checked = addSel.has(m.user_id);
+              cb.onchange = () => { cb.checked ? addSel.add(m.user_id) : addSel.delete(m.user_id); save.textContent = "حفظ: إضافة " + addSel.size + " موظف"; };
+              const n = node("div", null, "n"); n.append(node("span", m.name), node("small", JOB[m.job] || m.job || "")); it.append(cb, n); list.append(it);
+            });
+          };
+          s.oninput = paint;
+          const until = node("input"); until.type = "date"; until.min = today();
+          const ul = node("label", "تنتهي في (اختياري، فاضي = دائمة)"); ul.append(until);
+          const save = btn("حفظ: إضافة 0 موظف", () => {
+            if (!addSel.size) return msg("حدد الموظفين أولاً.");
+            const go = () => rpc("opd_perm_grant", { p_users: [...addSel], p_perm: selPerm, p_until: until.value || null }, "أُضيفت الصلاحية لـ" + addSel.size + " موظف.");
+            if (META.SENSITIVE.has(selPerm)) confirmBox(sec, "صلاحية حساسة. تعطيها لـ" + addSel.size + " موظف؟", go); else go();
+          });
+          paint(); sec.append(s, list, ul, save); v.append(sec);
+        }
+        /* 3) الأدوار */
+        function drawRoles(v) {
+          const sec = node("section", null, "sec");
+          if (selRole === null) {
+            sec.append(node("h2", "الأدوار"), node("p", "مجموعة صلاحيات لوظيفة. تعطي الموظف الدور فتنضاف له صلاحياته، وتضيف عليه الاستثناءات من صفحته. تعديل الدور ما يغيّر صلاحيات أحد إلا إذا أكدت.", "muted"));
+            D.roles.forEach((r) => { const b = btn("", () => { selRole = r.id; draw(); }, "pick"); b.append(node("span", r.name), node("small", r.perms.length + " صلاحية · " + r.members.length + " موظف")); sec.append(b); });
+            sec.append(btn("+ دور جديد", () => { selRole = 0; draw(); }));
+            v.append(sec); return;
+          }
+          const r = D.roles.find((x) => x.id === selRole) || { id: null, name: "", description: "", job: "", perms: [], members: [] };
+          sec.append(btn("← كل الأدوار", () => { selRole = null; draw(); }, "alt"));
+          const name = node("input"); name.value = r.name; name.maxLength = 60;
+          const desc = node("input"); desc.value = r.description || ""; desc.maxLength = 200;
+          const job = node("select"); job.append(new Option("بدون وظيفة مرتبطة", ""), ...Object.entries(JOB).map(([k, t]) => new Option(t, k))); job.value = r.job || "";
+          const l1 = node("label", "اسم الدور"), l2 = node("label", "وصف"), l3 = node("label", "الوظيفة المرتبطة (لزر «صلاحيات وظيفته»)"); l1.append(name); l2.append(desc); l3.append(job);
+          sec.append(node("h2", r.id ? r.name : "دور جديد"), l1, l2, l3);
+          sec.append(node("h3", "صلاحيات الدور"));
+          const chosen = new Set(r.perms), box = node("div");
+          for (const sc of META.SECTIONS) {
+            const items = PERMS.filter((p) => META.sectionOf(p[0]) === sc); if (!items.length) continue;
+            const d = node("details"); d.append(node("summary", sc + " (" + items.filter((p) => chosen.has(p[1])).length + ")"));
+            items.forEach((p) => { const it = node("label", null, "it"), cb = node("input"); cb.type = "checkbox"; cb.checked = chosen.has(p[1]); cb.onchange = () => (cb.checked ? chosen.add(p[1]) : chosen.delete(p[1])); const n = node("div", null, "n"); n.append(node("span", p[0] + ": " + p[2]), node("small", p[3])); it.append(cb, n, permTag(p[1])); d.append(it); });
+            box.append(d);
+          }
+          sec.append(box);
+          const save = btn("حفظ الدور", () => {
+            const perms = [...chosen], added = perms.filter((k) => !r.perms.includes(k));
+            const go = async (apply) => {
+              const id = await rpc("opd_role_save", { p_id: r.id, p_name: name.value, p_description: desc.value, p_job: job.value, p_perms: perms }, "حُفظ الدور.");
+              if (id && apply && r.members.length) { for (const k of added) await rpc("opd_perm_grant", { p_users: r.members, p_perm: k }, ""); msg("حُفظ الدور، وأُضيفت الصلاحيات الجديدة لـ" + r.members.length + " موظف."); }
+              if (id && !r.id) { selRole = id; draw(); }
+            };
+            if (added.length && r.members.length) {
+              sec.querySelector(".confirm")?.remove();
+              const c = node("div", null, "warn confirm"); c.append(node("div", "أضفت " + added.length + " صلاحية للدور. تنضاف لأعضائه الـ" + r.members.length + " بعد؟"));
+              const a = node("div", null, "acts"); a.append(btn("نعم، أضفها لهم", () => go(true)), btn("الدور فقط", () => go(false), "alt"), btn("تراجع", () => c.remove(), "alt")); c.append(a); sec.append(c);
+            } else go(false);
+          });
+          sec.append(save);
+          if (r.id) {
+            sec.append(node("h3", "أعضاء الدور (" + r.members.length + ")"));
+            const ml = node("div", null, "list");
+            r.members.forEach((u) => { const it = node("div", null, "it"); it.append(node("span", member(u).name, "n"), btn("شيل من الدور", () => rpc("opd_role_unassign", { p_role: r.id, p_user: u }, "انشال من الدور، وصلاحياته باقية."), "alt")); ml.append(it); });
+            if (!r.members.length) ml.append(node("p", "ما فيه أعضاء.", "muted"));
+            sec.append(ml);
+            const add = node("select"); add.append(new Option("أضف موظف للدور…", ""), ...D.members.filter((m) => m.status === "approved" && !r.members.includes(m.user_id)).map((m) => new Option(m.name, m.user_id)));
+            add.setAttribute("aria-label", "أضف موظف للدور");
+            sec.append(add, btn("إضافة للدور مع صلاحياته", () => { if (!add.value) return msg("اختر الموظف."); rpc("opd_role_assign", { p_role: r.id, p_users: [add.value] }, "أُضيف للدور، وانضافت له الصلاحيات اللي ناقصته."); }));
+            sec.append(btn("حذف الدور", () => confirmBox(sec, "تحذف دور «" + r.name + "»؟ صلاحيات أعضائه تبقى زي ما هي.", async () => { await rpc("opd_role_delete", { p_id: r.id }, "انحذف الدور."); selRole = null; draw(); }), "alt"));
+          }
+          v.append(sec);
+        }
+        /* 4) المراجعة الربعية */
+        function drawReview(v) {
+          const sec = node("section", null, "sec");
+          const done = new Set(D.reviews.map((x) => x.user_id + "|" + x.perm));
+          const items = D.grants.filter((g) => (META.SENSITIVE.has(g.perm) || (g.expires_at && daysLeft(g.expires_at) <= 14)) && !done.has(g.user_id + "|" + g.perm))
+            .sort((a, b) => (a.expires_at ? 0 : 1) - (b.expires_at ? 0 : 1) || member(a.user_id).name.localeCompare(member(b.user_id).name, "ar"));
+          sec.append(node("h2", "مراجعة " + D.quarter.replace("-Q", " الربع ")), node("p", "الصلاحيات الحساسة والمؤقتة اللي تنتهي خلال 14 يوماً. لكل وحدة: إبقاء، أو شيل، أو تمديد. اللي راجعتها تختفي لين الربع الجاي.", "muted"));
+          sec.append(node("p", "باقي " + items.length + " · راجعت " + D.reviews.length, "muted"));
+          const list = node("div", null, "list");
+          items.forEach((g) => {
+            const it = node("div", null, "it"), n = node("div", null, "n");
+            n.append(node("span", member(g.user_id).name + " · " + pname(g.perm)), node("small", (g.expires_at ? "مؤقتة: " + exLabel(g.expires_at) + " (باقي " + daysLeft(g.expires_at) + " يوم)" : "دائمة") + (META.SENSITIVE.has(g.perm) ? " · حساسة" : "")));
+            const a = node("div", null, "acts");
+            a.append(btn("إبقاء", () => rpc("opd_perm_review", { p_user: g.user_id, p_perm: g.perm, p_decision: "keep" }, "سُجّل الإبقاء."), "alt"),
+              btn("شيل", () => confirmBox(it, "تشيل «" + pname(g.perm) + "» من " + member(g.user_id).name + "؟", () => rpc("opd_perm_review", { p_user: g.user_id, p_perm: g.perm, p_decision: "remove" }, "انشالت.")), "alt"));
+            if (g.expires_at) { const d = node("input"); d.type = "date"; d.min = today(); d.setAttribute("aria-label", "تمديد لين"); a.append(d, btn("تمديد", () => { if (!d.value) return msg("اختر تاريخ التمديد."); rpc("opd_perm_review", { p_user: g.user_id, p_perm: g.perm, p_decision: "extend", p_until: d.value }, "مُدّدت."); }, "alt")); }
+            it.append(n); const w = node("div"); w.style.flexBasis = "100%"; it.style.flexWrap = "wrap"; it.append(w, a); list.append(it);
+          });
+          if (!items.length) list.append(node("p", "ما فيه شيء للمراجعة الحين.", "ok"));
+          sec.append(list); v.append(sec);
+        }
+        function drawLog(v) {
+          const sec = node("section", null, "sec");
+          const A = { grant: "أعطى", revoke: "شال", expired: "انتهت", role_save: "حفظ دور", role_delete: "حذف دور", role_unassign: "شيل من دور" };
+          sec.append(node("h2", "سجل الصلاحيات"), node("p", "آخر 100 تغيير من هذي الصفحة: مين سوّاه ومتى.", "muted"));
+          const list = node("div", null, "list");
+          (D.audit || []).forEach((a) => { const it = node("div", null, "it"), n = node("div", null, "n"); n.append(node("span", (A[a.action] || a.action) + " · " + (a.perm.startsWith("role:") ? "" : pname(a.perm) + " · ") + (a.user || "")), node("small", (a.by || "تلقائي") + " · " + fmt(a.at) + (a.expires_at ? " · " + exLabel(a.expires_at) : "") + (a.note ? " · " + a.note : ""))); it.append(n); list.append(it); });
+          if (!(D.audit || []).length) list.append(node("p", "ما فيه تغييرات بعد. التغييرات من لوحة المدير القديمة ما تظهر هنا.", "muted"));
+          sec.append(list); v.append(sec);
+        }
+        function draw() {
+          tabs();
+          const v = $("view"); v.replaceChildren();
+          if (!D) return;
+          ({ people: drawPeople, perms: drawPerms, roles: drawRoles, review: drawReview, log: drawLog })[tab](v);
+        }
+        (async () => {
+          const { data: { user } } = await api.auth.getUser();
+          hide("login", !user);
+          if (!user) return window.OPDKit.start({ onReady: async () => {} });
+          const ok = (await api.rpc("opd_kpi_is_admin")).data === true;
+          if (!ok) return hide("noaccess", true);
+          hide("app", true);
+          const u = new URLSearchParams(location.search).get("user"); if (u) selUser = u;
+          if (await load()) draw();
+        })();
+      })();
+    </script>
+    <script src="../assets/nav-back.js?v=3"></script>
+  </body>
+</html>
