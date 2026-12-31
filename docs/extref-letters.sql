@@ -494,3 +494,5 @@ end $function$
 -- migration extref_audit_log (31-12-2026): opd_extref_log + trg_extref_log (opd_ext_referrals) + trg_extref_log_booking (opd_appt_requests) + opd_extref_log_get(p_id) لأصحاب extref_coord/extref_view
 
 -- migration extref_letter_optional (31-12-2026): opd_extref_update لا يشترط rej_file_path لـ rejected_hospital
+
+-- migration extref_old_page_closed (31-12-2026): revoke execute opd_extref_submit from anon, authenticated (للإرجاع: grant)
