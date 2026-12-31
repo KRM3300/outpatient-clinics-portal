@@ -461,6 +461,18 @@
     pingTimer = setInterval(() => { pingCheck(client); taskCheck(client); liveStart(client); }, 120000);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) { pingCheck(client); taskCheck(client); liveStart(client); } });
     setTimeout(() => liveStart(client), 3000);
+    setTimeout(() => tickerLoad(client), 2000);
+    setInterval(() => tickerLoad(client), 120000);
+  }
+  /* [2027-01-01] الشريط المتحرك (assets/ticker.js): يُحمَّل مرة بعد وجود جلسة، والقاعدة تقرر من يراه */
+  function tickerLoad(client) {
+    if (window.__opdTk || !hasSession() || typeof client.rpc !== "function") return;
+    window.__opdTk = 1;
+    const sc = document.createElement("script");
+    sc.src = "/outpatient-clinics-portal/assets/ticker.js?v=1";
+    sc.onload = () => { try { window.OPDTicker.start(client); } catch (e) {} };
+    sc.onerror = () => { window.__opdTk = 0; };
+    document.head.appendChild(sc);
   }
   /* [2027-01-01] وصول المهام لحظياً: اشتراك في تغيّرات مهام الموظف نفسه فقط (assignee = هو)، والقاعدة تفرض الصلاحية (RLS على opd_tasks).
      عند أي تغيّر: فحص المهام الجديدة (الصوت/الإشعار) وحدث opd:tasks لصفحة المهام. الفحص كل دقيقتين يبقى احتياطاً لو انقطع الاتصال. */
