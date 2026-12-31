@@ -336,6 +336,28 @@
       }
 
       /* الرئيسية الجديدة (7 ديسمبر 2026): ملخص علوي + تبويبات حسب الشغل + بطاقات مختصرة؛ البطاقة كلها تفتح الخدمة */
+      /* [2026-12-31] تحية الرئيسية: دائرة مهام اليوم وأشرطة، لصاحب الحساب فقط */
+      .greet { background: #fff; color: #12324A; border: 1px solid var(--line, #E3EDF5); border-radius: var(--radius-lg); padding: 14px 16px; margin: 0 0 10px; }
+      .gr-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+      .gr-top strong { display: block; font-size: 18px; }
+      .gr-top small { display: block; font-size: 12px; color: #4A6275; margin-top: 2px; }
+      .gr-top small .lt { color: #B42318; }
+      .gr-pie { width: 52px; height: 52px; flex: none; }
+      .gr-lb { display: flex; justify-content: space-between; font-size: 12px; margin: 9px 0 3px; color: #4A6275; }
+      .gr-lb b { color: #12324A; font-weight: 600; }
+      .gr-tr { height: 6px; background: #E3EDF5; border-radius: 3px; overflow: hidden; }
+      .gr-bar { height: 6px; width: 0; border-radius: 3px; transition: width 1s cubic-bezier(.2,.8,.2,1); }
+      .gr-row { display: flex; align-items: center; gap: 8px; padding: 10px 0; min-height: 44px; border-top: 1px solid #E3EDF5; font-size: 13px; color: #12324A; text-decoration: none; }
+      .gr-row:first-of-type { margin-top: 8px; }
+      .gr-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .gr-row .lt { color: #B42318; font-size: 12px; flex: none; font-style: normal; }
+      .gr-row:hover span, .gr-row:focus-visible span { text-decoration: underline; }
+      .gr-row svg { width: 16px; height: 16px; flex: none; stroke: #0F6FA3; fill: none; stroke-width: 2; }
+      .gr-empty { font-size: 13px; color: #2F7D55; margin-top: 8px; }
+      .home-hero.with-greet .hh-top { display: none; }
+      .home-hero.with-greet .hh-stats { margin-top: 0; }
+      @media (prefers-reduced-motion: reduce) { .gr-bar { transition: none; } }
+      body.guest #greet, body.pending #greet { display: none !important; }
       .home-hero { background: var(--header); color: #fff; border-radius: var(--radius-lg); padding: 18px 20px; margin: 0 0 14px; }
       .home-hero small { display: block; font-size: 12px; color: #cfe0ec; }
       .home-hero strong { display: block; font-size: 22px; margin-top: 2px; }
@@ -734,6 +756,7 @@
           <a href="./about/">عن العيادات الخارجية</a>
         </div>
       </section>
+      <section class="greet hidden" id="greet" aria-label="تحية ومهامك اليوم"></section>
       <section class="home-hero hidden" id="home-hero" aria-label="ملخص يومك">
         <div class="hh-top">
           <div><small>مستشفى الرس العام · العيادات الخارجية</small><strong id="hh-hello">مرحباً</strong></div>
@@ -2007,11 +2030,71 @@
             } else if (tries > 20) clearInterval(t);
           }, 1000);
         })();
+        /* [2026-12-31] التحية: صباح الخير/مساء الخير حسب وقت الرياض، ودائرة وأشرطة مهام صاحب الحساب فقط (opd_my_greeting) */
+        async function loadGreet() {
+          const box = byId("greet"), hero = byId("home-hero");
+          if (!box) return;
+          try {
+            const { data: g, error } = await api.rpc("opd_my_greeting");
+            if (error || !g || !g.ok) { box.classList.add("hidden"); hero.classList.remove("with-greet"); return; }
+            const hr = Number(new Date().toLocaleString("en-GB", { timeZone: "Asia/Riyadh", hour: "2-digit", hour12: false }));
+            const first = String(g.name || "").trim().split(/\s+/)[0];
+            const day = new Intl.DateTimeFormat("ar-SA-u-nu-latn-ca-gregory", { timeZone: "Asia/Riyadh", weekday: "long", day: "numeric", month: "long" }).format(new Date());
+            const done = g.done_today || 0, open = g.open || 0, late = g.late || 0, dueT = g.due_today || 0;
+            const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+            const top = el("div", "gr-top"), txt = el("div");
+            txt.append(el("strong", null, (hr < 12 ? "صباح الخير يا " : "مساء الخير يا ") + first));
+            const sm = el("small", null, day + " · ");
+            sm.append(late ? el("span", "lt", "عندك " + late + " متأخرة") : document.createTextNode("ما عندك متأخر"));
+            txt.append(sm);
+            top.append(txt);
+            const total = done + open;
+            if (total) {
+              const NS = "http://www.w3.org/2000/svg", svg = document.createElementNS(NS, "svg");
+              svg.setAttribute("viewBox", "0 0 76 76"); svg.setAttribute("class", "gr-pie"); svg.setAttribute("role", "img");
+              svg.setAttribute("aria-label", "منجزة اليوم " + done + "، متأخرة " + late + "، باقية " + (open - late));
+              let a0 = -90;
+              for (const [v, c] of [[done, "#5FA7D4"], [late, "#E67B6F"], [open - late, "#E3EDF5"]]) {
+                if (!v) continue;
+                const a1 = a0 + v / total * 360, pt = (t) => [38 + 33 * Math.cos(t * Math.PI / 180), 38 + 33 * Math.sin(t * Math.PI / 180)];
+                let sh;
+                if (v === total) { sh = document.createElementNS(NS, "circle"); sh.setAttribute("cx", 38); sh.setAttribute("cy", 38); sh.setAttribute("r", 33); }
+                else { const [x0, y0] = pt(a0), [x1, y1] = pt(a1); sh = document.createElementNS(NS, "path"); sh.setAttribute("d", `M38 38 L${x0} ${y0} A33 33 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}Z`); sh.setAttribute("stroke", "#fff"); sh.setAttribute("stroke-width", "2"); }
+                sh.setAttribute("fill", c); svg.append(sh); a0 = a1;
+              }
+              const hole = document.createElementNS(NS, "circle"); hole.setAttribute("cx", 38); hole.setAttribute("cy", 38); hole.setAttribute("r", 14); hole.setAttribute("fill", "#fff"); svg.append(hole);
+              top.append(svg);
+            }
+            const parts = [top];
+            const bars = [];
+            if (total) bars.push(["مهام اليوم", done + " من " + total, done / total, "#5FA7D4"]);
+            if (open) bars.push(["مستحقة اليوم", dueT + " من " + open, dueT / open, "#7FB894"]);
+            if (open) bars.push(["متأخرة", late + " من " + open, late / open, "#E67B6F"]);
+            const fills = [];
+            for (const [lb, val, f, c] of bars) {
+              const l = el("div", "gr-lb"); l.append(el("span", null, lb), el("b", null, val));
+              const tr = el("div", "gr-tr"), b = el("div", "gr-bar"); b.style.background = c; tr.append(b);
+              parts.push(l, tr); fills.push([b, Math.round(f * 100)]);
+            }
+            for (const t of g.top || []) {
+              const a = el("a", "gr-row"); a.href = "./tasks/#" + encodeURIComponent(t.id);
+              a.append(el("span", null, t.title));
+              if (t.late) a.append(el("em", "lt", "متأخرة"));
+              a.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>');
+              parts.push(a);
+            }
+            if (!open) parts.push(el("div", "gr-empty", "ما عليك مهام مفتوحة. يومك سعيد."));
+            box.replaceChildren(...parts);
+            box.classList.remove("hidden"); hero.classList.add("with-greet");
+            requestAnimationFrame(() => requestAnimationFrame(() => { for (const [b, w] of fills) b.style.width = w + "%"; }));
+          } catch (e) { box.classList.add("hidden"); hero.classList.remove("with-greet"); }
+        }
         /* الملخص العلوي: أرقام الموظف نفسه من opd_my_summary، تُحمّل بعد ظهور الخدمات */
         async function loadHero() {
           const hero = byId("home-hero");
-          if (!accountApproved || isPhysio || isCoord) { hero.classList.add("hidden"); return; }
+          if (!accountApproved || isPhysio || isCoord) { hero.classList.add("hidden"); byId("greet").classList.add("hidden"); return; }
           if (heroBusy) return;
+          loadGreet();
           heroBusy = true; heroAt = Date.now();
           try {
             const { data: s, error } = await api.rpc("opd_my_summary");
@@ -2099,7 +2182,7 @@
         }
         async function signOutHere() {
           homeCache(null);
-          byId("home-hero").classList.add("hidden");
+          byId("home-hero").classList.add("hidden"); byId("greet").classList.add("hidden");
           await api.auth.signOut({ scope: "local" });
           currentUser = null;
           isAdmin = false;
@@ -3022,7 +3105,7 @@
               byId("auth-onboard").classList.add("hidden");
               byId("auth-user").classList.add("hidden");
               homeCache(null);
-              byId("home-hero").classList.add("hidden");
+              byId("home-hero").classList.add("hidden"); byId("greet").classList.add("hidden");
               render();
               return;
             }
@@ -3040,7 +3123,7 @@
               title.textContent = "استكمال التسجيل";
               info.textContent = "سجّل اسمك لطلب الاعتماد";
               homeCache(null);
-              byId("home-hero").classList.add("hidden");
+              byId("home-hero").classList.add("hidden"); byId("greet").classList.add("hidden");
               render();
               return;
             }
