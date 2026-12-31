@@ -16,6 +16,15 @@
     <link rel="stylesheet" href="../assets/portal.css?v=7" />
     <style>
       .empty { color: var(--ink-soft); }
+      .ncb-k { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+      .ncb-k div { background: #f1f6fa; border-radius: 10px; padding: 10px 6px; text-align: center; } .ncb-k b { display: block; font-size: 22px; } .ncb-k span { font-size: 12px; color: var(--ink-soft); }
+      .ncb-seg { display: flex; gap: 8px; flex-wrap: wrap; } .ncb-seg button { min-height: 40px; }
+      .ncb-c { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-top: 8px; }
+      .ncb-h { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; } .ncb-h b { font-size: 15px; } .ncb-h small { color: var(--ink-soft); }
+      .ncb-p { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 5px 0; border-top: 1px dashed var(--line); } .ncb-p em { font-style: normal; font-weight: 600; color: var(--danger); white-space: nowrap; }
+      .ncb-a { background: var(--ok-bg, #eaf3de); color: var(--ok-ink, #27500a); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-top: 6px; }
+      .ncb-w { background: var(--warn-bg, #faeeda); color: var(--warn-ink, #633806); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-top: 6px; }
+      .ncb-add { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; } .ncb-add input { flex: 1 1 200px; min-height: 44px; } .ncb-add button { min-height: 44px; }
       .presets { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 2px; }
       .presets button { padding: 5px 12px; font-size: 13.5px; background: var(--surface); color: var(--action); border: 1px solid var(--line-strong); }
       .presets button[aria-pressed="true"] { background: var(--action); color: #fff; border-color: var(--action); }
@@ -143,6 +152,14 @@
             <p class="muted">يمكنك تعديل التقرير الذي رفعته خلال 7 أيام من رفعه، مثل تصحيح اسم الطبيب أو الموظف بعد التحقق. وبعدها يكون التعديل للإدارة.</p>
             <div class="tw"><table class="recs" id="mine-t"></table></div>
           </div>
+        </section>
+
+        <!-- [2026-12-31] قرار خالد: المشاكل المتكررة لمن يرفع التقارير (الطبيب والقسم والعدد والإجراء، بدون اسم من رفع، وبدون تقارير موظفي العيادات) -->
+        <section id="board" class="card hidden" aria-labelledby="board-h">
+          <h2 id="board-h">المشاكل المتكررة</h2>
+          <p class="muted">من تقارير عدم الالتزام: الطبيب والقسم وعدد كل مشكلة والإجراء اللي انسجل. ما يظهر اسم من رفع التقرير، ولا تقارير موظفي العيادات.</p>
+          <div class="ncb-seg" id="ncb-seg"></div>
+          <div id="ncb-body"></div>
         </section>
 
         <section id="view" class="card hidden">
@@ -427,12 +444,48 @@
           $("identity").textContent = u.email + (isAdmin ? " (مدير)" : "");
           const m = await api.from("opd_appt_members").select("full_name,employee_no").eq("user_id", u.id).maybeSingle();
           if (m.data) { if (!$("f-rname").value) $("f-rname").value = m.data.full_name || ""; if (!$("f-rno").value) $("f-rno").value = m.data.employee_no || ""; }
+          hide("board", canSubmit || canView || isAdmin);
+          board();
           if (canView) await records();
           if (isAdmin) await grants();
           await mine();
           /* [2026-12-28] تعبئة جاهزة من جولة كير لينك: ?note=… (البند غير المطابق وملاحظته) */
           const pre = new URLSearchParams(location.search).get("note");
           if (pre && canSubmit && !$("f-notes").value) { $("f-notes").value = pre.slice(0, 2000); $("ncForm").scrollIntoView({ block: "start" }); }
+        }
+
+        /* [2026-12-31] المشاكل المتكررة (opd_nc_board)، والمدير يسجل الإجراء على الطبيب (opd_nc_action_add) */
+        let ncbPeriod = "month";
+        async function board() {
+          const seg = $("ncb-seg"), body = $("ncb-body");
+          seg.replaceChildren();
+          [["month", "هالشهر"], ["q", "آخر 3 شهور"]].forEach(([k, t]) => { const b = node("button", t, ncbPeriod === k ? "" : "alt"); b.type = "button"; b.setAttribute("aria-pressed", String(ncbPeriod === k)); b.onclick = () => { ncbPeriod = k; board(); }; seg.append(b); });
+          const { data: d, error } = await api.rpc("opd_nc_board", { p_period: ncbPeriod });
+          if (error) { body.replaceChildren(node("p", "تعذّر التحميل: " + error.message, "empty")); return; }
+          const k = node("div", null, "ncb-k");
+          [[d.reports, "تقرير انكتب"], [d.actions, "إجراء انسجل"], [d.doctors.length, "طبيب"]].forEach(([v, t]) => { const x = node("div"); x.append(node("b", String(v)), node("span", t)); k.append(x); });
+          const out = [k];
+          if (!d.doctors.length && !d.others.length) out.push(node("p", "ما فيه تقارير في هذي الفترة.", "empty"));
+          const dt = (s) => new Date(s).toLocaleDateString("ar-SA-u-nu-latn-ca-gregory", { day: "numeric", month: "long" });
+          d.doctors.forEach((doc) => {
+            const c = node("div", null, "ncb-c"), h = node("div", null, "ncb-h");
+            h.append(node("b", doc.name), node("small", (doc.specialty || "") + " · " + doc.n + (doc.n === 1 ? " تقرير" : " تقارير"))); c.append(h);
+            (doc.problems || []).forEach((p) => { const r = node("div", null, "ncb-p"); r.append(node("span", p.t), node("em", p.n === 1 ? "مرة" : p.n + " مرات")); c.append(r); });
+            c.append(doc.action ? node("div", "الإجراء: " + doc.action.text + " · " + dt(doc.action.at), "ncb-a") : node("div", "انكتبت التقارير، والإجراء تحت المتابعة", "ncb-w"));
+            if (d.admin) {
+              const f = node("div", null, "ncb-add"), inp = node("input"); inp.maxLength = 300; inp.placeholder = "اكتب الإجراء… مثال: انبلّغ الطبيب، أو انرفع لرئيس القسم"; inp.setAttribute("aria-label", "الإجراء على " + doc.name);
+              const b = node("button", "تسجيل الإجراء"); b.type = "button";
+              b.onclick = async () => { const v = inp.value.trim(); if (v.length < 3) { inp.focus(); return msg("اكتب الإجراء."); } b.disabled = true; const { error: e } = await api.rpc("opd_nc_action_add", { p_name: doc.name, p_specialty: doc.specialty || "", p_action: v }); b.disabled = false; if (e) return msg(e.message); msg("انسجل الإجراء على " + doc.name + "."); board(); };
+              f.append(inp, b); c.append(f);
+            }
+            out.push(c);
+          });
+          if (d.others.length) {
+            const c = node("div", null, "ncb-c"), h = node("div", null, "ncb-h"); h.append(node("b", "أقسام أخرى"), node("small", "بدون أسماء")); c.append(h);
+            d.others.forEach((o) => { const r = node("div", null, "ncb-p"); r.append(node("span", o.nature + ": " + o.t), node("em", String(o.n))); c.append(r); });
+            out.push(c);
+          }
+          body.replaceChildren(...out);
         }
 
         /* الرفع */
