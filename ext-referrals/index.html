@@ -340,7 +340,7 @@
           f1.placeholder = "رقم الإحالة"; f1.dir = "ltr"; f1.value = x.referral_no || "";
           f2.placeholder = "النواقص أو سبب الرفض"; f2.maxLength = 300;
           f3.type = "date"; f3.title = "تاريخ استلام الرفض";
-          const fl = el("label", null, "fileup"); fl.append(el("span", "خطاب الرفض (PDF أو صورة، حد أقصى 5 ميجا)"));
+          const fl = el("label", null, "fileup"); fl.append(el("span", "خطاب الرفض (اختياري، PDF أو صورة، حد أقصى 5 ميجا). تقدر ترفعه لاحقاً من داخل الطلب."));
           const f4 = el("input"); f4.type = "file"; f4.accept = "application/pdf,image/jpeg,image/png,image/webp"; fl.append(f4);
           const save = el("button", "حفظ"); save.type = "button";
           const sync = () => {
@@ -358,9 +358,8 @@
             if (s === "referred" && !p.referral_no) return msg("اكتب رقم الإحالة.");
             if (["missing", "rejected_coord", "rejected_hospital"].includes(s) && !f2.value.trim()) return msg(s === "rejected_hospital" ? "اكتب سبب رفض المستشفى." : "اكتب النواقص أو سبب الرفض، عشان التمريض يعرف المطلوب.");
             if (s === "rejected_hospital" && !f3.value) return msg("اختر تاريخ استلام الرفض.");
-            if (s === "rejected_hospital" && !x.rej_file_path && !f4.files[0]) return msg("ارفع خطاب الرفض.");
             save.disabled = true;
-            if (s === "rejected_hospital" && !x.rej_file_path) { const e = await uploadLetter(x, f4.files[0]); if (e) { save.disabled = false; return msg(e); } }
+            if (s === "rejected_hospital" && !x.rej_file_path && f4.files[0]) { const e = await uploadLetter(x, f4.files[0]); if (e) { save.disabled = false; return msg(e); } }
             const r = await api.rpc("opd_extref_update", { p_id: x.id, p });
             save.disabled = false;
             if (r.error) { const m = r.error.message, E = { REFNO: "اكتب رقم الإحالة.", REASON: "اكتب النواقص أو سبب الرفض.", REJREASON: "اكتب سبب رفض المستشفى.", REJDATE: "اختر تاريخ استلام الرفض.", REJFILE: "ارفع خطاب الرفض." }; const k = Object.keys(E).find((z) => m.includes(z)); return msg("لم يُحفظ: " + (k ? E[k] : m)); }
