@@ -46,6 +46,10 @@
       .chip.dup { background: #fff4e0; color: #7a4a00; }
       .letter { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
       .letter button { margin: 0; }
+      details.log { margin-top: 8px; font-size: 14px; }
+      details.log summary { cursor: pointer; color: var(--act, #0f6fa3); font-weight: 600; min-height: 32px; }
+      details.log ol { margin: 6px 0 0; padding-inline-start: 20px; }
+      details.log li { margin: 2px 0; overflow-wrap: anywhere; }
       .fileup { grid-column: 1 / -1; }
       .chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
     </style>
@@ -219,6 +223,7 @@
             c.append(el("p", x.booking_status === "booked" ? "الموعد: " + dmy(x.booked_date) + " الساعة " + (x.booked_time || "") + " · دخلت رسالة الموعد سجل الرسائل" : "بانتظار حجز الموعد من «حجز موعد إضافي» (تحويل مرفوض)", "appt"));
           if (x.rej_file_path || x.status === "rejected_hospital") c.append(letterBox(x));
           if (canEdit && !["accepted", "closed"].includes(x.status) && !(x.status === "rejected_hospital" && x.booking_req_id)) c.append(actBox(x));
+          c.append(logBox(x));
           return c;
         }
         const norm = (v) => String(v || "").replace(/\s+/g, " ").trim();
@@ -291,6 +296,28 @@
           const r = await api.rpc("opd_extref_set_file", { p_id: x.id, p_path: path, p_name: file.name.slice(0, 150) });
           if (r.error) return "تعذّر ربط الملف بالطلب: " + r.error.message;
           x.rej_file_path = path; return "";
+        }
+        const LOGA = { created: "أُنشئ الطلب", status: "تغيّرت الحالة", file_upload: "رُفع خطاب الرفض", file_replace: "استُبدل خطاب الرفض", file_archive: "أُرشف خطاب الرفض", nurse_ack: "إجراء التمريض", booking: "الحجز" };
+        const BKS = { pending: "بانتظار الحجز", processing: "قيد الحجز", booked: "حُجز", unable: "تعذّر الحجز", rejected: "مرفوض", cancelled: "ملغى" };
+        function logBox(x) {
+          const d = el("details", null, "log"); const s = el("summary", "سجل الطلب"); const box = el("div"); d.append(s, box);
+          d.ontoggle = async () => {
+            if (!d.open || d.dataset.ok) return;
+            box.replaceChildren(el("p", "جاري التحميل…", "muted"));
+            const r = await api.rpc("opd_extref_log_get", { p_id: x.id });
+            if (r.error) return box.replaceChildren(el("p", "تعذّر تحميل السجل.", "muted"));
+            d.dataset.ok = "1";
+            const rows = r.data || [];
+            if (!rows.length) return box.replaceChildren(el("p", "لا توجد خطوات مسجلة لهذا الطلب. السجل يبدأ من 31 ديسمبر 2026.", "muted"));
+            const ol = el("ol");
+            rows.forEach((g) => {
+              const lab = g.action === "booking" ? "الحجز: " + (BKS[g.to] || g.to || "") : g.action === "status" ? (ST[g.from] || g.from || "") + " ← " + (ST[g.to] || g.to || "") : (LOGA[g.action] || g.action);
+              const t = new Date(g.at); const when = t.toLocaleDateString("en-GB") + " " + t.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+              ol.append(el("li", when + " · " + lab + (g.note ? " · " + g.note : "") + (g.who ? " · " + g.who : "")));
+            });
+            box.replaceChildren(ol);
+          };
+          return d;
         }
         function letterBox(x) {
           const b = el("div", null, "letter");

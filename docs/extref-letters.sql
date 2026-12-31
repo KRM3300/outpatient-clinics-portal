@@ -490,3 +490,5 @@ end $function$
 -- opd_extref_code: p_code !~ '^[A-Za-z0-9]{8,20}$' or p_code !~ '[A-Za-z]' or p_code !~ '[0-9]' => CODE_FORMAT
 
 -- migration extref_archive_mark_returns_path (31-12-2026): opd_extref_archive_mark يرجع مسار الملف، و opd_extref_archive_leftovers(limit) لإكمال حذف ملفات مؤرشفة بقيت في المخزن (service_role فقط)
+
+-- migration extref_audit_log (31-12-2026): opd_extref_log + trg_extref_log (opd_ext_referrals) + trg_extref_log_booking (opd_appt_requests) + opd_extref_log_get(p_id) لأصحاب extref_coord/extref_view
