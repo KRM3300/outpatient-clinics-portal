@@ -19,9 +19,10 @@
       .fix-box { margin-top: 10px; padding: 10px; border: 1px dashed var(--line-strong, #c3d1db); border-radius: var(--radius); display: grid; gap: 8px; }
       .fix-box textarea { min-height: 120px; white-space: pre-wrap; }
       .fix-box select, .need-box select { min-height: 44px; }
+      .trial::before { content:"";display:inline-block;width:1.1em;height:1.1em;margin-inline-end:6px;vertical-align:-0.2em;background:var(--warn-icon);-webkit-mask:var(--warn-tri) center/contain no-repeat;mask:var(--warn-tri) center/contain no-repeat; }
       .trial { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 12px; }
       .case { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; }
-      .case.l1 { border-inline-start: 5px solid var(--warn-ink); } .case.l2 { border-inline-start: 5px solid var(--danger); } .case.l3 { border-inline-start: 5px solid var(--danger); }
+      .case.l1 { border-inline-start: 5px solid var(--warn-line); } .case.l2 { border-inline-start: 5px solid var(--danger); } .case.l3 { border-inline-start: 5px solid var(--danger); }
       .st-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
       .st-k { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; text-align: center; }
       .st-k b { display: block; font-size: 22px; } .st-k span { color: var(--ink-soft); font-size: 13px; }

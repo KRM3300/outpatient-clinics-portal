@@ -21,7 +21,7 @@ textarea{min-height:76px}.hint{font-size:.85rem;color:var(--ink-soft)}.error{col
 .chip{padding:3px 10px;border-radius:999px;background:var(--wait-bg);color:var(--wait-ink);font-size:.83rem;font-weight:600}
 .chip.done{background:var(--ok-bg);color:var(--ok-ink)}.chip.notdone{background:var(--warn-bg);color:var(--warn-ink)}
 .chip.late{background:#fdecea;color:var(--danger)}
-.notice{background:var(--warn-bg);color:var(--warn-ink);border-inline-start:3px solid var(--warn-ink);padding:10px 14px;border-radius:var(--radius-sm)}
+.notice::before{content:"";display:inline-block;width:1.1em;height:1.1em;margin-inline-end:6px;vertical-align:-0.2em;background:var(--warn-icon);-webkit-mask:var(--warn-tri) center/contain no-repeat;mask:var(--warn-tri) center/contain no-repeat;}.notice{background:var(--warn-bg);color:var(--warn-ink);border-inline-start:3px solid var(--warn-line);padding:10px 14px;border-radius:var(--radius-sm)}
 .save-msg{margin:6px 0 0;font-size:.9rem}
 @media(max-width:600px){.panel{padding:12px}}
 </style>

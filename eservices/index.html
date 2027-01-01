@@ -65,6 +65,8 @@
       .linkbtn { background: none; border: 0; color: var(--action); padding: 0; text-decoration: underline; cursor: pointer; font: inherit; }
       .np-btn { width: 100%; }
       .np-warn { margin-top: 8px; padding: 8px 12px; border-radius: 8px; background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; line-height: 1.8; }
+      .np-warn::before, .hist-dup::before { content:"";display:inline-block;width:1.1em;height:1.1em;margin-inline-end:6px;vertical-align:-0.2em;background:var(--warn-icon);-webkit-mask:var(--warn-tri) center/contain no-repeat;mask:var(--warn-tri) center/contain no-repeat; }
+      .np-warn .muted { color: #d5e0ea; }
       .np-panel { display: grid; gap: 6px; margin-top: 8px; padding: 8px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-alt); max-height: 380px; overflow: auto; }
       .np-opt { display: block; width: 100%; justify-content: flex-start; text-align: right; white-space: normal; line-height: 1.75; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; font-weight: 400; font-size: 14px; }
       .np-opt:hover { border-color: var(--action); }
@@ -967,7 +969,7 @@
           const box = node("div", null, "hist-box");
           if (h.dup) {
             const st = h.dup.status ? (h.dup.status + (h.dup.note ? ": " + h.dup.note : "")) : "مفتوح";
-            box.append(node("div", "⚠ طلب مكرر: نفس الطلب في " + (h.clinic || "العيادة") + " رُفع " + fmt(h.dup.at) + " (رقم " + h.dup.ref + ") وحالته «" + st + "»", "hist-dup"));
+            box.append(node("div", "طلب مكرر: نفس الطلب في " + (h.clinic || "العيادة") + " رُفع " + fmt(h.dup.at) + " (رقم " + h.dup.ref + ") وحالته «" + st + "»", "hist-dup"));
           }
           if (h.same || h.other) {
             const parts = [];
@@ -1255,7 +1257,7 @@
             it.append(act);
             /* «لم يتم» أو «لا يوجد واتساب» تبقى ظاهرة (مثل الشيت) لين يُتواصل مع المريض وتتغير إلى «تم» */
             if (m.status && m.status !== "تم") {
-              it.append(node("div", "⚠️ لم تصل الرسالة إلى المريض: اتصل به هاتفياً وبلّغه، ثم اضغط «اتصلت بالمريض وبلّغته». تبقى هنا وفي التنبيهات حتى تُغلق.", "np-warn"));
+              it.append(node("div", "لم تصل الرسالة إلى المريض: اتصل به هاتفياً وبلّغه، ثم اضغط «اتصلت بالمريض وبلّغته». تبقى هنا وفي التنبيهات حتى تُغلق.", "np-warn"));
               /* [2026-12-31] قرار خالد: زر مباشر بعد الاتصال يحفظ «تم» بدون تغيير القائمة */
               const called = node("button", "📞 اتصلت بالمريض وبلّغته"); called.type = "button"; called.className = "called-btn";
               called.onclick = () => { st.value = "تم"; sv.click(); };

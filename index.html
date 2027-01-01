@@ -497,8 +497,8 @@
       </div>
 
 
-      <div id="stale-acc" class="hidden" role="alert" style="background:#fff8e6;border-right:4px solid #b7791f;border-radius:8px;padding:10px 12px;margin:0 0 16px">
-        <strong id="stale-acc-title" style="display:block;margin-bottom:6px"></strong>
+      <div id="stale-acc" class="hidden" role="alert" style="background:var(--warn-bg);color:var(--warn-ink);border-radius:var(--radius-lg);padding:12px 14px;margin:0 0 16px">
+        <strong id="stale-acc-title" class="warn-tri" style="display:block;margin-bottom:8px;line-height:1.8"></strong>
         <ul id="stale-acc-list" style="list-style:none;margin:0;padding:0;display:grid;gap:6px"></ul>
       </div>
       <section class="card authpanel hidden" id="auth-panel">
@@ -2903,19 +2903,22 @@
         /* حسابات بدأت التسجيل وما اكتملت من أكثر من 7 أيام: تنبيه للمدير مع حذف يدوي */
         async function checkStaleAccounts() {
           const box = byId("stale-acc"), list = byId("stale-acc-list");
+          const seq = (checkStaleAccounts.seq = (checkStaleAccounts.seq || 0) + 1); /* [2027-01-01] منع تكرار القائمة إذا استُدعيت مرتين */
           box.classList.add("hidden"); list.textContent = "";
           if (!isAdmin) return;
           const { data, error } = await api.rpc("opd_admin_stale_accounts", { p_days: 7 });
+          if (seq !== checkStaleAccounts.seq) return;
+          list.textContent = "";
           if (error || !data || !data.length) return;
           byId("stale-acc-title").textContent = lang === "en"
             ? data.length + " incomplete sign-up(s) older than 7 days. Delete the ones you don't recognize."
             : "حسابات ما اكتمل تسجيلها من أكثر من 7 أيام (" + data.length + "). احذف ما لا تعرفه، ويستطيع صاحبه التسجيل من جديد.";
           for (const a of data) {
             const li = document.createElement("li");
-            li.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap";
+            li.style.cssText = "display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid rgba(255,255,255,.18);padding-top:8px";
             const t = document.createElement("span");
             const em = document.createElement("bdi"); em.dir = "ltr"; em.textContent = a.email; em.style.cssText = "display:block;overflow-wrap:anywhere;font-weight:600";
-            const meta = document.createElement("small");
+            const meta = document.createElement("small"); meta.style.color = "#c9d6e2";
             meta.textContent = (lang === "en" ? "Signed up " : "سجّل ") + new Date(a.created_at).toLocaleDateString(lang === "en" ? "en-GB" : "ar-SA-u-ca-gregory") + (a.last_sign_in_at ? "" : (lang === "en" ? " · never signed in" : " · لم يدخل"));
             t.append(em, meta); t.style.minWidth = "0"; t.style.flex = "1";
             const b = document.createElement("button");

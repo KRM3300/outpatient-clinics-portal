@@ -18,12 +18,13 @@
       .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-top: 10px; }
       .kpi { background: var(--surface-alt); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; }
       .kpi b { display: block; font-size: 24px; line-height: 1.3; } .kpi.bad b { color: var(--danger); } .kpi.ok b { color: var(--ok-ink); }
+      .stale::before { content:"";display:inline-block;width:1.1em;height:1.1em;margin-inline-end:6px;vertical-align:-0.2em;background:var(--warn-icon);-webkit-mask:var(--warn-tri) center/contain no-repeat;mask:var(--warn-tri) center/contain no-repeat; }
       .stale { background: var(--warn-bg); color: var(--warn-ink); border-radius: var(--radius); padding: 10px 12px; margin-top: 10px; }
       .bm { display: inline-flex; align-items: center; min-height: 46px; padding: 0 16px; border-radius: var(--radius); background: var(--action); color: #fff; font-weight: 600; text-decoration: none; cursor: grab; }
       .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
       .row select, .row input { min-height: 44px; flex: 1 1 180px; }
       .mm { background: var(--surface); border: 1px solid var(--line); border-inline-start: 5px solid var(--danger); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; }
-      .mm.cover { border-inline-start-color: #b54708; } .mm.extra { border-inline-start-color: var(--action); } .mm.double { border-inline-start-color: #7a3db8; } .mm.holiday { border-inline-start-color: var(--warn-ink); } .mm.dup { border-inline-start-color: #c4320a; } .mm.ign { opacity: 0.6; border-inline-start-color: var(--line-strong); }
+      .mm.cover { border-inline-start-color: #b54708; } .mm.extra { border-inline-start-color: var(--action); } .mm.double { border-inline-start-color: #7a3db8; } .mm.holiday { border-inline-start-color: var(--warn-line); } .mm.dup { border-inline-start-color: #c4320a; } .mm.ign { opacity: 0.6; border-inline-start-color: var(--line-strong); }
       .mm h3 { margin: 4px 0 2px; font-size: 16.5px; overflow-wrap: anywhere; }
       .mm .top { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
       .dates { font-size: 13.5px; color: var(--ink-soft); margin-top: 4px; overflow-wrap: anywhere; }

@@ -22,8 +22,12 @@
   /* حالات */
   --ok-bg: #e4f4ec;
   --ok-ink: #17663f;
-  --warn-bg: #fff4d9;
-  --warn-ink: #7a5100;
+  /* [2027-01-01] التنبيهات: كحلي بنص أبيض ومثلث أحمر (قرار خالد) */
+  --warn-bg: #1e3a52;
+  --warn-ink: #ffffff;
+  --warn-line: #1e3a52; /* للخطوط والنصوص الصغيرة على خلفية بيضاء */
+  --warn-icon: #e24b4a;
+  --warn-tri: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z' fill='%23000'/%3E%3Crect x='11' y='9' width='2' height='5' rx='1' fill='%23fff'/%3E%3Ccircle cx='12' cy='17' r='1.2' fill='%23fff'/%3E%3C/svg%3E");
   --wait-bg: #edf1f5;
   --wait-ink: #4b6275;
   --danger: #b42318;
@@ -344,7 +348,7 @@ textarea::placeholder {
   margin: 0 0 16px;
   padding: 12px 14px;
   border-radius: var(--radius);
-  border: 1px solid #f1dfae;
+  border: 1px solid var(--warn-line);
   background: var(--warn-bg);
   color: var(--warn-ink);
   font-size: 14px;
@@ -357,6 +361,22 @@ textarea::placeholder {
 }
 .note:empty {
   display: none;
+}
+.note:not(.ok) a { color: #fff; text-decoration: underline; }
+/* المثلث الأحمر لصناديق التنبيه */
+.note:not(.ok)::before,
+.warn-tri::before {
+  content: "";
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 1.1em;
+  height: 1.1em;
+  margin-top: 0.3em;
+  margin-inline-end: 6px;
+  vertical-align: -0.2em;
+  background: var(--warn-icon);
+  -webkit-mask: var(--warn-tri) center / contain no-repeat;
+  mask: var(--warn-tri) center / contain no-repeat;
 }
 .card.note {
   padding: 12px 14px;
