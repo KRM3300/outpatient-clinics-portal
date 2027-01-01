@@ -437,6 +437,12 @@
       const last = recall();
       setKind(ALLOWED.includes(last) ? last : ALLOWED.includes("clinic") ? "clinic" : ALLOWED[0]);
       if (kind === "pe") loadMsgs();
+      /* [2027-01-01] من «الخدمات الإلكترونية ← تحويل مرفوض»: ?rr=رقم الطلب يفتح حجزه مباشرة */
+      const rrId = new URLSearchParams(location.search).get("rr");
+      if (rrId && ALLOWED.includes("rr")) {
+        setKind("rr");
+        loadRR().then(() => { const x = (RR || []).find((y) => y.id === rrId); if (x) pickRR(x); else msg("هذه الحالة حُجزت أو لم تعد بانتظار موعد."); });
+      }
     },
   });
 })();

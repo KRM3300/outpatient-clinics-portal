@@ -195,6 +195,13 @@
         const MSG_SOURCES = ["تجديد الموعد", OUT_SHEET, "تعديل الموعد", "الاستعلام عن موعد", "إثبات المراجعة"];
         /* [2026-12-23] «حجز موعد جديد»: طلبات «مواعيد لم تُحجز» بعد اعتماد كير لينك، تُحجز وتُبلَّغ من هنا (الحالة نفسها في opd_fu_cases) */
         const FU_TAB = "حجز موعد جديد";
+        /* [2027-01-01] التحويل المرفوض: يظهر هنا لمن عنده الحجز الإضافي، والحجز نفسه في «حجز موعد إضافي» */
+        const RR_TAB = "تحويل مرفوض";
+        let rrOk = false, rrItems = null;
+        const withRR = (list) => (rrOk ? list.flatMap((t) => (t[0] === FU_TAB ? [t, [RR_TAB, RR_TAB]] : [t])) : list);
+        async function loadRRList() {
+          try { const r = await api.rpc("opd_rr_pending"); rrItems = r.error ? null : (r.data || []); } catch (_e) { rrItems = null; }
+        }
         const TABS = [["alerts", "التنبيهات"], ...SERVICES.flatMap((s) => s === "تعديل الموعد" ? [[s, s], [FU_TAB, FU_TAB]] : [[s, s]]), ["messages", "سجل الرسائل"], ["search", "بحث"], ["stats", "الإحصائية والمؤشرات"]];
         const hoursSince = (iso) => { const t = new Date(iso).getTime(); return isNaN(t) ? 0 : (Date.now() - t) / 36e5; };
         const fmt = (iso) => {
@@ -305,13 +312,11 @@
           try { await refreshManagedClinics(); } catch (_error) { managedClinics = []; }
           hide("app", true);
           $("identity").textContent = u.email;
-          /* [2026-12-31] تحويلات مرفوضة تنتظر حجز موعد إضافي (لصاحب الحجز الإضافي) */
+          /* [2027-01-01] تبويب «تحويل مرفوض» لصاحب الحجز الإضافي: القائمة هنا، والإجراء «حجز موعد إضافي» (قرار خالد) */
           (async () => {
-            const ok = (await api.rpc("opd_has_perm", { p: "clinic_book" })).data === true || (await api.rpc("opd_has_perm", { p: "rr_book" })).data === true;
-            if (!ok) return;
-            const r = await api.rpc("opd_rr_pending");
-            const n = (r.data || []).length;
-            if (n) { $("rrBanner").textContent = "تحويلات مرفوضة تنتظر حجز موعد إضافي: " + n + " ← افتح «حجز موعد إضافي» ثم «تحويل مرفوض»"; hide("rrBanner", true); }
+            rrOk = (await api.rpc("opd_has_perm", { p: "clinic_book" })).data === true || (await api.rpc("opd_has_perm", { p: "rr_book" })).data === true;
+            if (!rrOk) return;
+            await loadRRList(); drawTabs(); if (tab === RR_TAB) draw();
           })();
           drawTabs();
           await refresh(true);
@@ -374,6 +379,7 @@
             $("updated").textContent = "آخر تحديث " + fmt(new Date().toISOString()).split(", ")[1];
             msg("");
             drawQueue();
+            if (rrOk) await loadRRList();
             drawTabs();
             if (!["search", "stats"].includes(tab) || loud) draw();
           } catch (e) {
@@ -418,7 +424,7 @@
           const nav = $("tabs");
           nav.replaceChildren();
           const a = data ? alertData() : null;
-          for (const [k, label] of (canEditNotes ? [...TABS, ["clinicSettings", "إدارة العيادات"], ["noteSettings", "إعدادات ملاحظات لم يتم"]] : tabList())) {
+          for (const [k, label] of withRR(canEditNotes ? [...TABS, ["clinicSettings", "إدارة العيادات"], ["noteSettings", "إعدادات ملاحظات لم يتم"]] : tabList())) {
             const b = node("button", label, "alt");
             b.type = "button";
             if (k === tab) b.setAttribute("aria-current", "page");
@@ -426,6 +432,7 @@
               const pend = (data.services[k] || []).filter((r) => isPending(k, r.status, r.staffNote)).length;
               if (pend) b.append(node("span", String(pend), "n" + ((data.services[k] || []).some((r) => isPending(k, r.status, r.staffNote) && hoursSince(r.ts) > RED_H) ? " red" : "")));
             }
+            if (k === RR_TAB && rrItems && rrItems.length) b.append(node("span", String(rrItems.length), "n" + (rrItems.some((x) => hoursSince(x.created_at) > RED_H) ? " red" : "")));
             if (k === FU_TAB && fu) {
               const nb = fuBook().length;
               if (nb) b.append(node("span", String(nb), "n" + (fuBook().some((c) => c.hours > RED_H) ? " red" : "")));
@@ -457,6 +464,7 @@
           if (tab === "noteSettings" && canEditNotes) return drawNoteSettings(v);
           if (tab === "alerts") return drawAlerts(v);
           if (tab === FU_TAB) return drawFu(v);
+          if (tab === RR_TAB && rrOk) return drawRR(v);
           if (SERVICES.includes(tab)) return drawService(v, tab);
           if (tab === "messages") return drawMessages(v);
           if (tab === "search") return drawSearch(v);
@@ -684,6 +692,23 @@
           b.forEach((c) => v.append(fuItem(c, true)));
         }
 
+        function drawRR(v) {
+          v.append(node("h2", RR_TAB));
+          v.append(node("p", "حالات رفضها المستشفى المحال إليه، وتنزل من «سجل التحويل الخارجي». الإجراء: «حجز موعد إضافي» لدى الطبيب بعد 3 أيام على الأقل، وتدخل رسالة الموعد «سجل الرسائل».", "muted"));
+          if (!rrItems) return v.append(node("p", "تعذر تحميل الحالات. اضغط «تحديث».", "empty"));
+          v.append(node("h3", "بانتظار الحجز (" + rrItems.length + ")"));
+          if (!rrItems.length) return v.append(node("p", "لا توجد حالات تنتظر موعداً.", "empty"));
+          for (const x of rrItems) {
+            const it = node("div", null, "item");
+            const info = node("div");
+            info.append(node("strong", (x.patient_name || "") + " · ملف " + (x.patient_identifier || "")));
+            info.append(node("p", (x.clinic_name || "") + (x.doctor_name ? " · " + x.doctor_name : "") + " · منذ " + new Date(x.created_at).toLocaleDateString("ar-SA-u-ca-gregory") + (x.patient_mobile ? "" : " · الجوال غير موجود"), "muted"));
+            const a = node("a", "حجز موعد إضافي"); a.href = "../extra-booking/?rr=" + encodeURIComponent(x.id); a.className = "btn";
+            a.style.cssText = "display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--action,#0f6fa3);color:#fff;text-decoration:none;font-weight:600";
+            it.append(info, a); it.style.cssText = "display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line,#dbe4ea)";
+            v.append(it);
+          }
+        }
         function drawService(v, sheet) {
           const isAdv = (r) => !!r.adv && isPending(sheet, r.status, r.staffNote);
           const rows = (data.services[sheet] || []).slice().sort((a, b) => isAdv(b) - isAdv(a) || String(a.ts).localeCompare(String(b.ts)));

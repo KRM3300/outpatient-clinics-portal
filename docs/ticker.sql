@@ -36,9 +36,9 @@ begin
     select count(*) into n from public.opd_appt_requests where status = 'pending' and kind <> 'rejected_referral';
     if n > 0 then w := w || jsonb_build_object('k','work','n',n,'t',n||' طلبات حجز معلّقة','h','appointment-requests-v2/'); end if;
   end if;
-  if public.opd_has_perm('rr_book') then
+  if public.opd_has_perm('rr_book') or public.opd_has_perm('clinic_book') then
     select count(*) into n from public.opd_appt_requests where kind = 'rejected_referral' and status in ('pending','processing');
-    if n > 0 then w := w || jsonb_build_object('k','work','n',n,'t',n||' إحالات مرفوضة للحجز','h','appointment-requests-v2/'); end if;
+    if n > 0 then w := w || jsonb_build_object('k','work','n',n,'t',n||' تحويلات مرفوضة تنتظر حجز موعد إضافي','h',case when public.opd_has_perm('eservices') then 'eservices/' else 'extra-booking/' end); end if;
   end if;
   if public.opd_has_perm('eservices') then
     select count(*) into n from public.opd_fu_cases where state = 'book' and not sample;
