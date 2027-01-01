@@ -710,6 +710,11 @@
               <p class="muted" style="margin:8px 0">لكل قسم كود اطلاع مبدئي تعطيه لرئيس القسم، يدخل به من رابط الأطباء «دخول رئيس القسم» ويغيّره أول مرة. بعد التغيير لا يظهر الكود لأحد. إذا ضاع الكود اضغط «إرجاع لكود مبدئي» وأعطه الكود الجديد. هذا الكود غير كود الموافقة على الطلبات.</p>
               <div id="headc-list" class="muted">افتح القائمة لتحميل الأكواد.</div>
             </details>
+            <details id="drc-box" style="margin-bottom: 12px">
+              <summary style="cursor:pointer;font-weight:700">رموز رابط طلبات الحجز (الممارسون)</summary>
+              <p class="muted" style="margin:8px 0">لكل نوع رمز يعطيه مسؤوله للأطباء والتمريض، يدخلون به في الرابط الموحد لطلبات الحجز. الرمز يتغير كل 3 أشهر، وعند التغيير يعمل القديم 7 أيام. كل تغيير يُسجَّل باسمك.</p>
+              <div id="drc-list" class="muted">افتح القائمة لتحميل الرموز.</div>
+            </details>
             <p id="drive-sync-alert" class="hidden" role="alert" style="color:#b42331;background:#fff0f1;border-right:4px solid #c32937;border-radius:8px;padding:9px 12px;font-weight:700;margin:0 0 14px"></p>
             <div class="toolbar" style="margin-bottom: 18px">
               <h3 style="margin: 0">إجازات وجدول الموظفين</h3>
@@ -2978,6 +2983,48 @@
             row.append(lab, st, btn); return row;
           }));
         }
+        /* [2027-01-01] رموز رابط طلبات الحجز: opd_dr_codes_admin / opd_dr_code_rotate / opd_dr_code_owner (للمدير فقط) */
+        async function loadDrCodes(force) {
+          const box = byId("drc-list"); if (!box || !isAdmin) return;
+          if (box.dataset.loaded === "1" && !force) return;
+          box.textContent = "جارٍ التحميل…";
+          renderDrCodes(await api.rpc("opd_dr_codes_admin"));
+        }
+        function renderDrCodes(r) {
+          const box = byId("drc-list");
+          if (r.error || !Array.isArray(r.data)) { box.textContent = "تعذّر تحميل الرموز: " + (r.error?.message || "حاول مرة أخرى"); return; }
+          box.dataset.loaded = "1"; box.classList.remove("muted");
+          const fmt = (d) => d ? new Date(d).toLocaleDateString("ar-SA-u-ca-gregory") : "";
+          box.replaceChildren(...r.data.map((x) => {
+            const row = document.createElement("div"); row.style.cssText = "padding:10px 0;border-bottom:1px solid var(--line)";
+            const top = document.createElement("div"); top.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between";
+            const lab = document.createElement("strong"); lab.textContent = x.label; lab.style.cssText = "flex:1 1 180px";
+            const code = document.createElement("bdi"); code.textContent = x.code; code.style.cssText = "font-weight:700;direction:ltr;unicode-bidi:isolate;letter-spacing:2px;font-size:18px";
+            const rot = document.createElement("button"); rot.type = "button"; rot.className = "alt"; rot.textContent = "غيّر الرمز"; rot.style.minHeight = "44px";
+            rot.onclick = async () => {
+              if (rot.dataset.sure !== "1") { rot.dataset.sure = "1"; rot.textContent = "تأكيد التغيير"; setTimeout(() => { rot.dataset.sure = ""; rot.textContent = "غيّر الرمز"; }, 6000); return; }
+              rot.disabled = true; rot.textContent = "جارٍ…";
+              renderDrCodes(await api.rpc("opd_dr_code_rotate", { p_kind: x.kind }));
+            };
+            top.append(lab, code, rot);
+            const meta = document.createElement("p"); meta.className = "muted"; meta.style.cssText = "margin:4px 0;font-size:13px";
+            meta.textContent = "التغيير القادم: " + fmt(x.next_rotate) + (x.prev_until && new Date(x.prev_until) > new Date() ? " · الرمز السابق يعمل حتى " + fmt(x.prev_until) : "") + (x.last ? " · آخر تعديل: " + (x.last.by || "—") + " " + fmt(x.last.at) : "");
+            const own = document.createElement("div"); own.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;align-items:center";
+            const on = document.createElement("input"); on.value = x.owner_name || ""; on.placeholder = "المسؤول (افتراضياً أنت)"; on.setAttribute("aria-label", "مسؤول " + x.label); on.style.cssText = "flex:1 1 160px;min-height:40px";
+            const om = document.createElement("input"); om.value = x.owner_mobile || ""; om.placeholder = "05XXXXXXXX"; om.dir = "ltr"; om.inputMode = "tel"; om.setAttribute("aria-label", "جوال مسؤول " + x.label); om.style.cssText = "flex:0 1 140px;min-height:40px";
+            const sv = document.createElement("button"); sv.type = "button"; sv.className = "alt"; sv.textContent = "حفظ المسؤول"; sv.style.minHeight = "40px";
+            const nt = document.createElement("span"); nt.className = "muted"; nt.style.fontSize = "13px";
+            sv.onclick = async () => {
+              sv.disabled = true;
+              const res = await api.rpc("opd_dr_code_owner", { p_kind: x.kind, p_name: on.value, p_mobile: om.value });
+              sv.disabled = false;
+              if (res.error) { nt.textContent = "لم يُحفظ: " + res.error.message; return; }
+              renderDrCodes(res);
+            };
+            own.append(on, om, sv, nt);
+            row.append(top, meta, own); return row;
+          }));
+        }
         async function checkDriveFreshness() {
           const alert = byId("drive-sync-alert");
           alert.classList.add("hidden");
@@ -3139,6 +3186,7 @@
               checkStaleAccounts();
               loadRamadanAdmin();
               { const hb = byId("headc-box"); if (hb && !hb.dataset.bound) { hb.dataset.bound = "1"; hb.addEventListener("toggle", () => { if (hb.open) loadHeadCodes(); }); } }
+              { const db = byId("drc-box"); if (db && !db.dataset.bound) { db.dataset.bound = "1"; db.addEventListener("toggle", () => { if (db.open) loadDrCodes(); }); } }
             } else {
               title.textContent = "حساب المستخدم";
               info.textContent =
