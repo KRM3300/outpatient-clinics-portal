@@ -1,6 +1,7 @@
 // دالة Supabase الوسيطة «bookingmsg»: طلب حجز موحّد «لم يتم» لنقص بيانات ← «سجل الرسائل» في شيت OPD Services Responses (BookingMsg.gs)
 // المتصفح يرسل رقم الطلب فقط. الصلاحية: من يعالج الطلب (opd_appt_can_handle). البيانات ونص الرسالة من هنا، ولا يُقبل نص من المتصفح. (20 ديسمبر 2026)
 // 22 ديسمبر 2026: «تحويل مرفوض» بعد الحجز يدخل سجل الرسائل بموعده وسبب الحجز.
+// 1 يناير 2027: طلبات الرابط الموحد للممارسين (فيها requester_mobile): رسالة نقص البيانات لجوال الممارس، بدون اسم المريض أو هويته، وبرقم الطلب.
 // 23 ديسمبر 2026: «حجز إضافي للعيادات» (opd_clinic_extra) يدخل سجل الرسائل بموعده وسبب الحجز ({extra: id}، صلاحية clinic_book).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 
@@ -18,6 +19,16 @@ const TEXT: Record<string, string> = {
   "تاريخ الميلاد ناقص أو غير صحيح": ask("تاريخ الميلاد", "تاريخ الميلاد الصحيح"),
   "الاسم ناقص أو غير صحيح": ask("اسم المريض", "الاسم الرباعي كما في الهوية"),
 };
+const PR_ASK: Record<string, [string, string]> = {
+  "رقم الهوية ناقص أو غير صحيح": ["رقم هوية المريض", "رقم الهوية أو الإقامة الصحيح"],
+  "تاريخ الميلاد ناقص أو غير صحيح": ["تاريخ ميلاد المريض", "تاريخ الميلاد الصحيح"],
+  "الاسم ناقص أو غير صحيح": ["اسم المريض", "الاسم الرباعي كما في الهوية"],
+};
+function prText(who: string, ref: string, clinic: string, note: string): string {
+  const [x, y] = PR_ASK[note] ?? ["بيانات المريض", "البيانات الصحيحة"];
+  // تبدأ بـ«السلام عليكم» فتنرسل من سجل الرسائل كما هي (بدون تحية المراجع)
+  return `السلام عليكم ${who}،\nطلب الحجز رقم ${ref} لعيادة ${clinic}: ${x} ناقص أو غير صحيح.\nنأمل الرد على هذه الرسالة بـ${y} لإكمال حجز الموعد.\nالعيادات الخارجية، مستشفى الرس العام`;
+}
 const DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
 function apptText(clinic: string, doctor: string, date: string, time: string, room: string, reason: string): string {
   const d = new Date(date + "T12:00:00Z");
@@ -62,14 +73,21 @@ Deno.serve(async (req) => {
   } else {
     if ((await sb.rpc("opd_appt_can_handle", { p_id: id })).data !== true) return json({ ok: false, error: "not_authorized" }, 403);
     // قراءة الطلب بصلاحية الموظف نفسه (RLS)، ومفتاح الخدمة لرابط السكربت فقط
-    const q = await sb.from("opd_appt_requests").select("kind, patient_name, patient_mobile, clinic_name, doctor_name, status, handler_note, booked_date, booked_time").eq("id", id).maybeSingle();
+    const q = await sb.from("opd_appt_requests").select("kind, patient_name, patient_mobile, clinic_name, doctor_name, status, handler_note, booked_date, booked_time, requester_name, requester_mobile").eq("id", id).maybeSingle();
     if (q.error || !q.data) return json({ ok: false, error: "الطلب غير موجود" }, 404);
     name = q.data.patient_name; mobile = q.data.patient_mobile; clinic = q.data.clinic_name;
+    const prMob = String(q.data.requester_mobile ?? "");
     if (q.data.kind === "rejected_referral" && q.data.status === "booked" && q.data.booked_date && q.data.booked_time) {
       note = apptText(String(q.data.clinic_name ?? ""), String(q.data.doctor_name ?? ""), String(q.data.booked_date), String(q.data.booked_time), "", RR_REASON);
     } else {
       note = TEXT[String(q.data.handler_note ?? "")] ?? "";
       if (q.data.status !== "processing" || !note) return json({ ok: false, error: "الطلب ليس بانتظار بيانات من المراجع" }, 409);
+      // طلب من الرابط الموحد: الرسالة لجوال الممارس (قرار خالد 1 يناير 2027)
+      if (/^05\d{8}$/.test(prMob)) {
+        const who = String(q.data.requester_name ?? "").trim() || "الممارس";
+        note = prText(who, id.slice(0, 8).toUpperCase(), String(clinic ?? ""), String(q.data.handler_note ?? ""));
+        name = who; mobile = prMob;
+      }
     }
   }
   const admin = createClient(url0, serviceKey(), { auth: { persistSession: false } });

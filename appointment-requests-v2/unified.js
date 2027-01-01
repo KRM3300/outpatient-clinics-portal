@@ -368,7 +368,7 @@
       let err=m.data&&m.data.ok?"":(m.data&&m.data.error)||"";
       if(m.error){try{err=(await m.error.context.json()).error||m.error.message;}catch{err=m.error.message;}}
       if(err){msg.className="save-msg error";msg.textContent="حُفظت الملاحظة، لكن الرسالة ما دخلت سجل الرسائل: "+err+". اضغط «حفظ» مرة أخرى.";return;}
-      feedback("queueMessage","حُفظت الملاحظة، ودخلت رسالة المراجع «سجل الرسائل». الطلب مفتوح حتى تكتمل البيانات.",true);
+      feedback("queueMessage","حُفظت الملاحظة، ودخلت الرسالة «سجل الرسائل» (للممارس إذا كان الطلب من الرابط الموحد، وإلا للمراجع). الطلب مفتوح حتى تكتمل البيانات.",true);
       return loadQueue(true);
     }
     feedback("queueMessage",r.data==="processing"?"حُفظت الملاحظة، والطلب ما زال مفتوحاً.":"حُفظت الحالة وأُقفل الطلب.",true);
@@ -485,6 +485,12 @@
       card.append(top);
       card.append(el("p","الجهة: "+(r.source_facility||"غير محددة")+
         " | العيادة: "+r.clinic_name+(r.doctor_name?" | الطبيب: "+r.doctor_name:"")+" | الطبيب الطالب: "+(r.referring_doctor||r.requester_name||"—"),"muted"));
+      /* [2027-01-01] طلب الرابط الموحد: جوال الممارس، ووسم انتظار البيانات، والتصعيد للوقيت بعد 3 أيام عمل */
+      if(r.requester_mobile)card.append(el("p",(r.requester_role==="nurse"?"التمريض: ":"الممارس: ")+(r.requester_name||"—")+" | جواله: "+r.requester_mobile,"muted"));
+      if(r.status==="processing"&&r.missing_since){
+        const waitWho=r.requester_mobile?"بانتظار الممارس":"بانتظار المراجع";
+        card.append(el("p",waitWho+" منذ "+new Date(r.missing_since).toLocaleDateString("ar-SA")+(r.missing_escalated_at?" | صُعّد لمحمد الوقيت":" | يُصعّد لمحمد الوقيت بعد 3 أيام عمل"),r.missing_escalated_at?"error":"hint"));
+      }
       if(r.manual_fields?.length)card.append(el("p","إدخال يدوي: "+r.manual_fields.map(x=>MANUAL_LABEL[x]||x).join("، "),"hint"));
       card.append(el("p","وقت الطلب: "+new Date(r.created_at).toLocaleString("ar-SA")+
         " | المرجع: "+r.id.slice(0,8),"muted"));
@@ -531,7 +537,7 @@
     const seq=++queueSeq,mode=queueMode;
     if(reset){queueOffset=0;queueData=[];queueHasMore=true;canReopen.clear();}
     let query=api.from("opd_appt_requests")
-      .select("id,kind,requested_by,doctor_name,manual_fields,patient_name,patient_identifier,patient_dob,patient_mobile,mother_name,diagnosis_reason,request_note,source_facility,clinic_name,referring_doctor,requester_name,status,created_at,closed_at,booked_date,booked_time,rejection_reason,handler_note")
+      .select("id,kind,requested_by,doctor_name,manual_fields,patient_name,patient_identifier,patient_dob,patient_mobile,mother_name,diagnosis_reason,request_note,source_facility,clinic_name,referring_doctor,requester_name,requester_mobile,requester_role,missing_since,missing_escalated_at,status,created_at,closed_at,booked_date,booked_time,rejection_reason,handler_note")
       .neq("kind","rejected_referral").order("created_at",{ascending:false}).range(queueOffset,queueOffset+199);
     if(queueMode==="mine")query=query.eq("requested_by",user.id);
     const r=await query;
