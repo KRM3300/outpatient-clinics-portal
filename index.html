@@ -2694,7 +2694,8 @@
             profileNote.style.margin = "0";
             profileSave.onclick = async () => {
               const newEmail = edit.email.value.trim().toLowerCase();
-              const emailChanged = newEmail !== String(m.email || "").toLowerCase();
+              /* [2027-01-02] خانة فاضية = بدون تغيير، ويُحفظ الباقي */
+              const emailChanged = !!newEmail && newEmail !== String(m.email || "").toLowerCase();
               if (emailChanged) {
                 if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(newEmail)) {
                   profileNote.textContent = "صيغة الإيميل غير صحيحة";
@@ -2733,14 +2734,16 @@
               }
               m.job_title = jobSel.value || m.job_title;
               m.outpatient_staff = opdCb.checked;
-              for (const k in edit) m[k] = edit[k].value.trim() || null;
-              if (m.email) m.email = m.email.toLowerCase();
+              for (const k in edit) if (k !== "email") m[k] = edit[k].value.trim() || null;
+              if (emailChanged) m.email = newEmail;
+              edit.email.value = m.email || "";
               profileNote.textContent = emailChanged ? "✓ حُفظ، وأصبح البريد الجديد بريد الدخول" : "✓ تم الحفظ";
               profileNote.style.color = "var(--ok-ink)";
             };
             const edit = {};
             for (const [k, label, w, ltr] of [["full_name", "الاسم الكامل", "220px"], ["employee_no", "الرقم الوظيفي", "120px", 1], ["department", "القسم", "170px"], ["phone", "الجوال", "130px", 1], ["email", "الإيميل (الدخول)", "220px", 1]]) {
               const inp = document.createElement("input");
+              if (k === "email") { inp.type = "email"; inp.autocomplete = "off"; } /* [2027-01-02] النوع قبل القيمة: سفاري يمسح القيمة إذا تغيّر النوع بعدها */
               inp.value = m[k] || "";
               inp.placeholder = label;
               inp.title = label;
@@ -2749,8 +2752,6 @@
               if (ltr) inp.dir = "ltr";
               edit[k] = inp;
             }
-            edit.email.type = "email";
-            edit.email.autocomplete = "off";
             profileLine.append(edit.full_name, edit.employee_no, edit.department, edit.phone, edit.email, jobSel, opdLabel, profileSave, profileNote);
             line.append(profileLine);
 
